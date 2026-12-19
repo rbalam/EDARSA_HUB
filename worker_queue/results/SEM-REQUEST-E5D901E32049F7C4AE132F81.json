@@ -1,0 +1,1183 @@
+{
+  "base_sha": "831b62540f6fb728cfb896e05ca5d0cdf5578948",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-19T02:43:46Z",
+  "execution_base_sha": "831b62540f6fb728cfb896e05ca5d0cdf5578948",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-E5D901E32049F7C4AE132F81",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-19T02:45:57Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "backend.modules.comercial_benchmark",
+            "connections": [],
+            "file_sha256": "0f5c17fedf197193ed8a4cd9fcdb55ae3f07bb73373faf29a958046c0047b96a",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "modules.comercial_benchmark.stats",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "suppressed_k_anonymity"
+            ],
+            "path": "backend/modules/comercial_benchmark/collective_benchmark_adapter.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "0f5c17fedf197193ed8a4cd9fcdb55ae3f07bb73373faf29a958046c0047b96a",
+            "size_bytes": 3851,
+            "symbols": [
+              "build_collective_benchmark_envelope",
+              "compute_canonical_commercial_kpis"
+            ],
+            "tables_referenced": [
+              "Finanzas_CortesCaja",
+              "Sync_Sales",
+              "Unidades_Negocio"
+            ]
+          },
+          {
+            "candidate_ownership": "backend.modules.comercial_benchmark",
+            "connections": [],
+            "file_sha256": "a59c81b3872ff0557e4ccb198a7f753fb41de805903e305e4286f6cdd5bc1beb",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "dataclasses",
+              "datetime",
+              "enum",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "collective_consent"
+            ],
+            "path": "backend/modules/comercial_benchmark/collective_consent.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "a59c81b3872ff0557e4ccb198a7f753fb41de805903e305e4286f6cdd5bc1beb",
+            "size_bytes": 4866,
+            "symbols": [
+              "CollectiveConsentCategory",
+              "GranularConsentRecord",
+              "_parse_utc",
+              "evaluate_collective_consent",
+              "revoke_collective_consent"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.comercial_benchmark",
+            "connections": [],
+            "file_sha256": "d0b1a5eae696b6ee0b34846860225015548896e0e4f54e281ea70e59f3fe321d",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "modules.comercial_benchmark.safe_aggregation",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "safe_aggregation"
+            ],
+            "path": "backend/modules/comercial_benchmark/manufacturer_data_credits.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "d0b1a5eae696b6ee0b34846860225015548896e0e4f54e281ea70e59f3fe321d",
+            "size_bytes": 2690,
+            "symbols": [
+              "build_manufacturer_macro_report_and_credits"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.comercial_benchmark",
+            "connections": [],
+            "file_sha256": "eb390d74bce31c9bc4eb33979544dfb4b06586e04eb1fbd1100149444c02ee86",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "modules.comercial_benchmark.safe_aggregation",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "collective_consent",
+              "safe_aggregation"
+            ],
+            "path": "backend/modules/comercial_benchmark/predictive_prescriptive.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "eb390d74bce31c9bc4eb33979544dfb4b06586e04eb1fbd1100149444c02ee86",
+            "size_bytes": 2740,
+            "symbols": [
+              "generate_predictive_prescriptive_signal"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.comercial_benchmark",
+            "connections": [],
+            "file_sha256": "9f12a44a4f089bc0bfde1f8d44dd1fc326c8db8dd269d28d5482edef4f29f84a",
+            "helpers": [],
+            "imports": [
+              "core.confidencialidad",
+              "core.corporate_filters.request_resolver",
+              "core.kpis_canonicos",
+              "core.rbac_helper_sql",
+              "core.security",
+              "core.unidades_service",
+              "datetime",
+              "fastapi",
+              "logging",
+              "modules.comercial_benchmark",
+              "modules.comercial_benchmark.stats",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "rbac_helper_sql"
+            ],
+            "path": "backend/modules/comercial_benchmark/routes.py",
+            "rbac_contracts": [
+              "get_current_user"
+            ],
+            "routes": [
+              "/cobertura",
+              "/interno/productos",
+              "/interno/unidades",
+              "/metricas",
+              "/mis-unidades"
+            ],
+            "scheduler_contracts": [],
+            "sha256": "9f12a44a4f089bc0bfde1f8d44dd1fc326c8db8dd269d28d5482edef4f29f84a",
+            "size_bytes": 8961,
+            "symbols": [
+              "_meta",
+              "_periodo",
+              "_scope_y_propia",
+              "benchmark_productos",
+              "benchmark_unidades",
+              "cobertura",
+              "metricas",
+              "mis_unidades"
+            ],
+            "tables_referenced": [
+              "Comercial_Inteligencia_VentasDetalleProducto",
+              "Comercial_KPIs_Diarios_v2"
+            ]
+          },
+          {
+            "candidate_ownership": "backend.modules.comercial_benchmark",
+            "connections": [],
+            "file_sha256": "032446ce1a0c5d978a252b283d8185a7e22017a26a75518d0978129c9b4468ba",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "modules.comercial_benchmark.stats",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "safe_aggregation",
+              "suppressed_k_anonymity"
+            ],
+            "path": "backend/modules/comercial_benchmark/safe_aggregation.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "032446ce1a0c5d978a252b283d8185a7e22017a26a75518d0978129c9b4468ba",
+            "size_bytes": 3639,
+            "symbols": [
+              "assert_no_raw_tenant_identifiers",
+              "compute_safe_collective_aggregate"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.core.agent_capability_policy.py",
+            "connections": [],
+            "file_sha256": "f8d568f02770760e324313ca4c76616adbe4cb4478bb55824990c13b01220eeb",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "dataclasses",
+              "enum",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "agent_capability_policy"
+            ],
+            "path": "backend/core/agent_capability_policy.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "f8d568f02770760e324313ca4c76616adbe4cb4478bb55824990c13b01220eeb",
+            "size_bytes": 4359,
+            "symbols": [
+              "BudgetRequest",
+              "DataClassification",
+              "PolicyContext",
+              "PolicyDecision",
+              "PolicyRequest",
+              "RiskLevel",
+              "_budget_reasons",
+              "_intersection",
+              "evaluate_policy"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.core.agent_execution_gate.py",
+            "connections": [],
+            "file_sha256": "f514639a6e34db8f5629a4d9cf557aaab804c6b3cdaedea3b7f105d569d556eb",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "core.agent_capability_policy",
+              "core.agent_reach_policy_adapter",
+              "core.ai_gateway_policy_adapter",
+              "dataclasses",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "agent_capability_policy"
+            ],
+            "path": "backend/core/agent_execution_gate.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "f514639a6e34db8f5629a4d9cf557aaab804c6b3cdaedea3b7f105d569d556eb",
+            "size_bytes": 2424,
+            "symbols": [
+              "ExecutionGateDecision",
+              "_requester_reasons",
+              "authorize_ai_inference_execution",
+              "authorize_external_research_execution",
+              "authorize_internal_capability_execution"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.core.agent_external_research_service.py",
+            "connections": [],
+            "file_sha256": "0ac3691ff730a8150839bd331c26425195830a56633c503c4c6def11436ef1a0",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "core.agent_capability_policy",
+              "core.agent_execution_gate",
+              "core.agent_reach_public_search_executor",
+              "core.agent_runtime_activation",
+              "dataclasses",
+              "hashlib",
+              "pathlib",
+              "time"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "agent_capability_policy"
+            ],
+            "path": "backend/core/agent_external_research_service.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "0ac3691ff730a8150839bd331c26425195830a56633c503c4c6def11436ef1a0",
+            "size_bytes": 4022,
+            "symbols": [
+              "ExternalResearchEvidence",
+              "ExternalResearchExecution",
+              "execute_external_research"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.core.agent_procedure_policy.py",
+            "connections": [],
+            "file_sha256": "1831717bf877d7a95e40dde5f5c19badb60ccf239f2e9c3083eac4d68e8190f9",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "core.agent_capability_policy",
+              "dataclasses",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "agent_capability_policy"
+            ],
+            "path": "backend/core/agent_procedure_policy.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "1831717bf877d7a95e40dde5f5c19badb60ccf239f2e9c3083eac4d68e8190f9",
+            "size_bytes": 1480,
+            "symbols": [
+              "ProcedureSpec",
+              "evaluate_procedure"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.core.agent_reach_policy_adapter.py",
+            "connections": [],
+            "file_sha256": "7cb397eead37e4df68d864f7cc0467031e51ec5d981b1e8366082a4e5737cbe1",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "core.agent_capability_policy",
+              "core.agent_procedure_policy",
+              "dataclasses",
+              "re"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "agent_capability_policy"
+            ],
+            "path": "backend/core/agent_reach_policy_adapter.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "7cb397eead37e4df68d864f7cc0467031e51ec5d981b1e8366082a4e5737cbe1",
+            "size_bytes": 3005,
+            "symbols": [
+              "AgentReachDecision",
+              "AgentReachPreparedRequest",
+              "authorize_agent_reach",
+              "sanitize_external_query"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.core.ai_gateway_policy_adapter.py",
+            "connections": [],
+            "file_sha256": "73a84784b502f7e90a8b0e59fed88c7489fc57a18e1b35aad94ddc44830c630e",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "core.agent_capability_policy",
+              "core.agent_procedure_policy",
+              "dataclasses",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "agent_capability_policy"
+            ],
+            "path": "backend/core/ai_gateway_policy_adapter.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "73a84784b502f7e90a8b0e59fed88c7489fc57a18e1b35aad94ddc44830c630e",
+            "size_bytes": 4311,
+            "symbols": [
+              "ModelCandidate",
+              "ModelRouteDecision",
+              "ModelRouteRequest",
+              "PreparedModelRoute",
+              "_candidate_scope",
+              "_estimate_cost",
+              "authorize_model_route"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.core.confidencialidad",
+            "connections": [],
+            "file_sha256": "e827750f596335cdd4645a4fab7cd446a59e6d7b65b76272ebfdb447711a7959",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "core.rbac_helper_sql",
+              "dataclasses",
+              "enum",
+              "hashlib",
+              "logging",
+              "typing"
+            ],
+            "integrations": [
+              "mpro"
+            ],
+            "matched_terms": [
+              "rbac_helper_sql"
+            ],
+            "path": "backend/core/confidencialidad/anonymizer.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "e827750f596335cdd4645a4fab7cd446a59e6d7b65b76272ebfdb447711a7959",
+            "size_bytes": 8615,
+            "symbols": [
+              "AnonymizerService",
+              "ConfidentialityContext",
+              "NivelConfidencialidad",
+              "_alias_map",
+              "_alpha_label",
+              "_es_propia",
+              "_propia",
+              "anonymize_rows",
+              "build_context",
+              "puede_ver_nombre_de",
+              "strip_tecnicos"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.core.rbac",
+            "connections": [
+              "get_sql_connection",
+              "sql_first"
+            ],
+            "file_sha256": "3516f952b9a16558c4294a4e1119d41b70517c510f7b3faacfe88af75fe3bbf2",
+            "helpers": [
+              "get_sql_connection"
+            ],
+            "imports": [
+              "core.corporate_filters.service",
+              "core.rbac_helper_sql",
+              "core.security",
+              "core.sql_first.db",
+              "core.unidades_service",
+              "fastapi",
+              "fastapi.security",
+              "functools",
+              "logging",
+              "service",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "rbac_helper_sql"
+            ],
+            "path": "backend/core/rbac/middleware.py",
+            "rbac_contracts": [
+              "Usuario_Roles",
+              "get_current_user"
+            ],
+            "routes": [
+              "/cargos/{id}/aplicar",
+              "/endpoint"
+            ],
+            "scheduler_contracts": [],
+            "sha256": "3516f952b9a16558c4294a4e1119d41b70517c510f7b3faacfe88af75fe3bbf2",
+            "size_bytes": 17174,
+            "symbols": [
+              "RBACAllDependency",
+              "RBACAnyDependency",
+              "RBACDependency",
+              "RBACExplicitDependency",
+              "RBACExplicitDualDependency",
+              "__call__",
+              "__init__",
+              "_authenticated_rbac_user",
+              "_get_db",
+              "get_current_user_from_token",
+              "get_current_user_with_permissions",
+              "require_all_permissions",
+              "require_any_permission",
+              "require_explicit_permission",
+              "require_explicit_permission_dual",
+              "require_permission"
+            ],
+            "tables_referenced": [
+              "Usuario_Acciones",
+              "Usuario_Catalogo",
+              "Usuario_Modulos",
+              "Usuario_PermisosRolModulo",
+              "Usuario_Roles",
+              "Usuario_RolesAsignacion"
+            ]
+          },
+          {
+            "candidate_ownership": "backend.core.rbac_helper_sql.py",
+            "connections": [
+              "get_sql_connection",
+              "sql_first"
+            ],
+            "file_sha256": "b995636a985c0cdf5063fd293ed80823fb7144db7b1ff960f8d60612616da74a",
+            "helpers": [
+              "get_sql_connection"
+            ],
+            "imports": [
+              "core.config.edarsahub_config",
+              "core.corporate_filters.service",
+              "core.sql_first.db",
+              "core.unidades_service",
+              "datetime",
+              "logging",
+              "os",
+              "pymssql",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "rbac_helper_sql"
+            ],
+            "path": "backend/core/rbac_helper_sql.py",
+            "rbac_contracts": [
+              "Usuario_Roles"
+            ],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "b995636a985c0cdf5063fd293ed80823fb7144db7b1ff960f8d60612616da74a",
+            "size_bytes": 12044,
+            "symbols": [
+              "_get_connection",
+              "_is_cache_valid",
+              "_load_roles_from_sql",
+              "es_admin",
+              "es_aprobador",
+              "es_superadmin",
+              "es_supervisor_o_superior",
+              "get_role_code",
+              "get_role_level",
+              "get_role_names_with_full_access",
+              "get_roles_with_full_access",
+              "has_full_access",
+              "invalidate_cache",
+              "puede_solicitar_comercial",
+              "tiene_acceso_lectura_comercial"
+            ],
+            "tables_referenced": [
+              "Usuario_Roles"
+            ]
+          },
+          {
+            "candidate_ownership": "backend.core.security.py",
+            "connections": [
+              "sql_first"
+            ],
+            "file_sha256": "43beae1a247707425fa69a25a711874b1e0831b7b5714e780c94c912a1b6a0cf",
+            "helpers": [],
+            "imports": [
+              "bcrypt",
+              "core.access_context.sql_context",
+              "core.auth.user_repository_sql",
+              "core.corporate_filters.service",
+              "core.mongo_stub",
+              "core.rbac_helper_sql",
+              "core.refresh_tokens",
+              "core.sql_first.connection_factory",
+              "core.unidades_service",
+              "dataclasses",
+              "datetime",
+              "fastapi",
+              "fastapi.security",
+              "jwt",
+              "logging",
+              "modules.auth.repository",
+              "os",
+              "pymssql",
+              "re",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "rbac_helper_sql"
+            ],
+            "path": "backend/core/security.py",
+            "rbac_contracts": [
+              "get_current_user"
+            ],
+            "routes": [
+              "/protected"
+            ],
+            "scheduler_contracts": [],
+            "sha256": "43beae1a247707425fa69a25a711874b1e0831b7b5714e780c94c912a1b6a0cf",
+            "size_bytes": 42416,
+            "symbols": [
+              "SQLSanitizer",
+              "SQLValidationResult",
+              "_get_all_empresas_sql",
+              "_get_user_sql_only",
+              "_normalize_jwt_identity_claims",
+              "_normalize_sql",
+              "_p5_extract_usuario_id_from_payload",
+              "_safe_user_for_log",
+              "_validate_sql_user_structure",
+              "clear_auth_cookie",
+              "compare_user_mongo_vs_sql_passive",
+              "create_access_token",
+              "create_token",
+              "dependency",
+              "filter_by_user_context",
+              "filter_servers_by_permissions",
+              "filter_sucursales_by_permissions",
+              "get_current_user",
+              "get_current_user_dual",
+              "get_current_user_dual_dependency",
+              "get_db",
+              "get_servers_for_empresas",
+              "get_user_empresas_permitidas",
+              "hash_password",
+              "init_security",
+              "log_auth_preflight_status",
+              "log_blocked_sql",
+              "quick_validate",
+              "set_auth_cookie",
+              "to_dict",
+              "user_has_empresa_access",
+              "user_has_server_access",
+              "validate",
+              "validate_for_catalog",
+              "validate_for_explorer",
+              "validate_sql_detailed",
+              "validate_sql_safe",
+              "verify_password",
+              "verify_token",
+              "verify_token_session_active"
+            ],
+            "tables_referenced": [
+              "Sesiones",
+              "Usuario_Catalogo"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "090c483534dfc0190fa6a5068a8c7f2148018d7e802f98a2ca5aa9fc799d2797",
+            "helpers": [],
+            "imports": [
+              "core.agent_capability_policy"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "agent_capability_policy"
+            ],
+            "path": "backend/tests/test_agent_capability_policy.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "090c483534dfc0190fa6a5068a8c7f2148018d7e802f98a2ca5aa9fc799d2797",
+            "size_bytes": 4412,
+            "symbols": [
+              "context",
+              "request",
+              "test_budget_excess_denies",
+              "test_effective_permissions_are_intersection_and_allow_valid_request",
+              "test_external_egress_only_allows_public_data",
+              "test_missing_budget_limit_denies_fail_closed",
+              "test_missing_capability_in_any_authority_layer_denies_fail_closed",
+              "test_procedure_name_does_not_grant_authority",
+              "test_production_and_privilege_expansion_are_forbidden",
+              "test_r4_requires_explicit_approval",
+              "test_scope_must_be_effective_across_all_layers"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "2c6edd7c7adcd9a8534f86aa329d75f2322da08c892ee17d80e3628c4b775042",
+            "helpers": [],
+            "imports": [
+              "core.agent_capability_policy",
+              "core.agent_execution_gate",
+              "core.ai_gateway_policy_adapter"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "agent_capability_policy"
+            ],
+            "path": "backend/tests/test_agent_execution_gate_e2e.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "2c6edd7c7adcd9a8534f86aa329d75f2322da08c892ee17d80e3628c4b775042",
+            "size_bytes": 4731,
+            "symbols": [
+              "policy_context",
+              "test_e2e_private_data_and_privilege_expansion_fail_closed",
+              "test_e2e_rbac_denial_stops_before_downstream",
+              "test_e2e_rbac_to_agent_reach_prepared_request",
+              "test_e2e_rbac_to_ai_gateway_authorized_route"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "38083c4b54d2e40927254a35990c5baf3e067aa6775976ec2572f5ca7576d088",
+            "helpers": [],
+            "imports": [
+              "core.agent_capability_policy",
+              "core.agent_external_research_service",
+              "core.agent_runtime_activation",
+              "pathlib",
+              "types"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "agent_capability_policy"
+            ],
+            "path": "backend/tests/test_agent_external_research_service.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "38083c4b54d2e40927254a35990c5baf3e067aa6775976ec2572f5ca7576d088",
+            "size_bytes": 4181,
+            "symbols": [
+              "context",
+              "lock",
+              "request",
+              "test_ai_capability_cannot_enter_external_research_path",
+              "test_output_limit_is_fail_closed",
+              "test_over_budget_denied_policy_first",
+              "test_production_remains_fail_closed",
+              "test_requester_denial_never_calls_executor",
+              "test_service_chains_authorization_policy_activation_and_executor"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "cd3691d662c9155e4a867d17efdccc2d9f2f869eb289cc50754e361f55e68500",
+            "helpers": [],
+            "imports": [
+              "core.agent_capability_policy",
+              "core.agent_procedure_policy"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "agent_capability_policy"
+            ],
+            "path": "backend/tests/test_agent_procedure_policy.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "cd3691d662c9155e4a867d17efdccc2d9f2f869eb289cc50754e361f55e68500",
+            "size_bytes": 4197,
+            "symbols": [
+              "context",
+              "request",
+              "spec",
+              "test_egress_requires_both_procedure_and_policy_permission",
+              "test_empty_procedure_contract_fails_closed",
+              "test_procedure_mismatch_denies",
+              "test_procedure_name_never_grants_authority",
+              "test_required_capabilities_must_be_requested_explicitly",
+              "test_risk_cannot_exceed_procedure_contract",
+              "test_valid_procedure_still_requires_policy_authority"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "eb58ec1b63cc18feda011eb73fcb21b1ff8bcb5d6109673fdf392c81ec1c33c8",
+            "helpers": [],
+            "imports": [
+              "core.agent_capability_policy",
+              "core.agent_execution_gate",
+              "core.agent_reach_egress_canary",
+              "core.agent_reach_policy_adapter",
+              "core.agent_runtime_activation",
+              "inspect",
+              "pathlib",
+              "pytest",
+              "types"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "agent_capability_policy"
+            ],
+            "path": "backend/tests/test_agent_reach_egress_canary.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "eb58ec1b63cc18feda011eb73fcb21b1ff8bcb5d6109673fdf392c81ec1c33c8",
+            "size_bytes": 4782,
+            "symbols": [
+              "activation",
+              "execution_gate",
+              "fake_run",
+              "policy_context",
+              "reach_decision",
+              "test_canary_fails_closed_on_runtime_and_timeout",
+              "test_canary_requires_policy_and_exactly_one_call",
+              "test_canary_uses_fixed_https_target_and_hardened_argv",
+              "test_no_user_url_or_arbitrary_command_surface",
+              "test_production_remains_denied",
+              "write_lock"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "f559a0b65958d2061ea9a9ed03e0fdaa50fa21bd0681130ef8165968e76ec1d4",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "core.agent_capability_policy",
+              "core.agent_external_research_service",
+              "json",
+              "pathlib",
+              "shutil"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "agent_capability_policy"
+            ],
+            "path": "backend/tests/test_agent_reach_live_network_canary.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "f559a0b65958d2061ea9a9ed03e0fdaa50fa21bd0681130ef8165968e76ec1d4",
+            "size_bytes": 3221,
+            "symbols": [
+              "_context",
+              "_request",
+              "test_agent_reach_live_network_canary"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "01692efec87141f745130e7960a65de81e0d2d1529ddc6846111403826e4ba2b",
+            "helpers": [],
+            "imports": [
+              "core.agent_capability_policy",
+              "core.agent_reach_policy_adapter"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "agent_capability_policy"
+            ],
+            "path": "backend/tests/test_agent_reach_policy_adapter.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "01692efec87141f745130e7960a65de81e0d2d1529ddc6846111403826e4ba2b",
+            "size_bytes": 2827,
+            "symbols": [
+              "context",
+              "request",
+              "test_allows_public_external_research_and_only_prepares_request",
+              "test_blocks_budget_and_risk_overreach",
+              "test_blocks_missing_capability_and_scope",
+              "test_blocks_private_data_egress",
+              "test_blocks_secret_and_data_access_patterns"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "b5e91674c8a36ba17491b7846ed8f76764edf1fd523ee1c5fa1f6ea7550e543d",
+            "helpers": [],
+            "imports": [
+              "core.agent_capability_policy",
+              "core.agent_execution_gate",
+              "core.agent_reach_policy_adapter",
+              "core.agent_reach_public_search_executor",
+              "core.agent_runtime_activation",
+              "inspect",
+              "pathlib",
+              "pytest",
+              "types"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "agent_capability_policy"
+            ],
+            "path": "backend/tests/test_agent_reach_public_search_executor.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "b5e91674c8a36ba17491b7846ed8f76764edf1fd523ee1c5fa1f6ea7550e543d",
+            "size_bytes": 5463,
+            "symbols": [
+              "activation",
+              "execution_gate",
+              "fake_run",
+              "policy_context",
+              "reach_decision",
+              "test_executor_has_no_arbitrary_surface",
+              "test_policy_denial_and_runtime_denial_fail_closed",
+              "test_policy_rejects_over_budget_before_executor",
+              "test_production_and_timeout_remain_fail_closed",
+              "test_query_drives_only_fixed_search_target",
+              "test_requires_canonical_scope",
+              "write_lock"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "747f46fb6ba4df81fe085c4fac7bb27c6e0d9ff7cad37cee4dfdf6e33e233909",
+            "helpers": [],
+            "imports": [
+              "core.agent_capability_policy",
+              "core.ai_gateway_policy_adapter"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "agent_capability_policy"
+            ],
+            "path": "backend/tests/test_ai_gateway_policy_adapter.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "747f46fb6ba4df81fe085c4fac7bb27c6e0d9ff7cad37cee4dfdf6e33e233909",
+            "size_bytes": 4155,
+            "symbols": [
+              "candidates",
+              "context",
+              "request",
+              "route",
+              "test_cannot_route_to_provider_without_effective_scope",
+              "test_cost_budget_blocks_expensive_route",
+              "test_private_data_is_blocked_by_global_policy_before_provider_choice",
+              "test_risk_overreach_is_blocked",
+              "test_selects_lowest_cost_authorized_model_deterministically",
+              "test_skill_or_procedure_cannot_grant_missing_ai_capability"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "a99d6ded832eafc62a4f85012bea4b295f00099bd45dc7ad500b93bfb6c7f362",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "concurrent.futures",
+              "core.agent_capability_policy",
+              "dataclasses",
+              "datetime",
+              "decimal",
+              "modules.agent_harness",
+              "pathlib",
+              "pytest",
+              "socket",
+              "sys"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "agent_capability_policy"
+            ],
+            "path": "backend/tests/test_ai_inference_authority_p1c_p5.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "a99d6ded832eafc62a4f85012bea4b295f00099bd45dc7ad500b93bfb6c7f362",
+            "size_bytes": 41032,
+            "symbols": [
+              "_budget",
+              "_build_orchestrator",
+              "_deny_network",
+              "_grant",
+              "_intent",
+              "_models",
+              "_mxn_rate",
+              "_principal",
+              "_providers",
+              "_run",
+              "_tariffs",
+              "_usd_rate",
+              "forbid_all_network",
+              "test_audit_and_accounting_logs_redact_prompts_secrets_and_pii",
+              "test_bounded_policy_revalidated_failover_and_never_fallback_on_policy_denial",
+              "test_concurrent_reservation_contention_never_overspends_budget",
+              "test_fail_closed_default_sql_authority_repository",
+              "test_forged_client_inputs_are_completely_ignored",
+              "test_grant_revoked_expired_or_missing_scope_denied",
+              "test_idempotent_replay_does_not_duplicate_dispatch_and_conflict_is_rejected",
+              "test_idempotent_settlement_and_pre_dispatch_rollback_release",
+              "test_missing_model_scope_for_candidate_is_denied_by_gateway",
+              "test_missing_or_stale_currency_rate_and_budget_policies_fail_closed",
+              "test_negative_or_bool_token_estimates_denied",
+              "test_nonfinite_negative_and_bool_prices_rejected",
+              "test_positive_valid_public_route_selects_lowest_cost_via_canonical_gateway",
+              "test_principal_tenant_and_shared_server_ambiguity_fail_closed",
+              "test_provider_interchangeability_across_all_five_governed_providers",
+              "test_snapshot_identity_and_tenant_mismatch_and_expiry_fail_closed",
+              "test_tariff_overlap_rejected_and_tariff_gap_denied",
+              "test_timeout_or_unknown_usage_marks_ambiguous_holds_reserve_and_reconciles",
+              "test_unknown_private_pii_secret_denied_before_snapshot_or_transport"
+            ],
+            "tables_referenced": [
+              "Unidades_Negocio"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "84a4d8cbf1bc8a8c6b755414853af3527c03238648120cd9fa70cd63ea6079f5",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "core.agent_capability_policy",
+              "json",
+              "modules.agent_harness",
+              "pathlib",
+              "pytest",
+              "sys"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "agent_capability_policy"
+            ],
+            "path": "backend/tests/test_bos_autonomous_engineering_master_plan_v1.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "84a4d8cbf1bc8a8c6b755414853af3527c03238648120cd9fa70cd63ea6079f5",
+            "size_bytes": 13580,
+            "symbols": [
+              "_budget_fail",
+              "_domain_exec",
+              "_exec",
+              "test_canonical_20_components_audit_and_risk_policy_reconciliation",
+              "test_certified_knowledge_loop_rejects_failed_results_and_3_domain_autonomy_proof",
+              "test_handoff_dependency_graph_cycle_detection_and_root_cause_clusters",
+              "test_independent_evaluation_separation_of_duties_and_non_compensatory_security",
+              "test_multi_ai_budget_exhausted_and_confidential_egress_fail_closed",
+              "test_multi_ai_failover_recovers_across_all_non_budget_failure_modes"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "ea0b25b6cbf7bb7e31bf356e147af5675c6adce6762b27d4aa201f107992af8d",
+            "helpers": [],
+            "imports": [
+              "core.agent_capability_policy",
+              "modules.bos_executive"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "agent_capability_policy"
+            ],
+            "path": "backend/tests/test_bos_executive_e3d.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "ea0b25b6cbf7bb7e31bf356e147af5675c6adce6762b27d4aa201f107992af8d",
+            "size_bytes": 5092,
+            "symbols": [
+              "_context",
+              "_recommendation",
+              "_request",
+              "test_e3d_action_must_be_declared_eligible",
+              "test_e3d_allowlisted_action_is_authorized_but_not_executed",
+              "test_e3d_expired_recommendation_is_denied",
+              "test_e3d_requester_rbac_denied_is_fail_closed",
+              "test_e3d_stale_recommendation_is_denied",
+              "test_e3d_unknown_capability_is_denied"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "addc2312e19b828656fc7539e53c0cf480a7817ddf404e3b37713ec934ca4949",
+            "helpers": [],
+            "imports": [
+              "core.agent_capability_policy",
+              "modules.agent_harness.coa_communications_adapter",
+              "modules.agent_harness.finance_reconciliation_adapter",
+              "modules.agent_harness.transversal_capability_registry",
+              "pytest"
+            ],
+            "integrations": [
+              "sap"
+            ],
+            "matched_terms": [
+              "agent_capability_policy"
+            ],
+            "path": "backend/tests/test_bos_transversal_agent_capabilities.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "addc2312e19b828656fc7539e53c0cf480a7817ddf404e3b37713ec934ca4949",
+            "size_bytes": 3925,
+            "symbols": [
+              "context",
+              "test_coa_draft_authorized_without_send_capability",
+              "test_coa_fails_closed_on_business_scope_and_channel",
+              "test_finance_reconciliation_authorized_with_canonical_rbac_scope",
+              "test_finance_reconciliation_fails_closed_on_permission_or_scope",
+              "test_registry_is_transversal_and_has_no_side_effects_in_first_slice"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "0b73f30ab3e5fb5486d399ec19e3fec6d3ecfac30c9d3bedbaf350a48e23bd50",
+            "helpers": [],
+            "imports": [
+              "core.agent_capability_policy",
+              "modules.agent_harness.inventory_adapter",
+              "modules.agent_harness.purchases_adapter",
+              "modules.agent_harness.transversal_capability_registry",
+              "pytest"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "agent_capability_policy"
+            ],
+            "path": "backend/tests/test_bos_transversal_agent_compras_inventarios.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "0b73f30ab3e5fb5486d399ec19e3fec6d3ecfac30c9d3bedbaf350a48e23bd50",
+            "size_bytes": 3661,
+            "symbols": [
+              "context",
+              "test_cross_domain_capability_is_rejected",
+              "test_gate2_registry_extends_same_transversal_registry_without_side_effects",
+              "test_inventory_analyze_uses_existing_inventory_menu_permission",
+              "test_inventory_fails_closed_on_business_scope",
+              "test_purchase_analyze_uses_canonical_permission_and_scope",
+              "test_purchase_fails_closed_on_permission_mismatch"
+            ],
+            "tables_referenced": []
+          }
+        ],
+        "head_sha": "831b62540f6fb728cfb896e05ca5d0cdf5578948",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 30,
+          "scanned_files": 319,
+          "skipped_sensitive": 179
+        },
+        "truncated": true
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-19T02:43:46Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
