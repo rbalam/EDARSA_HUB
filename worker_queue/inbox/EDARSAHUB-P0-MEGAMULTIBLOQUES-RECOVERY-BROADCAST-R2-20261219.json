@@ -1,0 +1,72 @@
+{
+  "actions": [
+    {
+      "expected_count": 1,
+      "expected_sha256": "a0d9202c0cc1de1719e5bdafdd13a014b4874d9ddcd048c82bca23064d3deaa9",
+      "new": "        missing = []\n        for djid in required_drafts:\n            entry = classified.get(djid)\n            if isinstance(entry, Mapping) and entry.get(\"preserved_untouched\") is True:\n                cls_name = _clean(entry.get(\"classification\")).upper()\n                if cls_name in {\n                    \"SUPERSEDED_BY_CERTIFIED_SUCCESSOR\",\n                    \"SUPERSEDED_BY_INTEGRATED_COMMIT\",\n                    \"HISTORICAL_ABANDONED_DRAFT_PRESERVED\",\n                }:\n                    continue\n                missing.append(f\"{djid}:invalid_cls:{cls_name}\")\n                continue\n            # Also accept drafts that achieved certified terminal settlement (results + published)\n            settled_res = _read_json_safe(state_root / \"results\" / f\"{djid}.json\")\n            pub_p = state_root / \"published\" / f\"{djid}.json\"\n            if (\n                isinstance(settled_res, dict)\n                and settled_res.get(\"production_touched\") is False\n                and _clean(settled_res.get(\"status\")).upper() in {\"READ_ONLY_COMPLETE\", \"INTEGRATED\"}\n                and _clean(settled_res.get(\"certification\")).upper() in {\"CERTIFIED\", \"CERTIFIED_READ_ONLY\"}\n                and pub_p.is_file()\n                and not pub_p.is_symlink()\n                and \"certification=CERTIFIED\" in pub_p.read_text(encoding=\"utf-8\", errors=\"replace\")\n            ):\n                continue\n            missing.append(djid)\n        if missing:",
+      "old": "        missing = []\n        for djid in required_drafts:\n            entry = classified.get(djid)\n            if not isinstance(entry, Mapping) or entry.get(\"preserved_untouched\") is not True:\n                missing.append(djid)\n                continue\n            cls_name = _clean(entry.get(\"classification\")).upper()\n            if cls_name not in {\n                \"SUPERSEDED_BY_CERTIFIED_SUCCESSOR\",\n                \"SUPERSEDED_BY_INTEGRATED_COMMIT\",\n                \"HISTORICAL_ABANDONED_DRAFT_PRESERVED\",\n            }:\n                missing.append(f\"{djid}:invalid_cls:{cls_name}\")\n        if missing:",
+      "path": "tools/mirror_sync/worker_cross_domain_handoff.py",
+      "type": "replace_text"
+    },
+    {
+      "expected_count": 1,
+      "expected_sha256": "9b47070b4fe21c87029ef37bb426d876db58864a1b7627d42c3788b298dafcb9",
+      "new": "    assert bad_bc is not None and bad_bc[\"satisfied\"] is False\n    assert \"authorized_domain_broadcast_coverage_and_acknowledgements\" in bad_bc[\"unmet_criteria\"]\n\n    # Positive 2: draft settled and certified terminally (removed from unclassified drafts) -> accepted\n    hpath.write_text(json.dumps({\"handoff_id\": \"HO-WORKERCONTROLP-UX-1111222233334444\", \"lifecycle_state\": \"ACKNOWLEDGED_NON_BLOCKING\"}), encoding=\"utf-8\")\n    lpath = qroot / \"maintenance\" / \"historical_reconciliation_ledger.json\"\n    ldoc = json.loads(lpath.read_text(encoding=\"utf-8\"))\n    ldoc[\"historical_drafts_classified\"].pop(\"UX-RBAC-P0-001-PREVIEW-CERT-READONLY-R1\", None)\n    lpath.write_text(json.dumps(ldoc), encoding=\"utf-8\")\n    (qroot / \"results\" / \"UX-RBAC-P0-001-PREVIEW-CERT-READONLY-R1.json\").write_text(json.dumps({\n        \"job_id\": \"UX-RBAC-P0-001-PREVIEW-CERT-READONLY-R1\",\n        \"status\": \"READ_ONLY_COMPLETE\",\n        \"certification\": \"CERTIFIED_READ_ONLY\",\n        \"production_touched\": False,\n    }), encoding=\"utf-8\")\n    (qroot / \"published\" / \"UX-RBAC-P0-001-PREVIEW-CERT-READONLY-R1.json\").write_text(\n        \"published=2026-12-19T03:53:54Z\\ncommit=e3fb531e512ab67573242826bf6d704f735e6a76\\ncertification=CERTIFIED_READ_ONLY\\n\",\n        encoding=\"utf-8\",\n    )\n    ok_settled = wch.verify_domain_acceptance_criteria_from_evidence(\n        handoff, cert_ev, repo_root=repo, state_root=qroot\n    )\n    assert ok_settled is not None and ok_settled[\"satisfied\"] is True\n\n\ndef test_mb4_broadcast_deduplication_and_non_blocking_ack",
+      "old": "    assert bad_bc is not None and bad_bc[\"satisfied\"] is False\n    assert \"authorized_domain_broadcast_coverage_and_acknowledgements\" in bad_bc[\"unmet_criteria\"]\n\n\ndef test_mb4_broadcast_deduplication_and_non_blocking_ack",
+      "path": "backend/tests/test_worker_p0_megamultibloques_recovery_broadcast.py",
+      "type": "replace_text"
+    }
+  ],
+  "base_sha": "2f67975791c2f5515eca9e2c86330b5697b3f3a2",
+  "checks": [
+    {
+      "paths": [
+        "tools/mirror_sync/worker_cross_domain_handoff.py",
+        "backend/tests/test_worker_p0_megamultibloques_recovery_broadcast.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_worker_p0_megamultibloques_recovery_broadcast.py",
+        "backend/tests/test_p0_v41_prepared_sha256_self_diagnose_mb24.py",
+        "backend/tests/test_worker_universal_multichat_handoff_p2.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "commit_message": "fix(worker-p0-megamultibloques): accept certified terminal settlement in Domain 6 draft verifier",
+  "human_summary_language": "es",
+  "job_id": "EDARSAHUB-P0-MEGAMULTIBLOQUES-RECOVERY-BROADCAST-R2-20261219",
+  "mode": "MUTATION",
+  "objective": "Extender verificador Domain 6 (_check_existing_drafts_reconciled_without_duplicates) para reconocer tambien borradores que ya alcanzaron cierre terminal certificado (results + published), junto con su regresion determinista en Edarsahub_Desarrollo sin tocar Produccion.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "",
+    "role": "SuperAdministrador",
+    "source": "AGY_P0_MEGAMULTIBLOQUES_RECOVERY"
+  },
+  "rollback_plan": "Revertir el commit de EDARSAHUB-P0-MEGAMULTIBLOQUES-RECOVERY-BROADCAST-R2-20261219 en Edarsahub_Desarrollo; Produccion intacta.",
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "HIGH",
+    "project_id": "EDARSAHUB",
+    "resource_claims": [
+      "tools/mirror_sync/worker_cross_domain_handoff.py",
+      "backend/tests/test_worker_p0_megamultibloques_recovery_broadcast.py"
+    ]
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
