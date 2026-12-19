@@ -1,0 +1,30 @@
+{
+  "base_sha": "70f52dd44b94c9f9cf3b6c509f7894874536f3ee",
+  "blockers": [],
+  "candidate_sha": "dd4204ff9af491d50839c590b50442b1e2f616d4",
+  "certification": "PENDING_AUDIT_EVIDENCE",
+  "completed_at_utc": "2026-12-19T02:42:56Z",
+  "development_sha": "dd4204ff9af491d50839c590b50442b1e2f616d4",
+  "execution_base_sha": "70f52dd44b94c9f9cf3b6c509f7894874536f3ee",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [
+    "backend/modules/comercial_benchmark/ethical_monetization.py",
+    "backend/tests/test_mb41_m8_9_ethical_monetization_contract.py"
+  ],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "EDARSAHUB-MB41-M8-9-ETHICAL-MONETIZATION-R1-20261219",
+  "percent_complete": 95,
+  "production_touched": false,
+  "published_at_utc": "2026-12-19T02:48:56Z",
+  "quality_gate": "PASS",
+  "requested_base_sha": "6ea0112dca755d464050fa9e8efc24fd64b85a59",
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-19T02:42:48Z",
+  "status": "INTEGRATED",
+  "summary_es": "ChatGPT envio cambios exactos; el Worker uso worktree aislado, writer lock y compare-and-swap remoto, publico solo fast-forward y certifico topology 0/0 sin merge, rebase ni force. Produccion no fue tocada.",
+  "tests": "PASS",
+  "work_completion": "PENDING_CERTIFICATION"
+}
