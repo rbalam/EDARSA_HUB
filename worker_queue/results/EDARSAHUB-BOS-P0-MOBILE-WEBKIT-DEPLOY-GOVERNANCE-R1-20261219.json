@@ -1,0 +1,43 @@
+{
+  "base_sha": "dbe21cde6b9660e23307901cc744c00326c30b42",
+  "blockers": [
+    "check_failed:pytest"
+  ],
+  "candidate_sha": "d16ea97a7db73b62810ed46e6fb9d4a716c0ee05",
+  "certification": "NOT_CERTIFIED",
+  "completed_at_utc": "2026-12-19T06:08:12Z",
+  "execution_base_sha": "dbe21cde6b9660e23307901cc744c00326c30b42",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [
+    "backend/tests/test_mb_p0_06_mobile_continuity_webkit_safari.py",
+    "backend/tests/test_mb_p0_07_deployment_governance_manifest_broadcast.py",
+    "backend/tests/test_ux_m03_browser_login_regression.py",
+    "docs/EDARSAHUB_MAXIMAS_INQUEBRANTABLES.md",
+    "docs/agent-governance/lessons/ARCHITECTURAL_FAILURES_AND_LESSONS.md",
+    "docs/operacion/GOBERNANZA_DESPLIEGUE_Y_MANIFIESTO_LIBERACION_P0.md",
+    "docs/operacion/MODO_TRABAJO_CAMBIOS_ATOMICOS.md",
+    "frontend/src/components/comercial/PresupuestoVentasPanel.jsx",
+    "frontend/src/components/navigation/EnterpriseNavigationMenu.jsx",
+    "frontend/src/contexts/AuthContext.jsx",
+    "frontend/src/pages/TableroEjecutivo.js",
+    "frontend/src/services/accessContextService.js",
+    "tools/mirror_sync/release_manifest.py",
+    "tools/mirror_sync/worker_repair_auto_loop.py"
+  ],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "EDARSAHUB-BOS-P0-MOBILE-WEBKIT-DEPLOY-GOVERNANCE-R1-20261219",
+  "percent_complete": 80,
+  "production_touched": false,
+  "published_at_utc": "2026-12-19T06:08:19Z",
+  "quality_gate": "FAIL",
+  "requested_base_sha": "dbe21cde6b9660e23307901cc744c00326c30b42",
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-19T06:08:03Z",
+  "status": "GIT_TESTS_FAILED",
+  "summary_es": "La orden de ChatGPT no se integro porque una validacion o candado fallo. El worker se detuvo sin ampliar el alcance y sin tocar Produccion.",
+  "tests": "FAIL",
+  "work_completion": "NOT_CERTIFIED"
+}
