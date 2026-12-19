@@ -4,7 +4,7 @@
   "branch": "Edarsahub_Desarrollo",
   "convergence_status": "SYNC",
   "development_sha": "f8498e406a687d0e802fbaf685dceb7bcb7ea9bf",
-  "generated_at_utc": "2026-12-19T21:41:34Z",
+  "generated_at_utc": "2026-12-19T21:43:04Z",
   "history": {
     "done_total_local": 4522,
     "pending_total_local": 0,
@@ -16,43 +16,43 @@
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 710,
+      "age_seconds": 800,
       "job_id": "EDARSAHUB-P0-JARVIS-AUTONOMOUS-CONTINUITY-CORE-R1-20261219",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 544,
+      "age_seconds": 634,
       "job_id": "EDARSAHUB-P0-JARVIS-AUTONOMOUS-CONTINUITY-CORE-R2-20261219",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 762,
+      "age_seconds": 852,
       "job_id": "EDARSAHUB-P0-JARVIS-CENTRO-CONTROL-VISIBILITY-R1-20261219",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 870,
+      "age_seconds": 960,
       "job_id": "EDARSAHUB-P0-JARVIS-PC01-HANDOFF-VERIFIERS-R1-20261219",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 347,
+      "age_seconds": 436,
       "job_id": "EDARSAHUB-P0-MB02-COMERCIAL-INTRADAY-PARITY-LIVE-AUDIT-R1-20261219",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 458,
+      "age_seconds": 548,
       "job_id": "EDARSAHUB-P0-MB02-COMERCIAL-INTRADAY-PARITY-PROFILE-R1-20261219",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2473,
+      "age_seconds": 2563,
       "job_id": "SEM-REQUEST-AEFCD4E9C06712E9AD18E192",
       "reason": null,
       "state": "RESULT_READY"
@@ -72,8 +72,8 @@
   "runtime": {
     "current_job_id": null,
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-19T21:41:33Z",
-    "last_receive_utc": "2026-12-19T21:41:28Z",
+    "last_cycle_utc": "2026-12-19T21:42:44Z",
+    "last_receive_utc": "2026-12-19T21:42:39Z",
     "last_terminal_utc": "2026-12-19T21:35:47Z",
     "pid": "1214382",
     "runtime_fingerprint": {
