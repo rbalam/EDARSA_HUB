@@ -1,0 +1,63 @@
+{
+  "actions": [
+    {
+      "content": "\"\"\"MMB18 — Integral Non-Compensatory Commercial Certification Evaluator (Adaptive BOS).\n\nOwner: BOS_CERTIFICATION.\nEvaluates all 12 critical dimensions. Critical criteria are strictly NON-COMPENSATORY:\nany single unverified or failed critical gate prevents certification (`certified=False`).\n\"\"\"\nfrom __future__ import annotations\n\nimport hashlib\nimport json\nfrom typing import Any, Mapping\n\nNON_COMPENSATORY_CERTIFICATION_DIMENSIONS = (\n    \"SEGURIDAD_Y_RBAC\",\n    \"AISLAMIENTO_EMPRESARIAL\",\n    \"COSTOS_Y_MEDICION\",\n    \"IDEMPOTENCIA\",\n    \"FACTURACION\",\n    \"RESULTADOS_RAAS\",\n    \"NEUTRALIDAD_COMERCIAL\",\n    \"PRIVACIDAD\",\n    \"UX\",\n    \"RENDIMIENTO\",\n    \"CONCURRENCIA\",\n    \"RECUPERACION_Y_ROLLBACK\",\n)\n\n\ndef evaluate_integral_commercial_certification(\n    dimension_results: Mapping[str, Mapping[str, Any]],\n) -> dict[str, Any]:\n    \"\"\"Fail-closed non-compensatory certification over all 12 commercial dimensions.\"\"\"\n    passed: list[str] = []\n    failed: list[str] = []\n    missing: list[str] = []\n\n    for dim in NON_COMPENSATORY_CERTIFICATION_DIMENSIONS:\n        entry = dimension_results.get(dim)\n        if not isinstance(entry, Mapping):\n            missing.append(dim)\n            continue\n        status = str(entry.get(\"status\") or \"\").upper()\n        evidence_ref = str(entry.get(\"evidence_ref\") or \"\").strip()\n        if status == \"PASS\" and evidence_ref:\n            passed.append(dim)\n        else:\n            failed.append(dim)\n\n    certified = len(passed) == len(NON_COMPENSATORY_CERTIFICATION_DIMENSIONS) and not failed and not missing\n    canonical = json.dumps(\n        {\n            \"passed\": passed,\n            \"failed\": failed,\n            \"missing\": missing,\n            \"certified\": certified,\n        },\n        sort_keys=True,\n    )\n    return {\n        \"schema\": \"edarsahub.mmb18-integral-commercial-certification.v1\",\n        \"non_compensatory\": True,\n        \"certified\": certified,\n        \"status\": \"INTEGRAL_COMMERCIAL_CERTIFIED\" if certified else \"NOT_CERTIFIED_CRITICAL_GATE_FAILED\",\n        \"passed_count\": len(passed),\n        \"total_dimensions\": len(NON_COMPENSATORY_CERTIFICATION_DIMENSIONS),\n        \"passed_dimensions\": passed,\n        \"failed_dimensions\": failed,\n        \"missing_dimensions\": missing,\n        \"evidence_sha256\": hashlib.sha256(canonical.encode(\"utf-8\")).hexdigest(),\n        \"tariffs_approved\": False,\n        \"production_touched\": False,\n    }\n",
+      "path": "backend/modules/comercial_benchmark/integral_commercial_certification.py",
+      "type": "write_file"
+    },
+    {
+      "content": "\"\"\"MMB18 contract tests — Integral Non-Compensatory Commercial Certification.\"\"\"\nfrom __future__ import annotations\n\nfrom modules.comercial_benchmark.integral_commercial_certification import (\n    NON_COMPENSATORY_CERTIFICATION_DIMENSIONS,\n    evaluate_integral_commercial_certification,\n)\n\n\ndef test_mmb18_non_compensatory_gate_fails_if_even_one_dimension_fails_or_lacks_evidence():\n    assert len(NON_COMPENSATORY_CERTIFICATION_DIMENSIONS) == 12\n    all_pass = {\n        dim: {\"status\": \"PASS\", \"evidence_ref\": f\"SHA-{dim}\"}\n        for dim in NON_COMPENSATORY_CERTIFICATION_DIMENSIONS\n    }\n    ok = evaluate_integral_commercial_certification(all_pass)\n    assert ok[\"certified\"] is True\n    assert ok[\"non_compensatory\"] is True\n    assert ok[\"passed_count\"] == 12\n\n    one_fail = dict(all_pass)\n    one_fail[\"SEGURIDAD_Y_RBAC\"] = {\"status\": \"FAIL\", \"evidence_ref\": \"SHA-FAIL\"}\n    bad = evaluate_integral_commercial_certification(one_fail)\n    assert bad[\"certified\"] is False\n    assert bad[\"failed_dimensions\"] == [\"SEGURIDAD_Y_RBAC\"]\n\n    no_ev = dict(all_pass)\n    no_ev[\"PRIVACIDAD\"] = {\"status\": \"PASS\", \"evidence_ref\": \"\"}\n    bad_ev = evaluate_integral_commercial_certification(no_ev)\n    assert bad_ev[\"certified\"] is False\n    assert bad_ev[\"failed_dimensions\"] == [\"PRIVACIDAD\"]\n",
+      "path": "backend/tests/test_mmb18_integral_commercial_certification_contract.py",
+      "type": "write_file"
+    }
+  ],
+  "base_sha": "7deeb205f875711c85208911a7e7e5adab3a4ec7",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/comercial_benchmark/integral_commercial_certification.py",
+        "backend/tests/test_mmb18_integral_commercial_certification_contract.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_mmb18_integral_commercial_certification_contract.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "commit_message": "feat(adaptive-bos-mmb18): apply PREP-BOS_CERTIFICAT-7A38A8D3679D (MMB18 Integral Commercial Certification)",
+  "human_summary_language": "es",
+  "job_id": "EDARSAHUB-ADAPTIVE-BOS-MMB18-INTEGRAL-CERTIFICATION-R1-20261219",
+  "mode": "MUTATION",
+  "objective": "[V4.3 OLA 4 / MMB18 / PREP-BOS_CERTIFICAT-7A38A8D3679D] MMB18 Integral Commercial Certification: evaluador estrictamente no compensatorio de las 12 dimensiones criticas (seguridad/RBAC, aislamiento, costos, idempotencia, facturacion, RaaS, neutralidad, privacidad, UX, rendimiento, concurrencia, recuperacion/rollback); solo PREPARE.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "antigravity-cli",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-antigravity-worker"
+  },
+  "rollback_plan": "git revert <commit_sha> en Edarsahub_Desarrollo y reejecutar pytest backend/tests/test_mmb18_integral_commercial_certification_contract.py",
+  "scheduling": {
+    "bounded_context": "BOS_CERTIFICATION",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "HIGH",
+    "project_id": "EDARSAHUB",
+    "resource_claims": [
+      "backend/modules/comercial_benchmark/integral_commercial_certification.py",
+      "backend/tests/test_mmb18_integral_commercial_certification_contract.py"
+    ]
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
