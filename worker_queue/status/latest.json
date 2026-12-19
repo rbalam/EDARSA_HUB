@@ -4,7 +4,7 @@
   "branch": "Edarsahub_Desarrollo",
   "convergence_status": "SYNC",
   "development_sha": "761b31721e1866a539200a8a3947c79fe48185bb",
-  "generated_at_utc": "2026-12-19T05:53:09Z",
+  "generated_at_utc": "2026-12-19T05:55:04Z",
   "history": {
     "done_total_local": 4481,
     "pending_total_local": 0,
@@ -16,31 +16,31 @@
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 601,
+      "age_seconds": 716,
       "job_id": "EDARSAHUB-MB41-MMB05-SEMANTIC-EXTRACT-REUSE-VERIFIER-R1-20261219",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1022,
+      "age_seconds": 1137,
       "job_id": "SEM-REQUEST-223F38E54E028C3D6C1D9002",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1983,
+      "age_seconds": 2098,
       "job_id": "SEM-REQUEST-427634B77BBE16F76375AD57",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1460,
+      "age_seconds": 1575,
       "job_id": "SEM-REQUEST-4CA3CAFD4BCD5CFA55DA82C7",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 693,
+      "age_seconds": 807,
       "job_id": "SEM-WORKER_RUNTIME_CONVERGENCE-WORKER_RESULT_DETAIL_READ-65589FBA542991A37B9D",
       "reason": null,
       "state": "RESULT_READY"
@@ -60,13 +60,13 @@
   "runtime": {
     "current_job_id": null,
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-19T05:52:57Z",
-    "last_receive_utc": "2026-12-19T05:52:52Z",
+    "last_cycle_utc": "2026-12-19T05:55:02Z",
+    "last_receive_utc": "2026-12-19T05:54:57Z",
     "last_terminal_utc": "2026-12-19T05:43:08Z",
-    "pid": "977125",
+    "pid": "1511848",
     "runtime_fingerprint": {
       "active_mcp_backend_tree_sha": "4f505c1fa28f38ab124c408f153c9244a5256dee6b5fee60379b4fb6e650f8f4",
-      "active_worker_code_tree_sha": "53afe6f7f506d8cdb57d42e4b20d1bc3e6183a9c",
+      "active_worker_code_tree_sha": "df9df36accca3dd01438c2b9aa1c9f4779347d45",
       "actual_generation": "20261117-universal-job-worker-lifecycle-v4",
       "branch": "Edarsahub_Desarrollo",
       "development_sha": "761b31721e1866a539200a8a3947c79fe48185bb",
@@ -76,30 +76,12 @@
         "backend": null,
         "mcp": null,
         "production_touched": false,
-        "reason": "UNAUTHORIZED_LOCAL_DEPENDENCIES_PRESENT",
+        "reason": "RUNTIME_ATTESTATION_TREE_MISMATCH",
         "schema": "edarsahub.mcp-backend-process-verification.v1",
-        "status": "UNAUTHORIZED_LOCAL_DEPENDENCIES",
-        "unauthorized_local_dependencies": [
-          "backend/core/centro_control/routes.py",
-          "backend/core/db.py",
-          "backend/core/rbac/middleware.py",
-          "backend/core/rbac/repository_sql.py",
-          "backend/core/rbac_helper_sql.py",
-          "backend/core/refresh_tokens.py",
-          "backend/core/scheduler/job_logger.py",
-          "backend/core/scheduler/routes.py",
-          "backend/core/scheduler/scheduler_manager.py",
-          "backend/core/scheduler/sql_repository.py",
-          "backend/core/security.py",
-          "backend/core/sql_first/connection_factory.py",
-          "backend/core/sql_first/runtime_safety.py",
-          "backend/modules/auth/repository.py",
-          "backend/server.py",
-          "tools/mirror_sync/release_manifest.py",
-          "tools/mirror_sync/worker_repair_auto_loop.py"
-        ],
+        "status": "STALE_BACKEND_MCP_RUNTIME",
+        "unauthorized_local_dependencies": [],
         "verified": false,
-        "workspace_clean_for_identity_paths": false
+        "workspace_clean_for_identity_paths": true
       },
       "mcp_backend_runtime_verified": false,
       "mcp_backend_tree_aligned": false,
@@ -115,7 +97,7 @@
         "production_fail_closed"
       ],
       "schema": "edarsahub.worker-runtime-fingerprint.v1",
-      "worker_code_tree_aligned": false,
+      "worker_code_tree_aligned": true,
       "worker_code_tree_sha": "df9df36accca3dd01438c2b9aa1c9f4779347d45"
     }
   },
