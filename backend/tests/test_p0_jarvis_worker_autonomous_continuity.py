@@ -605,6 +605,10 @@ def test_jarvis_v1_native_binding_and_reentry(tmp_path, source):
     assert record["requested_capability"] == "REPOSITORY_CONTRACT_AUDIT_BOUNDED"
     assert record["dependency_satisfied"] is False
     assert wch._compact_handoff_view(record)["jarvis_plan"]["action"] == "FOLLOW_EXISTING_RESULT"
+    adoption = wch.summarize_handoffs_for_domain(source, state_root=root)["jarvis_adoption"]
+    assert adoption["native_dispatches"] == 1
+    assert adoption["native_certified_returns"] == 0
+    assert adoption["native_source_resumptions"] == 0
 
 
 def test_jarvis_v1_does_not_infer_permission_from_text_or_audit(tmp_path, monkeypatch):
@@ -727,3 +731,102 @@ def test_jarvis_v1_generic_pass_cannot_count_as_domain_return(tmp_path, monkeypa
     assert out["isolated_errors"] == [] and out["returned_this_cycle"] == []
     assert out["jarvis_pending_by_action"] == {"REQUIRE_DOMAIN_EVIDENCE": 1}
     assert wch.load_handoff("HO-SEMANTIC-GAP", state_root=root)["dependency_satisfied"] is False
+
+
+def test_jarvis_retains_72h_beyond_raw_limit_without_double_counting():
+    end = datetime(2026, 1, 5, tzinfo=timezone.utc)
+    history = []
+    for n in range(72 * 240 + 1):
+        dt = end - timedelta(seconds=n * 15)
+        history.append({"at_utc": wac.utc_now(dt), "healthy": n != 4000,
+                        "verified_returns": int(n in (200, 4000, 13000)),
+                        "successors_activated": int(n in (200, 3000))})
+    history.reverse()
+    older = wac._compact_evicted_cycles(history, [], now_dt=end)
+    raw = history[-wac.MAX_HISTORY_ENTRIES:]
+    assert len(older) <= 72 * 12 + 1
+    reloaded = wac._compact_evicted_cycles(raw, json.loads(json.dumps(older)), now_dt=end)
+    assert older == reloaded
+    for hours, returns in ((24, 2), (72, 3)):
+        window = wac._compute_window_telemetry(raw, window_hours=hours, now_dt=end, older_cycles=reloaded)
+        assert window["span_hours"] == hours and window["cycles"] == hours * 240 + 1
+        assert window["healthy_cycles"] == window["cycles"] - 1
+        assert window["handoffs_returned_certified"] == returns
+        assert window["cycles_with_work"] == returns + 1
+        assert window["max_gap_seconds"] == 15 and not window["excluded_boundary_cycles"]
+
+
+def test_jarvis_conservative_boundary_and_missing_history():
+    end = datetime(2026, 1, 5, 0, 1, tzinfo=timezone.utc)
+    cutoff = int((end - timedelta(hours=72)).timestamp())
+    older = [[cutoff - 60, cutoff + 10, 2, 2, 1, 1, 70],
+             [cutoff - 200, cutoff - 200, 1, 1, 1, 1, 0],
+             ["corrupt"], [cutoff, cutoff, 1, 2, 0, 0, 0]]
+    kept = wac._compact_evicted_cycles([], older, now_dt=end)
+    assert kept == older[:1]
+    window = wac._compute_window_telemetry([], window_hours=72, now_dt=end, older_cycles=kept)
+    assert window["excluded_boundary_cycles"] == 2
+    assert window["observation_status"] == "NO_SAMPLES"
+    assert window["cycles_with_work"] == window["handoffs_returned_certified"] == 0
+    assert wac._compact_evicted_cycles([], kept, now_dt=end + timedelta(minutes=5)) == []
+
+
+def test_jarvis_native_attribution_checks_domain_job_and_evidence():
+    end = datetime(2026, 1, 5, tzinfo=timezone.utc)
+    jid = "TEST-ONLY-1"
+    cert = "CERTIFIED_READ_ONLY"
+    dispatch = {"event": "DISPATCHED", "at_utc": wac.utc_now(end - timedelta(hours=30)),
+                "resolution_job_id": jid, "auto_dispatch": True,
+                "details": {"job_id": jid, "jarvis_binding": True, "publication_status": "SUBMITTED"}}
+    result = {"event": "RETURNED_CERTIFIED_TO_SOURCE", "at_utc": wac.utc_now(end - timedelta(hours=2)),
+              "resolution_job_id": jid, "details": {"resolution_job_id": jid, "certification": cert}}
+    h = {"source_domain": "JARVIS", "target_domain": "WORKER_CONTROL_PLANE", "handoff_id": "HO-ONE",
+         "production_allowed": False, "production_touched": False, "grants_target_permissions": False,
+         "dependency_satisfied": True, "lifecycle_state": "RETURNED_TO_SOURCE", "resolution_job_id": jid,
+         "history": [dispatch, result], "certification": cert,
+         "evidence_link": {"resolution_job_id": jid, "acceptance_criteria_verified": True,
+                           "production_touched": False, "certification": cert}}
+    def observe(records, domain="JARVIS"):
+        return wch._jarvis_domain_adoption(records, domain, now_dt=end)
+    out = observe([h, h])
+    assert out["handoffs"] == out["native_dispatches"] == out["native_certified_returns"] == 1
+    assert out["native_source_resumptions"] == 0
+    assert out["windows"]["24h"] == {"native_dispatches": 0, "native_certified_returns": 1}
+    assert out["windows"]["72h"] == {"native_dispatches": 1, "native_certified_returns": 1}
+    assert observe([h], "COMERCIAL_ANALYTICS")["handoffs"] == 0
+    for bad in ({"resolution_job_id": "OTHER"}, {"history": [result]}, {"history": [result, dispatch]},
+                {"production_touched": True}, {"dependency_satisfied": False},
+                {"evidence_link": {**h["evidence_link"], "acceptance_criteria_verified": False}},
+                {"history": [{**dispatch, "details": {**dispatch["details"], "publication_status": "EXISTS"}}, result]},
+                {"history": [{**dispatch, "details": {**dispatch["details"], "jarvis_binding": False}}, result]}):
+        assert observe([{**h, **bad}])["native_certified_returns"] == 0
+    assert observe([{**h, "history": []}])["verified_returns"] == 1
+
+
+def test_jarvis_passive_notice_receipt_does_not_execute_or_certify(tmp_path):
+    repo, root, _ = _init_mini_repo(tmp_path)
+    req = _jarvis_v1_request()
+    req["objective"] = "Notificación de coordinación transversal para adoptar el contrato vigente."
+    req["constraints"] = {"target_domain": "WORKER_CONTROL_PLANE", "auto_dispatch": False,
+                          "acceptance_criteria": ["production_touched_false"]}
+    kwargs = dict(state_root=root, repo_root=repo, submit_fn=pytest.fail,
+                  identity_resolver=_canonical_superadmin_resolver)
+    item = wch.register_cross_domain_handoff(
+        req, current_user=_canonical_superadmin_resolver("tester@example.org"), **kwargs)
+    hid = item["handoff_id"]
+    initial = wch.load_handoff(hid, state_root=root)
+    assert wch._is_passive_notice(initial)
+    for override in ({"auto_dispatch": True}, {"source_job_id": "ACTIVE-JOB"},
+                     {"requested_capability": "WORKER_RESULT_DETAIL_READ"}, {"successor_spec": {"ready": True}},
+                     {"acceptance_criteria": ["parity"]}, {"authorization_ref": "PENDING"},
+                     {"production_allowed": True}, {"lifecycle_state": "BLOCKED_POLICY"},
+                     {"source_objective": "Completar el trabajo funcional pendiente."}):
+        assert not wch._is_passive_notice({**initial, **override})
+    first = wch.reconcile_cross_domain_handoffs(**kwargs)
+    assert first["returned_this_cycle"] == first["dispatched_this_cycle"] == first["isolated_errors"] == []
+    notice = wch.load_handoff(hid, state_root=root)
+    assert notice["lifecycle_state"] == "ACKNOWLEDGED_NON_BLOCKING"
+    assert notice["certification"] == "NOT_CERTIFIED" and notice["dependency_satisfied"] is False
+    assert notice["resolution_job_id"] is None and notice["production_touched"] is False
+    wch.reconcile_cross_domain_handoffs(**kwargs)
+    assert wch.load_handoff(hid, state_root=root) == notice

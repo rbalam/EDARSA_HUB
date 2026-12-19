@@ -3195,6 +3195,7 @@ def dispatch_handoff_resolution(
     identity_resolver: Any = None,
     submit_fn: Any = None,
     now_utc: datetime | None = None,
+    _jarvis_binding: bool = False,
     now_epoch: float | None = None,
 ) -> dict[str, Any]:
     """Publish resolution work exclusively via gate_chain_publisher.submit() with RBAC & auth revalidation."""
@@ -3420,6 +3421,7 @@ def dispatch_handoff_resolution(
                 "job_id": pub_job_id,
                 "capability": _clean(handoff.get("requested_capability") or handoff.get("assigned_capability")).upper(),
                 "publication_status": pub_status,
+                "jarvis_binding": _jarvis_binding is True and pub_status in {"PUBLISHED", "SUBMITTED"},
             },
         )
         save_handoff(handoff, state_root=qroot)
@@ -5671,6 +5673,7 @@ def update_pending_handoff(
     authorization_ref: str | None = None,
     resolution_job_id: str | None = None,
     semantic_assessment: Mapping[str, Any] | None = None,
+    _jarvis_binding: bool = False,
     allow_reassign_capability: bool = False,
     current_user: Mapping[str, Any] | None = None,
     requester: Mapping[str, Any] | None = None,
@@ -5975,7 +5978,7 @@ def update_pending_handoff(
     dispatch_out: dict[str, Any] | None = None
     if cls.get("dispatch_eligible") is True and handoff.get("auto_dispatch") is True:
         dispatch_out = dispatch_handoff_resolution(
-            handoff,
+            handoff, _jarvis_binding=_jarvis_binding,
             state_root=qroot,
             repo_root=repo_root,
             current_user=current_user,
@@ -6647,7 +6650,7 @@ def _bind_jarvis_readonly(record, plan, *, state_root, repo_root, identity_resol
         if load_handoff(hid, state_root=state_root) != record:
             return None
         return update_pending_handoff(
-            hid, requested_capability=cap, requested_constraints=constraints,
+            hid, _jarvis_binding=True, requested_capability=cap, requested_constraints=constraints,
             current_user=actor, state_root=state_root, repo_root=repo_root,
             submit_fn=submit_fn, identity_resolver=identity_resolver,
             now_utc=now_utc, now_epoch=now_epoch,
@@ -6683,6 +6686,20 @@ def reconcile_cross_domain_handoffs(
         hid = _clean(record.get("handoff_id"))
         state = _clean(record.get("lifecycle_state")).upper()
         if state in {"BLOCKED_CYCLE", "BLOCKED_POLICY", "SUPERSEDED", "ACKNOWLEDGED_NON_BLOCKING"}:
+            continue
+        if _is_passive_notice(record):
+            try:
+                import fcntl
+                if not _JOB_ID_RE.fullmatch(hid):
+                    raise HandoffError("HANDOFF_ID_INVALID")
+                with open(handoffs_dir(qroot) / f"{hid}.supersede.lock", "a+", encoding="utf-8") as fh:
+                    fcntl.flock(fh.fileno(), fcntl.LOCK_EX)
+                    if load_handoff(hid, state_root=qroot) == record:
+                        _acknowledge_coordination_notice(record)
+                        save_handoff(record, state_root=qroot)
+                        reclassified_ids.append(hid)
+            except Exception as exc:
+                errors.append({"handoff_id": hid, "error": type(exc).__name__})
             continue
         if state == "RETURNED_TO_SOURCE":
             try:
@@ -7095,6 +7112,71 @@ def reconcile_cross_domain_handoffs(
     }
 
 
+def _jarvis_domain_adoption(items, domain, *, now_dt):
+    """Read existing domain history only. A recommendation alone never proves a dispatch."""
+    windows = {f"{hours}h": {"native_dispatches": 0, "native_certified_returns": 0}
+               for hours in (24, 72)}
+    counts = {"handoffs": 0, "verified_returns": 0, "native_dispatches": 0,
+              "native_certified_returns": 0, "native_source_resumptions": 0}
+    seen = set()
+    for item in items:
+        if domain not in (item.get("source_domain"), item.get("target_domain")):
+            continue
+        hid = _clean(item.get("handoff_id"))
+        if not hid or hid in seen:
+            continue
+        seen.add(hid)
+        counts["handoffs"] += 1
+        jid = _clean(item.get("resolution_job_id"))
+        if (not jid or item.get("production_touched") is not False
+                or item.get("production_allowed") is not False
+                or item.get("grants_target_permissions") is not False):
+            continue
+        link = item.get("evidence_link")
+        verified = (
+            item.get("lifecycle_state") == "RETURNED_TO_SOURCE"
+            and item.get("dependency_satisfied") is True
+            and item.get("certification") in TERMINAL_CERTIFICATIONS
+            and isinstance(link, Mapping) and link.get("acceptance_criteria_verified") is True
+            and link.get("resolution_job_id") == jid
+            and link.get("certification") == item.get("certification")
+            and link.get("production_touched") is False
+        )
+        counts["verified_returns"] += int(verified)
+        dispatched = returned = None
+        for entry in item.get("history") or ():
+            if not isinstance(entry, Mapping) or entry.get("resolution_job_id") != jid:
+                continue
+            details = entry.get("details")
+            if not isinstance(details, Mapping):
+                continue
+            at = policy_ctrl._parse_utc(entry.get("at_utc"))
+            if at is None or at > now_dt:
+                continue
+            if (entry.get("event") == "DISPATCHED" and entry.get("auto_dispatch") is True
+                    and details.get("jarvis_binding") is True and details.get("job_id") == jid
+                    and details.get("publication_status") in {"PUBLISHED", "SUBMITTED"}):
+                dispatched = dispatched or at
+            elif (verified and dispatched and entry.get("event") == "RETURNED_CERTIFIED_TO_SOURCE"
+                  and details.get("resolution_job_id") == jid and at >= dispatched
+                  and details.get("certification") == item.get("certification")):
+                returned = returned or at
+        if dispatched is None:
+            continue
+        counts["native_dispatches"] += 1
+        counts["native_certified_returns"] += int(returned is not None)
+        counts["native_source_resumptions"] += int(
+            returned is not None and item.get("source_resumed") is True and bool(item.get("resumed_job_id"))
+        )
+        for hours in (24, 72):
+            window = windows[f"{hours}h"]
+            if (now_dt - dispatched).total_seconds() <= hours * 3600:
+                window["native_dispatches"] += 1
+            if returned and (now_dt - returned).total_seconds() <= hours * 3600:
+                window["native_certified_returns"] += 1
+    return {**counts, "windows": windows, "as_of_utc": now_dt.strftime("%Y-%m-%dT%H:%M:%SZ")}
+
+
 def _compact_handoff_view(h: Mapping[str, Any]) -> dict[str, Any]:
     res_jid = h.get("resolution_job_id")
     st = _clean(h.get("lifecycle_state")).upper()
@@ -7212,6 +7294,7 @@ def summarize_handoffs_for_domain(
     return {
         "schema": "edarsahub.worker-go-context-handoffs.v1",
         "domain": dom,
+        "jarvis_adoption": _jarvis_domain_adoption(all_items, dom, now_dt=datetime.now(timezone.utc)),
         "outgoing_handoffs": outgoing,
         "incoming_handoffs": incoming,
         "satisfied_resolutions": satisfied_resolutions,
@@ -7642,6 +7725,56 @@ def _normalize_objective_text(raw: Any) -> str:
     return text
 
 
+def _acknowledge_coordination_notice(rec, *, actor_email=None):
+    """Non-blocking receipt, never a certification or an assignment of business authority."""
+    st = _clean(rec.get("lifecycle_state")).upper()
+    now_str = utc_now()
+    _ensure_history(rec)
+    rec["handoff_kind"] = "INFORMATIONAL_COORDINATION_NOTICE"
+    rec["lifecycle_state"] = "ACKNOWLEDGED_NON_BLOCKING"
+    rec["has_executor"] = True
+    rec["assigned_executor"] = f"universal-worker-v4:{_clean(rec.get('target_domain')).upper()}:COORDINATION_NOTICE_ACK"
+    rec["executor_status"] = "ACKNOWLEDGED_NON_BLOCKING"
+    rec["requires_human_intervention"] = False
+    rec["human_intervention_reason"] = None
+    rec["next_allowed_action"] = "NONE"
+    rec["exception_code"] = None
+    rec["exception_reason"] = None
+    rec["dependency_satisfied"] = False
+    rec["certification"] = "NOT_CERTIFIED"
+    rec["acknowledged_at_utc"] = now_str
+    rec["updated_at_utc"] = now_str
+    _append_history(
+        rec,
+        "BROADCAST_NOTICE_ACKNOWLEDGED_NON_BLOCKING",
+        actor_email=actor_email,
+        details={
+            "previous_state": st,
+            "handoff_kind": "INFORMATIONAL_COORDINATION_NOTICE",
+            "certification_preserved": "NOT_CERTIFIED",
+        },
+    )
+
+
+def _is_passive_notice(rec):
+    """Only explicit informational deliveries without any execution or approval scope."""
+    return (
+        rec.get("lifecycle_state") in {"REGISTERED", "CLASSIFIED", "QUEUED_IN_TARGET_DOMAIN",
+                                        "ESCALATED_HUMAN_REQUIRED"}
+        and rec.get("exception_code") in (None, "HANDOFF_NO_EXECUTOR_STALLED", "TECHNICAL_RESOLUTION_PLAN_REQUIRED")
+        and rec.get("auto_dispatch") is False
+        and rec.get("production_allowed") is False and rec.get("production_touched") is False
+        and rec.get("grants_target_permissions") is False and rec.get("handoff_mode") == "READ_ONLY"
+        and rec.get("risk_level") == "LOW" and rec.get("certification") == "NOT_CERTIFIED"
+        and rec.get("acceptance_criteria") == ["production_touched_false"]
+        and not any(rec.get(k) for k in ("source_job_id", "requested_constraints", "successor_spec",
+                    "authorization_ref", "incident_id", "dispatch_attempts", "evidence_link",
+                    "prior_insufficient_resolutions", "resumed_job_id", "superseded_by_handoff_id",
+                    "assigned_executor", "assigned_capability", "handoff_kind"))
+        and _is_informational_broadcast_notice(rec)
+    )
+
+
 def _is_informational_broadcast_notice(record: Mapping[str, Any]) -> bool:
     """Strictly identify non-blocking READ_ONLY coordination/mandate broadcast notices."""
     if _clean(record.get("handoff_mode") or "READ_ONLY").upper() != "READ_ONLY":
@@ -7832,32 +7965,7 @@ def reconcile_handoff_backlog_and_unblock_cycles(
         if st in _CLOSED_NON_BLOCKING_STATES or rec.get("dependency_satisfied") is True:
             continue
         if _is_informational_broadcast_notice(rec):
-            now_str = utc_now()
-            _ensure_history(rec)
-            rec["handoff_kind"] = "INFORMATIONAL_COORDINATION_NOTICE"
-            rec["lifecycle_state"] = "ACKNOWLEDGED_NON_BLOCKING"
-            rec["has_executor"] = True
-            rec["assigned_executor"] = f"universal-worker-v4:{_clean(rec.get('target_domain')).upper()}:COORDINATION_NOTICE_ACK"
-            rec["executor_status"] = "ACKNOWLEDGED_NON_BLOCKING"
-            rec["requires_human_intervention"] = False
-            rec["human_intervention_reason"] = None
-            rec["next_allowed_action"] = "NONE"
-            rec["exception_code"] = None
-            rec["exception_reason"] = None
-            rec["dependency_satisfied"] = False
-            rec["certification"] = "NOT_CERTIFIED"
-            rec["acknowledged_at_utc"] = now_str
-            rec["updated_at_utc"] = now_str
-            _append_history(
-                rec,
-                "BROADCAST_NOTICE_ACKNOWLEDGED_NON_BLOCKING",
-                actor_email=actor_email,
-                details={
-                    "previous_state": st,
-                    "handoff_kind": "INFORMATIONAL_COORDINATION_NOTICE",
-                    "certification_preserved": "NOT_CERTIFIED",
-                },
-            )
+            _acknowledge_coordination_notice(rec, actor_email=actor_email)
             acknowledged_notices.append(hid)
             dirty_ids.add(hid)
 

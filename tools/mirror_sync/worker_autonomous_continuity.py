@@ -180,33 +180,81 @@ def load_continuity_state(state_root: Path | None = None) -> dict[str, Any]:
     }
 
 
+def _compact_evicted_cycles(history, prior, *, now_dt):
+    """Keep the last 500 raw samples plus bounded time aggregates in the same state."""
+    width = 5 * 60
+    now = int(now_dt.timestamp())
+    floor = now - 72 * 3600
+    bins = {}
+    for item in prior or ():
+        if not isinstance(item, list) or len(item) != 7 or any(type(v) is not int for v in item):
+            continue
+        start, end, count, healthy, returns, busy, gap = item
+        if (end < floor or end > now or start > end or start // width != end // width
+                or count <= 0 or min(healthy, returns, busy, gap) < 0
+                or max(healthy, busy) > count or gap > end - start):
+            continue
+        bins[start // width] = list(item)
+    # Every evicted sample enters exactly one bin. Keep UTC boundaries, even across restarts.
+    for entry in history[:-MAX_HISTORY_ENTRIES]:
+        dt = _parse_utc(entry.get("at_utc"))
+        if dt is None or not floor <= int(dt.timestamp()) <= now:
+            continue
+        at = int(dt.timestamp())
+        row = bins.setdefault(at // width, [at, at, 0, 0, 0, 0, 0])
+        row[6] = max(row[6], at - row[1], row[0] - at)
+        row[0], row[1] = min(row[0], at), max(row[1], at)
+        row[2] += 1
+        row[3] += int(entry.get("healthy") is True)
+        row[4] += int(entry.get("verified_returns") or 0)
+        row[5] += int(bool(entry.get("verified_returns") or entry.get("successors_activated")))
+    return [bins[k] for k in sorted(bins)]
+
+
 def _compute_window_telemetry(
     history: list[dict[str, Any]],
     *,
     window_hours: int,
     now_dt: datetime,
+    older_cycles=(),
 ) -> dict[str, Any]:
-    cutoff = now_dt - timedelta(hours=window_hours)
-    in_window: list[tuple[datetime, dict[str, Any]]] = []
+    now = int(now_dt.timestamp())
+    cutoff = now - window_hours * 3600
+    intervals = []
+    boundary = 0
+    for row in older_cycles:
+        if row[0] >= cutoff and row[1] <= now:
+            intervals.append(row)
+        elif row[0] < cutoff <= row[1]:
+            # A crossing bucket cannot prove which side of the cutoff a return belongs to.
+            boundary += row[2]
     for entry in history:
         dt = _parse_utc(entry.get("at_utc"))
-        if dt is not None and cutoff <= dt <= now_dt:
-            in_window.append((dt, entry))
-    total = len(in_window)
-    healthy = sum(1 for _, e in in_window if e.get("healthy") is True)
-    span_hours = 0.0
-    if total >= 2:
-        times = [t for t, _ in in_window]
-        span_hours = round(max(0.0, (max(times) - min(times)).total_seconds() / 3600.0), 3)
-    sla_pct = round((healthy / total) * 100.0, 2) if total > 0 else 0.0
+        if dt is not None and cutoff <= dt.timestamp() <= now:
+            at = int(dt.timestamp())
+            intervals.append([at, at, 1, int(entry.get("healthy") is True),
+                              int(entry.get("verified_returns") or 0),
+                              int(bool(entry.get("verified_returns") or entry.get("successors_activated"))), 0])
+    intervals.sort(key=lambda v: v[0])
+    total = healthy = returns = busy = gap = 0
+    last = cutoff
+    for start, end, n, ok, verified, work, internal_gap in intervals:
+        total += n
+        healthy += ok
+        returns += verified
+        busy += work
+        gap = max(gap, start - last, internal_gap)
+        last = max(end, last)
     return {
         "window_hours": window_hours,
         "cycles": total,
         "healthy_cycles": healthy,
-        "sla_pct": sla_pct,
-        "span_hours": span_hours,
-        "handoffs_returned_certified": sum(int(e.get("verified_returns") or 0) for _, e in in_window),
-        "cycles_with_work": sum(1 for _, e in in_window if e.get("verified_returns") or e.get("successors_activated")),
+        "sla_pct": round(100.0 * healthy / total, 2) if total else 0.0,
+        "span_hours": round((last - intervals[0][0]) / 3600.0, 3) if intervals else 0.0,
+        "max_gap_seconds": max(gap, now - last) if intervals else None,
+        "excluded_boundary_cycles": boundary,
+        "handoffs_returned_certified": returns,
+        "cycles_with_work": busy,
         "observation_status": "OBSERVED" if total else "NO_SAMPLES",
         "human_go_messages_required": 0,
         "independent_of_chat_agents": True,
@@ -779,12 +827,15 @@ def run_autonomous_continuity_cycle(
                 "successors_activated": int(successor_stage.get("total_successors_activated") or 0),
                 "errors_self_healed": int(self_correction_stage.get("recoverable_events_handled_count") or 0),
             })
-            if len(history) > MAX_HISTORY_ENTRIES:
-                history = history[-MAX_HISTORY_ENTRIES:]
+            older = _compact_evicted_cycles(history, state.get("older_cycle_bins"), now_dt=now_dt)
+            state["older_cycle_bins"] = older
+            history = history[-MAX_HISTORY_ENTRIES:]
             state["cycle_history"] = history
             state["continuity_windows"] = {
-                "24h": _compute_window_telemetry(history, window_hours=24, now_dt=now_dt),
-                "72h": _compute_window_telemetry(history, window_hours=72, now_dt=now_dt),
+                f"{hours}h": _compute_window_telemetry(
+                    history, window_hours=hours, now_dt=now_dt, older_cycles=older,
+                )
+                for hours in (24, 72)
             }
 
             cycle_report = {
