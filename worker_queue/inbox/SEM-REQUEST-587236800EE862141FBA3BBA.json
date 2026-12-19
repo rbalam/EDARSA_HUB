@@ -1,0 +1,50 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 8,
+        "paths": [
+          "backend/modules/worker_ingress/semantic_capabilities.py",
+          "backend/tests/test_bos_qa_stress_g2_executor_enablement.py",
+          "backend/tests/test_qa_stress_transactional_acid_m4.py",
+          "backend/modules/qa_stress/transactional_stress_suite.py"
+        ],
+        "search_terms": [
+          "BOS_QA_STRESS",
+          "test_bos_qa_stress_g2_executor_enablement",
+          "test_qa_stress_transactional_acid_m4",
+          "run_transactional_stress_suite",
+          "duplicate_and_partial_payments",
+          "HERMETIC_READONLY"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-587236800EE862141FBA3BBA",
+  "mode": "READ_ONLY",
+  "objective": "Recuperar huellas actuales tras drift comprobado de PREP-WORKER_INGRESS-31D01B7B8D07 para coordinar HO-FINANZASCXP-WORKERCONTROLP-974EEAC0863326B2 y ampliar suite fija de QA con ACID sintético, sin ejecutar pruebas previas. Solo repository_contract_audit actions=[] production_allowed=false sin SQL.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "BOS_QA_STRESS",
+    "conflict_domains": [
+      "BOS_QA_STRESS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
