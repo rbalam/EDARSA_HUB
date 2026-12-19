@@ -1,0 +1,47 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 30,
+        "paths": [
+          "backend/modules/worker_ingress/semantic_capabilities.py",
+          "tools/mirror_sync/universal_job_dispatcher.py",
+          "tools/mirror_sync/worker_v43_certification.py"
+        ],
+        "search_terms": [
+          "chatgpt-deterministic",
+          "EDARSA_NATIVE_SUPERVISOR",
+          "evaluate_authorized_successor_activation",
+          "execute_post_disconnection_autonomous_recovery"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-7B2747ACBD2B06592F2ABB05",
+  "mode": "READ_ONLY",
+  "objective": "Resolver handoff existente de soberania JARVIS mediante inventario acotado de contratos de ingreso nativo y continuidad persistente; reutilizar evidencia certificada, identificar brechas exactas ZERO HUMAN RELAY, sin cambios ni interferir liberacion",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "IA_ASSISTANT",
+    "conflict_domains": [
+      "IA_ASSISTANT"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
