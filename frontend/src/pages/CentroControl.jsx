@@ -354,6 +354,10 @@ const CentroControl = () => {
   const workerCurrentJob = workerSalud?.runtime?.current_job_id || null;
   const workerRuntimeAlive = Boolean(workerSalud?.runtime?.pid_alive);
   const workerProductionTouched = Boolean(workerSalud?.production_touched || workerHandoffs?.production_touched);
+  const workerContinuity = workerSalud?.autonomous_continuity || workerResumenFallback.autonomous_continuity || {};
+  const workerPendingAuths = workerSalud?.pending_authorizations || { count: workerResumenFallback.pending_authorizations_count ?? 0, items: [] };
+  const workerActiveBlockers = workerSalud?.active_blockers || { total_actionable: workerResumenFallback.active_blockers_count ?? 0, items: [] };
+  const workerRecentAdvances = workerSalud?.recent_advances || { returned_certified_count: workerResumenFallback.recent_advances_count ?? 0, recent_certified_handoffs: [] };
 
   // ============================================================================
   // RENDER - LOADING
@@ -624,6 +628,52 @@ const CentroControl = () => {
                   </div>
                 </div>
               )}
+
+              {/* Continuidad Autónoma JARVIS / Worker V4: Avances, Bloqueos y Autorizaciones Vigentes */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3" data-testid="cc-worker-continuity-panel">
+                <div className="p-3 rounded-lg bg-zinc-950/70 border border-zinc-800 space-y-1.5">
+                  <p className="text-xs font-medium text-emerald-300">Continuidad Autónoma y Avances</p>
+                  <p className="text-xs text-zinc-200">
+                    {workerContinuity.active ? 'Operación autónoma activa (sin mensajes GO repetitivos)' : 'Watchdog listo en Scheduler'}
+                  </p>
+                  <p className="text-xs text-zinc-400">
+                    Ciclos: {workerContinuity.cycle_count ?? 0} · Entregas certificadas: {workerRecentAdvances.returned_certified_count ?? 0}
+                  </p>
+                  <p className="text-xs text-zinc-400">
+                    Sucesores activados: {workerRecentAdvances.successors_activated_total ?? 0} · Autocorrecciones: {workerRecentAdvances.recoverable_errors_self_healed_total ?? 0}
+                  </p>
+                </div>
+
+                <div className="p-3 rounded-lg bg-zinc-950/70 border border-zinc-800 space-y-1.5">
+                  <p className="text-xs font-medium text-amber-300">Bloqueos Reales Pendientes</p>
+                  <p className="text-xs text-zinc-200">
+                    {workerActiveBlockers.total_actionable ?? 0} bloqueo(s) accionable(s)
+                  </p>
+                  {(workerActiveBlockers.items || []).slice(0, 2).map((blk) => (
+                    <p key={blk.id} className="text-xs text-zinc-400 truncate" title={blk.summary_es}>
+                      • [{blk.domain || 'DOM'}] {blk.code}: {blk.summary_es}
+                    </p>
+                  ))}
+                  {(!workerActiveBlockers.items || workerActiveBlockers.items.length === 0) && (
+                    <p className="text-xs text-zinc-400">Sin bloqueos activos que detengan la continuidad.</p>
+                  )}
+                </div>
+
+                <div className="p-3 rounded-lg bg-zinc-950/70 border border-zinc-800 space-y-1.5">
+                  <p className="text-xs font-medium text-sky-300">Autorizaciones Pendientes Vigentes</p>
+                  <p className="text-xs text-zinc-200">
+                    {workerPendingAuths.count ?? 0} autorización(es) vigente(s) por aprobar
+                  </p>
+                  {(workerPendingAuths.items || []).slice(0, 2).map((auth) => (
+                    <p key={auth.consent_request_id || auth.gate_id} className="text-xs text-zinc-400 truncate" title={auth.summary_es}>
+                      • [{auth.domain || 'DOM'}] {auth.gate_id}
+                    </p>
+                  ))}
+                  {(!workerPendingAuths.items || workerPendingAuths.items.length === 0) && (
+                    <p className="text-xs text-zinc-400">No hay autorizaciones vigentes esperando firma humana.</p>
+                  )}
+                </div>
+              </div>
 
               <div className="p-3 rounded-lg bg-zinc-950/60 border border-zinc-800/80 text-xs text-zinc-400 leading-relaxed">
                 <strong className="text-zinc-200">Guía rápida de etapas:</strong>{' '}

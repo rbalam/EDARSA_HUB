@@ -1216,6 +1216,141 @@ def get_worker_self_healing_snapshot(*, queue_root: Optional[Path] = None) -> Di
             "human_intervention_required": handoffs_overview.get("human_intervention_required") or [],
             "human_escalation_policy": handoffs_overview.get("human_escalation_policy", "ONLY_WHEN_INDISPENSABLE"),
         },
+        "autonomous_continuity": _build_autonomous_continuity_view(qroot, cp),
+        "pending_authorizations": _build_pending_authorizations_summary(qroot),
+        "active_blockers": _build_active_blockers_summary(handoffs_overview, counts, open_circuits),
+        "recent_advances": _build_recent_advances_summary(qroot, handoffs_overview),
+        "production_touched": False,
+    }
+
+
+def _build_autonomous_continuity_view(qroot: Path, status_doc: Dict[str, Any]) -> Dict[str, Any]:
+    """Resumen READ_ONLY de continuidad autónoma JARVIS/Worker independiente de ChatGPT y AGY."""
+    try:
+        from tools.mirror_sync.worker_autonomous_continuity import load_continuity_state
+
+        cstate = load_continuity_state(qroot)
+    except Exception:
+        cstate = {}
+    live_cycle = status_doc.get("autonomous_continuity") if isinstance(status_doc.get("autonomous_continuity"), dict) else {}
+    totals = cstate.get("totals") if isinstance(cstate.get("totals"), dict) else {}
+    windows = cstate.get("continuity_windows") if isinstance(cstate.get("continuity_windows"), dict) else {}
+    return {
+        "schema": "edarsahub.worker-autonomous-continuity-view.v1",
+        "active": bool(cstate.get("cycle_count") or live_cycle.get("cycle_number")),
+        "healthy": bool(
+            live_cycle.get("healthy")
+            if "healthy" in live_cycle
+            else (cstate.get("last_cycle") or {}).get("healthy", True)
+        ),
+        "independent_of_chat_agents": True,
+        "human_go_messages_required": 0,
+        "scheduler_watchdog_job_id": "jarvis_worker_continuity_watchdog",
+        "cycle_count": int(cstate.get("cycle_count") or 0),
+        "consecutive_healthy_cycles": int(cstate.get("consecutive_healthy_cycles") or 0),
+        "last_cycle_at_utc": cstate.get("last_cycle_at_utc") or live_cycle.get("at_utc"),
+        "last_trigger_source": cstate.get("last_trigger_source") or live_cycle.get("trigger_source"),
+        "totals": {
+            "expired_reservations_reclaimed": int(totals.get("expired_reservations_reclaimed") or 0),
+            "pending_publications_recovered": int(totals.get("pending_publications_recovered") or 0),
+            "prepared_packages_reconciled": int(totals.get("prepared_packages_reconciled") or 0),
+            "interrupted_jobs_recovered": int(totals.get("interrupted_jobs_recovered") or 0),
+            "gate_package_successors_activated": int(totals.get("gate_package_successors_activated") or 0),
+            "handoff_successors_activated": int(totals.get("handoff_successors_activated") or 0),
+            "recoverable_errors_self_healed": int(totals.get("recoverable_errors_self_healed") or 0),
+            "handoffs_returned_certified": int(totals.get("handoffs_returned_certified") or 0),
+        },
+        "continuity_windows": windows,
+        "production_touched": False,
+    }
+
+
+def _build_pending_authorizations_summary(qroot: Path) -> Dict[str, Any]:
+    """Resumen READ_ONLY de autorizaciones humanas vigentes (filtrando expiradas) para Centro de Control."""
+    try:
+        items = list_pending_human_authorizations(state_root=qroot)
+    except Exception:
+        items = []
+    compact = [
+        {
+            "consent_request_id": it.get("consent_request_id"),
+            "gate_id": it.get("gate_id"),
+            "domain": it.get("domain"),
+            "status": it.get("status"),
+            "expires_at_utc": it.get("expires_at_utc"),
+            "approval_url": it.get("approval_url"),
+            "summary_es": it.get("summary_es") or it.get("objective") or "Autorización humana pendiente",
+        }
+        for it in items[:15]
+        if isinstance(it, dict)
+    ]
+    return {
+        "count": len(items),
+        "items": compact,
+        "production_touched": False,
+    }
+
+
+def _build_active_blockers_summary(
+    handoffs_overview: Dict[str, Any],
+    lifecycle_counts: Dict[str, Any],
+    open_circuits: int,
+) -> Dict[str, Any]:
+    """Bloqueos reales accionables para visibilidad clara en Centro de Control."""
+    human_reqs = list(handoffs_overview.get("human_intervention_required") or [])
+    items: List[Dict[str, Any]] = []
+    for h in human_reqs[:12]:
+        if not isinstance(h, dict):
+            continue
+        items.append({
+            "id": h.get("handoff_id"),
+            "domain": h.get("target_domain") or h.get("owner_domain"),
+            "source_domain": h.get("source_domain"),
+            "code": h.get("exception_code") or "HUMAN_INTERVENTION_REQUIRED",
+            "summary_es": (h.get("human_intervention_reason") or h.get("exception_reason") or "Requiere revisión humana")[:220],
+            "next_action": h.get("next_allowed_action"),
+        })
+    return {
+        "total_actionable": len(human_reqs) + int(lifecycle_counts.get("corrupt_drafts") or 0),
+        "handoffs_human_required": len(human_reqs),
+        "corrupt_drafts": int(lifecycle_counts.get("corrupt_drafts") or 0),
+        "open_circuit_breakers": int(open_circuits or 0),
+        "items": items,
+        "production_touched": False,
+    }
+
+
+def _build_recent_advances_summary(
+    qroot: Path,
+    handoffs_overview: Dict[str, Any],
+) -> Dict[str, Any]:
+    """Avances recientes certificados y recuperaciones autónomas para Centro de Control."""
+    resolutions = list(handoffs_overview.get("resolutions") or [])
+    recent_handoffs = [
+        {
+            "handoff_id": r.get("handoff_id"),
+            "source_domain": r.get("source_domain"),
+            "target_domain": r.get("target_domain"),
+            "resolution_job_id": r.get("resolution_job_id"),
+            "certification": r.get("certification"),
+            "returned_at_utc": r.get("returned_at_utc"),
+        }
+        for r in resolutions[:10]
+        if isinstance(r, dict)
+    ]
+    try:
+        from tools.mirror_sync.worker_autonomous_continuity import load_continuity_state
+
+        cstate = load_continuity_state(qroot)
+        totals = cstate.get("totals") or {}
+    except Exception:
+        totals = {}
+    return {
+        "returned_certified_count": int((handoffs_overview.get("counts") or {}).get("returned_certified") or 0),
+        "successors_activated_total": int(totals.get("gate_package_successors_activated") or 0)
+        + int(totals.get("handoff_successors_activated") or 0),
+        "recoverable_errors_self_healed_total": int(totals.get("recoverable_errors_self_healed") or 0),
+        "recent_certified_handoffs": recent_handoffs,
         "production_touched": False,
     }
 
