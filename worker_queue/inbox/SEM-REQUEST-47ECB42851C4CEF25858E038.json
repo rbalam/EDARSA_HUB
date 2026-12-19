@@ -1,0 +1,45 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 20,
+        "paths": [
+          "tools/mirror_sync/worker_v43_certification.py",
+          "tools/mirror_sync/worker_scheduling.py"
+        ],
+        "search_terms": [
+          "execute_post_disconnection_autonomous_recovery",
+          "evaluate_authorized_successor_activation",
+          "scheduler"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-47ECB42851C4CEF25858E038",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-ARQCOMMITS-JARVIS-2212D6E1B39F9DBD ARQ_COMMITS->JARVIS] Coordinar con JARVIS diseño y preparación de vigilancia nativa de alineación cada 30 minutos y por eventos, mínimo 90% global, 100% integridad crítica, reutilizar Scheduler y Worker V4/V4.3. Recuperar evidencia existente, evitar duplicados, no alterar freeze ni Producción; preparar criterios y plan sin aplicar.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "JARVIS",
+    "conflict_domains": [
+      "JARVIS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
