@@ -1,0 +1,108 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "import logging\nfrom datetime import datetime, timedelta, date",
+      "path": "backend/modules/inteligencia_comercial/routes.py",
+      "replacement": "import asyncio\nimport logging\nfrom time import perf_counter\nfrom datetime import datetime, timedelta, date",
+      "source_sha256": "817ef5c283c72bba38391cf7a04b4e6a7ce58596d96c098c1e056498eb80a840",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "def _resumen_periodo_canonico_portal(fecha_inicio, fecha_fin, unidad_db=None):\n    desglose = _desglose_periodo_canonico_portal(fecha_inicio, fecha_fin, unidad_db)\n    return _normalizar_resumen_kpi_portal(desglose.get(\"acumulado_cerrado\") or {})",
+      "path": "backend/modules/inteligencia_comercial/routes.py",
+      "replacement": "def _resumen_periodo_canonico_portal(fecha_inicio, fecha_fin, unidad_db=None):\n    \"\"\"La tendencia solo consume el acumulado cerrado del periodo anterior.\"\"\"\n    unidad_pk = _unidad_pk_filtro(unidad_db)\n    cerrado = KPIsCanonicosService.resumen_periodo(\n        str(fecha_inicio)[:10],\n        _fecha_fin_exclusiva(fecha_fin),\n        [unidad_pk] if unidad_pk else None,\n        corte_dia_operativo=\"excluir\",\n    )\n    return _normalizar_resumen_kpi_portal(cerrado)",
+      "source_sha256": "0b503de5923c4f8744535f4efd89aeccfa8a01b093bd48c513a403ca829906e4",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    \"\"\"Dashboard principal con acumulado cerrado y operación vigente separada.\"\"\"\n    unidad_db = normalizar_unidad(unidad) if unidad and unidad.lower() != \"todas\" else None\n\n    periodo_label = None",
+      "path": "backend/modules/inteligencia_comercial/routes.py",
+      "replacement": "    \"\"\"Dashboard principal con acumulado cerrado y operación vigente separada.\"\"\"\n    inicio = perf_counter()\n    try:\n        return await asyncio.to_thread(\n            _dashboard_sincrono, unidad, periodo, fecha_inicio, fecha_fin\n        )\n    except HTTPException:\n        raise\n    except Exception as exc:\n        logger.error(\"[INTELIGENCIA] Dashboard error tipo=%s\", type(exc).__name__)\n        raise HTTPException(\n            status_code=500, detail=\"No fue posible consultar el tablero comercial.\"\n        ) from exc\n    finally:\n        logger.info(\"[INTELIGENCIA] Dashboard total_ms=%.1f\", (perf_counter() - inicio) * 1000)\n\n\ndef _dashboard_sincrono(unidad, periodo, fecha_inicio, fecha_fin):\n    # Las lecturas SQL síncronas se ejecutan juntas fuera del bucle de FastAPI.\n    por_unidad = bool(unidad and unidad.lower() != \"todas\")\n    unidad_db = normalizar_unidad(unidad) if por_unidad else None\n    if por_unidad and not unidad_db:\n        raise HTTPException(status_code=400, detail=\"Unidad de negocio inválida o inactiva.\")\n\n    anchor = None\n    periodo_label = None",
+      "source_sha256": "90a2dcdd516fe0fba70769a31217944c7e6f0a085af1bc62bcd5f36c606f3308",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    try:\n        desglose = _desglose_periodo_canonico_portal(fecha_inicio, fecha_fin, unidad_db)",
+      "path": "backend/modules/inteligencia_comercial/routes.py",
+      "replacement": "    try:\n        desde = date.fromisoformat(fecha_inicio)\n        hasta = date.fromisoformat(fecha_fin)\n    except ValueError as exc:\n        raise HTTPException(status_code=400, detail=\"Fecha inválida.\") from exc\n    fecha_inicio, fecha_fin = desde.isoformat(), hasta.isoformat()\n    if desde > hasta:\n        raise HTTPException(status_code=400, detail=\"Rango de fechas inválido.\")\n\n    inicio_consulta = perf_counter()\n    fase = \"kpi\"\n    try:\n        desglose = _desglose_periodo_canonico_portal(fecha_inicio, fecha_fin, unidad_db)",
+      "source_sha256": "07c3b550c43a91e50c110d7a001d3241fa16c8fa75deb00af668eb1ff661c95b",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "        fecha_fin_detalle = fecha_fin\n        if int((dia_actual.get(\"atomos\") or {}).get(\"dias\") or 0) > 0:\n            fecha_operativa = _ultimo_dia_con_kpis(unidad_db)\n            if date.fromisoformat(str(fecha_inicio)[:10]) <= fecha_operativa <= date.fromisoformat(str(fecha_fin)[:10]):\n                fecha_fin_detalle = (fecha_operativa - timedelta(days=1)).isoformat()\n\n        det_total = _real_detalle_total(unidad_db, fecha_inicio, fecha_fin_detalle)\n        ventas_horario = _real_horario(unidad_db, fecha_inicio, fecha_fin_detalle)\n        top_productos = _real_top_productos(unidad_db, fecha_inicio, fecha_fin_detalle, limit=7)\n        casas_distribuidoras = _real_casas(unidad_db, fecha_inicio, fecha_fin_detalle, total_ventas=det_total)\n        ventas_familia = _real_familias(unidad_db, fecha_inicio, fecha_fin_detalle, total_ventas=det_total)\n        ventas_clasificacion = _real_clasificacion_nested(unidad_db, fecha_inicio, fecha_fin_detalle)",
+      "path": "backend/modules/inteligencia_comercial/routes.py",
+      "replacement": "        fecha_fin_detalle = fecha_fin\n        if int((dia_actual.get(\"atomos\") or {}).get(\"dias\") or 0) > 0:\n            fecha_operativa = anchor or _ultimo_dia_con_kpis(unidad_db)\n            if desde <= fecha_operativa <= hasta:\n                fecha_fin_detalle = (fecha_operativa - timedelta(days=1)).isoformat()\n\n        logger.info(\"[INTELIGENCIA] Dashboard kpi_ms=%.1f\", (perf_counter() - inicio_consulta) * 1000)\n        inicio_consulta = perf_counter()\n        fase = \"detalle\"\n        if date.fromisoformat(fecha_fin_detalle) < desde:\n            # Solo hay operación en curso. No hay fechas cerradas que consultar.\n            det_total = 0.0\n            ventas_horario, top_productos, casas_distribuidoras = [], [], []\n            ventas_familia, ventas_clasificacion = [], []\n        else:\n            det_total = _real_detalle_total(unidad_db, fecha_inicio, fecha_fin_detalle)\n            ventas_horario = _real_horario(unidad_db, fecha_inicio, fecha_fin_detalle)\n            top_productos = _real_top_productos(unidad_db, fecha_inicio, fecha_fin_detalle, limit=7)\n            casas_distribuidoras = _real_casas(unidad_db, fecha_inicio, fecha_fin_detalle, total_ventas=det_total)\n            ventas_familia = _real_familias(unidad_db, fecha_inicio, fecha_fin_detalle, total_ventas=det_total)\n            ventas_clasificacion = _real_clasificacion_nested(unidad_db, fecha_inicio, fecha_fin_detalle)",
+      "source_sha256": "0ddc318e5b6ddb5205d48119a27e9343bd7496a4987df118dfe8c25624799e21",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "        logger.info(\n            \"[INTELIGENCIA] Dashboard OK acumulado cerrado - %s - $%s\",\n            unidad_db or \"TODAS\",\n            f\"{float(kpi_data.get('ventas_totales') or 0):,.2f}\",\n        )\n        return response\n\n    except Exception as e:\n        logger.error(f\"[INTELIGENCIA] Error dashboard: {e}\")\n        return {\n            \"success\": False,\n            \"_source\": \"ERROR\",\n            \"_error\": str(e),\n            \"kpis\": _kpi_cero_portal(),\n        }",
+      "path": "backend/modules/inteligencia_comercial/routes.py",
+      "replacement": "        return response\n    finally:\n        logger.info(\n            \"[INTELIGENCIA] Dashboard fase_final=%s duracion_ms=%.1f\",\n            fase, (perf_counter() - inicio_consulta) * 1000,\n        )",
+      "source_sha256": "b9b65fcbec20179df00c4584114c56643a1cb382437c651400c9cc3f4082702f",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    assert \"ABS(\" in block[\"condition\"]\n",
+      "path": "backend/tests/test_comercial_unidad_runtime_contract.py",
+      "replacement": "    assert \"ABS(\" in block[\"condition\"]\n\n\ndef _dashboard_aislado():\n    \"\"\"Ejecuta el contrato de la ruta sin inicializar conexiones de aplicación.\"\"\"\n    from datetime import date, datetime, timedelta\n    from time import perf_counter\n\n    fecha = date(2026, 7, 17)\n    servicio = Mock()\n    servicio.resumen_periodo_desglosado.return_value = {\n        \"acumulado_cerrado\": {},\n        \"dia_actual\": {\"atomos\": {\"dias\": 1, \"ventas\": 300, \"pax\": 3, \"cheques\": 2}},\n        \"total_incluyendo_dia\": {\"atomos\": {\"ventas\": 300}},\n    }\n    servicio.resumen_periodo.return_value = {\"atomos\": {\"ventas\": 240}}\n    scope = _load_functions(\n        INTEL,\n        [\"get_dashboard_data\", \"_dashboard_sincrono\", \"_fecha_fin_exclusiva\",\n         \"_resumen_periodo_canonico_portal\", \"_desglose_periodo_canonico_portal\",\n         \"_unidad_pks_canonicas_portal\", \"_unidad_pk_filtro\", \"_periodo_rango\",\n         \"_normalizar_resumen_kpi_portal\", \"_kpi_float\", \"_kpi_int\", \"_kpi_num\",\n         \"_trend_pct\", \"_ventas_por_unidad_desde_resumen\", \"_label_rango_personalizado\"],\n        {\"asyncio\": asyncio, \"perf_counter\": perf_counter, \"logger\": Mock(),\n         \"datetime\": datetime, \"timedelta\": timedelta, \"date\": date,\n         \"KPIsCanonicosService\": servicio, \"_DETALLE_TABLA\": \"detalle\",\n         \"_MESES_ES\": [\"\"] * 13,\n         \"normalizar_unidad\": Mock(return_value=CODIGO),\n         \"_resolver_unidad_pk_runtime\": Mock(return_value=UUID),\n         \"_ultimo_dia_con_kpis\": Mock(return_value=fecha)},\n    )\n    for parte in (\"detalle_total\", \"horario\", \"top_productos\", \"casas\", \"familias\", \"clasificacion_nested\"):\n        scope[\"_real_\" + parte] = Mock(return_value=15.0 if parte == \"detalle_total\" else [])\n    return scope\n\n\ndef test_dashboard_dia_unidad_conserva_operacion_y_evita_detalle_vacio():\n    import threading\n\n    scope = _dashboard_aislado()\n    hilos = []\n    ancla = scope[\"_ultimo_dia_con_kpis\"]\n\n    def registrar_hilo(*args):\n        hilos.append(threading.get_ident())\n        return ancla.return_value\n\n    ancla.side_effect = registrar_hilo\n    resultado = asyncio.run(scope[\"get_dashboard_data\"](UUID, \"dia\", None, None))\n    ancla.assert_called_once_with(CODIGO, \"dia\")\n    assert hilos[0] != threading.get_ident()\n    kpi = scope[\"KPIsCanonicosService\"]\n    kpi.resumen_periodo_desglosado.assert_called_once_with(\"2026-07-17\", \"2026-07-18\", [UUID])\n    kpi.resumen_periodo.assert_called_once_with(\n        \"2026-07-16\", \"2026-07-17\", [UUID], corte_dia_operativo=\"excluir\"\n    )\n    assert resultado[\"ventas_dia_actual\"][\"kpis\"][\"ventas_totales\"] == 300\n    assert resultado[\"ventas_dia_actual\"][\"kpis\"][\"pax_total\"] == 3\n    assert resultado[\"ventas_dia_actual\"][\"kpis\"][\"cheques_total\"] == 2\n    assert resultado[\"kpis\"][\"ventas_totales\"] == 0\n    for nombre, lector in scope.items():\n        if nombre.startswith(\"_real_\"):\n            lector.assert_not_called()\n\n\ndef test_dashboard_rango_cerrado_recupera_detalle_sin_consultar_tendencias():\n    scope = _dashboard_aislado()\n    kpi = scope[\"KPIsCanonicosService\"]\n    kpi.resumen_periodo_desglosado.return_value[\"dia_actual\"] = {}\n    resultado = asyncio.run(scope[\"get_dashboard_data\"](\"todas\", None, \"2026-07-10\", \"2026-07-16\"))\n    kpi.resumen_periodo_desglosado.assert_called_once_with(\"2026-07-10\", \"2026-07-17\", None)\n    kpi.resumen_periodo.assert_not_called()\n    scope[\"_ultimo_dia_con_kpis\"].assert_not_called()\n    scope[\"_real_horario\"].assert_called_once_with(None, \"2026-07-10\", \"2026-07-16\")\n    assert resultado[\"_detalle_total\"] == 15.0\n\n\ndef test_dashboard_unidad_invalida_no_devuelve_consolidado():\n    scope = _dashboard_aislado()\n    scope[\"normalizar_unidad\"].return_value = None\n    try:\n        asyncio.run(scope[\"get_dashboard_data\"](\"invalida\", \"dia\", None, None))\n    except HTTPException as exc:\n        assert exc.status_code == 400\n    else:\n        raise AssertionError(\"Se esperaba rechazo de la unidad\")\n    scope[\"_ultimo_dia_con_kpis\"].assert_not_called()\n\n    scope[\"normalizar_unidad\"].return_value = \"invalida\"\n    scope[\"_resolver_unidad_pk_runtime\"].return_value = None\n    try:\n        asyncio.run(scope[\"get_dashboard_data\"](\"invalida\", \"dia\", None, None))\n    except HTTPException as exc:\n        assert exc.status_code == 400\n    else:\n        raise AssertionError(\"Se esperaba rechazo de la unidad sin PK\")\n    scope[\"KPIsCanonicosService\"].resumen_periodo_desglosado.assert_not_called()\n    scope[\"_real_horario\"].assert_not_called()\n\n\ndef test_dashboard_mes_compara_solo_cerrado_y_conserva_detalle_hasta_ayer():\n    scope = _dashboard_aislado()\n    desglose = scope[\"KPIsCanonicosService\"].resumen_periodo_desglosado.return_value\n    desglose[\"acumulado_cerrado\"] = {\"atomos\": {\"ventas\": 360}}\n    resultado = asyncio.run(scope[\"get_dashboard_data\"](UUID, \"mes\", None, None))\n    assert resultado[\"kpis_trends\"][\"ventas_totales\"] == 50\n    scope[\"_real_horario\"].assert_called_once_with(CODIGO, \"2026-07-01\", \"2026-07-16\")\n\n\ndef test_dashboard_no_consulta_rangos_invalidos():\n    scope = _dashboard_aislado()\n    for inicio in (\"2026-07-18\", \"2026-07-15texto\"):\n        try:\n            asyncio.run(scope[\"get_dashboard_data\"](UUID, None, inicio, \"2026-07-17\"))\n        except HTTPException as exc:\n            assert exc.status_code == 400\n        else:\n            raise AssertionError(\"Se esperaba rechazo del rango inválido\")\n    scope[\"KPIsCanonicosService\"].resumen_periodo_desglosado.assert_not_called()\n    scope[\"_real_horario\"].assert_not_called()\n\n\ndef test_dashboard_falla_de_fuente_no_publica_ceros_ni_excepciones_internas():\n    for fallo, estado in [(HTTPException(503, \"Fuente no disponible\"), 503),\n                          (ValueError(\"mensaje interno\"), 500)]:\n        scope = _dashboard_aislado()\n        scope[\"KPIsCanonicosService\"].resumen_periodo_desglosado.side_effect = fallo\n        try:\n            asyncio.run(scope[\"get_dashboard_data\"](UUID, \"dia\", None, None))\n        except HTTPException as exc:\n            assert exc.status_code == estado\n            assert \"mensaje interno\" not in str(exc.detail)\n        else:\n            raise AssertionError(\"Una falla debe interrumpir el cálculo\")\n",
+      "source_sha256": "1014ebe1dc3531b1177b023a28e3a85bbfe1ef3c4b002fc7572e508fc5800c33",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-COMERCIAL-IA-DASHBOARD-DIA-502-20261219-R1",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/inteligencia_comercial/routes.py",
+        "backend/tests/test_comercial_unidad_runtime_contract.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_acumulado_cerrado_contract.py",
+        "backend/tests/test_comercial_unidad_runtime_contract.py",
+        "backend/tests/test_inteligencia_portal_closure_contract.py",
+        "backend/tests/test_iscam_portal_timeout_contract_r1.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-8368EAA68C4B7E5183B52C88",
+  "mode": "MUTATION",
+  "objective": "Preparar sin aplicar ni reservar una reducción de consultas redundantes del dashboard de Inteligencia Comercial en Desarrollo y medición por etapas para diagnosticar HTTP 502. Conservar corte de KPIs, acumulado, históricos, permisos y contratos. Sin desplegar ni tocar SQL o Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMERCIAL_ANALYTICS",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "COMERCIAL_ANALYTICS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
