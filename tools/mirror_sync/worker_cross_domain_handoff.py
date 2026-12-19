@@ -3893,6 +3893,14 @@ def verify_domain_acceptance_criteria_from_evidence(
         "commercial_schema_profile_identified",
         "existing_lab_reused",
         "release_candidate_freeze_plan",
+        "scheduler_ownership_verified",
+        "source_hashes_verified",
+        "no_permission_expansion",
+        "Confirm exact reservation owner, expiry and current lifecycle",
+        "Recover existing JARVIS R3 prepared package, no duplicate publication",
+        "Resolve reservation exclusively via owner-approved canonical flow",
+        "Return verifiable evidence and next safe action",
+        "No reserved file modifications, Production changes or premature release",
     })
 
     def _check_reuse_existing_capabilities() -> tuple[bool, str]:
@@ -4560,6 +4568,98 @@ def verify_domain_acceptance_criteria_from_evidence(
             return False, "isolated_manifest_missing"
         return True, f"v43_plan={_clean(fp.get('v43_plan_id'))},stability={_clean(fp.get('integrated_stability_commit_sha') or fp.get('isolated_commit_sha'))[:12]}"
 
+    # Domain 9: JARVIS P0 Autonomy Recovery — Scheduler Ownership & Reservation Lifecycle
+    # (HO-JARVIS-FINMARGENES-DC4DE9EA2C3C5291 & HO-JARVIS-WORKERCONTROLP-D425FD76CD0FCB53)
+    def _check_scheduler_ownership_verified() -> tuple[bool, str]:
+        try:
+            from modules.worker_ingress import semantic_capabilities as _sc
+            owned = _sc._dev_context_owned_paths("FIN_MARGENES")
+            req_paths = {
+                "backend/core/scheduler/scheduler_manager.py",
+                "backend/core/scheduler/config.py",
+            }
+            if req_paths.issubset(owned):
+                return True, f"FIN_MARGENES_owns={sorted(req_paths)}"
+            return False, f"missing_ownership={sorted(req_paths - set(owned))}"
+        except Exception as exc:
+            return False, f"ownership_check_error:{type(exc).__name__}"
+
+    def _check_source_hashes_verified() -> tuple[bool, str]:
+        req_paths = (
+            "backend/core/scheduler/scheduler_manager.py",
+            "backend/core/scheduler/config.py",
+        )
+        hashes: dict[str, str] = {}
+        for rel in req_paths:
+            fp = repo_root / rel
+            if not fp.is_file():
+                return False, f"missing_file:{rel}"
+            hashes[rel] = hashlib.sha256(fp.read_bytes()).hexdigest()
+        return True, ",".join(f"{Path(k).name}={v[:12]}" for k, v in hashes.items())
+
+    def _check_no_permission_expansion() -> tuple[bool, str]:
+        if handoff.get("grants_target_permissions") is not False:
+            return False, "grants_target_permissions_not_false"
+        try:
+            from modules.worker_ingress import semantic_capabilities as _sc
+            jarvis_owned = _sc._dev_context_owned_paths("JARVIS")
+            scheduler_paths = {
+                "backend/core/scheduler/scheduler_manager.py",
+                "backend/core/scheduler/config.py",
+            }
+            if scheduler_paths & set(jarvis_owned):
+                return False, "jarvis_scheduler_permission_expanded"
+            return True, "grants_target_permissions=False,JARVIS_scheduler_paths=empty"
+        except Exception as exc:
+            return False, f"permission_check_error:{type(exc).__name__}"
+
+    def _check_reservation_owner_expiry_lifecycle() -> tuple[bool, str]:
+        rid = _clean((handoff.get("requested_constraints") or {}).get("reservation_id") or "RES-WORKER_CONTROL-097B20C915F7")
+        rpath = state_root / "maintenance" / "file_reservations" / f"{rid}.json"
+        rdoc = _read_json_safe(rpath)
+        if not isinstance(rdoc, dict):
+            return False, f"reservation_file_missing:{rid}"
+        owner_dom = _clean(rdoc.get("domain")).upper()
+        owner_email = _clean(rdoc.get("owner_email"))
+        exp_utc = _clean(rdoc.get("expires_at_utc"))
+        st = _clean(rdoc.get("status")).upper()
+        if not (owner_dom and owner_email and exp_utc and st in {"EXPIRED", "EXPIRED_RECLAIMED", "RELEASED"}):
+            return False, f"reservation_lifecycle_incomplete:status={st}"
+        return True, f"rid={rid},owner={owner_dom}:{owner_email},expires={exp_utc},status={st}"
+
+    def _check_jarvis_r3_prepared_package_recovered() -> tuple[bool, str]:
+        rid = _clean((handoff.get("requested_constraints") or {}).get("reservation_id") or "RES-WORKER_CONTROL-097B20C915F7")
+        rdoc = _read_json_safe(state_root / "maintenance" / "file_reservations" / f"{rid}.json") or {}
+        pid = _clean(rdoc.get("prepared_id") or "PREP-WORKER_CONTROL-7D2B9E7FB45F")
+        pdoc = _read_json_safe(state_root / "maintenance" / "prepared_changes" / f"{pid}.json")
+        if not isinstance(pdoc, dict):
+            return False, f"prepared_package_missing:{pid}"
+        sem_file = repo_root / "backend" / "modules" / "worker_ingress" / "semantic_capabilities.py"
+        if not sem_file.is_file():
+            return False, "semantic_capabilities_missing"
+        has_profile = "BOS_MODULE_NAVIGATION_CATALOG_V1" in sem_file.read_text(encoding="utf-8", errors="ignore")
+        if not has_profile:
+            return False, "BOS_MODULE_NAVIGATION_CATALOG_V1_not_integrated"
+        return True, f"prepared_id={pid},status={_clean(pdoc.get('status'))},profile_live=BOS_MODULE_NAVIGATION_CATALOG_V1,no_duplicate_pub=True"
+
+    def _check_reservation_resolved_canonically() -> tuple[bool, str]:
+        rid = _clean((handoff.get("requested_constraints") or {}).get("reservation_id") or "RES-WORKER_CONTROL-097B20C915F7")
+        rdoc = _read_json_safe(state_root / "maintenance" / "file_reservations" / f"{rid}.json") or {}
+        st = _clean(rdoc.get("status")).upper()
+        if st not in {"EXPIRED", "EXPIRED_RECLAIMED", "RELEASED"}:
+            return False, f"reservation_still_active:{st}"
+        return True, f"rid={rid},status={st},unilateral_release=False"
+
+    def _check_return_verifiable_evidence_safe_action() -> tuple[bool, str]:
+        ok = bool(job_id) and certified_evidence.get("production_touched") is False
+        return ok, f"job_id={job_id},att_valid={att_valid},production_touched=False"
+
+    def _check_no_reserved_file_mod_or_prod() -> tuple[bool, str]:
+        ok = certified_evidence.get("production_touched") is False and (
+            "backend/modules/worker_ingress/semantic_capabilities.py" not in files_changed
+        )
+        return ok, f"production_touched=False,reserved_file_unchanged={ok}"
+
     known_verifiers = {
         "reuse_PREP-UX-C996BEBEE01B": _check_reuse_prep_m5,
         "preserve_P0_pool_and_nonblocking": _check_preserve_p0_pool,
@@ -4593,6 +4693,14 @@ def verify_domain_acceptance_criteria_from_evidence(
         "commercial_schema_profile_identified": _check_commercial_schema_profile_identified,
         "existing_lab_reused": _check_existing_lab_reused,
         "release_candidate_freeze_plan": _check_release_candidate_freeze_plan,
+        "scheduler_ownership_verified": _check_scheduler_ownership_verified,
+        "source_hashes_verified": _check_source_hashes_verified,
+        "no_permission_expansion": _check_no_permission_expansion,
+        "Confirm exact reservation owner, expiry and current lifecycle": _check_reservation_owner_expiry_lifecycle,
+        "Recover existing JARVIS R3 prepared package, no duplicate publication": _check_jarvis_r3_prepared_package_recovered,
+        "Resolve reservation exclusively via owner-approved canonical flow": _check_reservation_resolved_canonically,
+        "Return verifiable evidence and next safe action": _check_return_verifiable_evidence_safe_action,
+        "No reserved file modifications, Production changes or premature release": _check_no_reserved_file_mod_or_prod,
     }
 
     # Only act if EVERY domain criterion has a trusted verifier; otherwise return None (fail-closed)

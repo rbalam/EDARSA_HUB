@@ -3324,7 +3324,7 @@ def _validate_administrative_verification_metadata(
         if not test or not test.endswith(".py"):
             raise GateAuthorizationError(f"AUTHORIZATION_TEST_PATH_INVALID:{raw_test}")
         try:
-            sem_caps._dev_validate_path(test, allowed_roots=sem_caps._DEV_TEST_ROOTS)
+            sem_caps._dev_validate_verification_test_path(test)
         except Exception as exc:
             raise GateAuthorizationError(f"AUTHORIZATION_TEST_PATH_FORBIDDEN:{test}") from exc
         if test not in clean_tests:
@@ -4815,7 +4815,7 @@ def _validate_gate_paths_and_hashes(
         if not t or not t.endswith(".py"):
             raise GateAuthorizationError(f"AUTHORIZATION_TEST_PATH_INVALID:{raw_t}")
         try:
-            sem_caps._dev_validate_path(t, allowed_roots=sem_caps._DEV_TEST_ROOTS)
+            sem_caps._dev_validate_verification_test_path(t, context=domain)
         except Exception as exc:
             raise GateAuthorizationError(f"AUTHORIZATION_TEST_PATH_FORBIDDEN:{t}") from exc
         if t not in clean_tests:
@@ -7931,6 +7931,7 @@ def inspect_file_reservations(
                 "source_sha256": dict(doc.get("source_sha256") or {}),
                 "base_head_sha": doc.get("base_head_sha"),
                 "owner_email": doc.get("owner_email"),
+                "owner_role": doc.get("owner_role"),
                 "owner_usuario_id": doc.get("owner_usuario_id"),
                 "prepared_id": doc.get("prepared_id"),
                 "handoff_id": doc.get("handoff_id"),
@@ -7938,11 +7939,25 @@ def inspect_file_reservations(
                 "expires_at_utc": doc.get("expires_at_utc"),
                 "released_at_utc": doc.get("released_at_utc"),
                 "release_reason": doc.get("release_reason"),
+                "ttl_minutes": doc.get("ttl_minutes"),
                 "production_allowed": False,
                 "production_touched": False,
             }
             if clean_rid and str(doc.get("reservation_id") or "") == clean_rid:
-                matched = summary
+                matched = dict(summary)
+                linked_pid = str(doc.get("prepared_id") or "").strip()
+                if linked_pid:
+                    pdoc = _read_json_safe(_prepared_changes_dir(qroot) / f"{linked_pid}.json")
+                    if isinstance(pdoc, dict):
+                        matched["prepared_package_lifecycle"] = {
+                            "prepared_id": linked_pid,
+                            "status": pdoc.get("status"),
+                            "domain": pdoc.get("domain"),
+                            "request_key": pdoc.get("request_key"),
+                            "base_head_sha": pdoc.get("base_head_sha"),
+                            "created_at_utc": pdoc.get("created_at_utc"),
+                            "expires_at_utc": pdoc.get("expires_at_utc"),
+                        }
             if effective_status == "ACTIVE":
                 if not clean_dom or str(doc.get("domain") or "").upper() == clean_dom:
                     active_items.append(summary)

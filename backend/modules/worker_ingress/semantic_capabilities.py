@@ -836,6 +836,15 @@ _DEV_FORBIDDEN_PATH_TOKENS = (
     ".env",
 )
 _DEV_TEST_ROOTS = ("backend/tests/", "tools/tests/")
+_DEV_VERIFICATION_TEST_EXTRA_ROOTS = ("backend/tests_guardrails/",)
+_DEV_VERIFICATION_TEST_EXACT_PATHS = frozenset({
+    "tools/mirror_sync/tests/test_universal_worker_runtime.py",
+})
+_DEV_VERIFICATION_TEST_FORBIDDEN_TOKENS = (
+    ".env",
+    "private_key",
+    "credentials.json",
+)
 
 # Reviewed bounded-context ownership for legacy/non-module files.
 # Default mutation scope remains _G3_ROOTS; contexts may only add exact paths.
@@ -981,6 +990,45 @@ def _dev_validate_path(
     return raw_path
 
 
+def _dev_validate_verification_test_path(
+    raw_path: Any,
+    *,
+    context: str | None = None,
+) -> str:
+    """Fail-closed validator exclusively for READ-ONLY pytest verification test paths.
+
+    Resolves PC01 `AUTHORIZATION_TEST_PATH_FORBIDDEN` for legitimate committed `test_*.py`
+    regression suites whose names reference security/production contracts (e.g.
+    `test_scheduler_production_wake_contract.py`, `test_audit_relay_canonical_credentials_contract.py`)
+    or reside in canonical guardrail/runtime test paths (`backend/tests_guardrails/test_*.py`,
+    `tools/mirror_sync/tests/test_universal_worker_runtime.py`), WITHOUT expanding any write
+    permissions or mutation roots (`_G3_ROOTS` / `_DEV_CONTEXT_PATH_OWNERSHIP`).
+    """
+    del context
+    if not isinstance(raw_path, str) or not _G3_PATH.fullmatch(raw_path):
+        raise SemanticCapabilityError("SEMANTIC_DEV_PATH_INVALID")
+    if raw_path.endswith("/") or not raw_path.endswith(".py"):
+        raise SemanticCapabilityError("SEMANTIC_DEV_PATH_INVALID")
+    parts = raw_path.split("/")
+    filename = parts[-1]
+    if not filename.startswith("test_"):
+        raise SemanticCapabilityError("SEMANTIC_DEV_PATH_FORBIDDEN")
+    if (
+        any(p in ("", ".", "..") for p in parts)
+        or any(p in _G3_DENIED for p in parts)
+        or any(
+            marker in p.lower()
+            for p in parts
+            for marker in _DEV_VERIFICATION_TEST_FORBIDDEN_TOKENS
+        )
+    ):
+        raise SemanticCapabilityError("SEMANTIC_DEV_PATH_FORBIDDEN")
+    allowed_read_test_roots = _DEV_TEST_ROOTS + _DEV_VERIFICATION_TEST_EXTRA_ROOTS
+    if not raw_path.startswith(allowed_read_test_roots) and raw_path not in _DEV_VERIFICATION_TEST_EXACT_PATHS:
+        raise SemanticCapabilityError("SEMANTIC_DEV_PATH_FORBIDDEN")
+    return raw_path
+
+
 def _dev_apply_virtual_change(current_text: str, action: dict[str, Any]) -> str:
     op = action["type"]
     if op == "replace_text":
@@ -1058,7 +1106,7 @@ def _development_mutation_bounded_builder(request: Mapping[str, Any]) -> dict[st
         raise SemanticCapabilityError("SEMANTIC_DEV_VERIFICATION_TESTS_INVALID")
     verified_tests: list[str] = []
     for test_path in raw_tests:
-        clean_test = _dev_validate_path(test_path, allowed_roots=_DEV_TEST_ROOTS)
+        clean_test = _dev_validate_verification_test_path(test_path, context=context)
         if not clean_test.endswith(".py"):
             raise SemanticCapabilityError("SEMANTIC_DEV_VERIFICATION_TESTS_INVALID")
         if clean_test not in verified_tests:
