@@ -3,32 +3,44 @@
   "behind_count": 0,
   "branch": "Edarsahub_Desarrollo",
   "convergence_status": "SYNC",
-  "development_sha": "6ca71f336977a387ea3b1928ca1b8dfb3f97485c",
-  "generated_at_utc": "2026-12-19T21:28:35Z",
+  "development_sha": "5cc055beddb92adfe3d64124bdbc516c439df61f",
+  "generated_at_utc": "2026-12-19T21:30:20Z",
   "history": {
-    "done_total_local": 4518,
+    "done_total_local": 4519,
     "pending_total_local": 0,
     "processing_total_local": 0,
-    "rejected_total_local": 1602,
-    "results_total_local": 3164
+    "rejected_total_local": 1603,
+    "results_total_local": 3166
   },
   "intake_sla_breached": false,
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 91,
+      "age_seconds": 35,
+      "job_id": "EDARSAHUB-P0-JARVIS-AUTONOMOUS-CONTINUITY-CORE-R1-20261219",
+      "reason": null,
+      "state": "RESULT_READY"
+    },
+    {
+      "age_seconds": 87,
+      "job_id": "EDARSAHUB-P0-JARVIS-CENTRO-CONTROL-VISIBILITY-R1-20261219",
+      "reason": null,
+      "state": "RESULT_READY"
+    },
+    {
+      "age_seconds": 195,
       "job_id": "EDARSAHUB-P0-JARVIS-PC01-HANDOFF-VERIFIERS-R1-20261219",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1694,
+      "age_seconds": 1798,
       "job_id": "SEM-REQUEST-AEFCD4E9C06712E9AD18E192",
       "reason": null,
       "state": "RESULT_READY"
     }
   ],
-  "local_development_sha": "6ca71f336977a387ea3b1928ca1b8dfb3f97485c",
+  "local_development_sha": "5cc055beddb92adfe3d64124bdbc516c439df61f",
   "oldest_pending_age_seconds": 0,
   "production_touched": false,
   "queue_blocked": 0,
@@ -36,22 +48,22 @@
   "queue_done_local_recent": 0,
   "queue_pending": 0,
   "queue_rejected_recent": 0,
-  "queue_result_ready_recent": 2,
+  "queue_result_ready_recent": 4,
   "queue_running": 0,
-  "remote_development_sha": "6ca71f336977a387ea3b1928ca1b8dfb3f97485c",
+  "remote_development_sha": "5cc055beddb92adfe3d64124bdbc516c439df61f",
   "runtime": {
     "current_job_id": null,
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-19T21:28:18Z",
-    "last_receive_utc": "2026-12-19T21:28:13Z",
-    "last_terminal_utc": "2026-12-19T21:27:03Z",
+    "last_cycle_utc": "2026-12-19T21:29:46Z",
+    "last_receive_utc": "2026-12-19T21:29:41Z",
+    "last_terminal_utc": "2026-12-19T21:29:44Z",
     "pid": "1172868",
     "runtime_fingerprint": {
       "active_mcp_backend_tree_sha": "f1218b1444a5831deb4a5bf629278233abca412e201be48c00f8d57a05b8ea4d",
       "active_worker_code_tree_sha": "4eafabda54a04c1721cd6cd553625e79e0c3e999",
       "actual_generation": "20261117-universal-job-worker-lifecycle-v4",
       "branch": "Edarsahub_Desarrollo",
-      "development_sha": "6ca71f336977a387ea3b1928ca1b8dfb3f97485c",
+      "development_sha": "5cc055beddb92adfe3d64124bdbc516c439df61f",
       "expected_generation": "20261117-universal-job-worker-lifecycle-v4",
       "generation_aligned": true,
       "mcp_backend_process_identity": {
