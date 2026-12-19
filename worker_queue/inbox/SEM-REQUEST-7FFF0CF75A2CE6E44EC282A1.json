@@ -1,0 +1,47 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 30,
+        "paths": [
+          "backend/modules/",
+          "backend/tests/"
+        ],
+        "search_terms": [
+          "value_tracker",
+          "ethical_monetization",
+          "manufacturer_data_credits",
+          "FINOPS_BUDGET",
+          "double_billing"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-7FFF0CF75A2CE6E44EC282A1",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-ARCHITECTURE-BILLING-1EFF06DCF46691C2 ARCHITECTURE->BILLING] Coordinar criterios economicos Adaptive BOS: reutilizar evidencia certificada HO-ARCHITECTURE-BILLING-DEC2659999C8FEEA, autoridad de inferencia y FinOps, M8.8-M8.10 existentes. Definir medicion de costes reales, margen por servicio, subsidios, simulacion de tarifas, reservas y reconciliacion sin doble cobro. No duplicar auditorias ni paquetes AGY. Solo coordinacion, sin tarifas aprobadas, datos reales, cambios de codigo ni Produccion.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "BILLING",
+    "conflict_domains": [
+      "BILLING"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
