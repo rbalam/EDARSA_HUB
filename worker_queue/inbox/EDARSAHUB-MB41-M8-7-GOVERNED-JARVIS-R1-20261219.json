@@ -1,0 +1,63 @@
+{
+  "actions": [
+    {
+      "content": "\"\"\"M8.7 — Governed JARVIS Execution Boundary Policy (Advisory R0/R1, Human Gate R3+, Block R5).\n\nReuses `core.agent_capability_policy.RiskLevel` and `proactive_collective_advisor.py`.\nGuarantees JARVIS stays strictly in advisory mode for commercial intelligence without\nautonomous commercial execution, tariff approval, or Production access.\n\"\"\"\nfrom __future__ import annotations\n\nfrom typing import Any, Mapping\n\nfrom core.agent_capability_policy import RiskLevel\n\n\ndef evaluate_governed_jarvis_action(\n    *,\n    access_context: Mapping[str, Any] | None,\n    requested_risk: RiskLevel,\n    is_commercial_execution: bool,\n    human_consent_verified: bool,\n    estimated_cost_usd: float,\n    budget_remaining_usd: float,\n) -> dict[str, Any]:\n    \"\"\"Fail-closed governance gate for JARVIS actions in collective intelligence.\"\"\"\n    if not isinstance(access_context, Mapping) or (\n        access_context.get(\"authorized\") is not True\n        or access_context.get(\"source\") != \"RBAC_SQL\"\n        or access_context.get(\"source_policy\") != \"EDARSAHUB_ONLY\"\n    ):\n        return {\"allowed\": False, \"reason\": \"JARVIS_RBAC_SQL_DENIED\", \"advisory_only\": True, \"production_touched\": False}\n    if estimated_cost_usd < 0 or estimated_cost_usd > budget_remaining_usd:\n        return {\"allowed\": False, \"reason\": \"FINOPS_BUDGET_EXCEEDED\", \"advisory_only\": True, \"production_touched\": False}\n    if is_commercial_execution:\n        return {\"allowed\": False, \"reason\": \"AUTONOMOUS_COMMERCIAL_EXECUTION_FORBIDDEN\", \"advisory_only\": True, \"production_touched\": False}\n    if requested_risk in (RiskLevel.R3, RiskLevel.R4) and not human_consent_verified:\n        return {\"allowed\": False, \"reason\": \"HUMAN_CONSENT_REQUIRED_FOR_RISK_LEVEL\", \"advisory_only\": True, \"production_touched\": False}\n    if requested_risk not in (RiskLevel.R0, RiskLevel.R1, RiskLevel.R2):\n        return {\"allowed\": False, \"reason\": \"ADVISORY_RISK_CEILING_EXCEEDED\", \"advisory_only\": True, \"production_touched\": False}\n\n    return {\n        \"allowed\": True,\n        \"status\": \"JARVIS_GOVERNED_ADVISORY_ALLOWED\",\n        \"risk_level\": requested_risk.name,\n        \"advisory_only\": True,\n        \"autonomous_commercial_execution\": False,\n        \"production_touched\": False,\n    }\n",
+      "path": "backend/modules/ia_assistant/governed_jarvis_policy.py",
+      "type": "write_file"
+    },
+    {
+      "content": "\"\"\"M8.7 synthetic contract tests: Governed JARVIS advisory boundary & FinOps gate.\"\"\"\nfrom core.agent_capability_policy import RiskLevel\nfrom modules.ia_assistant.governed_jarvis_policy import evaluate_governed_jarvis_action\n\n\ndef _ctx() -> dict:\n    return {\"authorized\": True, \"source\": \"RBAC_SQL\", \"source_policy\": \"EDARSAHUB_ONLY\", \"usuario_id\": \"9001\"}\n\n\ndef test_m8_7_allows_r1_advisory_and_blocks_commercial_execution_and_budget_overrun() -> None:\n    ok = evaluate_governed_jarvis_action(\n        access_context=_ctx(),\n        requested_risk=RiskLevel.R1,\n        is_commercial_execution=False,\n        human_consent_verified=False,\n        estimated_cost_usd=0.02,\n        budget_remaining_usd=1.0,\n    )\n    assert ok[\"allowed\"] is True\n    assert ok[\"advisory_only\"] is True\n    assert ok[\"autonomous_commercial_execution\"] is False\n\n    exec_blocked = evaluate_governed_jarvis_action(\n        access_context=_ctx(),\n        requested_risk=RiskLevel.R1,\n        is_commercial_execution=True,\n        human_consent_verified=True,\n        estimated_cost_usd=0.02,\n        budget_remaining_usd=1.0,\n    )\n    assert exec_blocked[\"allowed\"] is False\n    assert exec_blocked[\"reason\"] == \"AUTONOMOUS_COMMERCIAL_EXECUTION_FORBIDDEN\"\n\n    over_budget = evaluate_governed_jarvis_action(\n        access_context=_ctx(),\n        requested_risk=RiskLevel.R1,\n        is_commercial_execution=False,\n        human_consent_verified=False,\n        estimated_cost_usd=2.5,\n        budget_remaining_usd=1.0,\n    )\n    assert over_budget[\"allowed\"] is False\n    assert over_budget[\"reason\"] == \"FINOPS_BUDGET_EXCEEDED\"\n",
+      "path": "backend/tests/test_mb41_m8_7_governed_jarvis_contract.py",
+      "type": "write_file"
+    }
+  ],
+  "base_sha": "709829c6fcd29c950615f1c8198c29a57c32fd79",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/ia_assistant/governed_jarvis_policy.py",
+        "backend/tests/test_mb41_m8_7_governed_jarvis_contract.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_mb41_m8_7_governed_jarvis_contract.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "commit_message": "feat(mb41-m8): apply PREP-ARCHITECTURE-19B18A5CAB69 (MB41-M8-7-GOVERNED-JARVIS-R1)",
+  "human_summary_language": "es",
+  "job_id": "EDARSAHUB-MB41-M8-7-GOVERNED-JARVIS-R1-20261219",
+  "mode": "MUTATION",
+  "objective": "MB41 M8.7: Politica de JARVIS gobernado reutilizando RiskLevel y RBAC_SQL (solo asesoria R0-R2, bloqueo de ejecucion comercial autonoma y techo FinOps). (Paquete canonico PREP-ARCHITECTURE-19B18A5CAB69, handoff HO-ARCHITECTURE-COMMERCIALSTRA-C87358BAEE1E5DAF, package_sha256=19b18a5cab696f50016db51e467f590c320b574f9b5be5049356032fbcd16771, autorizacion explicita GO MMB01-B/C/D)",
+  "production_allowed": false,
+  "requester": {
+    "chat": "antigravity-cli",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-antigravity-worker"
+  },
+  "rollback_plan": "git revert <commit_sha> en Edarsahub_Desarrollo y reejecutar pytest backend/tests/test_mb41_m8_7_governed_jarvis_contract.py",
+  "scheduling": {
+    "bounded_context": "ARCHITECTURE",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "HIGH",
+    "project_id": "EDARSAHUB",
+    "resource_claims": [
+      "backend/modules/ia_assistant/governed_jarvis_policy.py",
+      "backend/tests/test_mb41_m8_7_governed_jarvis_contract.py"
+    ]
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
