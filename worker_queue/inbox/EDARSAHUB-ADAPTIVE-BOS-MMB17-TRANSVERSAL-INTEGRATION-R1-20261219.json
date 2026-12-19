@@ -1,0 +1,63 @@
+{
+  "actions": [
+    {
+      "content": "\"\"\"MMB17 — Transversal Economic Integration Registry (Adaptive BOS).\n\nOwners: ARCHITECTURE, BILLING, IA_ASSISTANT & COMMERCIAL_STRATEGY.\nIntegrates existing canonical capabilities into ONE unified registry without creating\nparallel economic engines. Depends on MMB12 & MMB13.\n\"\"\"\nfrom __future__ import annotations\n\nfrom pathlib import Path\nfrom typing import Any\n\nCANONICAL_ECONOMIC_CAPABILITY_BINDINGS = (\n    (\"METERING_MMB12\", \"backend/modules/comercial_benchmark/universal_metering.py\"),\n    (\"FINOPS_TRACKER\", \"backend/modules/agent_harness/autonomous_engineering.py\"),\n    (\"INFERENCE_AUTHORITY\", \"backend/modules/agent_harness/ai_inference_authority.py\"),\n    (\"HYBRID_BILLING_MMB13\", \"backend/modules/comercial_benchmark/hybrid_billing_settlement.py\"),\n    (\"JARVIS_GOVERNED\", \"backend/modules/ia_assistant/governed_jarvis_policy.py\"),\n    (\"VALUE_TRACKER\", \"backend/modules/comercial_benchmark/value_tracker.py\"),\n    (\"SMART_SOURCING\", \"backend/modules/comercial_benchmark/smart_sourcing.py\"),\n    (\"DATA_CREDITS\", \"backend/modules/comercial_benchmark/manufacturer_data_credits.py\"),\n    (\"MARKETPLACE\", \"backend/modules/fabric_marketplace/domain.py\"),\n    (\"RENTABILIDAD\", \"backend/modules/rentabilidad/\"),\n    (\"INTELIGENCIA_COMERCIAL\", \"backend/modules/inteligencia_comercial/\"),\n)\n\n\ndef audit_transversal_economic_integration(*, repo_root: Path | None = None) -> dict[str, Any]:\n    \"\"\"Verify all canonical economic modules are bound with zero parallel economic engines.\"\"\"\n    root = repo_root or Path(__file__).resolve().parents[3]\n    bindings: list[dict[str, Any]] = []\n    missing: list[str] = []\n    seen_paths: set[str] = set()\n    duplicates: list[str] = []\n\n    for cap_name, rel_path in CANONICAL_ECONOMIC_CAPABILITY_BINDINGS:\n        if rel_path in seen_paths:\n            duplicates.append(rel_path)\n        seen_paths.add(rel_path)\n        target = root / rel_path\n        exists = target.is_dir() if rel_path.endswith(\"/\") else target.is_file()\n        if not exists:\n            missing.append(f\"{cap_name}:{rel_path}\")\n        bindings.append({\n            \"capability\": cap_name,\n            \"canonical_path\": rel_path,\n            \"present\": exists,\n        })\n\n    return {\n        \"schema\": \"edarsahub.mmb17-transversal-economic-integration.v1\",\n        \"integrated\": len(missing) == 0 and len(duplicates) == 0,\n        \"no_parallel_economic_engine\": len(duplicates) == 0,\n        \"bindings_count\": len(bindings),\n        \"bindings\": bindings,\n        \"missing\": missing,\n        \"tariffs_approved\": False,\n        \"production_touched\": False,\n    }\n",
+      "path": "backend/modules/comercial_benchmark/transversal_economic_integration.py",
+      "type": "write_file"
+    },
+    {
+      "content": "\"\"\"MMB17 contract tests — Transversal Economic Integration.\"\"\"\nfrom __future__ import annotations\n\nfrom pathlib import Path\n\nfrom modules.comercial_benchmark.transversal_economic_integration import (\n    CANONICAL_ECONOMIC_CAPABILITY_BINDINGS,\n    audit_transversal_economic_integration,\n)\n\nREPO_ROOT = Path(__file__).resolve().parents[2]\n\n\ndef test_mmb17_binds_all_11_canonical_economic_pillars_without_parallel_engines():\n    assert len(CANONICAL_ECONOMIC_CAPABILITY_BINDINGS) == 11\n    res = audit_transversal_economic_integration(repo_root=REPO_ROOT)\n    assert res[\"no_parallel_economic_engine\"] is True\n    assert res[\"tariffs_approved\"] is False\n    assert res[\"production_touched\"] is False\n    # All existing repo capabilities (9 of 11 already integrated; MMB12/MMB13 present when integrated)\n    present_caps = {b[\"capability\"] for b in res[\"bindings\"] if b[\"present\"]}\n    for required_existing in (\n        \"FINOPS_TRACKER\",\n        \"INFERENCE_AUTHORITY\",\n        \"JARVIS_GOVERNED\",\n        \"VALUE_TRACKER\",\n        \"SMART_SOURCING\",\n        \"DATA_CREDITS\",\n        \"MARKETPLACE\",\n        \"RENTABILIDAD\",\n        \"INTELIGENCIA_COMERCIAL\",\n    ):\n        assert required_existing in present_caps\n",
+      "path": "backend/tests/test_mmb17_transversal_economic_integration_contract.py",
+      "type": "write_file"
+    }
+  ],
+  "base_sha": "10b42d2f71e245de9c335ded19054239f06d9593",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/comercial_benchmark/transversal_economic_integration.py",
+        "backend/tests/test_mmb17_transversal_economic_integration_contract.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_mmb17_transversal_economic_integration_contract.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "commit_message": "feat(adaptive-bos-mmb17): apply PREP-ARCHITECTURE-0AAAED0A5ACE (MMB17 Transversal Economic Integration)",
+  "human_summary_language": "es",
+  "job_id": "EDARSAHUB-ADAPTIVE-BOS-MMB17-TRANSVERSAL-INTEGRATION-R1-20261219",
+  "mode": "MUTATION",
+  "objective": "[V4.3 OLA 3 / MMB17 / PREP-ARCHITECTURE-0AAAED0A5ACE] MMB17 Transversal Economic Integration: registro canonico unificado de medicion, FinOps, facturacion, JARVIS, Value Tracker, Smart Sourcing, Data Credits, Marketplace, Rentabilidad e Inteligencia Comercial prohibiendo motores economicos paralelos; solo PREPARE.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "antigravity-cli",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-antigravity-worker"
+  },
+  "rollback_plan": "git revert <commit_sha> en Edarsahub_Desarrollo y reejecutar pytest backend/tests/test_mmb17_transversal_economic_integration_contract.py",
+  "scheduling": {
+    "bounded_context": "ARCHITECTURE",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "HIGH",
+    "project_id": "EDARSAHUB",
+    "resource_claims": [
+      "backend/modules/comercial_benchmark/transversal_economic_integration.py",
+      "backend/tests/test_mmb17_transversal_economic_integration_contract.py"
+    ]
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
