@@ -1,0 +1,161 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "def _compute_window_telemetry(\n    history: list[dict[str, Any]],\n    *,\n    window_hours: int,\n    now_dt: datetime,\n) -> dict[str, Any]:\n    cutoff = now_dt - timedelta(hours=window_hours)\n    in_window: list[tuple[datetime, dict[str, Any]]] = []\n    for entry in history:\n        dt = _parse_utc(entry.get(\"at_utc\"))\n        if dt is not None and cutoff <= dt <= now_dt:\n            in_window.append((dt, entry))\n    total = len(in_window)\n    healthy = sum(1 for _, e in in_window if e.get(\"healthy\") is True)\n    span_hours = 0.0\n    if total >= 2:\n        times = [t for t, _ in in_window]\n        span_hours = round(max(0.0, (max(times) - min(times)).total_seconds() / 3600.0), 3)\n    sla_pct = round((healthy / total) * 100.0, 2) if total > 0 else 0.0\n    return {\n        \"window_hours\": window_hours,\n        \"cycles\": total,\n        \"healthy_cycles\": healthy,\n        \"sla_pct\": sla_pct,\n        \"span_hours\": span_hours,\n        \"handoffs_returned_certified\": sum(int(e.get(\"verified_returns\") or 0) for _, e in in_window),\n        \"cycles_with_work\": sum(1 for _, e in in_window if e.get(\"verified_returns\") or e.get(\"successors_activated\")),\n        \"observation_status\": \"OBSERVED\" if total else \"NO_SAMPLES\",\n        \"human_go_messages_required\": 0,\n        \"independent_of_chat_agents\": True,\n    }",
+      "path": "tools/mirror_sync/worker_autonomous_continuity.py",
+      "replacement": "def _compact_evicted_cycles(history, prior, *, now_dt):\n    \"\"\"Keep the last 500 raw samples plus bounded time aggregates in the same state.\"\"\"\n    width = 5 * 60\n    now = int(now_dt.timestamp())\n    floor = now - 72 * 3600\n    bins = {}\n    for item in prior or ():\n        if not isinstance(item, list) or len(item) != 7 or any(type(v) is not int for v in item):\n            continue\n        start, end, count, healthy, returns, busy, gap = item\n        if (end < floor or end > now or start > end or start // width != end // width\n                or count <= 0 or min(healthy, returns, busy, gap) < 0\n                or max(healthy, busy) > count or gap > end - start):\n            continue\n        bins[start // width] = list(item)\n    # Every evicted sample enters exactly one bin. Keep UTC boundaries, even across restarts.\n    for entry in history[:-MAX_HISTORY_ENTRIES]:\n        dt = _parse_utc(entry.get(\"at_utc\"))\n        if dt is None or not floor <= int(dt.timestamp()) <= now:\n            continue\n        at = int(dt.timestamp())\n        row = bins.setdefault(at // width, [at, at, 0, 0, 0, 0, 0])\n        row[6] = max(row[6], at - row[1], row[0] - at)\n        row[0], row[1] = min(row[0], at), max(row[1], at)\n        row[2] += 1\n        row[3] += int(entry.get(\"healthy\") is True)\n        row[4] += int(entry.get(\"verified_returns\") or 0)\n        row[5] += int(bool(entry.get(\"verified_returns\") or entry.get(\"successors_activated\")))\n    return [bins[k] for k in sorted(bins)]\n\n\ndef _compute_window_telemetry(\n    history: list[dict[str, Any]],\n    *,\n    window_hours: int,\n    now_dt: datetime,\n    older_cycles=(),\n) -> dict[str, Any]:\n    now = int(now_dt.timestamp())\n    cutoff = now - window_hours * 3600\n    intervals = []\n    boundary = 0\n    for row in older_cycles:\n        if row[0] >= cutoff and row[1] <= now:\n            intervals.append(row)\n        elif row[0] < cutoff <= row[1]:\n            # A crossing bucket cannot prove which side of the cutoff a return belongs to.\n            boundary += row[2]\n    for entry in history:\n        dt = _parse_utc(entry.get(\"at_utc\"))\n        if dt is not None and cutoff <= dt.timestamp() <= now:\n            at = int(dt.timestamp())\n            intervals.append([at, at, 1, int(entry.get(\"healthy\") is True),\n                              int(entry.get(\"verified_returns\") or 0),\n                              int(bool(entry.get(\"verified_returns\") or entry.get(\"successors_activated\"))), 0])\n    intervals.sort(key=lambda v: v[0])\n    total = healthy = returns = busy = gap = 0\n    last = cutoff\n    for start, end, n, ok, verified, work, internal_gap in intervals:\n        total += n\n        healthy += ok\n        returns += verified\n        busy += work\n        gap = max(gap, start - last, internal_gap)\n        last = max(end, last)\n    return {\n        \"window_hours\": window_hours,\n        \"cycles\": total,\n        \"healthy_cycles\": healthy,\n        \"sla_pct\": round(100.0 * healthy / total, 2) if total else 0.0,\n        \"span_hours\": round((last - intervals[0][0]) / 3600.0, 3) if intervals else 0.0,\n        \"max_gap_seconds\": max(gap, now - last) if intervals else None,\n        \"excluded_boundary_cycles\": boundary,\n        \"handoffs_returned_certified\": returns,\n        \"cycles_with_work\": busy,\n        \"observation_status\": \"OBSERVED\" if total else \"NO_SAMPLES\",\n        \"human_go_messages_required\": 0,\n        \"independent_of_chat_agents\": True,\n    }",
+      "source_sha256": "859c9f3812093948250b15bd06a26769ce9d7698a0cc6bfe181d16c52583d667",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "            if len(history) > MAX_HISTORY_ENTRIES:\n                history = history[-MAX_HISTORY_ENTRIES:]\n            state[\"cycle_history\"] = history\n            state[\"continuity_windows\"] = {\n                \"24h\": _compute_window_telemetry(history, window_hours=24, now_dt=now_dt),\n                \"72h\": _compute_window_telemetry(history, window_hours=72, now_dt=now_dt),\n            }",
+      "path": "tools/mirror_sync/worker_autonomous_continuity.py",
+      "replacement": "            older = _compact_evicted_cycles(history, state.get(\"older_cycle_bins\"), now_dt=now_dt)\n            state[\"older_cycle_bins\"] = older\n            history = history[-MAX_HISTORY_ENTRIES:]\n            state[\"cycle_history\"] = history\n            state[\"continuity_windows\"] = {\n                f\"{hours}h\": _compute_window_telemetry(\n                    history, window_hours=hours, now_dt=now_dt, older_cycles=older,\n                )\n                for hours in (24, 72)\n            }",
+      "source_sha256": "f096ba8bcce51b6da27572eb6af6e6324cdfad2e3d9bdc81ebf3991a3c6a3b27",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "def dispatch_handoff_resolution(\n    handoff: dict[str, Any],\n    *,\n    state_root: Path | None = None,\n    repo_root: Path | None = None,\n    current_user: Mapping[str, Any] | None = None,\n    identity_resolver: Any = None,\n    submit_fn: Any = None,\n    now_utc: datetime | None = None,\n    now_epoch: float | None = None,\n) -> dict[str, Any]:",
+      "path": "tools/mirror_sync/worker_cross_domain_handoff.py",
+      "replacement": "def dispatch_handoff_resolution(\n    handoff: dict[str, Any],\n    *,\n    state_root: Path | None = None,\n    repo_root: Path | None = None,\n    current_user: Mapping[str, Any] | None = None,\n    identity_resolver: Any = None,\n    submit_fn: Any = None,\n    now_utc: datetime | None = None,\n    _jarvis_binding: bool = False,\n    now_epoch: float | None = None,\n) -> dict[str, Any]:",
+      "source_sha256": "91c9c9c3038dcda8ea771171827b78675a5571f69fbeb5ab31732c763f296ccd",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "            \"DISPATCHED\",\n            actor_email=verified_actor.get(\"email\"),\n            details={\n                \"job_id\": pub_job_id,\n                \"capability\": _clean(handoff.get(\"requested_capability\") or handoff.get(\"assigned_capability\")).upper(),\n                \"publication_status\": pub_status,\n            },",
+      "path": "tools/mirror_sync/worker_cross_domain_handoff.py",
+      "replacement": "            \"DISPATCHED\",\n            actor_email=verified_actor.get(\"email\"),\n            details={\n                \"job_id\": pub_job_id,\n                \"capability\": _clean(handoff.get(\"requested_capability\") or handoff.get(\"assigned_capability\")).upper(),\n                \"publication_status\": pub_status,\n                \"jarvis_binding\": _jarvis_binding is True and pub_status in {\"PUBLISHED\", \"SUBMITTED\"},\n            },",
+      "source_sha256": "65ebffa79a6b00e55e81d1ce1728ebb95f5eaff5b98417f14133dcccd720e0fe",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    authorization_ref: str | None = None,\n    resolution_job_id: str | None = None,\n    semantic_assessment: Mapping[str, Any] | None = None,\n    allow_reassign_capability: bool = False,\n    current_user: Mapping[str, Any] | None = None,\n    requester: Mapping[str, Any] | None = None,",
+      "path": "tools/mirror_sync/worker_cross_domain_handoff.py",
+      "replacement": "    authorization_ref: str | None = None,\n    resolution_job_id: str | None = None,\n    semantic_assessment: Mapping[str, Any] | None = None,\n    _jarvis_binding: bool = False,\n    allow_reassign_capability: bool = False,\n    current_user: Mapping[str, Any] | None = None,\n    requester: Mapping[str, Any] | None = None,",
+      "source_sha256": "19010a4bd77c3cd60a2f2b9143d19c423537792df0fcb9dc0f57380337722cea",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "        dispatch_out = dispatch_handoff_resolution(\n            handoff,\n            state_root=qroot,\n            repo_root=repo_root,\n            current_user=current_user,\n            identity_resolver=identity_resolver,\n            submit_fn=submit_fn,\n            now_utc=now_utc,\n            now_epoch=now_epoch,\n        )",
+      "path": "tools/mirror_sync/worker_cross_domain_handoff.py",
+      "replacement": "        dispatch_out = dispatch_handoff_resolution(\n            handoff, _jarvis_binding=_jarvis_binding,\n            state_root=qroot,\n            repo_root=repo_root,\n            current_user=current_user,\n            identity_resolver=identity_resolver,\n            submit_fn=submit_fn,\n            now_utc=now_utc,\n            now_epoch=now_epoch,\n        )",
+      "source_sha256": "ca3912d4127226f23efbfe6cb9f48e473b20806e2cb8d422830f75a0a0a340c7",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "        return update_pending_handoff(\n            hid, requested_capability=cap, requested_constraints=constraints,\n            current_user=actor, state_root=state_root, repo_root=repo_root,\n            submit_fn=submit_fn, identity_resolver=identity_resolver,\n            now_utc=now_utc, now_epoch=now_epoch,",
+      "path": "tools/mirror_sync/worker_cross_domain_handoff.py",
+      "replacement": "        return update_pending_handoff(\n            hid, _jarvis_binding=True, requested_capability=cap, requested_constraints=constraints,\n            current_user=actor, state_root=state_root, repo_root=repo_root,\n            submit_fn=submit_fn, identity_resolver=identity_resolver,\n            now_utc=now_utc, now_epoch=now_epoch,",
+      "source_sha256": "b730ec0dbf18e0a95afad0487cef7cb896f7aec6b22fdd8cdc027e80c613388b",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "def _compact_handoff_view(h: Mapping[str, Any]) -> dict[str, Any]:",
+      "path": "tools/mirror_sync/worker_cross_domain_handoff.py",
+      "replacement": "def _jarvis_domain_adoption(items, domain, *, now_dt):\n    \"\"\"Read existing domain history only. A recommendation alone never proves a dispatch.\"\"\"\n    windows = {f\"{hours}h\": {\"native_dispatches\": 0, \"native_certified_returns\": 0}\n               for hours in (24, 72)}\n    counts = {\"handoffs\": 0, \"verified_returns\": 0, \"native_dispatches\": 0,\n              \"native_certified_returns\": 0, \"native_source_resumptions\": 0}\n    seen = set()\n    for item in items:\n        if domain not in (item.get(\"source_domain\"), item.get(\"target_domain\")):\n            continue\n        hid = _clean(item.get(\"handoff_id\"))\n        if not hid or hid in seen:\n            continue\n        seen.add(hid)\n        counts[\"handoffs\"] += 1\n        jid = _clean(item.get(\"resolution_job_id\"))\n        if (not jid or item.get(\"production_touched\") is not False\n                or item.get(\"production_allowed\") is not False\n                or item.get(\"grants_target_permissions\") is not False):\n            continue\n        link = item.get(\"evidence_link\")\n        verified = (\n            item.get(\"lifecycle_state\") == \"RETURNED_TO_SOURCE\"\n            and item.get(\"dependency_satisfied\") is True\n            and item.get(\"certification\") in TERMINAL_CERTIFICATIONS\n            and isinstance(link, Mapping) and link.get(\"acceptance_criteria_verified\") is True\n            and link.get(\"resolution_job_id\") == jid\n            and link.get(\"certification\") == item.get(\"certification\")\n            and link.get(\"production_touched\") is False\n        )\n        counts[\"verified_returns\"] += int(verified)\n        dispatched = returned = None\n        for entry in item.get(\"history\") or ():\n            if not isinstance(entry, Mapping) or entry.get(\"resolution_job_id\") != jid:\n                continue\n            details = entry.get(\"details\")\n            if not isinstance(details, Mapping):\n                continue\n            at = policy_ctrl._parse_utc(entry.get(\"at_utc\"))\n            if at is None or at > now_dt:\n                continue\n            if (entry.get(\"event\") == \"DISPATCHED\" and entry.get(\"auto_dispatch\") is True\n                    and details.get(\"jarvis_binding\") is True and details.get(\"job_id\") == jid\n                    and details.get(\"publication_status\") in {\"PUBLISHED\", \"SUBMITTED\"}):\n                dispatched = dispatched or at\n            elif (verified and dispatched and entry.get(\"event\") == \"RETURNED_CERTIFIED_TO_SOURCE\"\n                  and details.get(\"resolution_job_id\") == jid and at >= dispatched\n                  and details.get(\"certification\") == item.get(\"certification\")):\n                returned = returned or at\n        if dispatched is None:\n            continue\n        counts[\"native_dispatches\"] += 1\n        counts[\"native_certified_returns\"] += int(returned is not None)\n        counts[\"native_source_resumptions\"] += int(\n            returned is not None and item.get(\"source_resumed\") is True and bool(item.get(\"resumed_job_id\"))\n        )\n        for hours in (24, 72):\n            window = windows[f\"{hours}h\"]\n            if (now_dt - dispatched).total_seconds() <= hours * 3600:\n                window[\"native_dispatches\"] += 1\n            if returned and (now_dt - returned).total_seconds() <= hours * 3600:\n                window[\"native_certified_returns\"] += 1\n    return {**counts, \"windows\": windows, \"as_of_utc\": now_dt.strftime(\"%Y-%m-%dT%H:%M:%SZ\")}\n\n\ndef _compact_handoff_view(h: Mapping[str, Any]) -> dict[str, Any]:",
+      "source_sha256": "f6aea61dd0c304ef1d1ea0ef72cf48436bedec7a9b8361c5af7efcf90c17bdc9",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    return {\n        \"schema\": \"edarsahub.worker-go-context-handoffs.v1\",\n        \"domain\": dom,\n        \"outgoing_handoffs\": outgoing,\n        \"incoming_handoffs\": incoming,",
+      "path": "tools/mirror_sync/worker_cross_domain_handoff.py",
+      "replacement": "    return {\n        \"schema\": \"edarsahub.worker-go-context-handoffs.v1\",\n        \"domain\": dom,\n        \"jarvis_adoption\": _jarvis_domain_adoption(all_items, dom, now_dt=datetime.now(timezone.utc)),\n        \"outgoing_handoffs\": outgoing,\n        \"incoming_handoffs\": incoming,",
+      "source_sha256": "70f21337ce2fc9259785bca85ea7c3461f9bc212a5f133b7b1fa574e36ab877e",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    assert wch._compact_handoff_view(record)[\"jarvis_plan\"][\"action\"] == \"FOLLOW_EXISTING_RESULT\"",
+      "path": "backend/tests/test_p0_jarvis_worker_autonomous_continuity.py",
+      "replacement": "    assert wch._compact_handoff_view(record)[\"jarvis_plan\"][\"action\"] == \"FOLLOW_EXISTING_RESULT\"\n    adoption = wch.summarize_handoffs_for_domain(source, state_root=root)[\"jarvis_adoption\"]\n    assert adoption[\"native_dispatches\"] == 1\n    assert adoption[\"native_certified_returns\"] == 0\n    assert adoption[\"native_source_resumptions\"] == 0",
+      "source_sha256": "ce541104a06cfd6eb8574463396bf441ffb724f2263fcdc34958073b8425680c",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "path": "backend/tests/test_p0_jarvis_worker_autonomous_continuity.py",
+      "replacement": "\n\ndef test_jarvis_retains_72h_beyond_raw_limit_without_double_counting():\n    end = datetime(2026, 1, 5, tzinfo=timezone.utc)\n    history = []\n    for n in range(72 * 240 + 1):\n        dt = end - timedelta(seconds=n * 15)\n        history.append({\"at_utc\": wac.utc_now(dt), \"healthy\": n != 4000,\n                        \"verified_returns\": int(n in (200, 4000, 13000)),\n                        \"successors_activated\": int(n in (200, 3000))})\n    history.reverse()\n    older = wac._compact_evicted_cycles(history, [], now_dt=end)\n    raw = history[-wac.MAX_HISTORY_ENTRIES:]\n    assert len(older) <= 72 * 12 + 1\n    reloaded = wac._compact_evicted_cycles(raw, json.loads(json.dumps(older)), now_dt=end)\n    assert older == reloaded\n    for hours, returns in ((24, 2), (72, 3)):\n        window = wac._compute_window_telemetry(raw, window_hours=hours, now_dt=end, older_cycles=reloaded)\n        assert window[\"span_hours\"] == hours and window[\"cycles\"] == hours * 240 + 1\n        assert window[\"healthy_cycles\"] == window[\"cycles\"] - 1\n        assert window[\"handoffs_returned_certified\"] == returns\n        assert window[\"cycles_with_work\"] == returns + 1\n        assert window[\"max_gap_seconds\"] == 15 and not window[\"excluded_boundary_cycles\"]\n\n\ndef test_jarvis_conservative_boundary_and_missing_history():\n    end = datetime(2026, 1, 5, 0, 1, tzinfo=timezone.utc)\n    cutoff = int((end - timedelta(hours=72)).timestamp())\n    older = [[cutoff - 60, cutoff + 10, 2, 2, 1, 1, 70],\n             [cutoff - 200, cutoff - 200, 1, 1, 1, 1, 0],\n             [\"corrupt\"], [cutoff, cutoff, 1, 2, 0, 0, 0]]\n    kept = wac._compact_evicted_cycles([], older, now_dt=end)\n    assert kept == older[:1]\n    window = wac._compute_window_telemetry([], window_hours=72, now_dt=end, older_cycles=kept)\n    assert window[\"excluded_boundary_cycles\"] == 2\n    assert window[\"observation_status\"] == \"NO_SAMPLES\"\n    assert window[\"cycles_with_work\"] == window[\"handoffs_returned_certified\"] == 0\n    assert wac._compact_evicted_cycles([], kept, now_dt=end + timedelta(minutes=5)) == []\n\n\ndef test_jarvis_native_attribution_checks_domain_job_and_evidence():\n    end = datetime(2026, 1, 5, tzinfo=timezone.utc)\n    jid = \"TEST-ONLY-1\"\n    cert = \"CERTIFIED_READ_ONLY\"\n    dispatch = {\"event\": \"DISPATCHED\", \"at_utc\": wac.utc_now(end - timedelta(hours=30)),\n                \"resolution_job_id\": jid, \"auto_dispatch\": True,\n                \"details\": {\"job_id\": jid, \"jarvis_binding\": True, \"publication_status\": \"SUBMITTED\"}}\n    result = {\"event\": \"RETURNED_CERTIFIED_TO_SOURCE\", \"at_utc\": wac.utc_now(end - timedelta(hours=2)),\n              \"resolution_job_id\": jid, \"details\": {\"resolution_job_id\": jid, \"certification\": cert}}\n    h = {\"source_domain\": \"JARVIS\", \"target_domain\": \"WORKER_CONTROL_PLANE\", \"handoff_id\": \"HO-ONE\",\n         \"production_allowed\": False, \"production_touched\": False, \"grants_target_permissions\": False,\n         \"dependency_satisfied\": True, \"lifecycle_state\": \"RETURNED_TO_SOURCE\", \"resolution_job_id\": jid,\n         \"history\": [dispatch, result], \"certification\": cert,\n         \"evidence_link\": {\"resolution_job_id\": jid, \"acceptance_criteria_verified\": True,\n                           \"production_touched\": False, \"certification\": cert}}\n    def observe(records, domain=\"JARVIS\"):\n        return wch._jarvis_domain_adoption(records, domain, now_dt=end)\n    out = observe([h, h])\n    assert out[\"handoffs\"] == out[\"native_dispatches\"] == out[\"native_certified_returns\"] == 1\n    assert out[\"native_source_resumptions\"] == 0\n    assert out[\"windows\"][\"24h\"] == {\"native_dispatches\": 0, \"native_certified_returns\": 1}\n    assert out[\"windows\"][\"72h\"] == {\"native_dispatches\": 1, \"native_certified_returns\": 1}\n    assert observe([h], \"COMERCIAL_ANALYTICS\")[\"handoffs\"] == 0\n    for bad in ({\"resolution_job_id\": \"OTHER\"}, {\"history\": [result]}, {\"history\": [result, dispatch]},\n                {\"production_touched\": True}, {\"dependency_satisfied\": False},\n                {\"evidence_link\": {**h[\"evidence_link\"], \"acceptance_criteria_verified\": False}},\n                {\"history\": [{**dispatch, \"details\": {**dispatch[\"details\"], \"publication_status\": \"EXISTS\"}}, result]},\n                {\"history\": [{**dispatch, \"details\": {**dispatch[\"details\"], \"jarvis_binding\": False}}, result]}):\n        assert observe([{**h, **bad}])[\"native_certified_returns\"] == 0\n    assert observe([{**h, \"history\": []}])[\"verified_returns\"] == 1\n\n\ndef test_jarvis_passive_notice_receipt_does_not_execute_or_certify(tmp_path):\n    repo, root, _ = _init_mini_repo(tmp_path)\n    req = _jarvis_v1_request()\n    req[\"objective\"] = \"Notificación de coordinación transversal para adoptar el contrato vigente.\"\n    req[\"constraints\"] = {\"target_domain\": \"WORKER_CONTROL_PLANE\", \"auto_dispatch\": False,\n                          \"acceptance_criteria\": [\"production_touched_false\"]}\n    kwargs = dict(state_root=root, repo_root=repo, submit_fn=pytest.fail,\n                  identity_resolver=_canonical_superadmin_resolver)\n    item = wch.register_cross_domain_handoff(\n        req, current_user=_canonical_superadmin_resolver(\"tester@example.org\"), **kwargs)\n    hid = item[\"handoff_id\"]\n    initial = wch.load_handoff(hid, state_root=root)\n    assert wch._is_passive_notice(initial)\n    for override in ({\"auto_dispatch\": True}, {\"source_job_id\": \"ACTIVE-JOB\"},\n                     {\"requested_capability\": \"WORKER_RESULT_DETAIL_READ\"}, {\"successor_spec\": {\"ready\": True}},\n                     {\"acceptance_criteria\": [\"parity\"]}, {\"authorization_ref\": \"PENDING\"},\n                     {\"production_allowed\": True}, {\"lifecycle_state\": \"BLOCKED_POLICY\"},\n                     {\"source_objective\": \"Completar el trabajo funcional pendiente.\"}):\n        assert not wch._is_passive_notice({**initial, **override})\n    first = wch.reconcile_cross_domain_handoffs(**kwargs)\n    assert first[\"returned_this_cycle\"] == first[\"dispatched_this_cycle\"] == first[\"isolated_errors\"] == []\n    notice = wch.load_handoff(hid, state_root=root)\n    assert notice[\"lifecycle_state\"] == \"ACKNOWLEDGED_NON_BLOCKING\"\n    assert notice[\"certification\"] == \"NOT_CERTIFIED\" and notice[\"dependency_satisfied\"] is False\n    assert notice[\"resolution_job_id\"] is None and notice[\"production_touched\"] is False\n    wch.reconcile_cross_domain_handoffs(**kwargs)\n    assert wch.load_handoff(hid, state_root=root) == notice\n",
+      "source_sha256": "9065280d7f3b56c1965eaf1c51b6476c778b6651710853c1d800ffbc3da51889",
+      "type": "append_once"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "        if _is_informational_broadcast_notice(rec):\n            now_str = utc_now()\n            _ensure_history(rec)\n            rec[\"handoff_kind\"] = \"INFORMATIONAL_COORDINATION_NOTICE\"\n            rec[\"lifecycle_state\"] = \"ACKNOWLEDGED_NON_BLOCKING\"\n            rec[\"has_executor\"] = True\n            rec[\"assigned_executor\"] = f\"universal-worker-v4:{_clean(rec.get('target_domain')).upper()}:COORDINATION_NOTICE_ACK\"\n            rec[\"executor_status\"] = \"ACKNOWLEDGED_NON_BLOCKING\"\n            rec[\"requires_human_intervention\"] = False\n            rec[\"human_intervention_reason\"] = None\n            rec[\"next_allowed_action\"] = \"NONE\"\n            rec[\"exception_code\"] = None\n            rec[\"exception_reason\"] = None\n            rec[\"dependency_satisfied\"] = False\n            rec[\"certification\"] = \"NOT_CERTIFIED\"\n            rec[\"acknowledged_at_utc\"] = now_str\n            rec[\"updated_at_utc\"] = now_str\n            _append_history(\n                rec,\n                \"BROADCAST_NOTICE_ACKNOWLEDGED_NON_BLOCKING\",\n                actor_email=actor_email,\n                details={\n                    \"previous_state\": st,\n                    \"handoff_kind\": \"INFORMATIONAL_COORDINATION_NOTICE\",\n                    \"certification_preserved\": \"NOT_CERTIFIED\",\n                },\n            )\n            acknowledged_notices.append(hid)\n            dirty_ids.add(hid)",
+      "path": "tools/mirror_sync/worker_cross_domain_handoff.py",
+      "replacement": "        if _is_informational_broadcast_notice(rec):\n            _acknowledge_coordination_notice(rec, actor_email=actor_email)\n            acknowledged_notices.append(hid)\n            dirty_ids.add(hid)",
+      "source_sha256": "1d43bc7c46064aca5309e9542afda5599580c2697169f33b19879be26cbe3a88",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "def _is_informational_broadcast_notice(record: Mapping[str, Any]) -> bool:",
+      "path": "tools/mirror_sync/worker_cross_domain_handoff.py",
+      "replacement": "def _acknowledge_coordination_notice(rec, *, actor_email=None):\n    \"\"\"Non-blocking receipt, never a certification or an assignment of business authority.\"\"\"\n    st = _clean(rec.get(\"lifecycle_state\")).upper()\n    now_str = utc_now()\n    _ensure_history(rec)\n    rec[\"handoff_kind\"] = \"INFORMATIONAL_COORDINATION_NOTICE\"\n    rec[\"lifecycle_state\"] = \"ACKNOWLEDGED_NON_BLOCKING\"\n    rec[\"has_executor\"] = True\n    rec[\"assigned_executor\"] = f\"universal-worker-v4:{_clean(rec.get('target_domain')).upper()}:COORDINATION_NOTICE_ACK\"\n    rec[\"executor_status\"] = \"ACKNOWLEDGED_NON_BLOCKING\"\n    rec[\"requires_human_intervention\"] = False\n    rec[\"human_intervention_reason\"] = None\n    rec[\"next_allowed_action\"] = \"NONE\"\n    rec[\"exception_code\"] = None\n    rec[\"exception_reason\"] = None\n    rec[\"dependency_satisfied\"] = False\n    rec[\"certification\"] = \"NOT_CERTIFIED\"\n    rec[\"acknowledged_at_utc\"] = now_str\n    rec[\"updated_at_utc\"] = now_str\n    _append_history(\n        rec,\n        \"BROADCAST_NOTICE_ACKNOWLEDGED_NON_BLOCKING\",\n        actor_email=actor_email,\n        details={\n            \"previous_state\": st,\n            \"handoff_kind\": \"INFORMATIONAL_COORDINATION_NOTICE\",\n            \"certification_preserved\": \"NOT_CERTIFIED\",\n        },\n    )\n\n\ndef _is_passive_notice(rec):\n    \"\"\"Only explicit informational deliveries without any execution or approval scope.\"\"\"\n    return (\n        rec.get(\"lifecycle_state\") in {\"REGISTERED\", \"CLASSIFIED\", \"QUEUED_IN_TARGET_DOMAIN\",\n                                        \"ESCALATED_HUMAN_REQUIRED\"}\n        and rec.get(\"exception_code\") in (None, \"HANDOFF_NO_EXECUTOR_STALLED\", \"TECHNICAL_RESOLUTION_PLAN_REQUIRED\")\n        and rec.get(\"auto_dispatch\") is False\n        and rec.get(\"production_allowed\") is False and rec.get(\"production_touched\") is False\n        and rec.get(\"grants_target_permissions\") is False and rec.get(\"handoff_mode\") == \"READ_ONLY\"\n        and rec.get(\"risk_level\") == \"LOW\" and rec.get(\"certification\") == \"NOT_CERTIFIED\"\n        and rec.get(\"acceptance_criteria\") == [\"production_touched_false\"]\n        and not any(rec.get(k) for k in (\"source_job_id\", \"requested_constraints\", \"successor_spec\",\n                    \"authorization_ref\", \"incident_id\", \"dispatch_attempts\", \"evidence_link\",\n                    \"prior_insufficient_resolutions\", \"resumed_job_id\", \"superseded_by_handoff_id\",\n                    \"assigned_executor\", \"assigned_capability\", \"handoff_kind\"))\n        and _is_informational_broadcast_notice(rec)\n    )\n\n\ndef _is_informational_broadcast_notice(record: Mapping[str, Any]) -> bool:",
+      "source_sha256": "c7d307eaf4d7fd970dfce658e938bdb411968221e2a37273ff39edc6eeeb3894",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "        if state in {\"BLOCKED_CYCLE\", \"BLOCKED_POLICY\", \"SUPERSEDED\", \"ACKNOWLEDGED_NON_BLOCKING\"}:\n            continue\n        if state == \"RETURNED_TO_SOURCE\":",
+      "path": "tools/mirror_sync/worker_cross_domain_handoff.py",
+      "replacement": "        if state in {\"BLOCKED_CYCLE\", \"BLOCKED_POLICY\", \"SUPERSEDED\", \"ACKNOWLEDGED_NON_BLOCKING\"}:\n            continue\n        if _is_passive_notice(record):\n            try:\n                import fcntl\n                if not _JOB_ID_RE.fullmatch(hid):\n                    raise HandoffError(\"HANDOFF_ID_INVALID\")\n                with open(handoffs_dir(qroot) / f\"{hid}.supersede.lock\", \"a+\", encoding=\"utf-8\") as fh:\n                    fcntl.flock(fh.fileno(), fcntl.LOCK_EX)\n                    if load_handoff(hid, state_root=qroot) == record:\n                        _acknowledge_coordination_notice(record)\n                        save_handoff(record, state_root=qroot)\n                        reclassified_ids.append(hid)\n            except Exception as exc:\n                errors.append({\"handoff_id\": hid, \"error\": type(exc).__name__})\n            continue\n        if state == \"RETURNED_TO_SOURCE\":",
+      "source_sha256": "b9a2ca8c1909324b75c0b3c8410f1e2e4c24b9248d163702b6fd832c518cb065",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-JARVIS-V1-ADOPCION-EVIDENCIA-24H-72H-R1",
+  "checks": [
+    {
+      "paths": [
+        "tools/mirror_sync/worker_autonomous_continuity.py",
+        "tools/mirror_sync/worker_cross_domain_handoff.py",
+        "backend/tests/test_p0_jarvis_worker_autonomous_continuity.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_p0_jarvis_worker_autonomous_continuity.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-40162566F199D3FE607D9769",
+  "mode": "MUTATION",
+  "objective": "JARVIS V1. Medir la adopción por dominio y conservar las ventanas de 24 y 72 h con agregados acotados. Distinguir entregas, retornos verificados y reanudaciones. Aplicar el acuse informativo no bloqueante existente a avisos pasivos de solo lectura, sin capacidad de ejecución, acciones ni criterios funcionales. Sin cambiar permisos, Scheduler, reglas de negocio ni Producción. Probar aislamiento, retención, idempotencia y ausencia de despacho o de cierre funcional por aviso.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
