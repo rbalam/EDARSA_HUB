@@ -1,0 +1,86 @@
+{
+  "base_sha": "b13aa3a05c8bdeec8e22a21edb2b05fa479a64a7",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-19T00:08:38Z",
+  "execution_base_sha": "b13aa3a05c8bdeec8e22a21edb2b05fa479a64a7",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-996605DC218C427E0DC87240",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-19T00:09:26Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "6b9900b54031b3056b2f0bb298d630879ea12cd2d7f44b938af156ba61737282",
+            "helpers": [],
+            "imports": [],
+            "integrations": [
+              "mpro",
+              "sap",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "valores"
+            ],
+            "path": "frontend/src/pages/CatalogoConsultas.js",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "6b9900b54031b3056b2f0bb298d630879ea12cd2d7f44b938af156ba61737282",
+            "size_bytes": 30421,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "64a3b94de26720e0999d40510e285483ed23da50f12ac57c6b14f9d6f2aa8870",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "param.nombre",
+              "parametrospanel",
+              "valores"
+            ],
+            "path": "frontend/src/components/catalogo-consultas/ConsultasComponents.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "64a3b94de26720e0999d40510e285483ed23da50f12ac57c6b14f9d6f2aa8870",
+            "size_bytes": 6258,
+            "symbols": [],
+            "tables_referenced": []
+          }
+        ],
+        "head_sha": "b13aa3a05c8bdeec8e22a21edb2b05fa479a64a7",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 2,
+          "scanned_files": 2,
+          "skipped_sensitive": 0
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-19T00:08:38Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
