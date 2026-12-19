@@ -232,13 +232,24 @@ export const aplicarContratoPeriodo = (responseData, contratoGeneral, contratosU
   const hasUnitContracts = contratosUnidad && Object.keys(contratosUnidad).length > 0;
   if (!contrato && !hasUnitContracts) return responseData;
 
+  // El tablero ya calculó ambos promedios con las ventas y los conteos
+  // de la operación vigente. El contrato diferido puede traer otro corte.
+  const esDia = responseData.periodo?.modo_ventas_dia === true;
+  const promediosDelPeriodo = (base, actual) => {
+    if (esDia) return {};
+    const hasActual = _hasActualMetrics(actual);
+    return {
+      pax_promedio: _pickPositiveAverage(actual.pax_promedio, base?.pax_promedio, hasActual),
+      cheque_promedio: _pickPositiveAverage(actual.cheque_promedio, base?.cheque_promedio, hasActual),
+      ticket_promedio: _pickPositiveAverage(actual.cheque_promedio, base?.ticket_promedio, hasActual),
+    };
+  };
+
   if (contrato) {
-    const actual = contrato.actual || {};
     const inmediato = contrato.comparativos?.inmediato || {};
     const anual = contrato.comparativos?.anual || {};
     const proyeccion = contrato.proyeccion || {};
     const unidadesConDatos = contrato.unidades_con_datos || {};
-    const hasActual = _hasActualMetrics(actual);
 
     responseData.periodo = {
       ...(responseData.periodo || {}),
@@ -250,9 +261,7 @@ export const aplicarContratoPeriodo = (responseData, contratoGeneral, contratosU
 
     responseData.totales = {
       ...(responseData.totales || {}),
-      pax_promedio: _pickPositiveAverage(actual.pax_promedio, responseData.totales?.pax_promedio, hasActual),
-      cheque_promedio: _pickPositiveAverage(actual.cheque_promedio, responseData.totales?.cheque_promedio, hasActual),
-      ticket_promedio: _pickPositiveAverage(actual.cheque_promedio, responseData.totales?.ticket_promedio, hasActual),
+      ...promediosDelPeriodo(responseData.totales, contrato.actual || {}),
       proyeccion: proyeccion.proyeccion_total ?? responseData.totales?.proyeccion ?? null,
       var_vs_mes_ant: inmediato.var_ventas ?? responseData.totales?.var_vs_mes_ant ?? null,
       var_vs_año_ant: anual.var_ventas ?? responseData.totales?.var_vs_año_ant ?? null,
@@ -286,17 +295,13 @@ export const aplicarContratoPeriodo = (responseData, contratoGeneral, contratosU
     const contratoUnidad = contratosUnidad[key]?.data || contratosUnidad[key] || null;
     if (!contratoUnidad) return unidad;
 
-    const actualUnidad = contratoUnidad.actual || {};
     const compInmediato = contratoUnidad.comparativos?.inmediato || {};
     const compAnual = contratoUnidad.comparativos?.anual || {};
     const proyUnidad = contratoUnidad.proyeccion || {};
-    const hasActualUnidad = _hasActualMetrics(actualUnidad);
 
     return {
       ...unidad,
-      pax_promedio: _pickPositiveAverage(actualUnidad.pax_promedio, unidad.pax_promedio, hasActualUnidad),
-      cheque_promedio: _pickPositiveAverage(actualUnidad.cheque_promedio, unidad.cheque_promedio, hasActualUnidad),
-      ticket_promedio: _pickPositiveAverage(actualUnidad.cheque_promedio, unidad.ticket_promedio, hasActualUnidad),
+      ...promediosDelPeriodo(unidad, contratoUnidad.actual || {}),
       proyeccion: proyUnidad.proyeccion_total ?? unidad.proyeccion ?? null,
       var_vs_mes_ant: compInmediato.var_ventas ?? unidad.var_vs_mes_ant ?? null,
       var_vs_año_ant: compAnual.var_ventas ?? unidad.var_vs_año_ant ?? null,

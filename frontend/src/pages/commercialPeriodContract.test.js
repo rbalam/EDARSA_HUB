@@ -318,3 +318,65 @@ describe('normalizacion del modo del contrato comercial', () => {
     }).toThrow('Modo de contrato comercial no soportado: otro');
   });
 });
+
+describe('promedios de la operación vigente', () => {
+  const corteAnterior = {
+    actual: { dias: 1, ventas: 360, pax: 3, cheques: 1, pax_promedio: 120, cheque_promedio: 360 },
+    proyeccion: { proyeccion_total: 1800 },
+    comparativos: { inmediato: { var_ventas: 12 } },
+  };
+
+  test('un contrato positivo de otro corte conserva razones y alias del día en totales y unidad', () => {
+    const base = {
+      periodo: { modo_ventas_dia: true },
+      totales: {
+        ventas: 1200, pax: 8, cheques: 3,
+        pax_promedio: 150, cheque_promedio: 400, ticket_promedio: 400,
+      },
+      unidades: [{
+        unidad_negocio_codigo: 'A', ventas: 900, pax: 6, cheques: 2,
+        pax_promedio: 150, cheque_promedio: 450, ticket_promedio: 450,
+      }, {
+        unidad_negocio_codigo: 'B', ventas: 300, pax: 2, cheques: 1,
+        pax_promedio: 150, cheque_promedio: 300, ticket_promedio: 300,
+      }],
+    };
+    const sinContrato = base.unidades[1];
+    const result = aplicarContratoPeriodo(base, { data: corteAnterior }, { A: corteAnterior });
+    for (const row of [result.totales, result.unidades[0]]) {
+      expect(row.pax_promedio).toBe(row.ventas / row.pax);
+      expect(row.cheque_promedio).toBe(row.ventas / row.cheques);
+      expect(row.ticket_promedio).toBe(row.cheque_promedio);
+      expect(row.proyeccion).toBe(1800);
+      expect(row.var_vs_mes_ant).toBe(12);
+    }
+    expect(result.unidades[1]).toBe(sinContrato);
+  });
+
+  test('sin contrato general tampoco importa promedios de otra fecha sobre cero o nulo', () => {
+    const base = {
+      periodo: { modo_ventas_dia: true, fecha_operacion_multiple: true },
+      unidades: [{
+        unidad_negocio_codigo: 'A', ventas: 0, pax: 0, cheques: 1,
+        pax_promedio: null, cheque_promedio: 0, ticket_promedio: 0,
+      }],
+    };
+    const [row] = aplicarContratoPeriodo(base, null, { A: { data: corteAnterior } }).unidades;
+    expect(row.pax_promedio).toBeNull();
+    expect(row.cheque_promedio).toBe(0);
+    expect(row.ticket_promedio).toBe(0);
+    expect(row.proyeccion).toBe(1800);
+  });
+
+  test('en rango histórico conserva la prioridad del contrato de periodo', () => {
+    const base = {
+      periodo: { modo_ventas_dia: false, modo_rango_fechas: true },
+      totales: { pax_promedio: 100, cheque_promedio: 200, ticket_promedio: 200 },
+      unidades: [],
+    };
+    const { totales } = aplicarContratoPeriodo(base, corteAnterior);
+    expect(totales.pax_promedio).toBe(120);
+    expect(totales.cheque_promedio).toBe(360);
+    expect(totales.ticket_promedio).toBe(360);
+  });
+});
