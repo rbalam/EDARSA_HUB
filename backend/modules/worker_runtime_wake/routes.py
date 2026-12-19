@@ -18,6 +18,7 @@ import shutil
 import subprocess
 import sys
 import time
+import uuid
 import urllib.error
 import urllib.request
 from datetime import datetime, timezone
@@ -374,9 +375,16 @@ def _register_preferred_job(job_id: str, queue_sha: str) -> str | None:
         "registered_at_utc": datetime.now(timezone.utc).isoformat(),
         "expires_at_epoch": time.time() + PREFERRED_JOB_TTL_SECONDS,
     }
-    temporary = PREFERRED_JOB_PATH.with_suffix(".tmp")
-    temporary.write_text(json.dumps(payload, ensure_ascii=False) + "\n", encoding="utf-8")
-    os.replace(temporary, PREFERRED_JOB_PATH)
+    temporary = RUNTIME_DIR / f".preferred_job.{os.getpid()}.{uuid.uuid4().hex[:10]}.tmp"
+    try:
+        temporary.write_text(json.dumps(payload, ensure_ascii=False) + "\n", encoding="utf-8")
+        os.replace(temporary, PREFERRED_JOB_PATH)
+    except Exception:
+        try:
+            temporary.unlink(missing_ok=True)
+        except OSError:
+            pass
+        raise
     return value
 
 

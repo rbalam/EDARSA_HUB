@@ -42,6 +42,10 @@ export function AuthProvider({ children }) {
   const [authError, setAuthError] = useState(null);
   const [sessionDegraded, setSessionDegraded] = useState(false);
   const cacheResetDone = useRef(false);
+  const verifyInFlightRef = useRef(null);
+  const lastVerifiedAtRef = useRef(0);
+  const sessionDegradedRef = useRef(false);
+  sessionDegradedRef.current = sessionDegraded;
 
   /**
    * P0-CACHE-PREVIEW: Limpiar cachés al montar en modo preview
@@ -70,76 +74,120 @@ export function AuthProvider({ children }) {
    * - Ante rechazo real de autenticación (401/403) o ausencia de usuario cacheado,
    *   limpia estado inmediatamente (fail-closed).
    */
-  const verifySession = useCallback(async () => {
-    try {
-      // Intentar obtener usuario desde el servidor (usa cookie httpOnly)
-      const response = await api.get('/auth/me');
-      const serverUser = response.data;
-
-      // Actualizar cache y estado
-      setSessionUser(serverUser);
-      setUser(serverUser);
-      setAuthError(null);
-      setSessionDegraded(false);
-
-      // FASE FILTRO-FIX: Si el servidor retorna un token, setearlo en memoria
-      // Esto permite que las llamadas API funcionen sin cookies (CORS fallback)
-      if (serverUser.token) {
-        setMemoryToken(serverUser.token);
-      }
-
-      // P0-CACHE-PREVIEW: Limpiar caché del backend si es admin en preview
-      if (isPreviewMode() && isAdminRole(serverUser)) {
-        try {
-          await clearPreviewBackendCache(api);
-        } catch (e) {
-          // No es crítico si falla
-          console.debug('[PREVIEW_CACHE_RESET] Backend cache clear skipped:', e.message);
-        }
-      }
-      return { verified: true, transient: false, user: serverUser };
-    } catch (error) {
-      const cachedUser = getSessionUser();
-      const transientFailure =
-        typeof isTransientError === 'function'
-          ? isTransientError(error)
-          : Boolean(error?.isTransientRecoveryError);
-      if (transientFailure && cachedUser) {
-        // Error temporal de red/backend: no cerrar sesión innecesariamente.
-        console.warn('[AuthContext] Falla transitoria verificando /auth/me; preservando sesión cacheada para recuperación.');
-        setUser(cachedUser);
-        setSessionDegraded(true);
-        setAuthError('Conexión temporalmente interrumpida. Reintentando verificación de sesión...');
-        return { verified: false, transient: true, user: cachedUser };
-      }
-
-      // Sesión revocada/expirada (401/403) o sin sesión previa: limpiar fail-closed.
-      clearMemoryToken();
-      clearSession();
-      setUser(null);
-      setSessionDegraded(false);
-      setAuthError(null);
-      return { verified: false, transient: false, user: null };
-    } finally {
-      setLoading(false);
+  const verifySession = useCallback(async ({ reason = 'initial' } = {}) => {
+    if (verifyInFlightRef.current) {
+      return verifyInFlightRef.current;
     }
+    const wasDegraded = sessionDegradedRef.current;
+    const run = (async () => {
+      try {
+        // Intentar obtener usuario desde el servidor (usa cookie httpOnly)
+        const response = await api.get('/auth/me');
+        const serverUser = response.data;
+
+        // Actualizar cache y estado
+        setSessionUser(serverUser);
+        setUser(serverUser);
+        setAuthError(null);
+        setSessionDegraded(false);
+        lastVerifiedAtRef.current = Date.now();
+
+        // FASE FILTRO-FIX: Si el servidor retorna un token, setearlo en memoria
+        // Esto permite que las llamadas API funcionen sin cookies (CORS fallback)
+        if (serverUser.token) {
+          setMemoryToken(serverUser.token);
+        }
+
+        // P0-CACHE-PREVIEW: Limpiar caché del backend si es admin en preview
+        if (isPreviewMode() && isAdminRole(serverUser)) {
+          try {
+            await clearPreviewBackendCache(api);
+          } catch (e) {
+            // No es crítico si falla
+            console.debug('[PREVIEW_CACHE_RESET] Backend cache clear skipped:', e.message);
+          }
+        }
+
+        if (typeof window !== 'undefined' && (wasDegraded || reason !== 'initial')) {
+          try {
+            window.dispatchEvent(
+              new CustomEvent('edarsa:session-resumed', {
+                detail: { reason, recoveredFromDegraded: wasDegraded },
+              })
+            );
+          } catch (e) {}
+        }
+        return { verified: true, transient: false, user: serverUser };
+      } catch (error) {
+        const cachedUser = getSessionUser();
+        const transientFailure =
+          typeof isTransientError === 'function'
+            ? isTransientError(error)
+            : Boolean(error?.isTransientRecoveryError);
+        if (transientFailure && cachedUser) {
+          // Error temporal de red/backend: no cerrar sesión innecesariamente.
+          console.warn('[AuthContext] Falla transitoria verificando /auth/me; preservando sesión cacheada para recuperación.');
+          setUser(cachedUser);
+          setSessionDegraded(true);
+          setAuthError('Conexión temporalmente interrumpida. Reintentando verificación de sesión...');
+          return { verified: false, transient: true, user: cachedUser };
+        }
+
+        // Sesión revocada/expirada (401/403) o sin sesión previa: limpiar fail-closed.
+        clearMemoryToken();
+        clearSession();
+        setUser(null);
+        setSessionDegraded(false);
+        setAuthError(null);
+        return { verified: false, transient: false, user: null };
+      } finally {
+        setLoading(false);
+        verifyInFlightRef.current = null;
+      }
+    })();
+    verifyInFlightRef.current = run;
+    return run;
   }, []);
 
   useEffect(() => {
-    verifySession();
+    verifySession({ reason: 'initial' });
   }, [verifySession]);
 
-  // M3: Recuperación automática al volver la red cuando la sesión quedó en estado degradado transitorio
+  // M3 + P0 Móvil: Recuperación automática al reconectar o reanudar desde segundo plano / bfcache
   useEffect(() => {
-    if (!sessionDegraded || typeof window === 'undefined') {
+    if (typeof window === 'undefined' || typeof document === 'undefined') {
       return undefined;
     }
+    const MOBILE_RESUME_REVERIFY_COOLDOWN_MS = 30000;
+    const triggerResumeVerify = (reason, force = false) => {
+      if (!getSessionUser()) {
+        return;
+      }
+      const elapsed = Date.now() - lastVerifiedAtRef.current;
+      if (force || sessionDegradedRef.current || elapsed >= MOBILE_RESUME_REVERIFY_COOLDOWN_MS) {
+        verifySession({ reason });
+      }
+    };
     const handleOnline = () => {
-      verifySession();
+      triggerResumeVerify('online', true);
+    };
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        triggerResumeVerify('visibilitychange', false);
+      }
+    };
+    const handlePageShow = (event) => {
+      if (event?.persisted) {
+        triggerResumeVerify('pageshow', true);
+      }
     };
     window.addEventListener('online', handleOnline);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    window.addEventListener('pageshow', handlePageShow);
     return () => {
       window.removeEventListener('online', handleOnline);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener('pageshow', handlePageShow);
     };
   }, [sessionDegraded, verifySession]);
 

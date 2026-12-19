@@ -84,11 +84,13 @@ export default function PresupuestoVentasPanel({
   const [saving, setSaving] = useState(false);
 
   const abortRef = useRef(null);
+  const errorRef = useRef(null);
+  errorRef.current = error;
   const cargar = useCallback(async () => {
     abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
-    setData(null);
+    // P0 continuidad móvil: conservar datos visibles previos durante recarga y reconexión
     setLoading(true);
     setError(null);
     try {
@@ -125,6 +127,23 @@ export default function PresupuestoVentasPanel({
       cargar();
     }
     return () => abortRef.current?.abort();
+  }, [cargar, deferLoad]);
+
+  useEffect(() => {
+    if (deferLoad || typeof window === 'undefined') {
+      return undefined;
+    }
+    const handleReconnect = () => {
+      if (errorRef.current) {
+        cargar();
+      }
+    };
+    window.addEventListener('online', handleReconnect);
+    window.addEventListener('edarsa:session-resumed', handleReconnect);
+    return () => {
+      window.removeEventListener('online', handleReconnect);
+      window.removeEventListener('edarsa:session-resumed', handleReconnect);
+    };
   }, [cargar, deferLoad]);
 
   const abrirEdicion = (unidad) => {

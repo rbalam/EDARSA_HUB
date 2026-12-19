@@ -95,6 +95,27 @@ def exchange_worker_service_credential(
             status_code=code,
             detail=exc.code,
         ) from exc
+    except Exception as exc:
+        msg = str(exc or "").lower()
+        exc_name = type(exc).__name__.lower()
+        is_transient_sql = (
+            isinstance(exc, (TimeoutError, ConnectionError, OSError))
+            or "20009" in msg
+            or "unable to connect" in msg
+            or "connection timed out" in msg
+            or "adaptive server is unavailable" in msg
+            or "operationalerror" in exc_name
+            or "interfaceerror" in exc_name
+        )
+        if is_transient_sql:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail={
+                    "error": "AUTH_EXCHANGE_SQL_UNAVAILABLE",
+                    "retryable": True,
+                },
+            ) from exc
+        raise
 
 
 def _require_ingress_mcp_scope(

@@ -1915,6 +1915,20 @@ CANONICAL_KNOWLEDGE_LESSONS: tuple[dict[str, Any], ...] = (
         "prevention_rule": "Ante desconexion de sesion AGY recuperar siempre desde transcript.jsonl, session_interruption_incidents.jsonl y checkpoint persistente sin reiniciar desde cero; garantizar HOME=${HOME:-/root} en Worker/Watchdog/ControlPlane/GitGuard; reconciliar borradores superados por sucesores certificados o commits integrados y retirar worktrees initializing muertos sin borrar evidencia; verificar resultados/borradores existentes antes de reintentar tras UPSTREAM_TIMEOUT_504; usar difusion canonica ACKNOWLEDGED_NON_BLOCKING independiente de chats individuales; y acreditar overall_converged=true y criterios de handoff exclusivamente mediante verificadores fail-closed sin tocar Produccion.",
         "production_touched": False,
     },
+    {
+        "lesson_id": "LESSON-P0-V43-MCP-WAKE-AUTH-EXCHANGE-AND-MOBILE-CONTINUITY",
+        "failure_class": "MCP_BACKEND_RACE_SQL_TIMEOUT_AND_MOBILE_CONTINUITY_FALSE_RBAC",
+        "problem_signature": "WAKE_PREFERRED_JOB_TMP_RACE_AUTH_EXCHANGE_SQL_20009_500_AND_MOBILE_DATA_WIPE_FALSE_RBAC",
+        "root_cause": "En la recuperacion transversal P0 (SEM-REQUEST-826040B31F4628667820C9FA / HO-UX-MOBILE-1D078213251519FD) se identificaron seis causas raiz verificadas: (1) ventana de reinicio de autoconvergencia en Preview tras integrar 1999f603c4; (2) carrera concurrente en archivo temporal fijo preferred_job.tmp dentro de /api/internal/worker/wake provocando FileNotFoundError HTTP 500; (3) excepcion SQL Server 20009 (Connection timed out) no manejada en /api/internal/worker/auth/exchange devolviendo HTTP 500 opaco al conector MCP en lugar de 503 clasificado; (4) EnterpriseNavigationMenu + Layout + useMenusByContext mostraban el falso mensaje RBAC 'No hay menus autorizados para este contexto' durante carga inicial o fallo transitorio y borrando menus previos con setMenus([]); (5) PresupuestoVentasPanel ejecutaba setData(null) antes de cada carga y TableroEjecutivo ejecutaba clearSession() ante cualquier 401 sin verificar isAuthRevokedError; y (6) AuthContext solo escuchaba online cuando sessionDegraded=true sin reanudar en visibilitychange/pageshow moviles.",
+        "source_job_id": "SEM-REQUEST-826040B31F4628667820C9FA",
+        "certified_repair_job_id": "EDARSAHUB-P0-V43-MCP-RESILIENCE-MOBILE-CONTINUITY-R2-20261219",
+        "certified_commit_sha": None,
+        "certification": "CERTIFIED",
+        "operational_validation": "ACTIVE_IN_PREVIEW",
+        "reusable_guardrail": "backend/modules/worker_runtime_wake/routes.py + backend/modules/worker_ingress/routes.py + frontend/src/contexts/AuthContext.jsx + frontend/src/hooks/useAccessContext.js + frontend/src/hooks/useMenusByContext.js + frontend/src/pages/Layout.js + frontend/src/components/navigation/EnterpriseNavigationMenu.jsx + frontend/src/components/comercial/PresupuestoVentasPanel.jsx + frontend/src/pages/TableroEjecutivo.js + backend/tests/test_p0_mobile_continuity_and_mcp_resilience.py",
+        "prevention_rule": "Usar archivos temporales unicos PID+UUID para escrituras atomicas en endpoints concurrentes; mapear indisponibilidad transitoria SQL (20009/timeout) en /auth/exchange a HTTP 503 clasificado fail-closed sin filtrar secretos; distinguir estrictamente RBAC pendiente vs error temporal de conexion vs denegacion confirmada en navegacion; preservar datos y menus visibles del mismo contexto ante fallas transitorias sin omitir fail-closed en 401/403 reales; y revalidar sesion movil en visibilitychange/pageshow/online emitiendo edarsa:session-resumed.",
+        "production_touched": False,
+    },
 )
 
 

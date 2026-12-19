@@ -4,6 +4,7 @@ import { clearSession } from '../services/authStorage';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 // AUDITORIA-TABLEROS-KPIS-FILTROS-01: Migrado de axios directo a api centralizado
 import api from '../lib/api';
+import { isTransientError, isAuthRevokedError } from '../lib/authRecovery';
 import KpiDrilldownDialog from '../components/comercial/KpiDrilldownDialog';
 import PresupuestoVentasPanel from '../components/comercial/PresupuestoVentasPanel';
 import { Card, CardHeader, CardTitle, CardContent } from '../components/ui/card';
@@ -1538,17 +1539,18 @@ export default function TableroEjecutivo() {
         return;
       }
 
-      if (statusCode === 401) {
+      if (isAuthRevokedError(error) && statusCode === 401) {
         clearSession();
         window.location.href = '/login';
         setLoading(false);
-      } else if (retry < 2 && statusCode !== 404 && statusCode !== 502 && statusCode !== 503) {
-        logger.log(`Reintentando (${retry + 1}/2)...`);
+      } else if (retry < 2 && statusCode !== 404 && (isTransientError(error) || statusCode !== 403)) {
+        const delayMs = isTransientError(error) ? (retry + 1) * 1500 : 1000;
+        logger.log(`Reintentando (${retry + 1}/2) en ${delayMs}ms...`);
         setTimeout(() => {
           if (currentRequestId === latestRequestIdRef.current) {
             cargarDatos(retry + 1, forceRefresh);
           }
-        }, 1000);
+        }, delayMs);
         // REGLA: No apagar loading durante reintentos, NO limpiar datos
       } else {
         // =========================================================================
@@ -1608,8 +1610,19 @@ export default function TableroEjecutivo() {
       }
     };
 
+    const handleReconnect = () => {
+      logger.log('[P0-LOG] tablero_reconnect_refresh: Reconexión/reanudación móvil detectada, refrescando preservando datos');
+      cargarDatos(0, true);
+    };
+
     document.addEventListener('visibilitychange', handleVisibilityChange);
-    return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
+    window.addEventListener('online', handleReconnect);
+    window.addEventListener('edarsa:session-resumed', handleReconnect);
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener('online', handleReconnect);
+      window.removeEventListener('edarsa:session-resumed', handleReconnect);
+    };
   }, [lastRefreshTime, cargarDatos]);
 
   const presupuestoScope = (() => {

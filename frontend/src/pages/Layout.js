@@ -58,8 +58,9 @@ import {
   Sparkles,
   Search
 } from 'lucide-react';
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import api from '@/lib/api';
+import { isTransientError } from '@/lib/authRecovery';
 import { useAccessContext } from '@/hooks/useAccessContext';
 import { useMenusByContext } from '@/hooks/useMenusByContext';
 
@@ -160,7 +161,12 @@ const Layout = () => {
   // Contexto activo (unidad de negocio) y menús filtrados por esa unidad.
   // La fuente de datos del menú es el MISMO endpoint canónico; solo cambia
   // que ahora respeta la unidad activa. NO se rompe el menú Enterprise.
-  const { context: accessContext } = useAccessContext();
+  const {
+    context: accessContext,
+    loading: accessContextLoading,
+    error: accessContextError,
+    reloadContext: reloadAccessContext,
+  } = useAccessContext();
   const unidadActiva = accessContext?.unidad_activa || null;
 
   const unidadActivaDetalle = useMemo(() => {
@@ -202,43 +208,82 @@ const Layout = () => {
     return String(nombre || "").trim() || "Unidad seleccionada";
   }, [unidadActiva, unidadActivaDetalle]);
 
-  const { menus: ctxMenus, error: ctxMenusError } = useMenusByContext(unidadActiva, Boolean(user));
+  const {
+    menus: ctxMenus,
+    loading: ctxMenusLoading,
+    loaded: ctxMenusLoaded,
+    error: ctxMenusError,
+    reloadMenus: reloadCtxMenus,
+  } = useMenusByContext(unidadActiva, Boolean(user));
 
-  // NUEVO: Sincronizar menús SQL por contexto -> estado del Layout (con fallback)
+  // NUEVO: Sincronizar menús SQL por contexto -> estado del Layout sin falsos avisos RBAC durante carga/reconexión
   useEffect(() => {
-    if (!user) return;
+    if (!user) {
+      setSqlMenus(null);
+      setSqlMenusLoaded(false);
+      setUseSqlMenus(false);
+      return;
+    }
 
     if (Array.isArray(ctxMenus) && ctxMenus.length > 0) {
       setSqlMenus(ctxMenus);
       setUseSqlMenus(true);
+      setSqlMenusLoaded(true);
       logger.info('Menús SQL (contexto) cargados:', ctxMenus.length, 'módulos | unidad:', unidadActiva);
     } else if (ctxMenusError) {
-      // Regla #4: fallback visual solo si el endpoint falla.
-      logger.warn('Menús SQL no disponibles, usando fallback hardcoded:', ctxMenusError.message);
-      setUseSqlMenus(false);
+      logger.warn('Menús SQL temporalmente no disponibles:', ctxMenusError.message);
+      if (!isTransientError(ctxMenusError)) {
+        setSqlMenus([]);
+        setUseSqlMenus(false);
+      }
+      setSqlMenusLoaded(true);
+    } else if (ctxMenusLoaded && !ctxMenusLoading) {
+      setSqlMenus([]);
+      setUseSqlMenus(true);
+      setSqlMenusLoaded(true);
     }
-    setSqlMenusLoaded(true);
-  }, [user, ctxMenus, ctxMenusError, unidadActiva]);
+  }, [user, ctxMenus, ctxMenusError, ctxMenusLoaded, ctxMenusLoading, unidadActiva]);
 
-  // Cargar permisos de menú desde el backend (RBAC centralizado)
+  const handleRetryMenus = useCallback(() => {
+    reloadAccessContext(unidadActiva || null);
+    reloadCtxMenus();
+  }, [reloadAccessContext, reloadCtxMenus, unidadActiva]);
+
+  // Cargar permisos de menú desde el backend (RBAC centralizado) con reintento ante reconexión
   useEffect(() => {
+    if (!user) return undefined;
+    let active = true;
     const loadMenuPermissions = async () => {
       try {
         const response = await api.get('/auth/me/menu-permissions');
+        if (!active) return;
         const data = response.data || {};
         setMenuPermissions(data.permisos_modulos || {});
         setPermissionsLoaded(true);
       } catch (error) {
+        if (!active) return;
         logger.error('Error loading menu permissions:', error);
-        // Falla cerrada: la visibilidad de módulos críticos solo viene de RBAC SQL.
-        setMenuPermissions({ mis_tareas: true });
+        // Falla cerrada: ante rechazo real limpia a estado mínimo; ante error transitorio preserva permisos previos si existen.
+        setMenuPermissions((prev) =>
+          isTransientError(error) && prev && Object.keys(prev).length > 1
+            ? prev
+            : { mis_tareas: true }
+        );
         setPermissionsLoaded(true);
       }
     };
-    
-    if (user) {
+
+    loadMenuPermissions();
+    const handleReconnect = () => {
       loadMenuPermissions();
-    }
+    };
+    window.addEventListener('online', handleReconnect);
+    window.addEventListener('edarsa:session-resumed', handleReconnect);
+    return () => {
+      active = false;
+      window.removeEventListener('online', handleReconnect);
+      window.removeEventListener('edarsa:session-resumed', handleReconnect);
+    };
   }, [user]);
 
   // Función para verificar si el usuario tiene acceso a un módulo
@@ -775,6 +820,10 @@ const Layout = () => {
               <EnterpriseNavigationMenu
                 user={user}
                 sqlMenus={sqlMenus}
+                menusLoading={Boolean(user) && (accessContextLoading || ctxMenusLoading || !ctxMenusLoaded)}
+                menusLoaded={Boolean(ctxMenusLoaded && sqlMenusLoaded)}
+                menusError={ctxMenusError || accessContextError}
+                onRetryMenus={handleRetryMenus}
                 collapsed={sidebarCollapsed}
                 activeBusinessUnit={unidadActiva}
                 query={enterpriseMenuQuery}

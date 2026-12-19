@@ -288,6 +288,10 @@ export default function EnterpriseNavigationMenu({
   user,
   collapsed = false,
   sqlMenus = null,
+  menusLoading = false,
+  menusLoaded = true,
+  menusError = null,
+  onRetryMenus = null,
   activeBusinessUnit = null,
   query = "",
   onQueryChange = null,
@@ -969,8 +973,52 @@ export default function EnterpriseNavigationMenu({
         })}
 
       {!query &&
-        visibleGroups.length === 0 && (
-          <div className="px-5 py-6 text-sm text-zinc-500">
+        visibleGroups.length === 0 &&
+        menusLoading && (
+          <div
+            role="status"
+            aria-live="polite"
+            data-testid="enterprise-menu-rbac-pending"
+            className="px-5 py-6 text-sm text-zinc-400"
+          >
+            Verificando permisos y menú autorizado...
+          </div>
+        )}
+
+      {!query &&
+        visibleGroups.length === 0 &&
+        !menusLoading &&
+        Boolean(menusError) && (
+          <div
+            role="alert"
+            data-testid="enterprise-menu-connection-error"
+            className="mx-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-4 text-xs text-amber-200 space-y-2"
+          >
+            <p>
+              No se pudo verificar el menú autorizado por una interrupción temporal de conexión.
+            </p>
+            {typeof onRetryMenus === "function" && (
+              <button
+                type="button"
+                onClick={onRetryMenus}
+                data-testid="enterprise-menu-retry"
+                className="rounded-lg bg-amber-500/20 px-3 py-1.5 text-xs font-semibold text-amber-100 hover:bg-amber-500/30"
+              >
+                Reintentar
+              </button>
+            )}
+          </div>
+        )}
+
+      {!query &&
+        visibleGroups.length === 0 &&
+        !menusLoading &&
+        !menusError &&
+        menusLoaded && (
+          <div
+            data-testid="enterprise-menu-no-authorized"
+            className="px-5 py-6 text-sm text-zinc-500"
+          >
             No hay menús autorizados para este contexto.
           </div>
         )}

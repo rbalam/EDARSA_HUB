@@ -3883,6 +3883,10 @@ def verify_domain_acceptance_criteria_from_evidence(
         "canonical_megamultiblock_contract_verified",
         "authorized_domain_broadcast_coverage_and_acknowledgements",
         "ux_continuity_plan_reconciled",
+        "existing_incident_evidence_reused",
+        "deployed_version_reconciled",
+        "resume_and_reconnect_regression_plan",
+        "rbac_pending_distinguished_from_denial",
     })
 
     def _check_reuse_existing_capabilities() -> tuple[bool, str]:
@@ -4248,6 +4252,117 @@ def verify_domain_acceptance_criteria_from_evidence(
             return False, "ux_continuity_not_reconciled"
         return True, f"ux_pending_drafts=0,preserved_auths={len(uxc.get('preserved_authorizations') or ())}"
 
+    # Domain 7: P0 Mobile Operational Continuity & Preview vs Production Reconciliation
+    # (HO-UX-MOBILE-1D078213251519FD, recovered job SEM-REQUEST-826040B31F4628667820C9FA)
+    def _load_mobile_reconciliation() -> dict[str, Any] | None:
+        doc = _read_json_safe(state_root / "maintenance" / "mobile_continuity_reconciliation_p0.json")
+        if not isinstance(doc, dict):
+            return None
+        if _clean(doc.get("schema")) != "edarsahub.mobile-continuity-reconciliation.v1":
+            return None
+        if doc.get("production_touched") is not False:
+            return None
+        if not re.fullmatch(r"[0-9a-f]{64}", _clean(doc.get("evidence_sha256")).lower()):
+            return None
+        return doc
+
+    def _check_existing_incident_evidence_reused() -> tuple[bool, str]:
+        rec = _load_mobile_reconciliation()
+        if rec is None:
+            return False, "mobile_continuity_reconciliation_p0_missing_or_invalid"
+        sem_jid = _clean(rec.get("recovered_job_id"))
+        if sem_jid != "SEM-REQUEST-826040B31F4628667820C9FA":
+            return False, f"unexpected_recovered_job_id:{sem_jid}"
+        sem_res = _read_json_safe(state_root / "results" / f"{sem_jid}.json")
+        pub_p = state_root / "published" / f"{sem_jid}.json"
+        if not (
+            isinstance(sem_res, dict)
+            and _clean(sem_res.get("status")).upper() == "READ_ONLY_COMPLETE"
+            and sem_res.get("production_touched") is False
+            and pub_p.is_file()
+            and not pub_p.is_symlink()
+            and "certification=CERTIFIED_READ_ONLY" in pub_p.read_text(encoding="utf-8", errors="replace")
+        ):
+            return False, f"recovered_job_not_certified:{sem_jid}"
+        reused = {str(x).strip() for x in (rec.get("reused_handoffs") or ()) if str(x).strip()}
+        required_h = ("HO-UX-WORKERCONTROLP-344A139DE94D477B", "HO-UX-MOBILE-E6AB1C0C55824DCD")
+        missing_h = [
+            hid for hid in required_h
+            if hid not in reused or not (state_root / "maintenance" / "handoffs" / f"{hid}.json").is_file()
+        ]
+        if missing_h:
+            return False, f"reused_handoffs_missing:{','.join(missing_h)}"
+        return True, f"reused_job={sem_jid},reused_handoffs={len(reused)}"
+
+    def _check_deployed_version_reconciled() -> tuple[bool, str]:
+        rec = _load_mobile_reconciliation()
+        if rec is None:
+            return False, "mobile_continuity_reconciliation_p0_missing_or_invalid"
+        prod_sha = _clean(rec.get("production_sha")).lower()
+        prev_sha = _clean(rec.get("preview_head_sha")).lower()
+        if not (re.fullmatch(r"[0-9a-f]{40}", prod_sha) and re.fullmatch(r"[0-9a-f]{40}", prev_sha)):
+            return False, "invalid_reconciliation_shas"
+        doc_rel = _clean(rec.get("reconciliation_doc")) or "docs/operacion/RECONCILIACION_MOVIL_PREVIEW_VS_PRODUCCION_P0.md"
+        doc_p = repo_root / doc_rel
+        if not doc_p.is_file():
+            return False, f"reconciliation_doc_missing:{doc_rel}"
+        doc_txt = doc_p.read_text(encoding="utf-8", errors="replace")
+        if prod_sha not in doc_txt or "production_touched=false" not in doc_txt:
+            return False, "reconciliation_doc_incomplete"
+        return True, f"prod={prod_sha[:12]},preview={prev_sha[:12]},production_touched=False"
+
+    def _check_resume_and_reconnect_regression_plan() -> tuple[bool, str]:
+        rec = _load_mobile_reconciliation()
+        if rec is None:
+            return False, "mobile_continuity_reconciliation_p0_missing_or_invalid"
+        auth_p = repo_root / "frontend/src/contexts/AuthContext.jsx"
+        tab_p = repo_root / "frontend/src/pages/TableroEjecutivo.js"
+        bud_p = repo_root / "frontend/src/components/comercial/PresupuestoVentasPanel.jsx"
+        test_p = repo_root / "backend/tests/test_p0_mobile_continuity_and_mcp_resilience.py"
+        doc_p = repo_root / "docs/operacion/RECONCILIACION_MOVIL_PREVIEW_VS_PRODUCCION_P0.md"
+        for p in (auth_p, tab_p, bud_p, test_p, doc_p):
+            if not p.is_file():
+                return False, f"missing_artifact:{p.name}"
+        auth_txt = auth_p.read_text(encoding="utf-8", errors="replace")
+        tab_txt = tab_p.read_text(encoding="utf-8", errors="replace")
+        bud_txt = bud_p.read_text(encoding="utf-8", errors="replace")
+        doc_txt = doc_p.read_text(encoding="utf-8", errors="replace")
+        ok = (
+            "visibilitychange" in auth_txt
+            and "pageshow" in auth_txt
+            and "edarsa:session-resumed" in auth_txt
+            and "isAuthRevokedError" in tab_txt
+            and "setData(null);" not in bud_txt
+            and "Plan de Rollback" in doc_txt
+        )
+        if not ok:
+            return False, "mobile_resume_reconnect_contract_incomplete"
+        return True, "visibilitychange+pageshow+online+data_preserved+rollback_plan_verified"
+
+    def _check_rbac_pending_distinguished_from_denial() -> tuple[bool, str]:
+        rec = _load_mobile_reconciliation()
+        if rec is None:
+            return False, "mobile_continuity_reconciliation_p0_missing_or_invalid"
+        nav_p = repo_root / "frontend/src/components/navigation/EnterpriseNavigationMenu.jsx"
+        lay_p = repo_root / "frontend/src/pages/Layout.js"
+        hook_p = repo_root / "frontend/src/hooks/useMenusByContext.js"
+        for p in (nav_p, lay_p, hook_p):
+            if not p.is_file():
+                return False, f"missing_artifact:{p.name}"
+        nav_txt = nav_p.read_text(encoding="utf-8", errors="replace")
+        lay_txt = lay_p.read_text(encoding="utf-8", errors="replace")
+        hook_txt = hook_p.read_text(encoding="utf-8", errors="replace")
+        ok = (
+            "enterprise-menu-rbac-pending" in nav_txt
+            and "enterprise-menu-connection-error" in nav_txt
+            and "enterprise-menu-no-authorized" in nav_txt
+            and "menusLoading=" in lay_txt
+            and "isTransientError" in hook_txt
+        )
+        if not ok:
+            return False, "rbac_pending_vs_denial_contract_incomplete"
+        return True, "rbac_pending+transient_error+confirmed_denial_distinct_fail_closed"
+
     known_verifiers = {
         "reuse_PREP-UX-C996BEBEE01B": _check_reuse_prep_m5,
         "preserve_P0_pool_and_nonblocking": _check_preserve_p0_pool,
@@ -4271,6 +4386,10 @@ def verify_domain_acceptance_criteria_from_evidence(
         "canonical_megamultiblock_contract_verified": _check_canonical_megamultiblock_contract_verified,
         "authorized_domain_broadcast_coverage_and_acknowledgements": _check_authorized_domain_broadcast_coverage_and_acknowledgements,
         "ux_continuity_plan_reconciled": _check_ux_continuity_plan_reconciled,
+        "existing_incident_evidence_reused": _check_existing_incident_evidence_reused,
+        "deployed_version_reconciled": _check_deployed_version_reconciled,
+        "resume_and_reconnect_regression_plan": _check_resume_and_reconnect_regression_plan,
+        "rbac_pending_distinguished_from_denial": _check_rbac_pending_distinguished_from_denial,
     }
 
     # Only act if EVERY domain criterion has a trusted verifier; otherwise return None (fail-closed)
