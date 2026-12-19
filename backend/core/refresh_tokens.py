@@ -320,7 +320,6 @@ async def create_session(
     token_hash = hash_refresh_token(refresh_token)
     expires_at = datetime.now(timezone.utc) + timedelta(days=REFRESH_TOKEN_DAYS)
 
-    delete_query = "DELETE FROM Sesiones WHERE SesionID = %s"
     insert_query = """
         INSERT INTO Sesiones (
             SesionID, UsuarioID, TipoUsuario, RefreshTokenHash, FamiliaTokenID,
@@ -341,11 +340,7 @@ async def create_session(
     )
 
     try:
-        try:
-            await _execute_sql_async(delete_query, (session_id,))
-        except Exception:
-            pass
-
+        # MB-P0-01: session_id es un uuid4 nuevo; omitir DELETE previo ahorra 1 viaje WAN en login
         await _execute_sql_async(insert_query, insert_params)
 
         await _log_session_action(

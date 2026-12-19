@@ -478,14 +478,29 @@ INNER JOIN (
         ) AS importe_bruto,
         SUM(
             CAST(ISNULL(d.Vn_Descuento_Importe, 0) AS decimal(18,4))
-        ) AS descuento_producto
+        ) AS descuento_producto,
+        MAX(h.ticket_subtotal) AS ticket_subtotal,
+        MAX(h.ticket_impuesto) AS ticket_impuesto,
+        MAX(h.ticket_total) AS ticket_total
     FROM (
         SELECT
             ve.Vn_Folio,
             ve.Vn_Documento,
             ve.Vn_Fecha,
             ve.Sc_Cve_Sucursal,
-            ve.Vn_Cve_Vendedor
+            ve.Vn_Cve_Vendedor,
+            CAST(
+                ISNULL(ve.Vn_Precio_Descontado_Importe, 0)
+                AS decimal(18,4)
+            ) AS ticket_subtotal,
+            CAST(
+                ISNULL(ve.Vn_Impuesto_Importe, 0)
+                AS decimal(18,4)
+            ) AS ticket_impuesto,
+            CAST(
+                ISNULL(ve.Vn_Precio_Neto_Importe, 0)
+                AS decimal(18,4)
+            ) AS ticket_total
         FROM Venta_Encabezado ve
         WHERE CAST(ve.Vn_Fecha AS date) = '{fecha_operacion}'
           AND ve.Sc_Cve_Sucursal = '{sucursal_id}'

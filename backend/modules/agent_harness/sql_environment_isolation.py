@@ -149,3 +149,61 @@ def assert_sql_dev_prod_isolated(**kwargs: Any) -> SqlIsolationVerdict:
     if not verdict.allowed:
         raise SqlIsolationError(verdict.reasons[0] if verdict.reasons else "SQL_ISOLATION_DENIED")
     return verdict
+
+
+def _truthy_flag(value: Any) -> bool:
+    return str(value or "").strip().lower() in {"1", "true", "yes", "on"}
+
+
+def describe_sql_lab_isolation_posture() -> dict[str, Any]:
+    """Evalúa en solo lectura la postura de aislamiento SQL Preview/LAB vs Producción (MB-P0-04)."""
+    env_label = str(
+        os.getenv("EDARSA_ENV")
+        or os.getenv("ENVIRONMENT")
+        or os.getenv("APP_ENV")
+        or "DEVELOPMENT"
+    ).strip().upper()
+    target_host = str(os.getenv("EDARSAHUB_SQL_HOST", "")).strip()
+    target_db = str(os.getenv("EDARSAHUB_SQL_DATABASE", "")).strip()
+    target_user = str(os.getenv("EDARSAHUB_SQL_USER", "")).strip()
+    prod_host = str(os.getenv("EDARSAHUB_PRODUCTION_SQL_HOST", "")).strip().lower()
+    prod_db = str(os.getenv("EDARSAHUB_PRODUCTION_SQL_DATABASE", "")).strip().lower()
+
+    has_prod_ref = bool(prod_host or prod_db)
+    shared_with_prod = (
+        (has_prod_ref and target_host.lower() == prod_host and target_db.lower() == prod_db)
+        or (not has_prod_ref and target_db.lower() == "edarsahub")
+    )
+    verified_isolated_target = bool(
+        has_prod_ref
+        and not shared_with_prod
+        and target_db.lower() not in {"", "edarsahub"}
+    )
+    allow_flag = _truthy_flag(os.getenv("EDARSAHUB_ALLOW_RUNTIME_DDL"))
+    verdict = evaluate_sql_dev_prod_isolation(
+        operation_mode="MIGRATION",
+        production_allowed=False,
+        has_scoped_sql_authorization=allow_flag,
+        has_verified_isolated_target=verified_isolated_target,
+        sql_host=target_host,
+        sql_database=target_db,
+        sql_login=target_user,
+        runtime_env=env_label,
+    )
+    return {
+        "schema": "edarsahub.sql-runtime-safety-posture.v1",
+        "environment": env_label,
+        "runtime_ddl_flag": allow_flag,
+        "runtime_ddl_allowed": bool(verdict.allowed and verified_isolated_target and not shared_with_prod),
+        "shared_database_risk": bool(shared_with_prod),
+        "verified_isolated_lab_target": verified_isolated_target,
+        "database_name": target_db or None,
+        "isolation_decision": verdict.to_dict(),
+    }
+
+
+def is_runtime_ddl_allowed() -> bool:
+    """Fail-closed: prohíbe DDL en runtime salvo opt-in explícito sobre LAB aislado."""
+    if not _truthy_flag(os.getenv("EDARSAHUB_ALLOW_RUNTIME_DDL")):
+        return False
+    return bool(describe_sql_lab_isolation_posture().get("runtime_ddl_allowed", False))

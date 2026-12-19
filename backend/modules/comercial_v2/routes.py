@@ -656,6 +656,14 @@ def _resolver_unidades_desde_contexto_rbac(
         for sid, sucs in sucursales_por_server_raw.items()
     }
 
+    unidades_por_server: Dict[str, int] = {}
+    for unidad in (unidades_catalogo or []):
+        if not bool(unidad.get("activo", True)):
+            continue
+        sid = str(unidad.get("server_id") or "").strip().lower()
+        if sid:
+            unidades_por_server[sid] = unidades_por_server.get(sid, 0) + 1
+
     unidades_resueltas = []
     for unidad in (unidades_catalogo or []):
         if not bool(unidad.get("activo", True)):
@@ -667,9 +675,16 @@ def _resolver_unidades_desde_contexto_rbac(
 
         sucursales_permitidas = sucursales_por_server.get(server_id, set())
         sucursal_origen = str(unidad.get("sucursal_origen_id") or "").strip().upper()
+        es_servidor_compartido = unidades_por_server.get(server_id, 0) > 1
 
         if sucursal_origen:
-            if (
+            if es_servidor_compartido:
+                if (
+                    sucursal_origen in sucursales_permitidas
+                    or codigo in sucursales_permitidas
+                ):
+                    unidades_resueltas.append(codigo)
+            elif (
                 not sucursales_permitidas
                 or sucursal_origen in sucursales_permitidas
                 or codigo in sucursales_permitidas
@@ -681,35 +696,60 @@ def _resolver_unidades_desde_contexto_rbac(
     return sorted(set(unidades_resueltas))
 
 
+def _normalizar_unidad_solicitada_v2(
+    unidad_negocio_pk: Optional[str],
+    unidades_permitidas: List[str],
+) -> Optional[str]:
+    """Normaliza unidad_negocio_pk (GUID canónico o código) antes de validar RBAC."""
+    if not unidad_negocio_pk:
+        return None
+    raw = str(unidad_negocio_pk).strip()
+    if not raw:
+        return None
+    if raw in unidades_permitidas:
+        return raw
+    upper_raw = raw.upper()
+    if upper_raw in unidades_permitidas:
+        return upper_raw
+    try:
+        from core.unidades_service import UnidadesService
+        resolved = UnidadesService.resolver_codigo(raw)
+        if resolved:
+            return str(resolved).strip().upper()
+    except Exception:
+        pass
+    return raw
+
+
 async def get_unidades_permitidas_v2(current_user: dict) -> List[str]:
     """
     Obtiene las unidades de negocio permitidas por RBAC.
-
-    POST FASE T1 (2026-05-13): Ahora usa códigos canónicos oficiales de EDARSAHUB.
-    FUENTE: Unidades_Negocio.codigo via UnidadesService
-
-    REFACTORIZADO 2026-06-05: Eliminados hardcodes. Usa UnidadesService.
-    FIX P0 TABLERO EJECUTIVO (2026-12-15): Los usuarios autenticados vía
-    SQL_USUARIO_CATALOGO no portan `empresas_permitidas` legacy en el dict del token,
-    por lo que `get_user_unidades_negocio()` retornaba [] y bloqueaba con 403
-    `/v2/comercial/periodos/disponibles` y el selector temporal. Ahora se resuelve
-    canónicamente con `resolve_user_access_context(current_user)` (mismo motor SQL
-    RBAC de `/comercial/tablero-ejecutivo`) sin ampliar privilegios.
+    MB-P0-03: Validación estricta de tipo de `current_user` (evita enmascarar
+    fallos de `Depends` sin invocar como `'function' object has no attribute 'get'` -> 403).
     """
-    # Import local para evitar dependencias circulares
+    from collections.abc import Mapping
+
+    if not isinstance(current_user, Mapping):
+        logger.error(
+            "current_user inválido en get_unidades_permitidas_v2: tipo=%s "
+            "(posible Depends(get_current_user_dual_dependency) sin invocar)",
+            type(current_user).__name__,
+        )
+        raise HTTPException(
+            status_code=500,
+            detail="Error interno en dependencia de autenticación",
+        )
+
     from core.rbac_helper_sql import has_full_access
     from core.unidades_service import UnidadesService
     from core.user_access_context import resolve_user_access_context
 
     try:
-        # RBAC dinámico: Verificar si el usuario tiene acceso total (NivelJerarquia >= 80)
         if has_full_access(current_user):
             return UnidadesService.get_codigos()
 
-        # Obtener unidades asignadas al usuario desde el contexto legacy (compatibilidad)
         unidades_mongo = await get_user_unidades_negocio(current_user)
 
-        # Mapear a códigos canónicos oficiales usando UnidadesService
         unidades_v2 = []
         codigos_validos = UnidadesService.get_codigos_set()
 
@@ -717,11 +757,9 @@ async def get_unidades_permitidas_v2(current_user: dict) -> List[str]:
             codigo = u.get('codigo', '').upper().strip()
             nombre = u.get('nombre', '').upper().strip()
 
-            # Mapeo por código directo (preferido)
             if codigo in codigos_validos:
                 unidades_v2.append(codigo)
             else:
-                # Intentar resolver por nombre/variante
                 codigo_resuelto = UnidadesService.resolver_codigo(nombre) or UnidadesService.resolver_codigo(codigo)
                 if codigo_resuelto:
                     unidades_v2.append(codigo_resuelto)
@@ -729,13 +767,20 @@ async def get_unidades_permitidas_v2(current_user: dict) -> List[str]:
         if unidades_v2:
             return sorted(set(unidades_v2))
 
-        # Resolución canónica SQL RBAC (usuarios SQL_USUARIO_CATALOGO sin empresas_permitidas legacy)
         context = await resolve_user_access_context(current_user)
         return _resolver_unidades_desde_contexto_rbac(
             context,
             UnidadesService.get_all(),
         )
 
+    except HTTPException:
+        raise
+    except TypeError as e:
+        logger.error(f"Error de tipo en get_unidades_permitidas_v2: {e}")
+        raise HTTPException(
+            status_code=500,
+            detail="Error interno en dependencia de autenticación",
+        )
     except Exception as e:
         logger.warning(f"Error obteniendo unidades permitidas: {e}")
         return []
@@ -895,14 +940,18 @@ async def comercial_v2_dashboard(
                 detail="No tiene unidades de negocio asignadas"
             )
 
-        # Filtrar por unidad específica si se solicita
+        # Filtrar por unidad específica si se solicita (acepta PK GUID o código canónico)
         if unidad_negocio_pk:
-            if unidad_negocio_pk not in unidades_permitidas:
+            unidad_normalizada = _normalizar_unidad_solicitada_v2(
+                unidad_negocio_pk,
+                unidades_permitidas,
+            )
+            if unidad_normalizada not in unidades_permitidas:
                 raise HTTPException(
                     status_code=403,
                     detail=f"No tiene acceso a la unidad {unidad_negocio_pk}"
                 )
-            unidades_permitidas = [unidad_negocio_pk]
+            unidades_permitidas = [unidad_normalizada]
 
         # FIX 2026-06-08: Parsear meses exactos seleccionados (suma solo esos meses)
         meses_list = None
@@ -1444,9 +1493,13 @@ async def comercial_v2_kpis_diarios(
             raise HTTPException(status_code=403, detail="No tiene unidades asignadas")
 
         if unidad_negocio_pk:
-            if unidad_negocio_pk not in unidades_permitidas:
+            unidad_normalizada = _normalizar_unidad_solicitada_v2(
+                unidad_negocio_pk,
+                unidades_permitidas,
+            )
+            if unidad_normalizada not in unidades_permitidas:
                 raise HTTPException(status_code=403, detail="No tiene acceso a esa unidad")
-            unidades_permitidas = [unidad_negocio_pk]
+            unidades_permitidas = [unidad_normalizada]
 
         # Obtener datos
         datos = get_kpis_diarios(fecha_inicio, fecha_fin, unidades_permitidas)
@@ -1496,8 +1549,13 @@ async def comercial_v2_kpis_diarios_unidad(
         if not unidades_permitidas:
             raise HTTPException(status_code=403, detail="No tiene unidades asignadas")
 
-        if unidad_negocio_pk not in unidades_permitidas:
+        unidad_normalizada = _normalizar_unidad_solicitada_v2(
+            unidad_negocio_pk,
+            unidades_permitidas,
+        )
+        if unidad_normalizada not in unidades_permitidas:
             raise HTTPException(status_code=403, detail="No tiene acceso a esa unidad")
+        unidad_negocio_pk = unidad_normalizada
 
         # Buscar la última fecha disponible para esta unidad
         from modules.comercial_v2.repository_readonly import _execute_readonly_query
@@ -1570,9 +1628,13 @@ async def comercial_v2_kpis_mensuales(
             raise HTTPException(status_code=403, detail="No tiene unidades asignadas")
 
         if unidad_negocio_pk:
-            if unidad_negocio_pk not in unidades_permitidas:
+            unidad_normalizada = _normalizar_unidad_solicitada_v2(
+                unidad_negocio_pk,
+                unidades_permitidas,
+            )
+            if unidad_normalizada not in unidades_permitidas:
                 raise HTTPException(status_code=403, detail="No tiene acceso a esa unidad")
-            unidades_permitidas = [unidad_negocio_pk]
+            unidades_permitidas = [unidad_normalizada]
 
         # Obtener datos
         datos = get_kpis_mensuales(anio, mes_inicio, mes_fin, unidades_permitidas)

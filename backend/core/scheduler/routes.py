@@ -342,10 +342,9 @@ async def force_release_lock(
     
     ADVERTENCIA: Usar solo cuando sea absolutamente necesario.
     """
-    db = get_db()
-    from .locks import DistributedLock
-    
-    lock = DistributedLock(db, job_name)
+    from .locks import get_lock_manager
+
+    lock = get_lock_manager().get_lock(job_name)
     released = await lock.force_release()
     
     if not released:

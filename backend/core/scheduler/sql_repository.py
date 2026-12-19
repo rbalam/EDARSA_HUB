@@ -94,13 +94,8 @@ def _execute_sql(query: str, params: tuple = None, fetch: bool = True) -> List[D
 
 
 async def _execute_sql_async(query: str, params: tuple = None, fetch: bool = True) -> List[Dict]:
-    """Ejecuta una query SQL de forma asíncrona."""
-    loop = asyncio.get_event_loop()
-    with ThreadPoolExecutor() as executor:
-        return await loop.run_in_executor(
-            executor, 
-            lambda: _execute_sql(query, params, fetch)
-        )
+    """Ejecuta una query SQL de forma asíncrona usando el ejecutor canónico."""
+    return await asyncio.to_thread(_execute_sql, query, params, fetch)
 
 
 # =============================================================================

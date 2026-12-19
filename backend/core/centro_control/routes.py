@@ -126,7 +126,11 @@ def _cc_fetchall(sql: str, params: tuple = ()):
 
 
 def _ensure_scheduler_job_config_table():
-    """Extiende scheduler sin romper dbo.Sys_Scheduler_Jobs."""
+    """Extiende scheduler sin romper dbo.Sys_Scheduler_Jobs (solo bajo permiso explícito LAB)."""
+    from modules.agent_harness.sql_environment_isolation import is_runtime_ddl_allowed
+
+    if not is_runtime_ddl_allowed():
+        return
     _cc_execute("""
     IF NOT EXISTS (
         SELECT 1
@@ -868,8 +872,8 @@ async def obtener_estado_jobs(current_user: Dict = Depends(require_explicit_perm
         scheduler_running = bool(scheduler_status_data.get("running")) if isinstance(scheduler_status_data, dict) else False
         
         # Complementar con jobs registrados en SQL para que el menú muestre también jobs manuales/configurados.
+        # MB-P0-04: GET /jobs es flujo de solo lectura; nunca ejecutar DDL en consultas GET.
         try:
-            _ensure_scheduler_job_config_table()
             sql_jobs = _cc_fetchall("""
                 SELECT
                     j.JobID,

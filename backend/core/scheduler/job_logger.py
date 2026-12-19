@@ -10,6 +10,7 @@ from datetime import datetime, timezone, timedelta
 from pydantic import BaseModel, Field
 import logging
 import uuid
+import asyncio
 import json
 
 logger = logging.getLogger(__name__)
@@ -101,12 +102,13 @@ class JobLogger:
             metadata=metadata or {}
         )
 
-        self._insert_bitacora(
+        await asyncio.to_thread(
+            self._insert_bitacora,
             job_name=job_name,
             run_id=log_entry.run_id,
             accion="START",
             detalles=log_entry.model_dump(),
-            exito=None
+            exito=None,
         )
 
         logger.info(f"Job iniciado: {job_name} (run_id={log_entry.run_id})")
@@ -143,13 +145,14 @@ class JobLogger:
             "metadata": {**(log_entry.metadata or {}), **(extra_metadata or {})}
         }
 
-        self._insert_bitacora(
+        await asyncio.to_thread(
+            self._insert_bitacora,
             job_name=log_entry.job_name,
             run_id=log_entry.run_id,
             accion="FINISH",
             detalles=detalles,
             exito=_is_success_status(status),
-            mensaje_error=error_detail
+            mensaje_error=error_detail,
         )
 
         logger.info(
@@ -170,13 +173,14 @@ class JobLogger:
             message=reason
         )
 
-        self._insert_bitacora(
+        await asyncio.to_thread(
+            self._insert_bitacora,
             job_name=job_name,
             run_id=log_entry.run_id,
             accion="SKIPPED",
             detalles=log_entry.model_dump(),
             exito=True,
-            mensaje_error=None
+            mensaje_error=None,
         )
 
         logger.info(f"Job omitido: {job_name} - {reason}")
@@ -226,20 +230,23 @@ class JobLogger:
             ORDER BY FechaAccion DESC
         """
 
-        conn = None
-        try:
-            conn = get_sql_connection()
-            cur = conn.cursor(as_dict=True)
-            cur.execute(sql, tuple(params))
-            rows = list(cur.fetchall())
-            cur.close()
-            return rows
-        except Exception as e:
-            logger.warning(f"[JOB_LOGGER][SQL_ERROR] get_logs falló: {e}")
-            return []
-        finally:
-            if conn:
-                conn.close()
+        def _fetch_logs_sync() -> List[Dict]:
+            conn = None
+            try:
+                conn = get_sql_connection()
+                cur = conn.cursor(as_dict=True)
+                cur.execute(sql, tuple(params))
+                rows = list(cur.fetchall())
+                cur.close()
+                return rows
+            except Exception as e:
+                logger.warning(f"[JOB_LOGGER][SQL_ERROR] get_logs falló: {e}")
+                return []
+            finally:
+                if conn:
+                    conn.close()
+
+        return await asyncio.to_thread(_fetch_logs_sync)
 
     async def get_last_execution(self, job_name: str) -> Optional[Dict]:
         """Obtiene última ejecución desde SQL."""
@@ -269,32 +276,35 @@ class JobLogger:
             GROUP BY JobName, Accion, Exito
         """
 
-        conn = None
-        try:
-            conn = get_sql_connection()
-            cur = conn.cursor(as_dict=True)
-            cur.execute(sql, tuple(params))
-            rows = list(cur.fetchall())
-            cur.close()
+        def _fetch_stats_sync() -> Dict:
+            conn = None
+            try:
+                conn = get_sql_connection()
+                cur = conn.cursor(as_dict=True)
+                cur.execute(sql, tuple(params))
+                rows = list(cur.fetchall())
+                cur.close()
 
-            stats = {}
-            for r in rows:
-                job = r["JobName"]
-                stats.setdefault(job, {"executions": {}, "total_processed": 0, "total_success": 0, "total_failed": 0})
-                key = f"{r['Accion']}_{r['Exito']}"
-                stats[job]["executions"][key] = {"count": r["total"], "avg_duration_ms": 0}
-                if r["Exito"] is True:
-                    stats[job]["total_success"] += r["total"]
-                elif r["Exito"] is False:
-                    stats[job]["total_failed"] += r["total"]
+                stats = {}
+                for r in rows:
+                    job = r["JobName"]
+                    stats.setdefault(job, {"executions": {}, "total_processed": 0, "total_success": 0, "total_failed": 0})
+                    key = f"{r['Accion']}_{r['Exito']}"
+                    stats[job]["executions"][key] = {"count": r["total"], "avg_duration_ms": 0}
+                    if r["Exito"] is True:
+                        stats[job]["total_success"] += r["total"]
+                    elif r["Exito"] is False:
+                        stats[job]["total_failed"] += r["total"]
 
-            return stats
-        except Exception as e:
-            logger.warning(f"[JOB_LOGGER][SQL_ERROR] get_stats falló: {e}")
-            return {}
-        finally:
-            if conn:
-                conn.close()
+                return stats
+            except Exception as e:
+                logger.warning(f"[JOB_LOGGER][SQL_ERROR] get_stats falló: {e}")
+                return {}
+            finally:
+                if conn:
+                    conn.close()
+
+        return await asyncio.to_thread(_fetch_stats_sync)
 
     async def cleanup_old_logs(self, days: int = 30) -> int:
         """No-op conservador: no borra bitácora SQL automáticamente."""

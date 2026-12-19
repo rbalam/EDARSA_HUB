@@ -134,12 +134,7 @@ api_router.include_router(cavas_corporativas_router)
 from modules.catalogo_ampliado.routes import router as catalogo_ampliado_router
 api_router.include_router(catalogo_ampliado_router)
 
-# TABLAJERIA - Operaciones / Produccion
-# Router existente con prefijo propio /api/tablajeria; se monta directo en app para evitar /api/api.
-from modules.tablajeria.routes import router as tablajeria_router
-app.include_router(tablajeria_router)
-
-# TABLAJERIA - Operaciones / Produccion
+# TABLAJERIA - Operaciones / Produccion (montaje único; eliminado duplicado MB-P0-01)
 # Router existente con prefijo propio /api/tablajeria; se monta directo en app para evitar /api/api.
 from modules.tablajeria.routes import router as tablajeria_router
 app.include_router(tablajeria_router)
@@ -182,6 +177,35 @@ async def global_exception_handler(request: Request, exc: Exception):
 # ==========================================
 # HEALTH CHECK GENERAL (Monitoreo de Infraestructura)
 # ==========================================
+def _resolve_build_sha_once() -> str:
+    """Resuelve una sola vez al arrancar el SHA de compilacion (solo lectura, sin I/O por request)."""
+    env_sha = (
+        os.environ.get("EDARSA_BUILD_SHA")
+        or os.environ.get("GIT_COMMIT_SHA")
+        or ""
+    ).strip()
+    if env_sha:
+        return env_sha[:40]
+    try:
+        git_dir = ROOT_DIR.parent / ".git"
+        head_file = git_dir / "HEAD"
+        if head_file.is_file():
+            head_txt = head_file.read_text(encoding="utf-8", errors="replace").strip()
+            if head_txt.startswith("ref:"):
+                ref_rel = head_txt.split(":", 1)[1].strip()
+                ref_file = git_dir / ref_rel
+                if ref_file.is_file():
+                    return ref_file.read_text(encoding="utf-8", errors="replace").strip()[:40]
+            elif len(head_txt) >= 7:
+                return head_txt[:40]
+    except Exception:
+        pass
+    return "unknown"
+
+
+_RUNTIME_BUILD_SHA = _resolve_build_sha_once()
+
+
 @app.get("/api/health")
 @app.get("/health")
 async def health_check():
@@ -189,7 +213,13 @@ async def health_check():
     Endpoint de salud vital. La infraestructura (Docker/Kubernetes) hará ping aquí.
     Si el servidor se bloquea, la infraestructura lo detectará y reiniciará el nodo.
     """
-    return {"status": "operativo", "sistema": "EDARSA HUB", "version": "1.0"}
+    return {
+        "status": "operativo",
+        "sistema": "EDARSA HUB",
+        "version": "1.0",
+        "build_sha": _RUNTIME_BUILD_SHA,
+        "release_manifest_schema": "edarsahub.release-manifest.v1",
+    }
 
 # ==========================================
 # ENDPOINTS FALLBACK TABLERO EJECUTIVO (EDARSA HUB)
@@ -17704,7 +17734,7 @@ except Exception as e:
 @app.on_event("startup")
 async def startup_scheduler():
     """Recupera el Worker y arranca APScheduler solo si la politica lo permite."""
-    _initialize_rbac_runtime()
+    await asyncio.to_thread(_initialize_rbac_runtime)
 
     try:
         worker_runtime_state = ensure_worker_runtime_on_preview_startup()

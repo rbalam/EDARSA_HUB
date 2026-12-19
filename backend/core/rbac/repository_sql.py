@@ -372,14 +372,41 @@ class RBACRepositorySQL:
         finally:
             conn.close()
     
+    def _get_existing_role_codes_fast(self) -> Optional[set[str]]:
+        """Lee únicamente códigos de rol existentes en 1 sola consulta (sin N+1)."""
+        conn = None
+        try:
+            conn = self._get_connection()
+            cur = conn.cursor()
+            cur.execute("SELECT CodigoRol FROM Usuario_Roles")
+            rows = cur.fetchall()
+            return {
+                str(row[0]).strip().upper()
+                for row in rows
+                if row and row[0] is not None
+            }
+        except Exception:
+            return None
+        finally:
+            if conn is not None:
+                try:
+                    conn.close()
+                except Exception:
+                    pass
+
     def seed_roles(self, roles: List[Dict]) -> int:
         """Siembra roles faltantes de forma idempotente ante concurrencia."""
         count = 0
+        existing_codes = self._get_existing_role_codes_fast()
 
         for r in roles:
             nombre = r["nombre"]
+            nombre_norm = str(nombre or "").strip().upper()
 
-            if self.get_rol_by_nombre(nombre):
+            if existing_codes is not None:
+                if nombre_norm in existing_codes:
+                    continue
+            elif self.get_rol_by_nombre(nombre):
                 continue
 
             try:
@@ -391,16 +418,16 @@ class RBACRepositorySQL:
                     "es_sistema": r.get("es_sistema", True),
                 })
                 count += 1
+                if existing_codes is not None:
+                    existing_codes.add(nombre_norm)
             except pymssql.Error:
-                # Otro proceso puede haber creado el mismo rol entre
-                # la lectura y el INSERT. La restricción UNIQUE canónica
-                # protege el dato; releer permite tratar esa carrera como
-                # idempotencia exitosa sin ocultar otros errores.
                 if self.get_rol_by_nombre(nombre):
                     logger.info(
                         "[RBAC-SQL] Rol %s materializado concurrentemente",
                         nombre,
                     )
+                    if existing_codes is not None:
+                        existing_codes.add(nombre_norm)
                     continue
                 raise
 

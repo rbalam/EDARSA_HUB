@@ -436,19 +436,20 @@ async def _get_user_sql_only(email: str, user_id_from_token: str = None) -> tupl
     Returns:
         tuple: (user_dict, auth_source)
     """
+    import asyncio
     from modules.auth.repository import AuthRepository
 
     user = None
     auth_source = "SQL_NOT_FOUND"
 
     try:
-        # Primero intentar por user_id si existe
+        # MB-P0-01: Offload consultas SQL síncronas fuera del event loop
         if user_id_from_token:
-            user = AuthRepository.get_user_by_id(user_id_from_token)
+            user = await asyncio.to_thread(AuthRepository.get_user_by_id, user_id_from_token)
 
         # Si no encontró por ID, intentar por email
         if not user and email:
-            user = AuthRepository.get_user_by_email(email)
+            user = await asyncio.to_thread(AuthRepository.get_user_by_email, email)
 
         if user:
             auth_source = user.get("auth_source", "SQL_USUARIO_CATALOGO")

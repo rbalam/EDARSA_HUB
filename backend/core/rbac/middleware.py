@@ -17,6 +17,7 @@ Uso:
         ...
 """
 
+import asyncio
 from typing import Optional, List, Callable, Any
 from functools import wraps
 import logging
@@ -112,12 +113,13 @@ class RBACDependency:
         ip_address = request.client.host if request.client else None
         endpoint = f"{request.method} {request.url.path}"
         
-        tiene_permiso = rbac_service.check_permission(
+        tiene_permiso = await asyncio.to_thread(
+            rbac_service.check_permission,
             user=user,
             permiso_requerido=self.permiso,
             audit=self.audit,
             endpoint=endpoint,
-            ip_address=ip_address
+            ip_address=ip_address,
         )
         
         if not tiene_permiso:
@@ -159,7 +161,12 @@ class RBACAnyDependency:
             logger.error("RBAC initialization failed: %s", type(e).__name__)
             raise HTTPException(status_code=503, detail="Autorización no disponible")
         
-        tiene_alguno = rbac_service.check_any_permission(user, self.permisos, self.audit)
+        tiene_alguno = await asyncio.to_thread(
+            rbac_service.check_any_permission,
+            user,
+            self.permisos,
+            self.audit,
+        )
         
         if not tiene_alguno:
             raise HTTPException(
@@ -198,7 +205,12 @@ class RBACAllDependency:
             logger.error("RBAC initialization failed: %s", type(e).__name__)
             raise HTTPException(status_code=503, detail="Autorización no disponible")
         
-        tiene_todos = rbac_service.check_all_permissions(user, self.permisos, self.audit)
+        tiene_todos = await asyncio.to_thread(
+            rbac_service.check_all_permissions,
+            user,
+            self.permisos,
+            self.audit,
+        )
         
         if not tiene_todos:
             raise HTTPException(
@@ -267,53 +279,23 @@ class RBACExplicitDependency:
 
         from core.sql_first.db import get_sql_connection
 
-        conn = get_sql_connection()
-        try:
-            cur = conn.cursor()
-            cur.execute("""
-                SELECT TOP 1 1
-                FROM dbo.Usuario_Catalogo u
-                INNER JOIN dbo.Usuario_RolesAsignacion ura
-                    ON ura.UsuarioID = u.UsuarioID
-                    AND ura.Activo = 1
-                INNER JOIN dbo.Usuario_Roles r
-                    ON r.RolID = ura.RolID
-                    AND r.Activo = 1
-                INNER JOIN dbo.Usuario_PermisosRolModulo prm
-                    ON prm.RolID = r.RolID
-                    AND prm.Activo = 1
-                    AND prm.Permitido = 1
-                INNER JOIN dbo.Usuario_Modulos m
-                    ON m.ModuloID = prm.ModuloID
-                    AND m.Activo = 1
-                INNER JOIN dbo.Usuario_Acciones a
-                    ON a.AccionID = prm.AccionID
-                    AND a.Activo = 1
-                WHERE u.Activo = 1
-                  AND LOWER(u.Email) = LOWER(%s)
-                  AND (
-                        UPPER(CONCAT(m.CodigoModulo, '_', a.CodigoAccion)) = UPPER(%s)
-                     OR LOWER(CONCAT(m.CodigoModulo, '.', a.CodigoAccion)) = LOWER(%s)
-                  )
-            """, (email, self.permiso, self.permiso))
-            row = cur.fetchone()
-            if not row:
+        def _check_explicit_permission_sync():
+            conn = get_sql_connection()
+            try:
+                cur = conn.cursor()
                 cur.execute("""
                     SELECT TOP 1 1
                     FROM dbo.Usuario_Catalogo u
                     INNER JOIN dbo.Usuario_RolesAsignacion ura
                         ON ura.UsuarioID = u.UsuarioID
                         AND ura.Activo = 1
-                    INNER JOIN dbo.Usuario_Roles r_sa
-                        ON r_sa.RolID = ura.RolID
-                        AND r_sa.Activo = 1
-                        AND UPPER(LTRIM(RTRIM(r_sa.CodigoRol))) = 'SUPERADMIN'
+                    INNER JOIN dbo.Usuario_Roles r
+                        ON r.RolID = ura.RolID
+                        AND r.Activo = 1
                     INNER JOIN dbo.Usuario_PermisosRolModulo prm
-                        ON prm.Activo = 1
+                        ON prm.RolID = r.RolID
+                        AND prm.Activo = 1
                         AND prm.Permitido = 1
-                    INNER JOIN dbo.Usuario_Roles r_any
-                        ON r_any.RolID = prm.RolID
-                        AND r_any.Activo = 1
                     INNER JOIN dbo.Usuario_Modulos m
                         ON m.ModuloID = prm.ModuloID
                         AND m.Activo = 1
@@ -326,19 +308,53 @@ class RBACExplicitDependency:
                             UPPER(CONCAT(m.CodigoModulo, '_', a.CodigoAccion)) = UPPER(%s)
                          OR LOWER(CONCAT(m.CodigoModulo, '.', a.CodigoAccion)) = LOWER(%s)
                       )
-                      AND NOT EXISTS (
-                          SELECT 1
-                          FROM dbo.Usuario_PermisosRolModulo prm_deny
-                          WHERE prm_deny.RolID = r_sa.RolID
-                            AND prm_deny.ModuloID = prm.ModuloID
-                            AND prm_deny.AccionID = prm.AccionID
-                            AND prm_deny.Activo = 1
-                            AND prm_deny.Permitido = 0
-                      )
                 """, (email, self.permiso, self.permiso))
-                row = cur.fetchone()
-        finally:
-            conn.close()
+                found = cur.fetchone()
+                if not found:
+                    cur.execute("""
+                        SELECT TOP 1 1
+                        FROM dbo.Usuario_Catalogo u
+                        INNER JOIN dbo.Usuario_RolesAsignacion ura
+                            ON ura.UsuarioID = u.UsuarioID
+                            AND ura.Activo = 1
+                        INNER JOIN dbo.Usuario_Roles r_sa
+                            ON r_sa.RolID = ura.RolID
+                            AND r_sa.Activo = 1
+                            AND UPPER(LTRIM(RTRIM(r_sa.CodigoRol))) = 'SUPERADMIN'
+                        INNER JOIN dbo.Usuario_PermisosRolModulo prm
+                            ON prm.Activo = 1
+                            AND prm.Permitido = 1
+                        INNER JOIN dbo.Usuario_Roles r_any
+                            ON r_any.RolID = prm.RolID
+                            AND r_any.Activo = 1
+                        INNER JOIN dbo.Usuario_Modulos m
+                            ON m.ModuloID = prm.ModuloID
+                            AND m.Activo = 1
+                        INNER JOIN dbo.Usuario_Acciones a
+                            ON a.AccionID = prm.AccionID
+                            AND a.Activo = 1
+                        WHERE u.Activo = 1
+                          AND LOWER(u.Email) = LOWER(%s)
+                          AND (
+                                UPPER(CONCAT(m.CodigoModulo, '_', a.CodigoAccion)) = UPPER(%s)
+                             OR LOWER(CONCAT(m.CodigoModulo, '.', a.CodigoAccion)) = LOWER(%s)
+                          )
+                          AND NOT EXISTS (
+                              SELECT 1
+                              FROM dbo.Usuario_PermisosRolModulo prm_deny
+                              WHERE prm_deny.RolID = r_sa.RolID
+                                AND prm_deny.ModuloID = prm.ModuloID
+                                AND prm_deny.AccionID = prm.AccionID
+                                AND prm_deny.Activo = 1
+                                AND prm_deny.Permitido = 0
+                          )
+                    """, (email, self.permiso, self.permiso))
+                    found = cur.fetchone()
+                return found
+            finally:
+                conn.close()
+
+        row = await asyncio.to_thread(_check_explicit_permission_sync)
 
         if not row:
             logger.warning(

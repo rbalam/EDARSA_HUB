@@ -346,6 +346,9 @@ def execute_sql_query(
         # Fallback centralizado, sin pymssql.connect directo aquí
         try:
             config = _external_config(host, port, database, username, password)
+            effective_timeout = max(1, int(timeout_seconds or 30))
+            config["timeout"] = effective_timeout
+            config["login_timeout"] = min(10, effective_timeout)
             conn = get_external_sql_connection(config)
             try:
                 try:
@@ -410,6 +413,9 @@ def execute_sql_query_params(
 
         try:
             config = _external_config(host, port, database, username, password)
+            effective_timeout = max(1, int(timeout_seconds or 30))
+            config["timeout"] = effective_timeout
+            config["login_timeout"] = min(10, effective_timeout)
             conn = get_external_sql_connection(config)
             try:
                 try:

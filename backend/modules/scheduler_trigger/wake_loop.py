@@ -84,7 +84,26 @@ def production_wake_eligible() -> bool:
         return False
 
 
+async def _is_job_administratively_paused(job_id: str) -> bool:
+    """Consulta pausa administrativa persistente (fail-closed) sin bloquear event loop."""
+    from core.scheduler.persistent_state_repository import (
+        SchedulerPersistentStateRepository,
+    )
+
+    paused_ids = await asyncio.to_thread(
+        SchedulerPersistentStateRepository.get_paused_job_ids
+    )
+    return job_id in set(paused_ids or ())
+
+
 async def _run_once(db) -> Dict[str, Any]:
+    if await _is_job_administratively_paused(JOB_ID):
+        logger.warning(
+            "Production Ventas del Dia wake skipped: job=%s administrativamente pausado",
+            JOB_ID,
+        )
+        return {"status": "paused", "job_id": JOB_ID}
+
     from core.scheduler import get_scheduler_manager
 
     manager = get_scheduler_manager(db)

@@ -191,8 +191,9 @@ class AuthRepository:
 # ============================================================
 
 async def find_user_by_email(email: str, include_password: bool = False) -> Optional[Dict[str, Any]]:
-    """Busca usuario por email (compatibilidad legacy)."""
-    user = AuthRepository.get_user_by_email(email)
+    """Busca usuario por email (compatibilidad legacy, no bloqueante)."""
+    import asyncio
+    user = await asyncio.to_thread(AuthRepository.get_user_by_email, email)
     if user and not include_password:
         user.pop("password_hash", None)
     return user
@@ -203,8 +204,13 @@ async def find_user_by_id(
     *,
     raise_on_error: bool = False,
 ) -> Optional[Dict[str, Any]]:
-    """Busca usuario por ID (compatibilidad legacy)."""
-    user = AuthRepository.get_user_by_id(user_id, raise_on_error=raise_on_error)
+    """Busca usuario por ID (compatibilidad legacy, no bloqueante)."""
+    import asyncio
+    user = await asyncio.to_thread(
+        AuthRepository.get_user_by_id,
+        user_id,
+        raise_on_error=raise_on_error,
+    )
     if user and not include_password:
         user.pop("password_hash", None)
     return user

@@ -750,13 +750,14 @@ async def login_user(email: str, password: str) -> Dict[str, Any]:
     Raises:
         HTTPException 401: Credenciales inválidas o usuario inactivo
     """
+    import asyncio
     import logging
     logger = logging.getLogger(__name__)
 
     from modules.auth import lockout_repository as lockout
 
-    # Protección contra fuerza bruta: si la cuenta está bloqueada, rechazar
-    locked_until = lockout.check_lockout(email)
+    # Protección contra fuerza bruta: offload SQL síncrono fuera del event loop (MB-P0-01)
+    locked_until = await asyncio.to_thread(lockout.check_lockout, email)
     if locked_until:
         logger.warning(f"Login bloqueado (lockout activo) para {email} hasta {locked_until}")
         raise HTTPException(
@@ -766,22 +767,23 @@ async def login_user(email: str, password: str) -> Dict[str, Any]:
 
     user = await repo.find_user_by_email(email, include_password=True)
     logger.info(f"Login attempt for {email}: user found = {user is not None}")
-    
+
     if not user:
         logger.warning(f"Login failed: user {email} not found")
-        lockout.register_failed_attempt(email)
+        await asyncio.to_thread(lockout.register_failed_attempt, email)
         raise HTTPException(status_code=401, detail="Credenciales inválidas")
-    
-    if not verify_password(password, user['password']):
+
+    password_ok = await asyncio.to_thread(verify_password, password, user['password'])
+    if not password_ok:
         logger.warning(f"Login failed: invalid password for {email}")
-        lockout.register_failed_attempt(email)
+        await asyncio.to_thread(lockout.register_failed_attempt, email)
         raise HTTPException(status_code=401, detail="Credenciales inválidas")
-    
+
     if not user.get('active', True):
         raise HTTPException(status_code=401, detail="Usuario inactivo")
 
     # Login exitoso: limpiar contador de intentos fallidos
-    lockout.clear_attempts(email)
+    await asyncio.to_thread(lockout.clear_attempts, email)
 
     raw_uid = user.get("usuario_id") if user.get("usuario_id") is not None else user.get("UsuarioID")
     try:
