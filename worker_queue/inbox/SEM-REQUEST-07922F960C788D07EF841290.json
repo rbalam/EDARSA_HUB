@@ -1,0 +1,40 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "source_result": {
+          "branch": "worker/results",
+          "job_id": "SEM-REQUEST-8CBF896BCEDFDDAD9A1A1363",
+          "path": "worker_queue/results/SEM-REQUEST-8CBF896BCEDFDDAD9A1A1363.json"
+        }
+      },
+      "type": "worker_result_semantic_extract"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-07922F960C788D07EF841290",
+  "mode": "READ_ONLY",
+  "objective": "Recuperar evidencia semantica y atestacion canonica del resultado existente para reconciliar HO-ARCHITECTURE-BILLING-E30B3F69CB514A89 sin repetir auditoria.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "BILLING",
+    "conflict_domains": [
+      "BILLING"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
