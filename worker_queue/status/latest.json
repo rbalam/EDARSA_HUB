@@ -4,7 +4,7 @@
   "branch": "Edarsahub_Desarrollo",
   "convergence_status": "SYNC",
   "development_sha": "831b62540f6fb728cfb896e05ca5d0cdf5578948",
-  "generated_at_utc": "2026-12-19T03:30:14Z",
+  "generated_at_utc": "2026-12-19T03:31:42Z",
   "history": {
     "done_total_local": 4470,
     "pending_total_local": 0,
@@ -16,67 +16,67 @@
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 2824,
+      "age_seconds": 2913,
       "job_id": "EDARSAHUB-MB41-M8-10-MANUFACTURER-INTEL-DATA-CREDITS-R1-20261219",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2907,
+      "age_seconds": 2996,
       "job_id": "EDARSAHUB-MB41-M8-5-PREDICTIVE-PRESCRIPTIVE-R1-20261219",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2893,
+      "age_seconds": 2981,
       "job_id": "EDARSAHUB-MB41-M8-6-SMART-SOURCING-R1-20261219",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2868,
+      "age_seconds": 2957,
       "job_id": "EDARSAHUB-MB41-M8-7-GOVERNED-JARVIS-R1-20261219",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2847,
+      "age_seconds": 2935,
       "job_id": "EDARSAHUB-MB41-M8-8-VALUE-TRACKER-CERTIFICATION-R1-20261219",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2837,
+      "age_seconds": 2926,
       "job_id": "EDARSAHUB-MB41-M8-9-ETHICAL-MONETIZATION-R1-20261219",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2808,
+      "age_seconds": 2897,
       "job_id": "SEM-REQUEST-645AE57E24BD68DE5EF6146F",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2789,
+      "age_seconds": 2878,
       "job_id": "SEM-REQUEST-7FFF0CF75A2CE6E44EC282A1",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2806,
+      "age_seconds": 2894,
       "job_id": "SEM-REQUEST-8898D9ED040225D57799A4BA",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2763,
+      "age_seconds": 2851,
       "job_id": "SEM-REQUEST-B683C219F00BA561FFBAC4E6",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2787,
+      "age_seconds": 2875,
       "job_id": "SEM-REQUEST-E5D901E32049F7C4AE132F81",
       "reason": null,
       "state": "RESULT_READY"
@@ -96,8 +96,8 @@
   "runtime": {
     "current_job_id": null,
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-19T03:30:11Z",
-    "last_receive_utc": "2026-12-19T03:30:06Z",
+    "last_cycle_utc": "2026-12-19T03:31:33Z",
+    "last_receive_utc": "2026-12-19T03:31:28Z",
     "last_terminal_utc": "2026-12-19T02:44:10Z",
     "pid": "309",
     "runtime_fingerprint": {
@@ -109,22 +109,22 @@
       "expected_generation": "20261117-universal-job-worker-lifecycle-v4",
       "generation_aligned": true,
       "mcp_backend_process_identity": {
-        "backend": null,
+        "backend": {
+          "alive": false,
+          "attested_starttime_ticks": 41878173,
+          "cmdline_match": false,
+          "cwd_canonical": false,
+          "live_starttime_ticks": null,
+          "pid": 994
+        },
         "mcp": null,
         "production_touched": false,
-        "reason": "UNAUTHORIZED_LOCAL_DEPENDENCIES_PRESENT",
+        "reason": "BACKEND_PROCESS_NOT_RUNNING",
         "schema": "edarsahub.mcp-backend-process-verification.v1",
-        "status": "UNAUTHORIZED_LOCAL_DEPENDENCIES",
-        "unauthorized_local_dependencies": [
-          "tools/mirror_sync/git_divergence_guard.py",
-          "tools/mirror_sync/universal_job_worker.sh",
-          "tools/mirror_sync/worker_control_plane.py",
-          "tools/mirror_sync/worker_cross_domain_handoff.py",
-          "tools/mirror_sync/worker_lifecycle_recovery.py",
-          "tools/mirror_sync/worker_repair_auto_loop.py"
-        ],
+        "status": "STALE_OR_MISMATCHED_BACKEND_MCP_PROCESS",
+        "unauthorized_local_dependencies": [],
         "verified": false,
-        "workspace_clean_for_identity_paths": false
+        "workspace_clean_for_identity_paths": true
       },
       "mcp_backend_runtime_verified": false,
       "mcp_backend_tree_aligned": false,
