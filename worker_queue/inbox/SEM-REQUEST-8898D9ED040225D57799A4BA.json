@@ -1,0 +1,47 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 30,
+        "paths": [
+          "frontend/src/",
+          "backend/tests/"
+        ],
+        "search_terms": [
+          "TableroEjecutivo",
+          "CatalogoConsultas",
+          "MiCuenta",
+          "comercial_benchmark",
+          "Compras"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-8898D9ED040225D57799A4BA",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-ARCHITECTURE-UX-4890F5CCAAD3A526 ARCHITECTURE->UX] Coordinar UX Adaptive BOS: oportunidades en Tablero Ejecutivo, Smart Sourcing en Compras, Value Tracker y Mi Cuenta con privacidad granular, consumo y resultados. Reutilizar componentes y menus existentes, respetar UX MB26 y paquetes M8 activos, sin duplicar auditorias. Preparar criterios de accesibilidad, estados, autorizaciones y pruebas desktop/mobile. Solo coordinacion, sin cambios de codigo ni Produccion.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "UX",
+    "conflict_domains": [
+      "UX"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
