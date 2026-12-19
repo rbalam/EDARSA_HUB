@@ -1,0 +1,64 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "all_jobs_certified = all(r.get(\"certified\") is True for r in job_reports) if job_reports else True\n    all_jobs_preview = all(r.get(\"preview_active\") is True for r in job_reports) if job_reports else True",
+      "path": "tools/mirror_sync/worker_v43_certification.py",
+      "replacement": "all_jobs_certified = bool(job_reports) and all(r.get(\"certified\") is True for r in job_reports)\n    all_jobs_preview = bool(job_reports) and all(r.get(\"preview_active\") is True for r in job_reports)",
+      "source_sha256": "fd09ba385aa71c924f9e9be276629fee4b9257dc6151e287771e5deb30f77d06",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "path": "backend/tests/test_worker_v43_autonomous_certification_p0.py",
+      "replacement": "\n\ndef test_p0_empty_recovery_cannot_certify(tmp_path):\n    result = execute_post_disconnection_autonomous_recovery(\n        state_root=tmp_path / \"queue\", repo_root=tmp_path / \"repo\",\n        interrupted_session_id=\"test-interrupted\", recovered_by_session_id=\"test-recovered\",\n        job_ids=[], prepared_ids=[], handoff_ids=[],\n        apply_authorized_prep_release=False, record_to_knowledge_loop=False,\n    )\n    assert result[\"p0_gate_verdict\"] != \"PASS\"\n    assert result[\"jobs_reconciled\"][\"total\"] == 0\n    assert result[\"p0_invariants\"][\"independent_certification_verified\"] is False\n    assert result[\"p0_invariants\"][\"preview_operational_verified\"] is False\n    assert result[\"production_touched\"] is False\n",
+      "source_sha256": "eb13c1d279ff7ef165f6087597ff1bf54c8e41c4c07ca572097e5992e2d1a07a",
+      "type": "append_once"
+    }
+  ],
+  "authorization_ref": "GO-MB44-PC00-EMPTY-CERTIFICATION-PREP-R1",
+  "checks": [
+    {
+      "paths": [
+        "tools/mirror_sync/worker_v43_certification.py",
+        "backend/tests/test_worker_v43_autonomous_certification_p0.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_worker_v43_autonomous_certification_p0.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-01D448BEE42AA2588E0996E2",
+  "mode": "MUTATION",
+  "objective": "Preparar MB44-PC00 corrección de certificación vacía y regresión aislada sin aplicar cambios",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
