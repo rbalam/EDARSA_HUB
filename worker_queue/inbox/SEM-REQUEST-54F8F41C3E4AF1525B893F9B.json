@@ -1,0 +1,47 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 20,
+        "paths": [
+          "tools/mirror_sync/worker_cross_domain_handoff.py"
+        ],
+        "search_terms": [
+          "existing_handoff_id",
+          "HANDOFF_SUCCESSOR_ID_FIELDS_INVALID",
+          "semantic_assessment",
+          "attestation",
+          "reconcile",
+          "successor_spec"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-54F8F41C3E4AF1525B893F9B",
+  "mode": "READ_ONLY",
+  "objective": "Identificar funciones canonicas de actualizacion de evidencia y reconciliacion de handoff existente, especificamente validacion de existing_handoff_id, successor_spec, semantic_assessment y atestacion; no repetir auditorias economicas.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "ARCHITECTURE",
+    "conflict_domains": [
+      "ARCHITECTURE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
