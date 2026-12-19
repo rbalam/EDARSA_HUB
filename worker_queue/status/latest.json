@@ -4,11 +4,11 @@
   "branch": "Edarsahub_Desarrollo",
   "convergence_status": "SYNC",
   "development_sha": "828781b3d9b991605b9e251b954a358a2dc25557",
-  "generated_at_utc": "2026-12-19T07:15:40Z",
+  "generated_at_utc": "2026-12-19T07:17:24Z",
   "history": {
     "done_total_local": 4495,
     "pending_total_local": 0,
-    "processing_total_local": 0,
+    "processing_total_local": 1,
     "rejected_total_local": 1601,
     "results_total_local": 3140
   },
@@ -16,94 +16,94 @@
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 2058,
+      "age_seconds": 2161,
       "job_id": "EDARSAHUB-ADAPTIVE-BOS-MMB12-UNIVERSAL-METERING-R1-20261219",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1237,
+      "age_seconds": 1341,
       "job_id": "EDARSAHUB-ADAPTIVE-BOS-MMB13-HYBRID-BILLING-R1-20261219",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2016,
+      "age_seconds": 2119,
       "job_id": "EDARSAHUB-ADAPTIVE-BOS-MMB14-RAAS-PILOT-FACTORY-R1-20261219",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1839,
+      "age_seconds": 1942,
       "job_id": "EDARSAHUB-ADAPTIVE-BOS-MMB14-RAAS-PILOT-FACTORY-R2-20261219",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2023,
+      "age_seconds": 2126,
       "job_id": "EDARSAHUB-ADAPTIVE-BOS-MMB15-MI-CUENTA-UX-R1-20261219",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1973,
+      "age_seconds": 2076,
       "job_id": "EDARSAHUB-ADAPTIVE-BOS-MMB16-COMMERCIAL-CONTRACTS-R1-20261219",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 644,
+      "age_seconds": 748,
       "job_id": "EDARSAHUB-ADAPTIVE-BOS-MMB17-IA-ASSISTANT-VERIFY-R1-20261219",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 907,
+      "age_seconds": 1010,
       "job_id": "EDARSAHUB-ADAPTIVE-BOS-MMB17-TRANSVERSAL-INTEGRATION-R1-20261219",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 665,
+      "age_seconds": 768,
       "job_id": "EDARSAHUB-ADAPTIVE-BOS-MMB18-INTEGRAL-CERTIFICATION-R1-20261219",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 233,
+      "age_seconds": 337,
       "job_id": "EDARSAHUB-ADAPTIVE-BOS-MMB19-COMMERCIAL-LAUNCH-R1-20261219",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 3466,
+      "age_seconds": 3569,
       "job_id": "EDARSAHUB-BOS-P0-MOBILE-TEST-USERKEY-FIX-R1-20261219",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 3586,
-      "job_id": "EDARSAHUB-P0-V43-UX-STABILITY-RCA-HANDOFF-CLOSURE-R2-20261219",
+      "age_seconds": 10,
+      "job_id": "EDARSAHUB-ADAPTIVE-BOS-MMB06-MMB19-TRACEABILITY-R1-20261219",
       "reason": null,
-      "state": "RESULT_READY"
+      "state": "RUNNING"
     }
   ],
   "local_development_sha": "828781b3d9b991605b9e251b954a358a2dc25557",
   "oldest_pending_age_seconds": 0,
   "production_touched": false,
   "queue_blocked": 0,
-  "queue_depth": 0,
+  "queue_depth": 1,
   "queue_done_local_recent": 0,
   "queue_pending": 0,
   "queue_rejected_recent": 0,
-  "queue_result_ready_recent": 12,
-  "queue_running": 0,
+  "queue_result_ready_recent": 11,
+  "queue_running": 1,
   "remote_development_sha": "828781b3d9b991605b9e251b954a358a2dc25557",
   "runtime": {
-    "current_job_id": null,
+    "current_job_id": "EDARSAHUB-ADAPTIVE-BOS-MMB06-MMB19-TRACEABILITY-R1-20261219",
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-19T07:15:33Z",
-    "last_receive_utc": "2026-12-19T07:15:28Z",
+    "last_cycle_utc": "2026-12-19T07:17:03Z",
+    "last_receive_utc": "2026-12-19T07:16:58Z",
     "last_terminal_utc": "2026-12-19T07:11:47Z",
     "pid": "315",
     "runtime_fingerprint": {
