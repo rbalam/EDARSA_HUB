@@ -1,0 +1,63 @@
+{
+  "actions": [
+    {
+      "content": "\"\"\"M8.2A — Voluntary Granular Consent Contract for Collective Intelligence.\n\nFail-closed domain contract (no DDL, no parallel RBAC, no raw client data).\nConsent MUST be explicit, granular by category, versioned, bound to canonical SQL\nidentity (`usuario_id` + `unidad_negocio_pk`), and revocable at any time.\nRBAC read permissions NEVER imply voluntary participation consent.\n\"\"\"\nfrom __future__ import annotations\n\nfrom dataclasses import dataclass\nfrom datetime import datetime, timezone\nfrom enum import Enum\nfrom typing import Any, Mapping\n\n\nclass CollectiveConsentCategory(str, Enum):\n    BENCHMARK_VENTAS_AGREGADO = \"BENCHMARK_VENTAS_AGREGADO\"\n    BENCHMARK_PRECIOS_SECTORIAL = \"BENCHMARK_PRECIOS_SECTORIAL\"\n    INTELIGENCIA_PROACTIVA_JARVIS = \"INTELIGENCIA_PROACTIVA_JARVIS\"\n\n\n@dataclass(frozen=True)\nclass GranularConsentRecord:\n    consent_id: str\n    usuario_id: int\n    unidad_negocio_pk: int\n    policy_version: str\n    granted_categories: frozenset[CollectiveConsentCategory]\n    granted_at_utc: str\n    expires_at_utc: str\n    revoked: bool = False\n    revoked_at_utc: str | None = None\n    allow_raw_data_sale: bool = False\n    source_authority: str = \"SQL_EDARSAHUB\"\n\n\ndef _parse_utc(raw: str | None) -> datetime | None:\n    text = str(raw or \"\").strip()\n    if not text:\n        return None\n    if text.endswith(\"Z\"):\n        text = text[:-1] + \"+00:00\"\n    try:\n        dt = datetime.fromisoformat(text)\n        return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)\n    except ValueError:\n        return None\n\n\ndef evaluate_collective_consent(\n    record: GranularConsentRecord | None,\n    *,\n    required_category: CollectiveConsentCategory,\n    expected_unidad_negocio_pk: int,\n    expected_policy_version: str,\n    now_utc: datetime | None = None,\n) -> dict[str, Any]:\n    \"\"\"Fail-closed evaluation of granular voluntary consent for a single category.\"\"\"\n    now = now_utc or datetime.now(timezone.utc)\n    if now.tzinfo is None:\n        now = now.replace(tzinfo=timezone.utc)\n\n    if record is None:\n        return {\"allowed\": False, \"reason\": \"CONSENT_ABSENT\", \"category\": required_category.value, \"production_touched\": False}\n    if record.source_authority != \"SQL_EDARSAHUB\":\n        return {\"allowed\": False, \"reason\": \"CONSENT_NON_CANONICAL_AUTHORITY\", \"category\": required_category.value, \"production_touched\": False}\n    if record.allow_raw_data_sale is not False:\n        return {\"allowed\": False, \"reason\": \"RAW_DATA_COMMERCIALIZATION_FORBIDDEN\", \"category\": required_category.value, \"production_touched\": False}\n    if record.revoked:\n        return {\"allowed\": False, \"reason\": \"CONSENT_REVOKED\", \"category\": required_category.value, \"production_touched\": False}\n    if record.usuario_id <= 0 or record.unidad_negocio_pk <= 0:\n        return {\"allowed\": False, \"reason\": \"CONSENT_IDENTITY_INVALID\", \"category\": required_category.value, \"production_touched\": False}\n    if record.unidad_negocio_pk != expected_unidad_negocio_pk:\n        return {\"allowed\": False, \"reason\": \"CONSENT_UNIT_SCOPE_MISMATCH\", \"category\": required_category.value, \"production_touched\": False}\n    if record.policy_version != expected_policy_version:\n        return {\"allowed\": False, \"reason\": \"CONSENT_POLICY_VERSION_MISMATCH\", \"category\": required_category.value, \"production_touched\": False}\n\n    exp_dt = _parse_utc(record.expires_at_utc)\n    if exp_dt is None or exp_dt <= now:\n        return {\"allowed\": False, \"reason\": \"CONSENT_EXPIRED\", \"category\": required_category.value, \"production_touched\": False}\n    if required_category not in record.granted_categories:\n        return {\"allowed\": False, \"reason\": \"CONSENT_CATEGORY_NOT_GRANTED\", \"category\": required_category.value, \"production_touched\": False}\n\n    return {\n        \"allowed\": True,\n        \"reason\": \"CONSENT_VERIFIED\",\n        \"consent_id\": record.consent_id,\n        \"category\": required_category.value,\n        \"unidad_negocio_pk\": record.unidad_negocio_pk,\n        \"policy_version\": record.policy_version,\n        \"raw_data_sale_forbidden\": True,\n        \"production_touched\": False,\n    }\n\n\ndef revoke_collective_consent(\n    record: GranularConsentRecord,\n    *,\n    revoked_at_utc: str | None = None,\n) -> GranularConsentRecord:\n    \"\"\"Return an immutable revoked copy of a consent record.\"\"\"\n    ts = revoked_at_utc or datetime.now(timezone.utc).strftime(\"%Y-%m-%dT%H:%M:%SZ\")\n    return GranularConsentRecord(\n        consent_id=record.consent_id,\n        usuario_id=record.usuario_id,\n        unidad_negocio_pk=record.unidad_negocio_pk,\n        policy_version=record.policy_version,\n        granted_categories=record.granted_categories,\n        granted_at_utc=record.granted_at_utc,\n        expires_at_utc=record.expires_at_utc,\n        revoked=True,\n        revoked_at_utc=ts,\n        allow_raw_data_sale=False,\n        source_authority=record.source_authority,\n    )\n",
+      "path": "backend/modules/comercial_benchmark/collective_consent.py",
+      "type": "write_file"
+    },
+    {
+      "content": "\"\"\"M8.2A synthetic contract tests: voluntary granular consent (zero real client data).\"\"\"\nfrom datetime import datetime, timezone\nfrom modules.comercial_benchmark.collective_consent import (\n    CollectiveConsentCategory,\n    GranularConsentRecord,\n    evaluate_collective_consent,\n    revoke_collective_consent,\n)\n\n\ndef _synthetic_record(**overrides) -> GranularConsentRecord:\n    base = dict(\n        consent_id=\"CONS-SYNTH-001\",\n        usuario_id=9001,\n        unidad_negocio_pk=101,\n        policy_version=\"M8-PRIVACY-V1\",\n        granted_categories=frozenset({CollectiveConsentCategory.BENCHMARK_VENTAS_AGREGADO}),\n        granted_at_utc=\"2026-12-18T00:00:00Z\",\n        expires_at_utc=\"2027-06-18T00:00:00Z\",\n        revoked=False,\n        allow_raw_data_sale=False,\n    )\n    base.update(overrides)\n    return GranularConsentRecord(**base)\n\n\ndef test_m8_2a_granular_opt_in_and_category_isolation() -> None:\n    now = datetime(2026, 12, 19, 0, 0, tzinfo=timezone.utc)\n    rec = _synthetic_record()\n    ok = evaluate_collective_consent(\n        rec,\n        required_category=CollectiveConsentCategory.BENCHMARK_VENTAS_AGREGADO,\n        expected_unidad_negocio_pk=101,\n        expected_policy_version=\"M8-PRIVACY-V1\",\n        now_utc=now,\n    )\n    assert ok[\"allowed\"] is True\n    assert ok[\"raw_data_sale_forbidden\"] is True\n    assert ok[\"production_touched\"] is False\n\n    denied_cat = evaluate_collective_consent(\n        rec,\n        required_category=CollectiveConsentCategory.INTELIGENCIA_PROACTIVA_JARVIS,\n        expected_unidad_negocio_pk=101,\n        expected_policy_version=\"M8-PRIVACY-V1\",\n        now_utc=now,\n    )\n    assert denied_cat[\"allowed\"] is False\n    assert denied_cat[\"reason\"] == \"CONSENT_CATEGORY_NOT_GRANTED\"\n\n\ndef test_m8_2a_fail_closed_on_revoked_expired_mismatch_or_sale() -> None:\n    now = datetime(2026, 12, 19, 0, 0, tzinfo=timezone.utc)\n    assert evaluate_collective_consent(\n        None,\n        required_category=CollectiveConsentCategory.BENCHMARK_VENTAS_AGREGADO,\n        expected_unidad_negocio_pk=101,\n        expected_policy_version=\"M8-PRIVACY-V1\",\n        now_utc=now,\n    )[\"reason\"] == \"CONSENT_ABSENT\"\n\n    revoked = revoke_collective_consent(_synthetic_record())\n    assert evaluate_collective_consent(\n        revoked,\n        required_category=CollectiveConsentCategory.BENCHMARK_VENTAS_AGREGADO,\n        expected_unidad_negocio_pk=101,\n        expected_policy_version=\"M8-PRIVACY-V1\",\n        now_utc=now,\n    )[\"reason\"] == \"CONSENT_REVOKED\"\n\n    expired = _synthetic_record(expires_at_utc=\"2026-12-01T00:00:00Z\")\n    assert evaluate_collective_consent(\n        expired,\n        required_category=CollectiveConsentCategory.BENCHMARK_VENTAS_AGREGADO,\n        expected_unidad_negocio_pk=101,\n        expected_policy_version=\"M8-PRIVACY-V1\",\n        now_utc=now,\n    )[\"reason\"] == \"CONSENT_EXPIRED\"\n\n    sale = _synthetic_record(allow_raw_data_sale=True)\n    assert evaluate_collective_consent(\n        sale,\n        required_category=CollectiveConsentCategory.BENCHMARK_VENTAS_AGREGADO,\n        expected_unidad_negocio_pk=101,\n        expected_policy_version=\"M8-PRIVACY-V1\",\n        now_utc=now,\n    )[\"reason\"] == \"RAW_DATA_COMMERCIALIZATION_FORBIDDEN\"\n",
+      "path": "backend/tests/test_mb41_m8_2a_collective_consent_contract.py",
+      "type": "write_file"
+    }
+  ],
+  "base_sha": "b13aa3a05c8bdeec8e22a21edb2b05fa479a64a7",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/comercial_benchmark/collective_consent.py",
+        "backend/tests/test_mb41_m8_2a_collective_consent_contract.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_mb41_m8_2a_collective_consent_contract.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "commit_message": "feat(mb41-m8): apply PREP-COMMERCIAL_STR-23412EFD2ABB (MB41-M8-2A-GRANULAR-CONSENT-R1)",
+  "human_summary_language": "es",
+  "job_id": "EDARSAHUB-MB41-M8-2A-GRANULAR-CONSENT-R1-20261219",
+  "mode": "MUTATION",
+  "objective": "MB41 M8.2A: Contrato fail-closed de consentimiento voluntario granular por categoria, versionado, revocable y ligado a SQL EDARSAHUB (sin venta de datos crudos ni datos reales en pruebas). (Paquete canonico PREP-COMMERCIAL_STR-23412EFD2ABB, handoff HO-ARCHITECTURE-COMMERCIALSTRA-C87358BAEE1E5DAF, package_sha256=23412efd2abb0fe50a0f9ed597d56357fef920faee581863d27ef0be41640905)",
+  "production_allowed": false,
+  "requester": {
+    "chat": "antigravity-cli",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-antigravity-worker"
+  },
+  "rollback_plan": "git revert <commit_sha> en Edarsahub_Desarrollo y reejecutar pytest backend/tests/test_mb41_m8_2a_collective_consent_contract.py",
+  "scheduling": {
+    "bounded_context": "COMMERCIAL_STRATEGY",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "HIGH",
+    "project_id": "EDARSAHUB",
+    "resource_claims": [
+      "backend/modules/comercial_benchmark/collective_consent.py",
+      "backend/tests/test_mb41_m8_2a_collective_consent_contract.py"
+    ]
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
