@@ -152,7 +152,7 @@ def _run_mobile_continuity_browser(engine: str) -> None:
             }})
 
         SEED_JS = (
-            "sessionStorage.setItem('edarsa_session_user', JSON.stringify({{"
+            "sessionStorage.setItem('user', JSON.stringify({{"
             "id:'u-mobile-1',email:'mobile@edarsa.test',name:'Mobile Cert',role:'ADMIN',"
             "permisos:['COMERCIAL_VER','DASHBOARD_VER'],unidad_negocio_id:'u1',unidad_negocio_nombre:'130° Mérida'"
             "}}));"
@@ -349,7 +349,7 @@ def _run_mobile_continuity_browser(engine: str) -> None:
                 page4.wait_for_url("**/login**", timeout=15000)
                 page4.wait_for_timeout(400)
                 assert "/login" in page4.url
-                assert page4.evaluate("sessionStorage.getItem('edarsa_session_user')") is None
+                assert page4.evaluate("sessionStorage.getItem('user')") is None
                 assert not page4_errors, f"[{{ENGINE}}] Pageerrors on 401 redirect: {{page4_errors}}"
                 ctx4.close()
 
