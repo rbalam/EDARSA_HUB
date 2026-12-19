@@ -467,3 +467,17 @@ def test_p0_real_disconnection_recovery_autonomous_continuity_and_live_adaptive_
     assert live_check["handoffs"]["already_satisfied_count"] == 5
     assert live_check["handoffs"]["blocked_fail_closed_count"] == 0
     assert live_check["production_touched"] is False
+
+
+def test_p0_empty_recovery_cannot_certify(tmp_path):
+    result = execute_post_disconnection_autonomous_recovery(
+        state_root=tmp_path / "queue", repo_root=tmp_path / "repo",
+        interrupted_session_id="test-interrupted", recovered_by_session_id="test-recovered",
+        job_ids=[], prepared_ids=[], handoff_ids=[],
+        apply_authorized_prep_release=False, record_to_knowledge_loop=False,
+    )
+    assert result["p0_gate_verdict"] != "PASS"
+    assert result["jobs_reconciled"]["total"] == 0
+    assert result["p0_invariants"]["independent_certification_verified"] is False
+    assert result["p0_invariants"]["preview_operational_verified"] is False
+    assert result["production_touched"] is False

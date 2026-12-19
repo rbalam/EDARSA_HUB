@@ -752,8 +752,8 @@ def execute_post_disconnection_autonomous_recovery(
         or prep_report.get("production_touched") is True
         or handoff_report.get("production_touched") is True
     )
-    all_jobs_certified = all(r.get("certified") is True for r in job_reports) if job_reports else True
-    all_jobs_preview = all(r.get("preview_active") is True for r in job_reports) if job_reports else True
+    all_jobs_certified = bool(job_reports) and all(r.get("certified") is True for r in job_reports)
+    all_jobs_preview = bool(job_reports) and all(r.get("preview_active") is True for r in job_reports)
     zero_rbac_bypass = all(
         not (it.get("released") is True and it.get("release_denied_reason"))
         for it in prep_report.get("items", [])
