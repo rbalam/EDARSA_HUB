@@ -1,0 +1,46 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 35,
+        "paths": [
+          "backend/core/scheduler/scheduler.py",
+          "backend/core/scheduler/config.py",
+          "tools/mirror_sync/worker_job_factory.py"
+        ],
+        "search_terms": [
+          "job_history",
+          "execution_log",
+          "SCHEDULER_LOCK_PERMISSIONS_METADATA"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-E60275DCCBC89FEE130EF5B5",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-SCHEDULER-WORKERCONTROLP-FCA3B0F3189E1331 SCHEDULER->WORKER_CONTROL_PLANE] Solicitar a Control Plane habilitar en Desarrollo lectura acotada de bitácora Scheduler mediante V4. Identificar contrato y propietario para cambio reversible con pruebas y RBAC. Solo Preview, excluir Producción y fallar cerrado sin discriminador de ambiente. Correlacionar advertencias [2026-12-17T06:00Z,2026-12-18T06:00Z) con job, última ejecución, frecuencia y errores sanitizados. Sin reejecución ni secretos.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
