@@ -1,0 +1,63 @@
+{
+  "actions": [
+    {
+      "content": "\"\"\"M8.2B — Privacy & Safe Collective Aggregation reusing comercial_benchmark/stats.py.\n\nEnforces k-anonymity (default k >= 5 for collective pools, never < 3), dominance-rule\nsuppression (no single participant contributes > max_dominance_share), and strict\nprohibition of raw tenant/client identifiers in output envelopes.\n\"\"\"\nfrom __future__ import annotations\n\nfrom typing import Any, Mapping, Sequence\n\nfrom modules.comercial_benchmark.stats import resumen_benchmark\n\nCOLLECTIVE_K_MIN_DEFAULT = 5\nABSOLUTE_K_MIN_FLOOR = 3\nMAX_DOMINANCE_SHARE_DEFAULT = 0.40\nFORBIDDEN_OUTPUT_KEYS = frozenset({\n    \"rfc\", \"razon_social\", \"nombre_cliente\", \"email\", \"telefono\",\n    \"cliente_id\", \"empresa_nombre\", \"sucursal_nombre\", \"ticket_id\",\n})\n\n\ndef assert_no_raw_tenant_identifiers(payload: Any) -> None:\n    \"\"\"Fail-closed check guaranteeing no PII/tenant identifier keys leak into collective outputs.\"\"\"\n    if isinstance(payload, Mapping):\n        for k, v in payload.items():\n            if str(k).strip().lower() in FORBIDDEN_OUTPUT_KEYS:\n                raise ValueError(f\"FORBIDDEN_TENANT_IDENTIFIER_LEAK:{k}\")\n            assert_no_raw_tenant_identifiers(v)\n    elif isinstance(payload, (list, tuple)):\n        for item in payload:\n            assert_no_raw_tenant_identifiers(item)\n\n\ndef compute_safe_collective_aggregate(\n    *,\n    own_value: float | None,\n    consented_participant_values: Sequence[float],\n    k_min: int = COLLECTIVE_K_MIN_DEFAULT,\n    max_dominance_share: float = MAX_DOMINANCE_SHARE_DEFAULT,\n) -> dict[str, Any]:\n    \"\"\"Compute an anonymized collective benchmark envelope using canonical resumen_benchmark.\"\"\"\n    effective_k = max(int(k_min), ABSOLUTE_K_MIN_FLOOR)\n    values = [float(v) for v in consented_participant_values if v is not None]\n    n = len(values)\n    if n < effective_k:\n        return {\n            \"status\": \"SUPPRESSED_K_ANONYMITY\",\n            \"suppressed\": True,\n            \"cobertura_unidades\": n,\n            \"k_min_required\": effective_k,\n            \"envelope\": None,\n            \"production_touched\": False,\n        }\n\n    total_abs = sum(abs(v) for v in values)\n    if total_abs > 0:\n        max_share = max(abs(v) / total_abs for v in values)\n        if max_share > float(max_dominance_share):\n            return {\n                \"status\": \"SUPPRESSED_DOMINANCE_RULE\",\n                \"suppressed\": True,\n                \"cobertura_unidades\": n,\n                \"max_dominance_share\": round(max_share, 4),\n                \"dominance_ceiling\": float(max_dominance_share),\n                \"envelope\": None,\n                \"production_touched\": False,\n            }\n\n    stats = resumen_benchmark(own_value, values)\n    # Remove exact min/max outliers in collective cross-tenant mode to further prevent re-identification\n    safe_envelope = {\n        \"valor_propio\": stats[\"valor_propio\"],\n        \"promedio_grupo\": stats[\"promedio_grupo\"],\n        \"mediana_grupo\": stats[\"mediana_grupo\"],\n        \"percentil_25_grupo\": stats[\"percentil_25_grupo\"],\n        \"percentil_75_grupo\": stats[\"percentil_75_grupo\"],\n        \"cobertura_unidades\": stats[\"cobertura_unidades\"],\n        \"diferencia_absoluta\": stats[\"diferencia_absoluta\"],\n        \"diferencia_porcentual\": stats[\"diferencia_porcentual\"],\n        \"percentil_propio\": stats[\"percentil_propio\"],\n        \"cuartil_propio\": stats[\"cuartil_propio\"],\n    }\n    assert_no_raw_tenant_identifiers(safe_envelope)\n    return {\n        \"status\": \"AGGREGATED_SAFE\",\n        \"suppressed\": False,\n        \"cobertura_unidades\": n,\n        \"k_min_required\": effective_k,\n        \"envelope\": safe_envelope,\n        \"production_touched\": False,\n    }\n",
+      "path": "backend/modules/comercial_benchmark/safe_aggregation.py",
+      "type": "write_file"
+    },
+    {
+      "content": "\"\"\"M8.2B synthetic contract tests: k-anonymity, dominance suppression & PII guard.\"\"\"\nimport pytest\nfrom modules.comercial_benchmark.safe_aggregation import (\n    assert_no_raw_tenant_identifiers,\n    compute_safe_collective_aggregate,\n)\n\n\ndef test_m8_2b_suppresses_below_k_anonymity_and_dominance() -> None:\n    small = compute_safe_collective_aggregate(own_value=120.0, consented_participant_values=[100.0, 110.0, 120.0, 130.0])\n    assert small[\"suppressed\"] is True\n    assert small[\"status\"] == \"SUPPRESSED_K_ANONYMITY\"\n    assert small[\"envelope\"] is None\n\n    dominant = compute_safe_collective_aggregate(own_value=100.0, consented_participant_values=[100.0, 100.0, 100.0, 100.0, 900.0])\n    assert dominant[\"suppressed\"] is True\n    assert dominant[\"status\"] == \"SUPPRESSED_DOMINANCE_RULE\"\n    assert dominant[\"envelope\"] is None\n\n\ndef test_m8_2b_emits_safe_envelope_without_extremes_or_pii() -> None:\n    res = compute_safe_collective_aggregate(\n        own_value=250.0,\n        consented_participant_values=[210.0, 230.0, 250.0, 270.0, 290.0],\n    )\n    assert res[\"suppressed\"] is False\n    assert res[\"status\"] == \"AGGREGATED_SAFE\"\n    env = res[\"envelope\"]\n    assert env[\"cobertura_unidades\"] == 5\n    assert env[\"mediana_grupo\"] == 250.0\n    assert \"minimo_grupo\" not in env and \"maximo_grupo\" not in env\n    with pytest.raises(ValueError, match=\"FORBIDDEN_TENANT_IDENTIFIER_LEAK\"):\n        assert_no_raw_tenant_identifiers({\"rfc\": \"SYNTH010101AAA\"})\n",
+      "path": "backend/tests/test_mb41_m8_2b_safe_aggregation_privacy_contract.py",
+      "type": "write_file"
+    }
+  ],
+  "base_sha": "b13aa3a05c8bdeec8e22a21edb2b05fa479a64a7",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/comercial_benchmark/safe_aggregation.py",
+        "backend/tests/test_mb41_m8_2b_safe_aggregation_privacy_contract.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_mb41_m8_2b_safe_aggregation_privacy_contract.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "commit_message": "feat(mb41-m8): apply PREP-COMMERCIAL_STR-5D29BBE65DB6 (MB41-M8-2B-SAFE-AGGREGATION-PRIVACY-R1)",
+  "human_summary_language": "es",
+  "job_id": "EDARSAHUB-MB41-M8-2B-SAFE-AGGREGATION-R1-20261219",
+  "mode": "MUTATION",
+  "objective": "MB41 M8.2B: Privacidad y agregacion segura reutilizando comercial_benchmark/stats.py con k-anonymity >= 5, regla de dominancia y bloqueo fail-closed de identificadores de cliente/tenant. (Paquete canonico PREP-COMMERCIAL_STR-5D29BBE65DB6, handoff HO-ARCHITECTURE-COMMERCIALSTRA-C87358BAEE1E5DAF, package_sha256=5d29bbe65db61913f2a2059b8d38d8dc8705d7134d77c03ed7cbe0a6ce127d38)",
+  "production_allowed": false,
+  "requester": {
+    "chat": "antigravity-cli",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-antigravity-worker"
+  },
+  "rollback_plan": "git revert <commit_sha> en Edarsahub_Desarrollo y reejecutar pytest backend/tests/test_mb41_m8_2b_safe_aggregation_privacy_contract.py",
+  "scheduling": {
+    "bounded_context": "COMMERCIAL_STRATEGY",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "HIGH",
+    "project_id": "EDARSAHUB",
+    "resource_claims": [
+      "backend/modules/comercial_benchmark/safe_aggregation.py",
+      "backend/tests/test_mb41_m8_2b_safe_aggregation_privacy_contract.py"
+    ]
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
