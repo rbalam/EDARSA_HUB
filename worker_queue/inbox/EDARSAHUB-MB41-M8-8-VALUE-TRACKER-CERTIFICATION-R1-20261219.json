@@ -1,0 +1,63 @@
+{
+  "actions": [
+    {
+      "content": "\"\"\"M8.8 — Value Tracker & Tamper-Evident Benefit Certification Contract.\n\nMeasures verifiable pre/post deltas, emits SHA-256 evidence digests, deducts any already-metered\nPay-per-Use cost to prevent double billing, and fails closed when baseline evidence is absent.\n\"\"\"\nfrom __future__ import annotations\n\nimport hashlib\nimport json\nfrom typing import Any\n\n\ndef certify_verifiable_benefit(\n    *,\n    initiative_id: str,\n    baseline_value: float | None,\n    observed_value: float | None,\n    higher_is_better: bool,\n    baseline_evidence_ref: str | None,\n    observed_evidence_ref: str | None,\n    pay_per_use_already_billed_usd: float = 0.0,\n) -> dict[str, Any]:\n    \"\"\"Fail-closed benefit certification with SHA-256 digest and no-double-billing deduction.\"\"\"\n    if (\n        baseline_value is None\n        or observed_value is None\n        or not str(baseline_evidence_ref or \"\").strip()\n        or not str(observed_evidence_ref or \"\").strip()\n    ):\n        return {\n            \"certified\": False,\n            \"status\": \"NOT_CERTIFIED_UNVERIFIED_BASELINE\",\n            \"net_verified_benefit_usd\": 0.0,\n            \"tariffs_approved\": False,\n            \"production_touched\": False,\n        }\n    if pay_per_use_already_billed_usd < 0:\n        raise ValueError(\"NEGATIVE_BILLED_AMOUNT_FORBIDDEN\")\n\n    raw_delta = (observed_value - baseline_value) if higher_is_better else (baseline_value - observed_value)\n    gross_benefit = round(max(0.0, float(raw_delta)), 4)\n    net_benefit = round(max(0.0, gross_benefit - float(pay_per_use_already_billed_usd)), 4)\n    canonical = json.dumps(\n        {\n            \"initiative_id\": initiative_id,\n            \"baseline_value\": round(float(baseline_value), 4),\n            \"observed_value\": round(float(observed_value), 4),\n            \"baseline_evidence_ref\": baseline_evidence_ref,\n            \"observed_evidence_ref\": observed_evidence_ref,\n            \"gross_benefit_usd\": gross_benefit,\n            \"pay_per_use_deducted_usd\": round(float(pay_per_use_already_billed_usd), 4),\n            \"net_verified_benefit_usd\": net_benefit,\n        },\n        sort_keys=True,\n    )\n    return {\n        \"certified\": True,\n        \"status\": \"BENEFIT_EVIDENCE_CERTIFIED\",\n        \"initiative_id\": initiative_id,\n        \"gross_benefit_usd\": gross_benefit,\n        \"pay_per_use_deducted_usd\": round(float(pay_per_use_already_billed_usd), 4),\n        \"net_verified_benefit_usd\": net_benefit,\n        \"double_billing_prevented\": True,\n        \"evidence_sha256\": hashlib.sha256(canonical.encode(\"utf-8\")).hexdigest(),\n        \"tariffs_approved\": False,\n        \"production_touched\": False,\n    }\n",
+      "path": "backend/modules/comercial_benchmark/value_tracker.py",
+      "type": "write_file"
+    },
+    {
+      "content": "\"\"\"M8.8 synthetic contract tests: Value Tracker & tamper-evident benefit certification.\"\"\"\nfrom modules.comercial_benchmark.value_tracker import certify_verifiable_benefit\n\n\ndef test_m8_8_certifies_net_benefit_with_deduction_and_fails_closed_without_baseline() -> None:\n    cert = certify_verifiable_benefit(\n        initiative_id=\"INIT-SYNTH-01\",\n        baseline_value=10000.0,\n        observed_value=9200.0,\n        higher_is_better=False,\n        baseline_evidence_ref=\"EV-BASE-SYNTH-1\",\n        observed_evidence_ref=\"EV-OBS-SYNTH-1\",\n        pay_per_use_already_billed_usd=150.0,\n    )\n    assert cert[\"certified\"] is True\n    assert cert[\"gross_benefit_usd\"] == 800.0\n    assert cert[\"net_verified_benefit_usd\"] == 650.0\n    assert cert[\"double_billing_prevented\"] is True\n    assert len(cert[\"evidence_sha256\"]) == 64\n    assert cert[\"tariffs_approved\"] is False\n\n    unverified = certify_verifiable_benefit(\n        initiative_id=\"INIT-SYNTH-02\",\n        baseline_value=None,\n        observed_value=9200.0,\n        higher_is_better=False,\n        baseline_evidence_ref=None,\n        observed_evidence_ref=\"EV-OBS-SYNTH-2\",\n    )\n    assert unverified[\"certified\"] is False\n    assert unverified[\"status\"] == \"NOT_CERTIFIED_UNVERIFIED_BASELINE\"\n",
+      "path": "backend/tests/test_mb41_m8_8_value_tracker_certification_contract.py",
+      "type": "write_file"
+    }
+  ],
+  "base_sha": "6ea0112dca755d464050fa9e8efc24fd64b85a59",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/comercial_benchmark/value_tracker.py",
+        "backend/tests/test_mb41_m8_8_value_tracker_certification_contract.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_mb41_m8_8_value_tracker_certification_contract.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "commit_message": "feat(mb41-m8): apply PREP-COMMERCIAL_STR-DB660A0C07B3 (MB41-M8-8-VALUE-TRACKER-CERTIFICATION-R1)",
+  "human_summary_language": "es",
+  "job_id": "EDARSAHUB-MB41-M8-8-VALUE-TRACKER-CERTIFICATION-R1-20261219",
+  "mode": "MUTATION",
+  "objective": "MB41 M8.8: Value Tracker y certificacion verificable de beneficios con digest SHA-256, deduccion anti-doble-cobro Pay-per-Use y fail-closed sin linea base. (Paquete canonico PREP-COMMERCIAL_STR-DB660A0C07B3, handoff HO-ARCHITECTURE-COMMERCIALSTRA-C87358BAEE1E5DAF, package_sha256=db660a0c07b3d45d514bebb691d9687d6b71b8207fa1a1867bec54ba02d03b26, autorizacion explicita GO MMB01-B/C/D)",
+  "production_allowed": false,
+  "requester": {
+    "chat": "antigravity-cli",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-antigravity-worker"
+  },
+  "rollback_plan": "git revert <commit_sha> en Edarsahub_Desarrollo y reejecutar pytest backend/tests/test_mb41_m8_8_value_tracker_certification_contract.py",
+  "scheduling": {
+    "bounded_context": "COMMERCIAL_STRATEGY",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "HIGH",
+    "project_id": "EDARSAHUB",
+    "resource_claims": [
+      "backend/modules/comercial_benchmark/value_tracker.py",
+      "backend/tests/test_mb41_m8_8_value_tracker_certification_contract.py"
+    ]
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
