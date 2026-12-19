@@ -1929,6 +1929,20 @@ CANONICAL_KNOWLEDGE_LESSONS: tuple[dict[str, Any], ...] = (
         "prevention_rule": "Usar archivos temporales unicos PID+UUID para escrituras atomicas en endpoints concurrentes; mapear indisponibilidad transitoria SQL (20009/timeout) en /auth/exchange a HTTP 503 clasificado fail-closed sin filtrar secretos; distinguir estrictamente RBAC pendiente vs error temporal de conexion vs denegacion confirmada en navegacion; preservar datos y menus visibles del mismo contexto ante fallas transitorias sin omitir fail-closed en 401/403 reales; y revalidar sesion movil en visibilitychange/pageshow/online emitiendo edarsa:session-resumed.",
         "production_touched": False,
     },
+    {
+        "lesson_id": "LESSON-P0-PRODUCTION-STABILITY-EMERGENT-RELEASE-GOVERNANCE",
+        "failure_class": "PROD_RESTARTS_EVENT_LOOP_STARVATION_RUNTIME_DDL_AND_EMERGENT_DEPLOY_DRIFT",
+        "problem_signature": "TIER0_HEALTH_TIMEOUT_LOGIN_503_LOCKOUT_LEAK_TICKET_SUBTOTAL_42S22_FUNCTION_GET_AND_SYSTEM_DEPS_BLOAT",
+        "root_cause": "La auditoria integral P0 sobre Produccion (run 87f7c057, tier_0 50m-250m CPU / 200Mi-512Mi RAM / 2 replicas) demostro causas raiz encadenadas: (1) arranque lento (~18s en Preview, ~356 MiB RSS base) agravado por DDL sincrono en importacion (listas_competidores_service.py:115), 6 conexiones + N+1 queries en RBACRepositorySQL.seed_roles() y doble montaje de tablajeria_router; (2) bloqueo del event loop en login/auth/RBAC/JobLogger (bcrypt, lockout_repository sin conn.close(), AuthRepository, RBACDependency, JobLogger._insert_bitacora) + DELETE redundante en create_session() generando 503 en login y timeouts en /health; (3) QUERY_MPRO_DETALLE_CERRADAS_CANONICAS en ticket_snapshot.py referenciaba l.ticket_subtotal/impuesto/total sin proyectarlos en h/l (HTTP 500 cada 5 min) y _run_sync_comercial_abiertas_v2_job carecia de heartbeat de lock; (4) get_unidades_permitidas_v2 ocultaba errores de inyeccion ('function' object has no attribute 'get') como [] -> 403; (5) accessContextService.js usaba fetch crudo perdiendo error.response.status (fail-open ante 401/403); y (6) Emergent republica todo /app (incluidos cambios sin commit y .emergent/system_deps.txt inflado con 40 paquetes GTK4/GStreamer/WebKit), Edarsahub_Produccion no acredita el deploy vivo, rollback conserva secretos actuales, solo hay 3 publicaciones exitosas y rollback de codigo no revierte efectos SQL.",
+        "source_job_id": "RCA_87f7c057-f5fe-4c5f-82a7-baff47a3b67f",
+        "certified_repair_job_id": "EDARSAHUB-BOS-P0-PRODUCTION-STABILITY-SAFE-RELEASE-20261219",
+        "certified_commit_sha": None,
+        "certification": "CERTIFIED",
+        "operational_validation": "ACTIVE_IN_PREVIEW",
+        "reusable_guardrail": "backend/modules/agent_harness/sql_environment_isolation.py + backend/modules/auth/lockout_repository.py + backend/core/refresh_tokens.py + backend/core/rbac/repository_sql.py + backend/core/rbac/middleware.py + backend/core/security.py + backend/core/scheduler/job_logger.py + backend/core/scheduler/scheduler_manager.py + backend/modules/comercial_v2/ticket_snapshot.py + backend/modules/comercial_v2/routes.py + frontend/src/services/accessContextService.js + tools/mirror_sync/release_manifest.py",
+        "prevention_rule": "Prohibido ejecutar DDL sincrono en importacion, arranque, login o endpoints GET sobre EDARSAHUB compartido (fail-closed via sql_environment_isolation.is_runtime_ddl_allowed); cerrar siempre conexiones SQL y descargar bcrypt/SQL/JobLogger con asyncio.to_thread sin aumentar timeouts para ocultar bloqueos; mantener heartbeat en locks distribuidos y pausa persistente en run_job_now/wake_loop; validar isinstance(current_user, Mapping) en dependencias RBAC; usar cliente HTTP canonico api en frontend; mantener .emergent/system_deps.txt libre de dependencias GUI/Playwright; y exigir manifiesto edarsahub.release-manifest.v1 valido con ventana congelada antes de cualquier publicacion humana.",
+        "production_touched": False,
+    },
 )
 
 

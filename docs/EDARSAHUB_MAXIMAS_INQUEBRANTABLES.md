@@ -303,3 +303,12 @@ bash /app/scripts/validate_sync_sales_softrestaurant_legacy_rules.sh /app
 - **Ejecución real obligatoria:** Validar flujos críticos en **Chromium** y **WebKit (motor Safari)** reales (`backend/tests/test_ux_m03_browser_login_regression.py` y `backend/tests/test_ux_m11_desktop_mobile_visual_a11y_certification.py`).
 - **Criterios bloqueantes:** Cero `pageerror`, cero errores `5xx` no esperados, cero desbordamiento horizontal en escritorio (`1440x900`) y móvil (`390x844`), accesibilidad validada (`frontend/scripts/validate_ux_accessibility.js`) y respeto estricto de RBAC real.
 - **Retroalimentación al Knowledge Loop:** Toda causa raíz certificada se incorpora al Knowledge Loop (`tools/mirror_sync/worker_repair_auto_loop.py` y `docs/agent-governance/lessons/ARCHITECTURAL_FAILURES_AND_LESSONS.md`) y se coordina con `backend/modules/reporte_fallos/` antes de habilitar pruebas humanas.
+
+### MÁXIMA 16: GOBERNANZA DE LIBERACIÓN EMERGENT, EVENT LOOP NO BLOQUEANTE Y AISLAMIENTO SQL
+> **Republicar empaqueta todo `/app` (incluso sin commit), `Edarsahub_Produccion` no acredita el deploy vivo y el rollback de código jamás revierte efectos SQL ni secretos.**
+
+- **Ventana congelada y candidato inmutable:** Antes de publicar, congelar cambios en Preview, limpiar `.emergent/system_deps.txt` (solo dependencias productivas mínimas, cero librerías GUI/Playwright) y emitir un manifiesto `edarsahub.release-manifest.v1` (`tools/mirror_sync/release_manifest.py`) vinculando `commit_sha`, `tree_sha`, `deployment_id`, `active_run_id`, evidencia de pruebas y `health_p95_ms < 1000`.
+- **Ventana real de rollback (3 publicaciones):** Emergent conserva solo las últimas 3 publicaciones exitosas y el rollback mantiene los secretos actuales sin revertir DDL/DML SQL.
+- **Cero DDL en arranque, login o GET:** Ningún módulo puede ejecutar `CREATE`/`ALTER TABLE` en importación, arranque, autenticación o rutas de lectura sobre `EDARSAHUB` compartido (`sql_environment_isolation.is_runtime_ddl_allowed()`, fail-closed por defecto).
+- **Event loop protegido sin inflar timeouts:** Operaciones síncronas (`bcrypt`, SQL auth/RBAC, `JobLogger`, syncs del Scheduler) deben ejecutarse fuera del event loop (`asyncio.to_thread`) y cerrar conexiones en `finally` para garantizar `/health` p95 < 1s y cero reinicios inesperados.
+- **Referencia operativa:** `docs/operacion/GOBERNANZA_DESPLIEGUE_Y_MANIFIESTO_LIBERACION_P0.md`.

@@ -168,6 +168,11 @@ export function AuthProvider({ children }) {
         verifySession({ reason });
       }
     };
+    const handleOffline = () => {
+      if (getSessionUser()) {
+        setSessionDegraded(true);
+      }
+    };
     const handleOnline = () => {
       triggerResumeVerify('online', true);
     };
@@ -181,15 +186,17 @@ export function AuthProvider({ children }) {
         triggerResumeVerify('pageshow', true);
       }
     };
+    window.addEventListener('offline', handleOffline);
     window.addEventListener('online', handleOnline);
     document.addEventListener('visibilitychange', handleVisibilityChange);
     window.addEventListener('pageshow', handlePageShow);
     return () => {
+      window.removeEventListener('offline', handleOffline);
       window.removeEventListener('online', handleOnline);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       window.removeEventListener('pageshow', handlePageShow);
     };
-  }, [sessionDegraded, verifySession]);
+  }, [verifySession]);
 
   // Sincronizar cierre de sesión legítimo propagado desde otra pestaña (never triggered on transient errors)
   useEffect(() => {

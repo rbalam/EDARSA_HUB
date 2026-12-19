@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useCallback, useRef } from 'react';
 import api from '@/lib/api';
+import { extractAuthErrorMessage, isAuthRevokedError } from '@/lib/authRecovery';
 import {
   Target,
   TrendingUp,
@@ -85,7 +86,9 @@ export default function PresupuestoVentasPanel({
 
   const abortRef = useRef(null);
   const errorRef = useRef(null);
+  const dataRef = useRef(null);
   errorRef.current = error;
+  dataRef.current = data;
   const cargar = useCallback(async () => {
     abortRef.current?.abort();
     const controller = new AbortController();
@@ -116,7 +119,15 @@ export default function PresupuestoVentasPanel({
       setData(res.data?.data || null);
     } catch (err) {
       if (abortRef.current !== controller || controller.signal.aborted) return;
-      setError(err?.response?.data?.detail || 'No fue posible cargar los presupuestos de ventas');
+      if (isAuthRevokedError(err)) {
+        setData(() => null);
+      }
+      setError(
+        extractAuthErrorMessage(
+          err,
+          'No fue posible cargar los presupuestos de ventas'
+        )
+      );
     } finally {
       if (abortRef.current === controller && !controller.signal.aborted) setLoading(false);
     }
@@ -134,7 +145,7 @@ export default function PresupuestoVentasPanel({
       return undefined;
     }
     const handleReconnect = () => {
-      if (errorRef.current) {
+      if (errorRef.current || !dataRef.current) {
         cargar();
       }
     };
@@ -173,7 +184,12 @@ export default function PresupuestoVentasPanel({
       setEditModal(null);
       await cargar();
     } catch (err) {
-      setError(err?.response?.data?.detail || 'No fue posible guardar el presupuesto mensual');
+      setError(
+        extractAuthErrorMessage(
+          err,
+          'No fue posible guardar el presupuesto mensual'
+        )
+      );
     } finally {
       setSaving(false);
     }

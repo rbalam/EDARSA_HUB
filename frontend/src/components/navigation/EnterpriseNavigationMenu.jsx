@@ -8,6 +8,7 @@ import {
   useLocation,
   useNavigate
 } from "react-router-dom";
+import { isTransientError } from "../../lib/authRecovery";
 
 import {
   Activity,
@@ -988,7 +989,8 @@ export default function EnterpriseNavigationMenu({
       {!query &&
         visibleGroups.length === 0 &&
         !menusLoading &&
-        Boolean(menusError) && (
+        Boolean(menusError) &&
+        isTransientError(menusError) && (
           <div
             role="alert"
             data-testid="enterprise-menu-connection-error"
@@ -1013,8 +1015,8 @@ export default function EnterpriseNavigationMenu({
       {!query &&
         visibleGroups.length === 0 &&
         !menusLoading &&
-        !menusError &&
-        menusLoaded && (
+        ((Boolean(menusError) && !isTransientError(menusError)) ||
+          (!menusError && menusLoaded)) && (
           <div
             data-testid="enterprise-menu-no-authorized"
             className="px-5 py-6 text-sm text-zinc-500"

@@ -255,12 +255,16 @@ def _run_browser_suite(engine: str) -> None:
         """
     )
 
+    env = os.environ.copy()
+    if Path("/pw-browsers").is_dir():
+        env.setdefault("PLAYWRIGHT_BROWSERS_PATH", "/pw-browsers")
     proc = subprocess.run(
         [pw_python, "-c", runner],
         capture_output=True,
         text=True,
         timeout=90,
         check=False,
+        env=env,
     )
     assert proc.returncode == 0, f"Browser ({engine}) M3 regression test failed:\nSTDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}"
     assert f"BROWSER_M3_REGRESSION_PASS:{engine}" in proc.stdout

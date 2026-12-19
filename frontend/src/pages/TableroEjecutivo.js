@@ -1615,13 +1615,22 @@ export default function TableroEjecutivo() {
       cargarDatos(0, true);
     };
 
+    const handlePageShow = (event) => {
+      if (event?.persisted) {
+        logger.log('[P0-LOG] tablero_pageshow_refresh: Reanudación bfcache/Safari detectada, refrescando preservando datos');
+        cargarDatos(0, true);
+      }
+    };
+
     document.addEventListener('visibilitychange', handleVisibilityChange);
     window.addEventListener('online', handleReconnect);
     window.addEventListener('edarsa:session-resumed', handleReconnect);
+    window.addEventListener('pageshow', handlePageShow);
     return () => {
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       window.removeEventListener('online', handleReconnect);
       window.removeEventListener('edarsa:session-resumed', handleReconnect);
+      window.removeEventListener('pageshow', handlePageShow);
     };
   }, [lastRefreshTime, cargarDatos]);
 
