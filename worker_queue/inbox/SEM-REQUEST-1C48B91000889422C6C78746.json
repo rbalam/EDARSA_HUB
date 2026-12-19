@@ -1,0 +1,46 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 30,
+        "paths": [
+          "backend/modules/",
+          "backend/tests/"
+        ],
+        "search_terms": [
+          "iscam",
+          "benchmark",
+          "market_intelligence",
+          "data_consent"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-1C48B91000889422C6C78746",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-ARCHITECTURE-COMMERCIALSTRA-C87358BAEE1E5DAF ARCHITECTURE->COMMERCIAL_STRATEGY] Coordinar diseno de inteligencia colectiva voluntaria y proactiva; recuperar referencias de reportes ISCAM existentes y definir reutilizacion de Inteligencia Comercial, sin acceder a registros de clientes ni comercializar datos. Incorporar consentimiento separado, agregacion segura, revision de competencia economica, cotizaciones autorizadas y medicion de beneficios. No repetir M5 ni modificar codigo o Produccion.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMMERCIAL_STRATEGY",
+    "conflict_domains": [
+      "COMMERCIAL_STRATEGY"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
