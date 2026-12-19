@@ -1,0 +1,315 @@
+{
+  "base_sha": "831b62540f6fb728cfb896e05ca5d0cdf5578948",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-19T02:43:44Z",
+  "execution_base_sha": "831b62540f6fb728cfb896e05ca5d0cdf5578948",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-7FFF0CF75A2CE6E44EC282A1",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-19T02:46:26Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "backend.modules.agent_harness",
+            "connections": [],
+            "file_sha256": "2c6694f8795d08f1b6f55a5bbaf6793d736cbc7cf463d4a42e85e7021e3d8e75",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "argparse",
+              "collections",
+              "core.agent_capability_policy",
+              "core.ai_gateway_policy_adapter",
+              "dataclasses",
+              "datetime",
+              "hashlib",
+              "inspect",
+              "json",
+              "modules.agent_harness.sql_environment_isolation",
+              "os",
+              "pathlib",
+              "re",
+              "subprocess",
+              "tempfile",
+              "tools.mirror_sync",
+              "tools.mirror_sync.worker_maintenance_history_readonly",
+              "tools.mirror_sync.worker_repair_auto_loop",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "finops_budget"
+            ],
+            "path": "backend/modules/agent_harness/autonomous_engineering.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler",
+              "scheduler_manager"
+            ],
+            "sha256": "2c6694f8795d08f1b6f55a5bbaf6793d736cbc7cf463d4a42e85e7021e3d8e75",
+            "size_bytes": 72909,
+            "symbols": [
+              "AutonomousEngineeringError",
+              "FinOpsTracker",
+              "_atomic_write_json",
+              "_check_canonical_component",
+              "_count_learned_capabilities",
+              "_dfs",
+              "_inspect_p1_anchor_drifts",
+              "_parse_iso_utc",
+              "_safe_load_json",
+              "_utc_now",
+              "analyze_handoff_graph_and_root_causes",
+              "audit_canonical_infrastructure",
+              "budget_remaining_usd",
+              "evaluate_autonomous_engineering_readiness",
+              "evaluate_autonomy_level",
+              "evaluate_change_independently",
+              "evaluate_objective_alignment",
+              "evaluate_sustained_autonomy_window",
+              "evaluate_ux_usability_accessibility",
+              "main",
+              "orchestrate_multi_ai_with_failover",
+              "reconcile_risk_policy_levels",
+              "record_call",
+              "record_certified_knowledge_lesson",
+              "record_transversal_reuse",
+              "select_interchangeable_ai_provider",
+              "snapshot",
+              "total_cost_usd",
+              "triage_unassigned_handoffs"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.comercial_benchmark",
+            "connections": [],
+            "file_sha256": "4e8756ec60da2dcb5736b1515c98b3dc6780aa61127d4c88450ac9f774ce8180",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "dataclasses",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "double_billing",
+              "ethical_monetization"
+            ],
+            "path": "backend/modules/comercial_benchmark/ethical_monetization.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "4e8756ec60da2dcb5736b1515c98b3dc6780aa61127d4c88450ac9f774ce8180",
+            "size_bytes": 2129,
+            "symbols": [
+              "MonetizationModelCheck",
+              "evaluate_ethical_monetization_guard"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.comercial_benchmark",
+            "connections": [],
+            "file_sha256": "d0b1a5eae696b6ee0b34846860225015548896e0e4f54e281ea70e59f3fe321d",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "modules.comercial_benchmark.safe_aggregation",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "manufacturer_data_credits"
+            ],
+            "path": "backend/modules/comercial_benchmark/manufacturer_data_credits.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "d0b1a5eae696b6ee0b34846860225015548896e0e4f54e281ea70e59f3fe321d",
+            "size_bytes": 2690,
+            "symbols": [
+              "build_manufacturer_macro_report_and_credits"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.comercial_benchmark",
+            "connections": [],
+            "file_sha256": "533653c14715a3251cafb26f168613f8ba12dd9c857b9647e9a325625fdf9268",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "hashlib",
+              "json",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "double_billing",
+              "value_tracker"
+            ],
+            "path": "backend/modules/comercial_benchmark/value_tracker.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "533653c14715a3251cafb26f168613f8ba12dd9c857b9647e9a325625fdf9268",
+            "size_bytes": 2630,
+            "symbols": [
+              "certify_verifiable_benefit"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.ia_assistant",
+            "connections": [],
+            "file_sha256": "808b1af3e518290a6f6f0dd3e75390a801e5a5d0e32e10565f8b9ae7e3b28bb4",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "core.agent_capability_policy",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "finops_budget"
+            ],
+            "path": "backend/modules/ia_assistant/governed_jarvis_policy.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "808b1af3e518290a6f6f0dd3e75390a801e5a5d0e32e10565f8b9ae7e3b28bb4",
+            "size_bytes": 2242,
+            "symbols": [
+              "evaluate_governed_jarvis_action"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "b546cbd2210930dec4e7e46a652cfd7aeab421e6dcf60e04c12511e82ef7f1ae",
+            "helpers": [],
+            "imports": [
+              "modules.comercial_benchmark.manufacturer_data_credits"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "manufacturer_data_credits"
+            ],
+            "path": "backend/tests/test_mb41_m8_10_manufacturer_data_credits_contract.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "b546cbd2210930dec4e7e46a652cfd7aeab421e6dcf60e04c12511e82ef7f1ae",
+            "size_bytes": 1450,
+            "symbols": [
+              "test_m8_10_requires_separate_consent_and_k_anonymity_and_accrues_credits"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "559c84350bc14a463c6b2fe827785ff5c6bf5ab5dc3169827d4d79f725c521a4",
+            "helpers": [],
+            "imports": [
+              "core.agent_capability_policy",
+              "modules.ia_assistant.governed_jarvis_policy"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "finops_budget"
+            ],
+            "path": "backend/tests/test_mb41_m8_7_governed_jarvis_contract.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "559c84350bc14a463c6b2fe827785ff5c6bf5ab5dc3169827d4d79f725c521a4",
+            "size_bytes": 1612,
+            "symbols": [
+              "_ctx",
+              "test_m8_7_allows_r1_advisory_and_blocks_commercial_execution_and_budget_overrun"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "cb5bd26afb86627c60d6ce090e4b53454279e6cfd3fb8636533e14909257e600",
+            "helpers": [],
+            "imports": [
+              "modules.comercial_benchmark.value_tracker"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "double_billing",
+              "value_tracker"
+            ],
+            "path": "backend/tests/test_mb41_m8_8_value_tracker_certification_contract.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "cb5bd26afb86627c60d6ce090e4b53454279e6cfd3fb8636533e14909257e600",
+            "size_bytes": 1253,
+            "symbols": [
+              "test_m8_8_certifies_net_benefit_with_deduction_and_fails_closed_without_baseline"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "d00e3fccfae598f1e21e31a1707f1134b995d79f82960339d4d5157fcfca54c6",
+            "helpers": [],
+            "imports": [
+              "modules.comercial_benchmark.ethical_monetization"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "double_billing",
+              "ethical_monetization"
+            ],
+            "path": "backend/tests/test_mb41_m8_9_ethical_monetization_contract.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "d00e3fccfae598f1e21e31a1707f1134b995d79f82960339d4d5157fcfca54c6",
+            "size_bytes": 1368,
+            "symbols": [
+              "test_m8_9_blocks_data_sale_commission_bias_and_double_billing"
+            ],
+            "tables_referenced": []
+          }
+        ],
+        "head_sha": "831b62540f6fb728cfb896e05ca5d0cdf5578948",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 9,
+          "scanned_files": 1672,
+          "skipped_sensitive": 506
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-19T02:43:43Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
