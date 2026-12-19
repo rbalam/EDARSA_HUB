@@ -1,0 +1,43 @@
+{
+  "base_sha": "1999f603c453fb71f7d64dd8c842a96268a9a5f8",
+  "blockers": [
+    "check_failed:pytest"
+  ],
+  "candidate_sha": "f9abf5c611ba53b534d08a3589bcce7f72809c00",
+  "certification": "NOT_CERTIFIED",
+  "completed_at_utc": "2026-12-19T04:47:09Z",
+  "execution_base_sha": "1999f603c453fb71f7d64dd8c842a96268a9a5f8",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [
+    "backend/modules/worker_ingress/routes.py",
+    "backend/modules/worker_runtime_wake/routes.py",
+    "backend/tests/test_p0_mobile_continuity_and_mcp_resilience.py",
+    "docs/agent-governance/lessons/ARCHITECTURAL_FAILURES_AND_LESSONS.md",
+    "docs/operacion/RECONCILIACION_MOVIL_PREVIEW_VS_PRODUCCION_P0.md",
+    "frontend/src/components/comercial/PresupuestoVentasPanel.jsx",
+    "frontend/src/components/navigation/EnterpriseNavigationMenu.jsx",
+    "frontend/src/contexts/AuthContext.jsx",
+    "frontend/src/hooks/useAccessContext.js",
+    "frontend/src/hooks/useMenusByContext.js",
+    "frontend/src/pages/Layout.js",
+    "frontend/src/pages/TableroEjecutivo.js",
+    "tools/mirror_sync/worker_cross_domain_handoff.py",
+    "tools/mirror_sync/worker_repair_auto_loop.py"
+  ],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "EDARSAHUB-P0-V43-MCP-RESILIENCE-MOBILE-CONTINUITY-R1-20261219",
+  "percent_complete": 80,
+  "production_touched": false,
+  "published_at_utc": "2026-12-19T04:47:18Z",
+  "quality_gate": "FAIL",
+  "requested_base_sha": "1999f603c453fb71f7d64dd8c842a96268a9a5f8",
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-19T04:47:04Z",
+  "status": "GIT_TESTS_FAILED",
+  "summary_es": "La orden de ChatGPT no se integro porque una validacion o candado fallo. El worker se detuvo sin ampliar el alcance y sin tocar Produccion.",
+  "tests": "FAIL",
+  "work_completion": "NOT_CERTIFIED"
+}
