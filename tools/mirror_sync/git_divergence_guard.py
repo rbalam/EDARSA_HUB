@@ -88,7 +88,10 @@ def utc_now() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 def _run(repo: Path, *args: str, check: bool = True, env: dict[str, str] | None = None):
-    r = subprocess.run(["git", *args], cwd=str(repo), text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=env, check=False)
+    run_env = dict(os.environ if env is None else env)
+    if not str(run_env.get("HOME") or "").strip():
+        run_env["HOME"] = "/root"
+    r = subprocess.run(["git", *args], cwd=str(repo), text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=run_env, check=False)
     if check and r.returncode != 0:
         raise GitGuardError("GIT_COMMAND_FAILED", {"args": list(args), "returncode": r.returncode, "output": (r.stdout or "")[-2000:]})
     return r

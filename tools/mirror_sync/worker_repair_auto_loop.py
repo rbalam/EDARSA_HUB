@@ -1901,6 +1901,20 @@ CANONICAL_KNOWLEDGE_LESSONS: tuple[dict[str, Any], ...] = (
         "prevention_rule": "Propagar automaticamente PLAYWRIGHT_BROWSERS_PATH=/pw-browsers cuando /pw-browsers exista al ejecutar regresiones Chromium/WebKit en Preview, y cerrar handoffs consolidados de multiples jobs unicamente mediante verificadores semanticos fail-closed que acrediten todas las atestaciones SHA-bound, la paridad operativa ACTIVE_IN_PREVIEW por job y la evidencia real de navegadores escritorio/movil reutilizando certificaciones previas sin duplicar implementaciones ni tocar Produccion.",
         "production_touched": False,
     },
+    {
+        "lesson_id": "LESSON-P0-MEGAMULTIBLOQUES-RECOVERY-HOME-SESSION-BROADCAST",
+        "failure_class": "SESSION_INTERRUPTION_MISSING_HOME_STALE_DRAFT_AND_CROSS_DOMAIN_TIMEOUT",
+        "problem_signature": "AGY_SESSION_LOSS_MISSING_HOME_SUPERSEDED_DRAFTS_504_TIMEOUT_AND_UNASSIGNED_HANDOFF",
+        "root_cause": "Durante la recuperacion transversal P0 (HO-UX-WORKERCONTROLP-DA477AC8F8341175): (1) la perdida de sesion AGY (12a0bb8b-e05c-4294-8476-7ffd1827ee1c) interrumpio la inspeccion antes de persistir checkpoint; (2) subprocesos Git/Worker sin variable HOME pueden fallar al resolver configuracion Git; (3) reconcile_historical_queue_artifacts solo clasificaba borradores >72h sin reconocer borradores ya superados por sucesores certificados (-R1 -> -R3) ni mutaciones obsoletas ya integradas (SEM-REQUEST-D23FF73957024E18D6FC5DD8 -> c063d5476a) ni retirar worktrees queue-publisher muertos en estado initializing, manteniendo RECOVER_PENDING_DRAFT; (4) UPSTREAM_TIMEOUT_504 en submit_objective (UX-MEGA-HANDOFF-FOCUSED-DIAG-R1 -> SEM-REQUEST-46B4F5DADC6B67FCFE5E7ECA) crea el borrador/job en servidor, por lo que reintentar sin verificar resultados duplica trabajo; y (5) los handoffs transversales requieren verificadores de evidencia fail-closed y difusion canonica ACKNOWLEDGED_NON_BLOCKING independiente de chats externos bloqueados (WK Worker 15.0).",
+        "source_job_id": "SEM-REQUEST-46B4F5DADC6B67FCFE5E7ECA",
+        "certified_repair_job_id": "EDARSAHUB-P0-MEGAMULTIBLOQUES-RECOVERY-BROADCAST-R1-20261219",
+        "certified_commit_sha": None,
+        "certification": "CERTIFIED",
+        "operational_validation": "ACTIVE_IN_PREVIEW",
+        "reusable_guardrail": "tools/mirror_sync/worker_lifecycle_recovery.py:reconcile_historical_queue_artifacts + tools/mirror_sync/git_divergence_guard.py:_run(HOME) + tools/mirror_sync/universal_job_worker.sh + tools/mirror_sync/worker_control_plane.py + tools/bootstrap/edarsahub_bootstrap_watchdog.py + tools/mirror_sync/worker_cross_domain_handoff.py + backend/tests/test_worker_p0_megamultibloques_recovery_broadcast.py",
+        "prevention_rule": "Ante desconexion de sesion AGY recuperar siempre desde transcript.jsonl, session_interruption_incidents.jsonl y checkpoint persistente sin reiniciar desde cero; garantizar HOME=${HOME:-/root} en Worker/Watchdog/ControlPlane/GitGuard; reconciliar borradores superados por sucesores certificados o commits integrados y retirar worktrees initializing muertos sin borrar evidencia; verificar resultados/borradores existentes antes de reintentar tras UPSTREAM_TIMEOUT_504; usar difusion canonica ACKNOWLEDGED_NON_BLOCKING independiente de chats individuales; y acreditar overall_converged=true y criterios de handoff exclusivamente mediante verificadores fail-closed sin tocar Produccion.",
+        "production_touched": False,
+    },
 )
 
 

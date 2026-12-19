@@ -1642,12 +1642,64 @@ def reconcile_historical_queue_artifacts(
             else:
                 live_pending_audit.append(jid)
 
-    # 2. Classify historical abandoned drafts (> historical_draft_age_seconds, no active claim, untouched on disk)
+    # 2. Classify historical abandoned or proven-superseded drafts (non-destructive, untouched on disk)
+    git_env = {**os.environ, "GIT_TERMINAL_PROMPT": "0"}
+    if not str(git_env.get("HOME") or "").strip():
+        git_env["HOME"] = "/root"
+
     settled_ids: set[str] = set()
     for d in (res_dir, done_dir, rejected_dir, pending_dir, processing_dir):
         if d.is_dir():
             settled_ids.update(p.stem for p in d.glob("*.json"))
     active_claims = _active_publisher_claim_ids(cdir)
+
+    _rev_suffix_re = re.compile(r"^(.+)-R(\d+)$")
+    _terminal_ok_statuses = frozenset({"READ_ONLY_COMPLETE", "INTEGRATED", "OPERATIONAL_COMPLETE", "FRONTEND_BUILD_CERTIFIED"})
+    _terminal_ok_certs = frozenset({"CERTIFIED", "CERTIFIED_READ_ONLY", "CERTIFIED_OPERATIONAL", "CERTIFIED_FRONTEND_BUILD"})
+
+    # Index verified certified revision successors and integrated commits by changed file paths (read-only)
+    certified_revisions: dict[str, list[tuple[int, str, str]]] = {}
+    integrated_by_paths: dict[frozenset[str], list[tuple[float, str, str]]] = {}
+    if res_dir.is_dir():
+        for rp in sorted(res_dir.glob("*.json")):
+            rjid = rp.stem
+            robj = _read_json_safe(rp)
+            if not isinstance(robj, dict) or robj.get("production_touched") is not False:
+                continue
+            rst = str(robj.get("status") or "").strip().upper()
+            rcert = str(robj.get("certification") or "").strip().upper()
+            m_rev = _rev_suffix_re.fullmatch(rjid)
+            if m_rev and rst in _terminal_ok_statuses and rcert in _terminal_ok_certs:
+                certified_revisions.setdefault(m_rev.group(1), []).append((int(m_rev.group(2)), rjid, rcert))
+            if (
+                rst == "INTEGRATED"
+                and str(robj.get("tests") or "").strip().upper() == "PASS"
+                and str(robj.get("quality_gate") or "").strip().upper() == "PASS"
+            ):
+                rsha = str(robj.get("development_sha") or robj.get("commit_created") or "").strip().lower()
+                rfiles = frozenset(
+                    str(f).strip().lstrip("./")
+                    for f in (robj.get("files_changed") or [])
+                    if isinstance(f, str) and str(f).strip()
+                )
+                if _SHA_RE.fullmatch(rsha) and rfiles:
+                    try:
+                        rmtime = rp.stat().st_mtime
+                    except OSError:
+                        rmtime = 0.0
+                    integrated_by_paths.setdefault(rfiles, []).append((rmtime, rjid, rsha))
+
+    def _head_blob_sha256(rel_path: str) -> str | None:
+        proc = subprocess.run(
+            ["git", "-C", str(root), "show", f"HEAD:{rel_path}"],
+            capture_output=True,
+            check=False,
+            timeout=10,
+            env=git_env,
+        )
+        if proc.returncode != 0:
+            return None
+        return hashlib.sha256(proc.stdout).hexdigest()
 
     historical_drafts: dict[str, dict[str, Any]] = {}
     if drafts_dir.is_dir():
@@ -1656,10 +1708,9 @@ def reconcile_historical_queue_artifacts(
             if jid in settled_ids:
                 continue
             try:
-                age_s = max(0.0, now_ts - dp.stat().st_mtime)
+                dp_mtime = dp.stat().st_mtime
+                age_s = max(0.0, now_ts - dp_mtime)
             except OSError:
-                continue
-            if age_s < historical_draft_age_seconds:
                 continue
             if f"queue-publisher-{_safe_id(jid)}" in active_claims:
                 continue
@@ -1668,6 +1719,71 @@ def reconcile_historical_queue_artifacts(
                 continue
             mode = str(raw_obj.get("mode") or "UNKNOWN").upper()
             dom = str((raw_obj.get("scheduling") or {}).get("bounded_context") or "UNBOUNDED_LEGACY").strip().upper()
+
+            # Check A: proven certified revision successor (<base>-R<M> with M > N)
+            m_draft_rev = _rev_suffix_re.fullmatch(jid)
+            if m_draft_rev:
+                base_prefix, rev_num = m_draft_rev.group(1), int(m_draft_rev.group(2))
+                higher = sorted(
+                    (item for item in certified_revisions.get(base_prefix, ()) if item[0] > rev_num),
+                    reverse=True,
+                )
+                if higher:
+                    _, succ_jid, succ_cert = higher[0]
+                    historical_drafts[jid] = {
+                        "classification": "SUPERSEDED_BY_CERTIFIED_SUCCESSOR",
+                        "domain": dom,
+                        "mode": mode,
+                        "age_seconds": int(age_s),
+                        "superseded_by_job_id": succ_jid,
+                        "successor_certification": succ_cert,
+                        "preserved_untouched": True,
+                        "reconciled_at_utc": utc_now(),
+                    }
+                    continue
+
+            # Check B: stale MUTATION draft whose target paths were superseded by a verified INTEGRATED commit
+            if mode == "MUTATION":
+                actions = [a for a in (raw_obj.get("actions") or []) if isinstance(a, Mapping)]
+                action_paths = frozenset(
+                    str(a.get("path") or "").strip().lstrip("./")
+                    for a in actions
+                    if str(a.get("path") or "").strip()
+                )
+                expected_shas = [
+                    (str(a.get("path") or "").strip().lstrip("./"), str(a.get("source_sha256") or "").strip().lower())
+                    for a in actions
+                    if str(a.get("path") or "").strip() and re.fullmatch(r"[0-9a-f]{64}", str(a.get("source_sha256") or "").strip().lower())
+                ]
+                if action_paths and expected_shas:
+                    candidates = sorted(integrated_by_paths.get(action_paths, ()), reverse=True)
+                    matched_integrated: tuple[str, str] | None = None
+                    if candidates:
+                        all_stale = all(
+                            (_head_blob_sha256(p) or "") != exp_sha
+                            for p, exp_sha in expected_shas
+                        )
+                        if all_stale:
+                            for rmtime, rjid, rsha in candidates:
+                                if rjid != jid and _is_ancestor(rsha, "origin/Edarsahub_Desarrollo"):
+                                    matched_integrated = (rjid, rsha)
+                                    break
+                    if matched_integrated is not None:
+                        succ_jid, succ_sha = matched_integrated
+                        historical_drafts[jid] = {
+                            "classification": "SUPERSEDED_BY_INTEGRATED_COMMIT",
+                            "domain": dom,
+                            "mode": mode,
+                            "age_seconds": int(age_s),
+                            "superseded_by_job_id": succ_jid,
+                            "superseded_by_sha": succ_sha,
+                            "preserved_untouched": True,
+                            "reconciled_at_utc": utc_now(),
+                        }
+                        continue
+
+            if age_s < historical_draft_age_seconds:
+                continue
             historical_drafts[jid] = {
                 "classification": "HISTORICAL_ABANDONED_DRAFT_PRESERVED",
                 "domain": dom,
@@ -1677,52 +1793,125 @@ def reconcile_historical_queue_artifacts(
                 "reconciled_at_utc": utc_now(),
             }
 
-    # 3. Safely prune abandoned orphan publisher branches (no active claim, no attached worktree, draft > historical_draft_age_seconds or settled)
+    # 3. Safely retire dead initializing queue-publisher worktrees and prune abandoned orphan publisher branches
     abandoned_branches_pruned: list[dict[str, Any]] = list(prior.get("abandoned_branches_pruned") or [])
-    wt_branches: set[str] = set()
+    dead_worktrees_retired: list[dict[str, Any]] = list(prior.get("dead_worktrees_retired") or [])
+    wt_branches: dict[str, Path] = {}
     wt_proc = subprocess.run(
         ["git", "-C", str(root), "worktree", "list", "--porcelain"],
         capture_output=True,
         text=True,
         check=False,
         timeout=15,
-        env={**os.environ, "GIT_TERMINAL_PROMPT": "0"},
+        env=git_env,
     )
     if wt_proc.returncode == 0:
+        cur_wt_path: Path | None = None
         for line in wt_proc.stdout.splitlines():
-            if line.startswith("branch refs/heads/"):
-                wt_branches.add(line.split("branch refs/heads/", 1)[1].strip())
+            if line.startswith("worktree "):
+                cur_wt_path = Path(line.split("worktree ", 1)[1].strip())
+            elif line.startswith("branch refs/heads/") and cur_wt_path is not None:
+                wt_branches[line.split("branch refs/heads/", 1)[1].strip()] = cur_wt_path
+            elif not line.strip():
+                cur_wt_path = None
+
+    agent_wt_root = (root / ".git" / "agent-worktrees").resolve()
+    retirement_dir = qroot / "maintenance" / "worktree_retirement"
 
     for item in _list_orphan_publisher_branches(root, cdir):
         branch = str(item.get("branch") or "").strip()
-        if not branch.startswith("agent/queue-publisher/") or branch in wt_branches:
+        if not branch.startswith("agent/queue-publisher/"):
             continue
         jid = branch.split("agent/queue-publisher/", 1)[1]
         if jid not in settled_ids and jid not in historical_drafts:
             continue
+        if f"queue-publisher-{_safe_id(jid)}" in active_claims:
+            continue
+
         sha_proc = subprocess.run(
             ["git", "-C", str(root), "rev-parse", branch],
             capture_output=True,
             text=True,
             check=False,
             timeout=10,
-            env={**os.environ, "GIT_TERMINAL_PROMPT": "0"},
+            env=git_env,
         )
         branch_sha = (sha_proc.stdout or "").strip()
+
+        if branch in wt_branches:
+            wt_path = wt_branches[branch].resolve()
+            # Only auto-retire dead queue-publisher worktrees stuck in "initializing" lock > 3600s
+            wt_name = wt_path.name
+            wt_meta_dir = root / ".git" / "worktrees" / wt_name
+            lock_file = wt_meta_dir / "locked"
+            is_under_agent_wt = str(wt_path).startswith(str(agent_wt_root) + os.sep) and wt_name.startswith("queue-publisher-")
+            if not (is_under_agent_wt and lock_file.is_file()):
+                continue
+            try:
+                lock_reason = lock_file.read_text(encoding="utf-8", errors="replace").strip().lower()
+                lock_age_s = max(0.0, now_ts - lock_file.stat().st_mtime)
+            except OSError:
+                continue
+            if lock_reason != "initializing" or lock_age_s < 3600:
+                continue
+            retirement_manifest = {
+                "schema": "edarsahub.worktree-retirement-manifest.v1",
+                "worktree_path": str(wt_path),
+                "branch": branch,
+                "job_id": jid,
+                "preserved_sha": branch_sha or None,
+                "lock_reason": lock_reason,
+                "lock_age_seconds": int(lock_age_s),
+                "reason": "DEAD_INITIALIZING_WORKTREE_NO_CLAIM_SUPERSEDED",
+                "retired_at_utc": utc_now(),
+                "production_touched": False,
+            }
+            try:
+                retirement_dir.mkdir(parents=True, exist_ok=True)
+                _atomic_write_json(retirement_dir / f"{wt_name}.json", retirement_manifest)
+            except OSError:
+                continue
+            subprocess.run(
+                ["git", "-C", str(root), "worktree", "unlock", str(wt_path)],
+                capture_output=True,
+                text=True,
+                check=False,
+                timeout=15,
+                env=git_env,
+            )
+            rm_proc = subprocess.run(
+                ["git", "-C", str(root), "worktree", "remove", "--force", str(wt_path)],
+                capture_output=True,
+                text=True,
+                check=False,
+                timeout=30,
+                env=git_env,
+            )
+            if rm_proc.returncode != 0:
+                continue
+            dead_worktrees_retired.append({
+                "worktree_path": str(wt_path),
+                "branch": branch,
+                "job_id": jid,
+                "preserved_sha": branch_sha or None,
+                "manifest_path": str(retirement_dir / f"{wt_name}.json"),
+                "retired_at_utc": utc_now(),
+            })
+
         del_proc = subprocess.run(
             ["git", "-C", str(root), "branch", "-D", branch],
             capture_output=True,
             text=True,
             check=False,
             timeout=15,
-            env={**os.environ, "GIT_TERMINAL_PROMPT": "0"},
+            env=git_env,
         )
         if del_proc.returncode == 0:
             abandoned_branches_pruned.append({
                 "branch": branch,
                 "job_id": jid,
                 "preserved_sha": branch_sha or None,
-                "reason": "SETTLED" if jid in settled_ids else "HISTORICAL_ABANDONED_NO_CLAIM_NO_WORKTREE",
+                "reason": "SETTLED" if jid in settled_ids else "HISTORICAL_OR_SUPERSEDED_NO_CLAIM",
                 "pruned_at_utc": utc_now(),
             })
 
@@ -1737,6 +1926,8 @@ def reconcile_historical_queue_artifacts(
         "historical_drafts_classified_count": len(historical_drafts),
         "abandoned_branches_pruned": abandoned_branches_pruned[-100:],
         "abandoned_branches_pruned_count": len(abandoned_branches_pruned),
+        "dead_worktrees_retired": dead_worktrees_retired[-100:],
+        "dead_worktrees_retired_count": len(dead_worktrees_retired),
         "production_touched": False,
     }
     try:

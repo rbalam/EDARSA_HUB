@@ -28,6 +28,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+if not str(os.environ.get("HOME") or "").strip():
+    os.environ["HOME"] = "/root"
+
 from tools.mirror_sync.worker_slot_runtime import (
     load_slot,
     slot_is_live,

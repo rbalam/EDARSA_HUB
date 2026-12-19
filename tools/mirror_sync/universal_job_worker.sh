@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+export HOME="${HOME:-/root}"
 ROOT="/app"
 DIR="$ROOT/tools/mirror_sync"
 RUNTIME_GENERATION="20261117-universal-job-worker-lifecycle-v4"

@@ -3874,7 +3874,16 @@ def verify_domain_acceptance_criteria_from_evidence(
 
     # Domain 4: MB41 Adaptive BOS & Transversal Reuse / Anti-Duplication Verification
     # (HO-ARCHITECTURE-COMMERCIALSTRA-*, BILLING, IA_ASSISTANT, BOS_CERTIFICATION)
-    _readonly_compatible_criteria = frozenset({"reuse_existing_capabilities", "no_duplicate_work"})
+    # Domain 6: P0 Megamultibloques Recovery & Transversal Broadcast (HO-UX-WORKERCONTROLP-DA477AC8F8341175)
+    _readonly_compatible_criteria = frozenset({
+        "reuse_existing_capabilities",
+        "no_duplicate_work",
+        "existing_drafts_reconciled_without_duplicates",
+        "runtime_convergence_verified",
+        "canonical_megamultiblock_contract_verified",
+        "authorized_domain_broadcast_coverage_and_acknowledgements",
+        "ux_continuity_plan_reconciled",
+    })
 
     def _check_reuse_existing_capabilities() -> tuple[bool, str]:
         cap_used = _clean(handoff.get("requested_capability") or res_doc.get("capability")).upper()
@@ -4074,6 +4083,157 @@ def verify_domain_acceptance_criteria_from_evidence(
                 return False, f"browser_engine_missing_mb23e_suite:{eng}"
         return True, f"chromium=PASS,webkit=PASS,desktop_mobile=True,a11y_errors=0,checks={c_passed}/{c_total}"
 
+    # Domain 6: P0 Megamultibloques Recovery & Transversal Broadcast (HO-UX-WORKERCONTROLP-DA477AC8F8341175)
+    def _load_megamultiblocks_cert() -> dict[str, Any] | None:
+        doc = _read_json_safe(state_root / "maintenance" / "megamultiblocks_contract_certification.json")
+        if not isinstance(doc, dict):
+            return None
+        if _clean(doc.get("schema")) != "edarsahub.megamultiblocks-contract-certification.v1":
+            return None
+        if doc.get("production_touched") is not False:
+            return None
+        if not re.fullmatch(r"[0-9a-f]{64}", _clean(doc.get("evidence_sha256")).lower()):
+            return None
+        return doc
+
+    def _check_existing_drafts_reconciled_without_duplicates() -> tuple[bool, str]:
+        ledger = _read_json_safe(state_root / "maintenance" / "historical_reconciliation_ledger.json")
+        if not isinstance(ledger, dict) or ledger.get("production_touched") is not False:
+            return False, "historical_reconciliation_ledger_missing_or_invalid"
+        classified = ledger.get("historical_drafts_classified")
+        if not isinstance(classified, Mapping):
+            return False, "historical_drafts_classified_missing"
+        required_drafts = (
+            "SEM-REQUEST-D23FF73957024E18D6FC5DD8",
+            "UX-RBAC-P0-001-PREVIEW-CERT-READONLY-R1",
+        )
+        missing = []
+        for djid in required_drafts:
+            entry = classified.get(djid)
+            if not isinstance(entry, Mapping) or entry.get("preserved_untouched") is not True:
+                missing.append(djid)
+                continue
+            cls_name = _clean(entry.get("classification")).upper()
+            if cls_name not in {
+                "SUPERSEDED_BY_CERTIFIED_SUCCESSOR",
+                "SUPERSEDED_BY_INTEGRATED_COMMIT",
+                "HISTORICAL_ABANDONED_DRAFT_PRESERVED",
+            }:
+                missing.append(f"{djid}:invalid_cls:{cls_name}")
+        if missing:
+            return False, f"drafts_not_reconciled:{','.join(missing)}"
+        diag_res = _read_json_safe(state_root / "results" / "SEM-REQUEST-46B4F5DADC6B67FCFE5E7ECA.json")
+        if not isinstance(diag_res, dict) or _clean(diag_res.get("status")).upper() != "READ_ONLY_COMPLETE":
+            return False, "ux_mega_handoff_focused_diag_result_missing"
+        return True, "reconciled=2/2(SEM-REQUEST-D23FF73957024E18D6FC5DD8,UX-RBAC-P0-001-PREVIEW-CERT-READONLY-R1),diag_reconciled=SEM-REQUEST-46B4F5DADC6B67FCFE5E7ECA"
+
+    def _check_runtime_convergence_verified() -> tuple[bool, str]:
+        cert = _load_megamultiblocks_cert()
+        if cert is None:
+            return False, "megamultiblocks_contract_certification_missing_or_invalid"
+        rc = cert.get("runtime_convergence")
+        if not isinstance(rc, Mapping):
+            return False, "runtime_convergence_section_missing"
+        required_flags = (
+            "overall_converged",
+            "head_aligned",
+            "worker_code_tree_aligned",
+            "mcp_backend_tree_aligned",
+            "mcp_backend_runtime_verified",
+            "generation_aligned",
+            "catalog_aligned",
+        )
+        bad = [f for f in required_flags if rc.get(f) is not True]
+        if bad or rc.get("production_touched") is not False:
+            return False, f"runtime_convergence_failed:{','.join(bad) or 'production_touched'}"
+        return True, f"overall_converged=True,head={_clean(rc.get('local_head'))[:12]}"
+
+    def _check_canonical_megamultiblock_contract_verified() -> tuple[bool, str]:
+        cert = _load_megamultiblocks_cert()
+        if cert is None:
+            return False, "megamultiblocks_contract_certification_missing_or_invalid"
+        if _clean(cert.get("contract_version")) != "edarsahub.megamultiblocks-contract.v1":
+            return False, "contract_version_mismatch"
+        if cert.get("tests_passed") is not True or cert.get("all_pillars_verified") is not True:
+            return False, "megamultiblock_pillars_or_tests_not_verified"
+        pillars = cert.get("pillars")
+        required_pillars = (
+            "concurrency",
+            "parallelism",
+            "grouped_authorizations",
+            "reservations",
+            "idempotency",
+            "recovery",
+            "certification",
+        )
+        if not isinstance(pillars, Mapping):
+            return False, "pillars_missing"
+        unverified = [p for p in required_pillars if not (isinstance(pillars.get(p), Mapping) and pillars[p].get("verified") is True)]
+        if unverified:
+            return False, f"pillars_unverified:{','.join(unverified)}"
+        doc_path = repo_root / "docs" / "operacion" / "MEGAMULTIBLOQUES_CANONICAL_CONTRACT_V1.md"
+        if not doc_path.is_file():
+            return False, "canonical_contract_doc_missing"
+        return True, f"contract=edarsahub.megamultiblocks-contract.v1,pillars=7/7,tests_passed=True"
+
+    def _check_authorized_domain_broadcast_coverage_and_acknowledgements() -> tuple[bool, str]:
+        bledger = _read_json_safe(state_root / "maintenance" / "megamultiblocks_broadcast_ledger.json")
+        if not isinstance(bledger, dict):
+            return False, "megamultiblocks_broadcast_ledger_missing"
+        if _clean(bledger.get("schema")) != "edarsahub.megamultiblocks-broadcast-ledger.v1":
+            return False, "broadcast_ledger_schema_invalid"
+        if bledger.get("production_touched") is not False:
+            return False, "broadcast_ledger_production_touched_not_false"
+        if bledger.get("deduplicated") is not True or bledger.get("independent_of_wk_worker_15") is not True:
+            return False, "broadcast_ledger_flags_invalid"
+        total = bledger.get("authorized_domains_total")
+        dispatched = bledger.get("dispatched_count")
+        acked = bledger.get("acknowledged_count")
+        entries = bledger.get("deliveries")
+        if (
+            not isinstance(total, int)
+            or total < 1
+            or dispatched != total
+            or acked != total
+            or not isinstance(entries, list)
+            or len(entries) != total
+        ):
+            return False, f"broadcast_counts_mismatch:total={total},dispatched={dispatched},acked={acked}"
+        missing_h = []
+        for ent in entries:
+            if not isinstance(ent, Mapping):
+                missing_h.append("invalid_entry")
+                continue
+            ehid = _clean(ent.get("handoff_id"))
+            hdoc = _read_json_safe(state_root / "maintenance" / "handoffs" / f"{ehid}.json") if ehid else None
+            if not isinstance(hdoc, dict) or _clean(hdoc.get("lifecycle_state")).upper() != "ACKNOWLEDGED_NON_BLOCKING":
+                missing_h.append(ehid or "empty_hid")
+        if missing_h:
+            return False, f"broadcast_handoffs_unacknowledged:{len(missing_h)}"
+        unreachable = bledger.get("unreachable_external_chats")
+        if not isinstance(unreachable, list) or not any(
+            isinstance(u, Mapping) and "WK Worker 15.0" in _clean(u.get("chat_name"))
+            for u in unreachable
+        ):
+            return False, "unreachable_external_chats_missing_wk_worker_15"
+        return True, f"coverage={acked}/{total}(100%),deduplicated=True,independent_of_wk_worker_15=True"
+
+    def _check_ux_continuity_plan_reconciled() -> tuple[bool, str]:
+        cert = _load_megamultiblocks_cert()
+        if cert is None:
+            return False, "megamultiblocks_contract_certification_missing_or_invalid"
+        uxc = cert.get("ux_continuity")
+        if not isinstance(uxc, Mapping):
+            return False, "ux_continuity_section_missing"
+        if (
+            uxc.get("reconciled") is not True
+            or uxc.get("pending_drafts_count") != 0
+            or uxc.get("certified_work_preserved") is not True
+            or uxc.get("production_touched") is not False
+        ):
+            return False, "ux_continuity_not_reconciled"
+        return True, f"ux_pending_drafts=0,preserved_auths={len(uxc.get('preserved_authorizations') or ())}"
+
     known_verifiers = {
         "reuse_PREP-UX-C996BEBEE01B": _check_reuse_prep_m5,
         "preserve_P0_pool_and_nonblocking": _check_preserve_p0_pool,
@@ -4092,6 +4252,11 @@ def verify_domain_acceptance_criteria_from_evidence(
         "four_existing_jobs_attested": _check_four_existing_jobs_attested,
         "preview_activation_verified": _check_preview_activation_verified,
         "browser_functional_regression_pass": _check_browser_functional_regression_pass,
+        "existing_drafts_reconciled_without_duplicates": _check_existing_drafts_reconciled_without_duplicates,
+        "runtime_convergence_verified": _check_runtime_convergence_verified,
+        "canonical_megamultiblock_contract_verified": _check_canonical_megamultiblock_contract_verified,
+        "authorized_domain_broadcast_coverage_and_acknowledgements": _check_authorized_domain_broadcast_coverage_and_acknowledgements,
+        "ux_continuity_plan_reconciled": _check_ux_continuity_plan_reconciled,
     }
 
     # Only act if EVERY domain criterion has a trusted verifier; otherwise return None (fail-closed)

@@ -9,6 +9,9 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
+if not str(os.environ.get("HOME") or "").strip():
+    os.environ["HOME"] = "/root"
+
 APP = Path(os.environ.get("EDARSAHUB_APP", "/app"))
 STATE = Path(os.environ.get("EDARSAHUB_BOOTSTRAP_STATE", "/var/lib/edarsahub-bootstrap"))
 REMOTE = os.environ.get("EDARSAHUB_REMOTE", "origin")
