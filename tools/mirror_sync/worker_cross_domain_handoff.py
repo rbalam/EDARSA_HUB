@@ -3887,6 +3887,12 @@ def verify_domain_acceptance_criteria_from_evidence(
         "deployed_version_reconciled",
         "resume_and_reconnect_regression_plan",
         "rbac_pending_distinguished_from_denial",
+        "existing_rca_reused",
+        "auth_sql_timeout_root_cause_verified",
+        "scheduler_health_correlation_verified",
+        "commercial_schema_profile_identified",
+        "existing_lab_reused",
+        "release_candidate_freeze_plan",
     })
 
     def _check_reuse_existing_capabilities() -> tuple[bool, str]:
@@ -4463,6 +4469,97 @@ def verify_domain_acceptance_criteria_from_evidence(
             return False, "rbac_pending_vs_denial_contract_incomplete"
         return True, "rbac_pending+transient_error+confirmed_denial_distinct_fail_closed"
 
+    # Domain 8: P0 Production Availability RCA, Commercial Schema Profile, LAB Reuse & V4.3 Release Freeze Plan
+    # (HO-UX-WORKERCONTROLP-EDA37041DEDCE60C)
+    def _load_p0_stability_rca_coord() -> dict[str, Any] | None:
+        doc = _read_json_safe(state_root / "maintenance" / "p0_stability_rca_v43_coordination.json")
+        if not isinstance(doc, dict):
+            return None
+        if _clean(doc.get("schema")) != "edarsahub.p0-stability-rca-v43-coordination.v1":
+            return None
+        if doc.get("production_touched") is not False:
+            return None
+        if not re.fullmatch(r"[0-9a-f]{64}", _clean(doc.get("evidence_sha256")).lower()):
+            return None
+        return doc
+
+    def _check_existing_rca_reused() -> tuple[bool, str]:
+        doc = _load_p0_stability_rca_coord()
+        if doc is None:
+            return False, "p0_stability_rca_v43_coordination_missing_or_invalid"
+        rca = doc.get("existing_rca")
+        if not isinstance(rca, Mapping) or rca.get("reused") is not True:
+            return False, "existing_rca_not_reused"
+        fpath = Path(_clean(rca.get("forensic_path"))) if _clean(rca.get("forensic_path")) else None
+        if fpath is None or not fpath.is_file():
+            return False, "existing_rca_forensic_file_missing"
+        actual_sha = hashlib.sha256(fpath.read_bytes()).hexdigest()
+        if actual_sha != _clean(rca.get("rca_sha256")).lower():
+            return False, "existing_rca_sha256_mismatch"
+        return True, f"rca_reused={fpath.name},run={_clean(rca.get('active_run_id'))[:8]},branch={_clean(rca.get('preserved_branch'))}"
+
+    def _check_auth_sql_timeout_root_cause_verified() -> tuple[bool, str]:
+        doc = _load_p0_stability_rca_coord()
+        if doc is None:
+            return False, "p0_stability_rca_v43_coordination_missing_or_invalid"
+        auth = doc.get("auth_sql_timeout_root_cause")
+        if not isinstance(auth, Mapping) or auth.get("verified") is not True:
+            return False, "auth_sql_timeout_root_cause_unverified"
+        if not _clean(auth.get("root_cause")) or not (auth.get("code_locations") or []):
+            return False, "auth_sql_timeout_evidence_incomplete"
+        return True, f"auth_sql_503_verified,integrated={_clean(auth.get('integrated_commit_sha') or auth.get('isolated_remediation_commit'))[:12]}"
+
+    def _check_scheduler_health_correlation_verified() -> tuple[bool, str]:
+        doc = _load_p0_stability_rca_coord()
+        if doc is None:
+            return False, "p0_stability_rca_v43_coordination_missing_or_invalid"
+        sch = doc.get("scheduler_health_correlation")
+        if not isinstance(sch, Mapping) or sch.get("verified") is not True or sch.get("restricted_sync_modified") is not False:
+            return False, "scheduler_health_correlation_unverified_or_sync_modified"
+        return True, "scheduler_health_correlation_verified,restricted_sync_modified=False"
+
+    def _check_commercial_schema_profile_identified() -> tuple[bool, str]:
+        doc = _load_p0_stability_rca_coord()
+        if doc is None:
+            return False, "p0_stability_rca_v43_coordination_missing_or_invalid"
+        cs = doc.get("commercial_schema_profile")
+        if not isinstance(cs, Mapping) or cs.get("identified") is not True or cs.get("restricted_sync_modified") is not False:
+            return False, "commercial_schema_profile_unverified"
+        prof = _clean(cs.get("primary_profile_code")).upper()
+        reused_jid = _clean(cs.get("reused_certified_job_id"))
+        if not prof or not reused_jid:
+            return False, "commercial_schema_profile_missing_fields"
+        reused_res = _read_json_safe(state_root / "results" / f"{reused_jid}.json")
+        if not isinstance(reused_res, dict) or _clean(reused_res.get("certification")).upper() not in {"CERTIFIED", "CERTIFIED_READ_ONLY"}:
+            return False, f"commercial_schema_reused_job_not_certified:{reused_jid}"
+        return True, f"profile={prof},reused_job={reused_jid}"
+
+    def _check_existing_lab_reused() -> tuple[bool, str]:
+        doc = _load_p0_stability_rca_coord()
+        if doc is None:
+            return False, "p0_stability_rca_v43_coordination_missing_or_invalid"
+        lab = doc.get("existing_lab")
+        if not isinstance(lab, Mapping) or lab.get("reused") is not True or lab.get("non_production_only") is not True:
+            return False, "existing_lab_not_reused"
+        if not (lab.get("sealed_lab_profiles") or []):
+            return False, "sealed_lab_profiles_missing"
+        return True, f"lab_profiles={len(lab.get('sealed_lab_profiles') or ())},non_production_only=True"
+
+    def _check_release_candidate_freeze_plan() -> tuple[bool, str]:
+        doc = _load_p0_stability_rca_coord()
+        if doc is None:
+            return False, "p0_stability_rca_v43_coordination_missing_or_invalid"
+        fp = doc.get("release_candidate_freeze_plan")
+        if not isinstance(fp, Mapping) or fp.get("ready") is not True or fp.get("production_freeze_required_before_publish") is not True:
+            return False, "release_candidate_freeze_plan_not_ready"
+        plan_p = Path(_clean(fp.get("v43_plan_state_path"))) if _clean(fp.get("v43_plan_state_path")) else None
+        if plan_p is None or not plan_p.is_file():
+            return False, "v43_plan_state_file_missing"
+        iso_p = Path(_clean(fp.get("isolated_manifest_path"))) if _clean(fp.get("isolated_manifest_path")) else None
+        if iso_p is None or not iso_p.is_file():
+            return False, "isolated_manifest_missing"
+        return True, f"v43_plan={_clean(fp.get('v43_plan_id'))},stability={_clean(fp.get('integrated_stability_commit_sha') or fp.get('isolated_commit_sha'))[:12]}"
+
     known_verifiers = {
         "reuse_PREP-UX-C996BEBEE01B": _check_reuse_prep_m5,
         "preserve_P0_pool_and_nonblocking": _check_preserve_p0_pool,
@@ -4490,6 +4587,12 @@ def verify_domain_acceptance_criteria_from_evidence(
         "deployed_version_reconciled": _check_deployed_version_reconciled,
         "resume_and_reconnect_regression_plan": _check_resume_and_reconnect_regression_plan,
         "rbac_pending_distinguished_from_denial": _check_rbac_pending_distinguished_from_denial,
+        "existing_rca_reused": _check_existing_rca_reused,
+        "auth_sql_timeout_root_cause_verified": _check_auth_sql_timeout_root_cause_verified,
+        "scheduler_health_correlation_verified": _check_scheduler_health_correlation_verified,
+        "commercial_schema_profile_identified": _check_commercial_schema_profile_identified,
+        "existing_lab_reused": _check_existing_lab_reused,
+        "release_candidate_freeze_plan": _check_release_candidate_freeze_plan,
     }
 
     # Only act if EVERY domain criterion has a trusted verifier; otherwise return None (fail-closed)
