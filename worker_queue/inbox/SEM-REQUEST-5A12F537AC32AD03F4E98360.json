@@ -1,0 +1,45 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 20,
+        "paths": [
+          "tools/mirror_sync/worker_autonomous_continuity.py",
+          "tools/mirror_sync/worker_cross_domain_handoff.py"
+        ],
+        "search_terms": [
+          "executor",
+          "auto_dispatch",
+          "successor"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-5A12F537AC32AD03F4E98360",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-JARVIS-WORKERCONTROLP-079F31767B8CC7F2 JARVIS->WORKER_CONTROL_PLANE] WK Intelligent Sovereignty: resolver asignación del ejecutor nativo JARVIS al handoff comercial existente HO-COMERCIALANALY-JARVIS-C6425FD574B21599. Reutilizar contrato megamultiblocks v1, identificar ejecutor y exposición MCP gobernada, acreditar continuidad paralela y certificación independiente. No crear otro handoff comercial, no repetir MB01-MB04, no modificar Producción. Esta comunicación de control plane es una dependencia de soporte, no reemplaza el handoff comercial.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "HIGH",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
