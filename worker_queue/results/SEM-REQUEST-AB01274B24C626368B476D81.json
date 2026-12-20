@@ -1,0 +1,30 @@
+{
+  "base_sha": "99191db57a8f16dfbcfb721380f48b63de3f61ef",
+  "blockers": [
+    "dispatcher_exception:RuntimeError:GIT_FAILED:-c user.name=EDARSAHUB Worker -c user.email=worker@edarsahub.local commit -m worker(SEM-REQUEST-AB01274B24C626368B476D81): apply ChatGPT deterministic changes:AGENT_GUARD_OK\nREPOSITORY_ARTIFACT_GUARD_BLOCKED: reduccion destructiva bloqueada: backend/modules/inteligencia_comercial/sync_control.py (7998 -> 5096 bytes)\n"
+  ],
+  "certification": "NOT_CERTIFIED",
+  "completed_at_utc": "2026-12-20T00:36:53Z",
+  "execution_base_sha": "99191db57a8f16dfbcfb721380f48b63de3f61ef",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [
+    "backend/modules/inteligencia_comercial/conciliacion_jarvis.py",
+    "backend/modules/inteligencia_comercial/sync_control.py",
+    "backend/tests/test_jarvis_conciliacion_comercial.py",
+    "tools/mirror_sync/worker_autonomous_continuity.py"
+  ],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-AB01274B24C626368B476D81",
+  "percent_complete": 0,
+  "production_touched": false,
+  "published_at_utc": "2026-12-20T00:37:10Z",
+  "quality_gate": "FAIL",
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-20T00:36:49Z",
+  "status": "BLOCKED",
+  "summary_es": "El worker se detuvo por un error verificable antes de certificar el trabajo. No invento una solucion adicional y Produccion no fue tocada.",
+  "work_completion": "NOT_CERTIFIED"
+}
