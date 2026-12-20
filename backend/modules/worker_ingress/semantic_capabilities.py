@@ -694,6 +694,16 @@ register_pytest_certification_suite(
 )
 register_pytest_certification_suite(
     PytestCertificationSuite(
+        bounded_context="JARVIS",
+        paths=(
+            "backend/tests/test_p0_jarvis_worker_autonomous_continuity.py",
+            "backend/tests/test_jarvis_conciliacion_comercial.py",
+        ),
+        isolation="HERMETIC_READONLY",
+    )
+)
+register_pytest_certification_suite(
+    PytestCertificationSuite(
         bounded_context="WORKER_SELF_HEALING",
         paths=(
             "backend/tests/test_worker_autonomous_self_healing_master.py",
