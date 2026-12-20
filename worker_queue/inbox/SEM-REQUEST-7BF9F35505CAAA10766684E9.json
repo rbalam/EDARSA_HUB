@@ -1,0 +1,63 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "    \"SQL_CONNECTIONS_8OF10\": frozenset({\n        \"backend/core/pool.py\",",
+      "path": "backend/modules/worker_ingress/semantic_capabilities.py",
+      "replacement": "    \"SQL_CONNECTIONS_8OF10\": frozenset({\n        \"backend/core/pool.py\",\n        \"backend/tools/edarsahub_sql_runner.py\",",
+      "source_sha256": "6b5601e34b4f84ac45177b3ecc40666ce344b4b300ba9bc81ca176ca8221ba51",
+      "type": "replace_text"
+    },
+    {
+      "content": "\"\"\"Only the SQL connections domain may prepare changes to the canonical runner.\"\"\"\nimport sys\nfrom pathlib import Path\n\nimport pytest\n\nROOT = Path(__file__).resolve().parents[2]\nfor path in (ROOT, ROOT / \"backend\", ROOT / \"tools\" / \"mirror_sync\"):\n    if str(path) not in sys.path:\n        sys.path.insert(0, str(path))\n\nfrom modules.worker_ingress import semantic_capabilities as caps\n\nRUNNER = \"backend/tools/edarsahub_sql_runner.py\"\nDOMAIN = \"SQL_CONNECTIONS_8OF10\"\n\n\ndef test_runner_path_only():\n    assert caps._dev_validate_path(RUNNER, context=DOMAIN) == RUNNER\n    for invalid in (RUNNER + \".bak\", \"backend/tools/another.py\", \"backend/tools/../tools/edarsahub_sql_runner.py\"):\n        with pytest.raises(caps.SemanticCapabilityError):\n            caps._dev_validate_path(invalid, context=DOMAIN)\n\n\n@pytest.mark.parametrize(\"domain\", [None, \"COMERCIAL_ANALYTICS\", \"JARVIS\", \"DBA_INFRA\"])\ndef test_no_cross_domain_access(domain):\n    with pytest.raises(caps.SemanticCapabilityError):\n        caps._dev_validate_path(RUNNER, context=domain)\n",
+      "path": "backend/tests/test_qa_runner_path_ownership.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-CONTROL-PLANE-R6-QA-RUNNER-PATH-20261219",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/worker_ingress/semantic_capabilities.py",
+        "backend/tests/test_qa_runner_path_ownership.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_comercial_r6_runtime_path_ownership.py",
+        "backend/tests/test_qa_runner_path_ownership.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-7BF9F35505CAAA10766684E9",
+  "mode": "MUTATION",
+  "objective": "Permitir exclusivamente a SQL_CONNECTIONS_8OF10 preparar cambios gobernados en backend/tools/edarsahub_sql_runner.py para validar la identidad de EDARSAHUB_QA en la conexión efectiva antes del primer lote R6. Solo registro de ruta y pruebas negativas. Sin modificar ejecutor, ejecutar SQL, cambiar credenciales o tocar Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
