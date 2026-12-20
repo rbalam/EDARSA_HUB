@@ -1,0 +1,70 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "def execute_sql(sql: str, mode: str) -> dict:",
+      "path": "backend/tools/edarsahub_sql_runner.py",
+      "replacement": "def _verify_worker_migration_identity(cursor) -> None:\n    \"\"\"Validate the dedicated Worker session before any migration batch.\"\"\"\n    database = os.environ.get(\"EDARSAHUB_SQL_DATABASE\", \"\").strip()\n    writer = os.environ.get(\"EDARSAHUB_MIGRATION_EXPECTED_USER\", \"\").strip()\n    if not database or not writer or writer.casefold() == \"hrlectura\":\n        raise RuntimeError(\"MIGRATION_SESSION_CONFIGURATION_INVALID\")\n    try:\n        cursor.execute(\n            \"SELECT DB_NAME() AS db_name, ORIGINAL_LOGIN() AS original_login, \"\n            \"SUSER_SNAME() AS current_login\"\n        )\n        row = cursor.fetchone() or {}\n    except Exception:\n        raise RuntimeError(\"MIGRATION_SESSION_IDENTITY_UNAVAILABLE\") from None\n    if (row.get(\"db_name\") != database\n            or row.get(\"original_login\") != writer\n            or row.get(\"current_login\") != writer):\n        raise RuntimeError(\"MIGRATION_SESSION_IDENTITY_MISMATCH\")\n\n\ndef execute_sql(sql: str, mode: str) -> dict:",
+      "source_sha256": "9abcbe3c2e07895ae245bf98525f2e54afef73aa7abb5d61259db461383f3d33",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "        cursor = conn.cursor(as_dict=True)\n\n        for index, batch in enumerate(batches, start=1):",
+      "path": "backend/tools/edarsahub_sql_runner.py",
+      "replacement": "        cursor = conn.cursor(as_dict=True)\n        if mode == \"migrate\" and os.getenv(\"EDARSAHUB_MIGRATION_CREDENTIAL_SOURCE\") == \"dedicated\":\n            _verify_worker_migration_identity(cursor)\n\n        for index, batch in enumerate(batches, start=1):",
+      "source_sha256": "35ac3ba198857990ca6c10fec5bade8cc03ae63007e52d8f8b2aa00cbcf43fbb",
+      "type": "replace_text"
+    },
+    {
+      "content": "\"\"\"Hermetic checks of the canonical migration runner. No SQL connection.\"\"\"\nimport sys\nfrom pathlib import Path\nfrom unittest.mock import MagicMock\n\nimport pytest\n\nsys.path.insert(0, str(Path(__file__).resolve().parents[1]))\nfrom tools import edarsahub_sql_runner as runner\n\n\n@pytest.fixture\ndef session(monkeypatch):\n    db = MagicMock()\n    cursor = db.cursor.return_value\n    cursor.description = None\n    cursor.fetchone.return_value = dict(db_name=\"EDARSAHUB_QA\", original_login=\"qa_writer\", current_login=\"qa_writer\")\n    monkeypatch.setattr(runner, \"get_connection\", lambda mode: db)\n    monkeypatch.setenv(\"EDARSAHUB_MIGRATION_CREDENTIAL_SOURCE\", \"dedicated\")\n    monkeypatch.setenv(\"EDARSAHUB_SQL_DATABASE\", \"EDARSAHUB_QA\")\n    monkeypatch.setenv(\"EDARSAHUB_MIGRATION_EXPECTED_USER\", \"qa_writer\")\n    return db, cursor\n\n\n@pytest.mark.parametrize(\"field,value\", [\n    (\"db_name\", \"other\"), (\"original_login\", \"HRLectura\"), (\"current_login\", None)\n])\ndef test_wrong_session_fails_before_batch(session, field, value):\n    db, cursor = session\n    cursor.fetchone.return_value[field] = value\n    with pytest.raises(RuntimeError, match=\"MIGRATION_SESSION_IDENTITY_MISMATCH\"):\n        runner.execute_sql(\"SELECT 17\", \"migrate\")\n    assert cursor.execute.call_count == 1\n    db.rollback.assert_called_once()\n    db.commit.assert_not_called()\n\n\ndef test_no_evidence_fails_closed(session):\n    db, cursor = session\n    cursor.fetchone.side_effect = ValueError(\"unavailable\")\n    with pytest.raises(RuntimeError, match=\"MIGRATION_SESSION_IDENTITY_UNAVAILABLE\"):\n        runner.execute_sql(\"SELECT 17\", \"migrate\")\n    db.commit.assert_not_called()\n\n\ndef test_precheck_and_batch_use_same_cursor(session):\n    db, cursor = session\n    runner.execute_sql(\"SELECT 17\", \"migrate\")\n    assert \"DB_NAME()\" in cursor.execute.call_args_list[0].args[0]\n    assert cursor.execute.call_args_list[1].args[0] == \"SELECT 17\"\n    db.commit.assert_called_once()\n",
+      "path": "backend/tests/test_qa_runner_identity_r6.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-SQL-CONNECTIONS-R6-RUNNER-IDENTITY-20261219",
+  "checks": [
+    {
+      "paths": [
+        "backend/tools/edarsahub_sql_runner.py",
+        "backend/tests/test_qa_runner_identity_r6.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_qa_runner_identity_r6.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-B7DF261F73AED68FF6B16720",
+  "mode": "MUTATION",
+  "objective": "R6 Desarrollo: verificar base, login original y efectivo en la misma sesión del escritor dedicado antes del primer lote. Rechazar discrepancias y probar sin conexión. Mantener bloqueo QA hasta atestación DBA, sin habilitar SQL ni modificar Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SQL_CONNECTIONS_8OF10",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "SQL_CONNECTIONS_8OF10"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
