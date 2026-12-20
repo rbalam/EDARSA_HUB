@@ -7228,7 +7228,7 @@ def reconcile_cross_domain_handoffs(
             action = _jarvis_plan(item)["action"]
             plan_counts[action] = plan_counts.get(action, 0) + 1
             if action == "REQUIRE_DOMAIN_EVIDENCE":
-                binding = _jarvis_monitor_key(item)
+                binding = _jarvis_monitor_key(item, state_root=qroot)
                 if binding:
                     observation_keys.add(binding)
     attempted = set(returned_ids)
@@ -7263,7 +7263,61 @@ def reconcile_cross_domain_handoffs(
     }
 
 
-def _jarvis_monitor_key(record: Mapping[str, Any]) -> str | None:
+_COMMERCIAL_OBSERVATION_CRITERIA = {
+    "WORKER_CONTROL_PLANE": frozenset({
+        "current_operating_day_sales_verified", "full_current_day_expected_accumulation",
+        "historical_intraday_curve_by_unit", "equivalent_cutoff_comparisons",
+        "baseline_dynamic_forecast_separated", "three_module_parity", "production_touched_false",
+    }),
+    "SCHEDULER": frozenset({
+        "canonical_calendar_reused", "scheduler_ownership_verified", "disjoint_change_plan",
+        "production_touched_false",
+    }),
+}
+
+
+def _commercial_observation_ref(record, state_root):
+    """Verify the existing assignment's evidence for observation only. Never grant acceptance."""
+    target, job = record["target_domain"], record["resolution_job_id"]
+    required = _COMMERCIAL_OBSERVATION_CRITERIA.get(target)
+    criteria = record.get("acceptance_criteria")
+    validation = record["semantic_validation"]
+    unmet = validation.get("unmet_criteria")
+    if (not required or state_root is None or not isinstance(criteria, list)
+            or not isinstance(unmet, list) or len(criteria) != len(required)
+            or not all(isinstance(c, str) for c in criteria + unmet)
+            or set(criteria) != required or not set(unmet) <= required
+            or not isinstance(validation.get("blockers"), list)
+            or "DOMAIN_CRITERION_EVIDENCE_REQUIRED" not in validation["blockers"]
+            or not isinstance(job, str) or not _JOB_ID_RE.fullmatch(job)):
+        return None
+    ev = record["evidence_link"]
+    try:
+        verified = _verify_terminal_result_certification(job, state_root=state_root)
+        if (not verified or verified.get("job_id") != job
+                or any(verified.get(k) != ev.get(k) for k in (
+                    "status", "certification", "tests", "quality_gate", "certification_source",
+                    "published_result_commit", "completed_at_utc", "production_touched"))):
+            return None
+        raw = _read_json_safe(state_root / "results" / f"{job}.json")
+        if not isinstance(raw, dict) or raw.get("job_id") != job:
+            return None
+        matches, domain = _resolution_domain_matches_handoff(
+            raw, job, target_domain=target, handoff_id=record["handoff_id"], state_root=state_root,
+        )
+        if not matches or not domain:
+            return None
+        marker = verified["published_result_commit"]
+        if verified["certification_source"] == "PUBLISHED_MARKER":
+            return marker if re.fullmatch(r"[0-9a-f]{40}", _clean(marker)) else None
+        if verified["certification_source"] != "CANONICAL_RESULT" or marker is not None:
+            return None
+        return hashlib.sha256(json.dumps(raw, sort_keys=True).encode("utf-8")).hexdigest()
+    except (OSError, KeyError, TypeError, ValueError):
+        return None
+
+
+def _jarvis_monitor_key(record: Mapping[str, Any], *, state_root: Path | None = None) -> str | None:
     """Bind observations to one assigned read-only dependency, never to a whole domain."""
     if record.get("executor_status") != "ASSIGNED_PENDING_TARGET_DELIVERY":
         return None
@@ -7271,7 +7325,10 @@ def _jarvis_monitor_key(record: Mapping[str, Any]) -> str | None:
     job = record.get("resolution_job_id")
     ev = record.get("evidence_link")
     sem = record.get("semantic_validation")
-    if (record.get("source_domain") != "ARQ_COMMITS" or target not in ("JARVIS", "WORKER_CONTROL_PLANE")
+    commercial = record.get("source_domain") == "COMERCIAL_ANALYTICS"
+    if ((not commercial and (record.get("source_domain") != "ARQ_COMMITS"
+                             or target not in ("JARVIS", "WORKER_CONTROL_PLANE")))
+            or not isinstance(target, str)
             or target != record.get("owner_domain") or not job or not record.get("handoff_id")
             or not record.get("dependency_id") or not record.get("payload_fingerprint")
             or record.get("assigned_executor") != f"universal-worker-v4:{target}:SEMANTIC_RESOLUTION_OWNER"
@@ -7289,13 +7346,19 @@ def _jarvis_monitor_key(record: Mapping[str, Any]) -> str | None:
             or ev.get("status") != "READ_ONLY_COMPLETE" or ev.get("certification") != "CERTIFIED_READ_ONLY"
             or ev.get("quality_gate") != "PASS" or ev.get("tests") != "PASS"
             or ev.get("production_touched") is not False or ev.get("acceptance_criteria_verified") is not False
-            or not re.fullmatch(r"[0-9a-f]{40}", _clean(ev.get("published_result_commit")))):
+            or (not commercial and not re.fullmatch(r"[0-9a-f]{40}", _clean(ev.get("published_result_commit"))))):
         return None
     criteria = record.get("acceptance_criteria")
-    required = ("event_and_30min_checks_planned", "critical_integrity_fail_closed") if target == "JARVIS" else (
-        "sovereignty_owner_verified", "existing_handoffs_reconciled", "autonomous_continuity_plan_prepared")
-    if not isinstance(criteria, list) or not all(c in criteria for c in required):
-        return None
+    if commercial:
+        evidence_ref = _commercial_observation_ref(record, state_root)
+        if not evidence_ref:
+            return None
+    else:
+        evidence_ref = ev["published_result_commit"]
+        required = ("event_and_30min_checks_planned", "critical_integrity_fail_closed") if target == "JARVIS" else (
+            "sovereignty_owner_verified", "existing_handoffs_reconciled", "autonomous_continuity_plan_prepared")
+        if not isinstance(criteria, list) or not all(c in criteria for c in required):
+            return None
     history = record.get("history")
     if not isinstance(history, list):
         return None
@@ -7305,7 +7368,7 @@ def _jarvis_monitor_key(record: Mapping[str, Any]) -> str | None:
     if len(assignments) != 1 or not assignments[0].get("at_utc"):
         return None
     binding = [record["handoff_id"], record["dependency_id"], record["payload_fingerprint"], target,
-               job, ev["published_result_commit"], assignments[0]["at_utc"], criteria, sem["unmet_criteria"]]
+               job, evidence_ref, assignments[0]["at_utc"], criteria, sem["unmet_criteria"]]
     return hashlib.sha256(json.dumps(binding, sort_keys=True).encode("utf-8")).hexdigest()
 
 
@@ -7460,7 +7523,7 @@ def summarize_handoffs_for_domain(
         if dom not in (src, tgt):
             continue
         view = _compact_handoff_view(item)
-        monitor_key = _jarvis_monitor_key(item)
+        monitor_key = _jarvis_monitor_key(item, state_root=qroot)
         if monitor_key:
             view["jarvis_monitoring"] = _jarvis_monitor_view(monitor_key, qroot, datetime.now(timezone.utc))
         if src == "FIN_MARGENES" and tgt == "WORKER_CONTROL_PLANE":
