@@ -678,6 +678,80 @@ def test_keyerror_context_rejects_free_text_ambiguous_and_truncated_traces():
     assert diagnose("No traceback") == {}
 
 
+def test_only_cross_checked_current_worker_symbols_are_returned(tmp_path, monkeypatch):
+    monkeypatch.setattr(audit, "ROOT", tmp_path)
+    folder = tmp_path / "backend" / "tests"
+    folder.mkdir(parents=True)
+    path = folder / "test_worker_example.py"
+    path.write_text("def test_contract():\n    assert {}['field']\n", encoding="utf-8")
+    trace = ("tests/test_worker_example.py:2: in test_contract\nE   KeyError: 'PRIVATE'\n"
+             "FAILED tests/test_worker_example.py::test_contract[PRIVATE] - KeyError: 'PRIVATE'\n")
+
+    def inspect_trace(text):
+        return audit._execution_context({}, "GIT_TESTS_FAILED", [
+            {"type": "pytest", "status": "FAIL", "output": text}
+        ])
+
+    context = inspect_trace(trace)
+    assert context["trace_scope"] == "CURRENT_TEST_ONLY"
+    assert context["test_symbol"] == "test_contract" and context["test_line"] == 2
+    assert context["pytest_binding"] == "UNRESOLVED"
+    assert "PRIVATE" not in json.dumps(context)
+    for bad in (trace + trace, trace.replace(":2:", ":20:"), trace.replace("test_contract", "test_unknown"),
+                trace.replace("test_worker_example", "../other"), "a" * 12000 + trace):
+        assert "test_symbol" not in inspect_trace(bad)
+    path.rename(folder / "another.py")
+    path.symlink_to(folder / "another.py")
+    assert "test_symbol" not in inspect_trace(trace)
+
+
+def test_successor_candidate_is_not_a_repair_or_successor_certificate(monkeypatch):
+    monkeypatch.setattr(audit, "_safe_result_summary",
+                        lambda job: {"publication_verified": True, "percent_complete": 100})
+    proof = audit._superseded_linkage("SUPERSEDED_BY_CANDIDATE_SUCCESSOR:PRIVATE-CANDIDATE")
+    assert proof["candidate_published"] and not proof["successor_certified"]
+    assert "PRIVATE" not in json.dumps(proof)
+    assert audit._superseded_linkage("CERTIFIED_SUCCESSOR_RESULT")["reason_class"] == "LEGACY_NO_REFERENCE"
+    assert audit._superseded_linkage("SUPERSEDED_BY_CURRENT_HEAD")["reason_class"] == "HEAD_ONLY"
+    assert audit._superseded_linkage("SUPERSEDED_BY_CANDIDATE_SUCCESSOR:../bad") == {
+        "reason_class": "INVALID_CANDIDATE"
+    }
+    rows = [{"selected_candidate_fingerprint": "shared"},
+            {"successor_job_fingerprint": "shared", "successor_terminal_certified": True},
+            {"scope_candidate_fingerprint": "unique"}]
+    audit._mark_shared_candidates(rows)
+    assert rows[0]["shared_candidate"] and rows[1]["shared_candidate"]
+    assert not rows[1]["successor_terminal_certified"]
+    assert "shared_candidate" not in rows[2]
+
+
+def test_legacy_hint_never_promotes_shared_or_partial_scope(tmp_path, monkeypatch):
+    monkeypatch.setattr(audit, "RESULTS_DIR", tmp_path)
+    row = dict(status="INTEGRATED", certification="CERTIFIED", production_touched=False,
+               quality_gate="PASS", tests="PASS", percent_complete=100, blockers=[],
+               published_certification_verified=True, reconciliation_status="RECONCILED_CERTIFIED",
+               attestation_sha256="a" * 64, published_result_sha256="b" * 64, work_completion="COMPLETE",
+               git_sync_status="CERTIFIED_GIT_SYNC", development_sha="c" * 40,
+               completed_at_utc="2026-12-19T12:00:00Z", files_changed=["one", "two"])
+    docs = {"PRIVATE-ONE": row, "PRIVATE-MISSING": dict(row, published_certification_verified=False),
+            "PRIVATE-PARTIAL": dict(row, files_changed=["one"])}
+    for job in docs:
+        _write(tmp_path, job + ".json", {})
+    monkeypatch.setattr(audit, "_safe_terminal_payload", docs.get)
+    scopes = audit._recent_published_scopes()
+    assert len(scopes) == 2
+    original = {"completed_at_utc": "2026-12-18T12:00:00Z"}
+    single = audit._legacy_scope_hint(original, ["one", "two"], scopes)
+    assert single["scope_hits_in_window"] == 1 and single["scope_candidate_fingerprint"]
+    assert "PRIVATE" not in json.dumps(single)
+    assert "successor_terminal_certified" not in single
+    multiple = audit._legacy_scope_hint(original, ["one"], scopes)
+    assert multiple["scope_hits_in_window"] == 2 and "scope_candidate_fingerprint" not in multiple
+    assert audit._legacy_scope_hint(row, ["one"], scopes)["scope_hits_in_window"] == 0
+    monkeypatch.setattr(audit, "MAX_FILES", 1)
+    assert audit._recent_published_scopes() is None
+
+
 def test_g8_classifies_failures_without_exporting_raw_details():
     failure = {
         "status": "GIT_TESTS_FAILED",

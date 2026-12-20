@@ -195,6 +195,24 @@ def test_source_anchor_prioritizes_base_commits_before_candidate_sha(
     assert field2 == "job_envelope_base_sha"
 
 
+def test_supersession_persists_exact_candidate_without_claiming_certification(monkeypatch):
+    from tools.mirror_sync import worker_control_plane as control
+
+    monkeypatch.setattr(control, "git_output", lambda *args: "f" * 40)
+    candidate = {"job_id": "TEST-FOLLOW-UP", "certification": "PENDING_AUDIT_EVIDENCE"}
+    monkeypatch.setattr(control, "find_certified_successor_result", lambda *a, **kw: candidate)
+    source_result = {"job_id": "TEST-ORIGINAL", "status": "GIT_LOCK_BUSY"}
+    scope = ("tools/mirror_sync/git_divergence_guard.py",)
+    assert control.repair_incident_is_superseded(source_result, scope) == (
+        True, "SUPERSEDED_BY_CANDIDATE_SUCCESSOR:TEST-FOLLOW-UP"
+    )
+    for job in ("TEST-ORIGINAL", "../invalid", None):
+        candidate["job_id"] = job
+        assert control.repair_incident_is_superseded(source_result, scope) == (
+            True, "CERTIFIED_SUCCESSOR_RESULT"
+        )
+
+
 def test_find_certified_successor_supports_preworktree_git_lock_busy(
     monkeypatch,
 ):

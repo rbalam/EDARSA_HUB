@@ -225,6 +225,22 @@ def _superseded_linkage(reason: object) -> dict | None:
     successor_prefix = "SUPERSEDED_BY_CERTIFIED_SUCCESSOR:"
     incident_prefix = "SUPERSEDED_BY_CERTIFIED_INCIDENT:"
 
+    candidate_prefix = "SUPERSEDED_BY_CANDIDATE_SUCCESSOR:"
+    if value.startswith(candidate_prefix):
+        candidate = value[len(candidate_prefix):]
+        if not SAFE_JOB_ID.fullmatch(candidate):
+            return {"reason_class": "INVALID_CANDIDATE"}
+        terminal = _safe_result_summary(candidate)
+        return {
+            "reason_class": "CANDIDATE_SUCCESSOR",
+            "candidate_fingerprint": _fingerprint(candidate),
+            "candidate_published": bool(terminal and terminal["publication_verified"]
+                                        and terminal["percent_complete"] == 100),
+            "successor_certified": False,
+        }
+    if value in ("SUPERSEDED_BY_CURRENT_HEAD", "CERTIFIED_SUCCESSOR_RESULT"):
+        return {"reason_class": "HEAD_ONLY" if value == "SUPERSEDED_BY_CURRENT_HEAD" else "LEGACY_NO_REFERENCE"}
+
     if value.startswith(successor_prefix):
         successor_job_id = value[len(successor_prefix):].strip()
         safe_job_id = (
@@ -698,6 +714,7 @@ def _failure_evidence(result, paths, learned, automation):
                "PRE_EXECUTE_AUTHORIZATION_DENIED", "PRE_INTEGRATE_AUTHORIZATION_DENIED",
                "CONCURRENT_REPLAY_EXHAUSTED", "GIT_WRITER_LOCK_RELEASE_FAILED",
                "PROCESSING_STALE_DURING_LONG_RUNNING_CHECK_WITHOUT_SLOT_HEARTBEAT",
+               "PROCESSING_STALE_AFTER_SINGLE_REQUEUE",
                "GIT_PUSH_FAILED:PRE_PUSH_OWN_CLAIM_RELEASE_FAILED",
                "GIT_DIVERGENCE_BLOCKED:BASE_NO_LONGER_REMOTE_TIP",
                "GIT_DIVERGENCE_BLOCKED:CANDIDATE_NOT_FAST_FORWARD",
@@ -777,6 +794,49 @@ def _reported_keyerror(checks):
     return hint
 
 
+def _current_worker_test(checks):
+    """Cross-check one unambiguous trace against current test code, never execute it."""
+    import ast
+
+    failed = [c.get("output") for c in checks if isinstance(c, dict)
+              and c.get("type") == "pytest" and c.get("status") == "FAIL"]
+    if len(failed) != 1 or not isinstance(failed[0], str):
+        return {}
+    output = failed[0]
+    if len(output) >= 12000:
+        return {"trace_scope": "POSSIBLY_TRUNCATED"}
+    if (len(re.findall(r"(?m)^FAILED ", output)) != 1
+            or len(re.findall(r"(?m)^(?:E +)?KeyError:", output)) != 1):
+        return {"trace_scope": "AMBIGUOUS_OR_INCOMPLETE"}
+    nodes = re.findall(r"(?m)^FAILED (?:backend/)?tests/(test_worker_[a-z0-9_]{1,120}\.py)::"
+                       r"(?:[A-Za-z_]\w*::)?(test_[a-z0-9_]{1,160})(?:\[[^\n]*\])?(?: - .*)?$", output)
+    if len(nodes) != 1:
+        return {"trace_scope": "OUTSIDE_WORKER_TEST_CONTRACT"}
+    filename, name = nodes[0]
+    frames = re.findall(r"(?m)^(?:backend/)?tests/" + re.escape(filename)
+                        + r":([1-9]\d{0,5}): (?:in " + re.escape(name) + r"|KeyError)$", output)
+    if len(set(frames)) != 1:
+        return {"trace_scope": "NO_UNIQUE_FRAME"}
+    line = int(frames[0])
+    folder = ROOT / "backend" / "tests"
+    path = folder / filename
+    unknown = {"trace_scope": "SOURCE_UNCONFIRMED"}
+    try:
+        if (folder.parent.is_symlink() or folder.is_symlink() or path.is_symlink()
+                or not path.is_file() or path.stat().st_size > MAX_BYTES):
+            return unknown
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+    except (OSError, SyntaxError, ValueError, RecursionError):
+        return unknown
+    tests = [n for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))
+             and n.name == name and n.lineno <= line <= n.end_lineno]
+    if len(tests) != 1:
+        return unknown
+    # Only a repository symbol and a coordinate. No exception value, arguments or job IDs.
+    return {"trace_scope": "CURRENT_TEST_ONLY", "test_module": path.stem,
+            "test_symbol": tests[0].name, "test_line": line}
+
+
 def _execution_context(result, status, checks):
     context = {}
     slot = result.get("slot_class")
@@ -784,6 +844,10 @@ def _execution_context(result, status, checks):
         context["slot_class"] = slot
     if status == "GIT_TESTS_FAILED" and isinstance(checks, list):
         context.update(_reported_keyerror(checks))
+        if context.get("pytest_binding") == "UNRESOLVED":
+            trace = _current_worker_test(checks)
+            if trace.get("trace_scope") == "CURRENT_TEST_ONLY":
+                context.update(trace)
     if status != "GIT_LOCK_BUSY":
         return context
     evidence = result.get("git_guard_error")
@@ -850,6 +914,74 @@ def _prior_evidence(incident_id, source, signature, archive, learned, lessons):
     return evidence
 
 
+def _recent_published_scopes():
+    """Bounded diagnostic window. Never infer a link from an overlapping change."""
+    from itertools import islice
+    from tools.mirror_sync import worker_control_plane as control
+
+    if RESULTS_DIR.is_symlink() or RESULTS_DIR.parent.is_symlink() or not RESULTS_DIR.is_dir():
+        return None
+    files = list(islice(RESULTS_DIR.glob("*.json"), MAX_FILES + 1))
+    if len(files) > MAX_FILES:
+        return None
+    ranked = []
+    for path in files:
+        if not SAFE_JOB_ID.fullmatch(path.stem) or path.is_symlink():
+            continue
+        try:
+            stat = path.stat()
+            if path.is_file() and stat.st_size <= MAX_BYTES:
+                ranked.append((stat.st_mtime_ns, path.stem, stat.st_size))
+        except OSError:
+            continue
+    remaining = 16 * MAX_BYTES
+    scopes = []
+    for _, job_id, size in sorted(ranked, reverse=True)[:64]:
+        if size > remaining:
+            break
+        remaining -= size
+        try:
+            row = _safe_terminal_payload(job_id)
+        except OSError:
+            continue
+        if (not row or not _published_repair_verified(row) or row.get("percent_complete") != 100
+                or row.get("blockers") != [] or not control.automatic_repair_result_is_certified_successor(row)):
+            continue
+        paths = row.get("files_changed")
+        completed = control._parse_canonical_utc(row.get("completed_at_utc"))
+        if completed and isinstance(paths, list) and paths and all(isinstance(p, str) and p for p in paths):
+            scopes.append((_fingerprint(job_id), completed, frozenset(paths)))
+    return scopes
+
+
+def _legacy_scope_hint(original, paths, scopes):
+    from tools.mirror_sync import worker_control_plane as control
+
+    completed = control._parse_canonical_utc(original.get("completed_at_utc"))
+    if (not completed or scopes is None or not isinstance(paths, list) or not paths
+            or not all(isinstance(p, str) and p for p in paths)):
+        return {"scope_search": "UNAVAILABLE"}
+    hits = {fingerprint for fingerprint, when, changed in scopes
+            if when > completed and set(paths).issubset(changed)}
+    result = {"scope_search": "RECENT_SCOPE_AND_TIME_ONLY", "scope_hits_in_window": len(hits)}
+    if len(hits) == 1:
+        result["scope_candidate_fingerprint"] = next(iter(hits))
+    return result
+
+
+def _mark_shared_candidates(links):
+    def fingerprints(item):
+        return {item[key] for key in ("successor_job_fingerprint", "scope_candidate_fingerprint",
+                                      "selected_candidate_fingerprint") if item.get(key)}
+    refs = Counter(fp for item in links for fp in fingerprints(item))
+    for item in links:
+        if any(refs[fp] > 1 for fp in fingerprints(item)):
+            item["shared_candidate"] = True
+            if item.get("successor_job_fingerprint"):
+                item["successor_terminal_certified"] = False
+                item["gap"] = "SHARED_SUCCESSOR_REQUIRES_INDIVIDUAL_EVIDENCE"
+
+
 def _history_links(pairs, candidates, source_refs, repair_references, learned) -> list[dict]:
     """Report distinct evidence for direct repairs and supersessions. Never close incidents."""
     from tools.mirror_sync import worker_control_plane as control
@@ -863,6 +995,8 @@ def _history_links(pairs, candidates, source_refs, repair_references, learned) -
         automation = control.load_repair_automation_state()
     lessons = verified_knowledge_lessons(root) if not (root / "maintenance").is_symlink() else []
     links = []
+    recent_scopes = None
+    scanned = False
     for incident_fp, source_fp in pairs:
         item = {"incident_fingerprint": incident_fp, "source_job_fingerprint": source_fp,
                 "repair_terminal_certified": False, "successor_terminal_certified": False}
@@ -906,6 +1040,17 @@ def _history_links(pairs, candidates, source_refs, repair_references, learned) -
             item["gap"] = "SUCCESSOR_NOT_BOUND" if item["repair_terminal_certified"] else "REPAIR_UNVERIFIED"
         elif state == "SUPERSEDED" and reason:
             link = _superseded_linkage(reason) or {}
+            item["supersession_kind"] = link.get("reason_class", "UNVERIFIED")
+            if item["source_failure_verified"]:
+                if link.get("reason_class") == "CANDIDATE_SUCCESSOR":
+                    if link.get("candidate_fingerprint") != source_fp:
+                        item["selected_candidate_fingerprint"] = link.get("candidate_fingerprint")
+                        item["selected_candidate_published"] = link.get("candidate_published") is True
+                elif link.get("reason_class") in ("HEAD_ONLY", "LEGACY_NO_REFERENCE"):
+                    if not scanned:
+                        recent_scopes = _recent_published_scopes()
+                        scanned = True
+                    item.update(_legacy_scope_hint(original, paths, recent_scopes))
             successor = link.get("successor_job_fingerprint")
             terminal = link.get("successor_result")
             if successor and successor != source_fp:
@@ -914,6 +1059,7 @@ def _history_links(pairs, candidates, source_refs, repair_references, learned) -
             item["gap"] = "REPAIR_NOT_BOUND" if item["successor_terminal_certified"] else "SUCCESSOR_UNVERIFIED"
         else:
             item["gap"] = "NO_EXPLICIT_LINK"
+    _mark_shared_candidates(links)
     return links
 
 

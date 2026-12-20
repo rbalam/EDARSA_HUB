@@ -71,6 +71,52 @@ def test_stale_processing_is_requeued_once_then_terminal():
     assert 'processing_stale_after_single_requeue' in text
 
 
+def test_long_check_renews_only_the_owning_slot_past_the_processing_grace(tmp_path, monkeypatch):
+    import importlib.util
+    import os
+    import subprocess
+    from types import SimpleNamespace
+
+    monkeypatch.syspath_prepend(str(DISPATCHER.parent))
+    spec = importlib.util.spec_from_file_location("sla_dispatcher_validation", DISPATCHER)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    clock = [0.0]
+    events = []
+    pid = os.getpid()
+    claim = dict(job_id="TEST-LONG", slot_id="mutation-1", worker_pid=pid,
+                 execution_pid=pid, state="RUNNING", claimed_at_utc="initial")
+    current = dict(claim)
+    monkeypatch.setattr(module, "LOCK_FILE", tmp_path / "dispatcher.lock")
+    monkeypatch.setattr(module, "time", SimpleNamespace(monotonic=lambda: clock[0]))
+    monkeypatch.setattr(module, "load_slot", lambda name: current)
+    monkeypatch.setattr(module, "heartbeat_slot",
+                        lambda name, execution_pid: events.append((name, execution_pid, clock[0])))
+
+    class TimedProcess:
+        def wait(self, timeout):
+            assert 0 < timeout <= 20
+            clock[0] += timeout
+            if clock[0] <= 140:
+                raise subprocess.TimeoutExpired("simulated", timeout)
+            return 0
+
+    monkeypatch.setattr(module, "subprocess", SimpleNamespace(
+        STDOUT=subprocess.STDOUT, TimeoutExpired=subprocess.TimeoutExpired,
+        CompletedProcess=subprocess.CompletedProcess, Popen=lambda *args, **kw: TimedProcess()
+    ))
+    token = module._ACTIVE_SLOT.set(claim)
+    try:
+        result = module.run_check_process(["simulated"], cwd=tmp_path, timeout=200)
+        assert result.returncode == 0
+        assert events == [("mutation-1", pid, moment) for moment in range(0, 161, 20)]
+        current["job_id"] = "OTHER-JOB"
+        assert not module.heartbeat_active_slot()
+        assert len(events) == 9
+    finally:
+        module._ACTIVE_SLOT.reset(token)
+
+
 def test_long_checks_refresh_existing_slot_ownership():
     text = DISPATCHER.read_text(encoding='utf-8')
     assert 'heartbeat_active_slot' in text

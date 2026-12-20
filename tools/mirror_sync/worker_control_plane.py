@@ -1459,6 +1459,11 @@ def repair_incident_is_superseded(
             "CERTIFIED_SUCCESSOR_NOT_FOUND",
         )
 
+    # Keep the exact internal candidate. Selection may precede independent publication.
+    job = successor.get("job_id")
+    if (isinstance(job, str) and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{2,120}", job)
+            and job != str(source_result.get("job_id") or "").strip()):
+        return True, "SUPERSEDED_BY_CANDIDATE_SUCCESSOR:" + job
     return True, "CERTIFIED_SUCCESSOR_RESULT"
 
 
@@ -1999,7 +2004,11 @@ def automatic_repair_orchestration() -> dict[str, Any]:
                     "state": incident.state,
                     "target_paths": list(target_paths),
                     "repair_allowed": False,
-                    "repair_reason": superseded_reason,
+                    "repair_reason": (
+                        "CERTIFIED_SUCCESSOR_RESULT"
+                        if superseded_reason.startswith("SUPERSEDED_BY_CANDIDATE_SUCCESSOR:")
+                        else superseded_reason
+                    ),
                     "publication_required": False,
                 }
             )
