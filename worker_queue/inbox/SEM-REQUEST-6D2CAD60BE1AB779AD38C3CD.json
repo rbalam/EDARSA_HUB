@@ -1,0 +1,52 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 40,
+        "paths": [
+          "tools/mirror_sync/worker_runtime_fingerprint.py",
+          "tools/mirror_sync/worker_v43_certification.py",
+          "tools/mirror_sync/worker_v43_coordination.py",
+          "backend/modules/worker_mcp/server.py",
+          "backend/modules/worker_ingress/semantic_capabilities.py"
+        ],
+        "search_terms": [
+          "v4.5",
+          "worker_v45",
+          "jarvis_v45",
+          "v45_coordination",
+          "v45_certification",
+          "capability_catalog",
+          "worker_v43_coordination"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-6D2CAD60BE1AB779AD38C3CD",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-ARCHITECTURE-WORKERCONTROLP-F58EADF6D239032B ARCHITECTURE->WORKER_CONTROL_PLANE] Control Plane: identificar contrato oficial diferencial V4.5 de Worker y JARVIS, capacidades registradas, evidencia de activación y pruebas de aceptación. Vincular trabajo previo si existe. Reutilizar HO-ARCHITECTURE-WORKERCONTROLP-3FC26272ECF88208 y SEM-REQUEST-6C59D5AD0058E417C93E3B40, sin repetir auditoría V4.4 ni etiquetar V4.3 como nueva versión. Sin cambios ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
