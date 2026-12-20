@@ -1,22 +1,22 @@
 {
   "ahead_count": 0,
-  "behind_count": 0,
+  "behind_count": 1,
   "branch": "Edarsahub_Desarrollo",
-  "convergence_status": "SYNC",
-  "development_sha": "c153210433e153533640ef948f9b6042ac6ed598",
-  "generated_at_utc": "2026-12-20T00:30:47Z",
+  "convergence_status": "REMOTE_AHEAD_ONLY",
+  "development_sha": "99191db57a8f16dfbcfb721380f48b63de3f61ef",
+  "generated_at_utc": "2026-12-20T00:32:31Z",
   "history": {
-    "done_total_local": 4543,
+    "done_total_local": 4545,
     "pending_total_local": 0,
     "processing_total_local": 0,
     "rejected_total_local": 1605,
-    "results_total_local": 3191
+    "results_total_local": 3193
   },
   "intake_sla_breached": false,
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 77,
+      "age_seconds": 181,
       "job_id": "SEM-REQUEST-7707A57B900FD11AC85EFC2B",
       "reasons": [
         "REQUESTER_RBAC_DENIED:REQUESTER_RBAC_LOOKUP_FAILED"
@@ -25,67 +25,79 @@
       "summary_es": "El worker recibio la orden de ChatGPT, pero la rechazo porque el contrato determinista no es valido. Consulta 'reasons' para conocer el motivo exacto."
     },
     {
-      "age_seconds": 669,
+      "age_seconds": 27,
+      "job_id": "SEM-REQUEST-1184BE1165AE64627AC4A3DA",
+      "reason": null,
+      "state": "RESULT_READY"
+    },
+    {
+      "age_seconds": 773,
       "job_id": "SEM-REQUEST-18E1F5386DE0F14C4F6A752B",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 848,
+      "age_seconds": 54,
+      "job_id": "SEM-REQUEST-3CC54E868C102846342D191B",
+      "reason": null,
+      "state": "RESULT_READY"
+    },
+    {
+      "age_seconds": 952,
       "job_id": "SEM-REQUEST-524F03F1CE22DD0F84AB85BF",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 224,
+      "age_seconds": 328,
       "job_id": "SEM-REQUEST-5FFA9052E15674501054050C",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1650,
+      "age_seconds": 1754,
       "job_id": "SEM-REQUEST-6B1BE92715F3CB2438CEFFD4",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2098,
+      "age_seconds": 2201,
       "job_id": "SEM-REQUEST-8368EAA68C4B7E5183B52C88",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2144,
+      "age_seconds": 2248,
       "job_id": "SEM-REQUEST-86579D9D6AE4471815FE7453",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 968,
+      "age_seconds": 1072,
       "job_id": "SEM-REQUEST-A0B29981541401311C649159",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 280,
+      "age_seconds": 384,
       "job_id": "SEM-REQUEST-AA472FAE9F262665E41681DB",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 3211,
+      "age_seconds": 3315,
       "job_id": "SEM-REQUEST-B0B2E25B6A4B40FBB4E1CA07",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1830,
+      "age_seconds": 1934,
       "job_id": "SEM-REQUEST-B0D8CE927EE0F74BBF994DF1",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 3292,
+      "age_seconds": 3396,
       "job_id": "SEM-REQUEST-E60275DCCBC89FEE130EF5B5",
       "reason": null,
       "state": "RESULT_READY"
@@ -99,15 +111,15 @@
   "queue_done_local_recent": 0,
   "queue_pending": 0,
   "queue_rejected_recent": 1,
-  "queue_result_ready_recent": 11,
+  "queue_result_ready_recent": 13,
   "queue_running": 0,
-  "remote_development_sha": "c153210433e153533640ef948f9b6042ac6ed598",
+  "remote_development_sha": "99191db57a8f16dfbcfb721380f48b63de3f61ef",
   "runtime": {
     "current_job_id": null,
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-20T00:30:31Z",
-    "last_receive_utc": "2026-12-20T00:30:26Z",
-    "last_terminal_utc": "2026-12-20T00:27:03Z",
+    "last_cycle_utc": "2026-12-20T00:32:00Z",
+    "last_receive_utc": "2026-12-20T00:31:55Z",
+    "last_terminal_utc": "2026-12-20T00:32:04Z",
     "pid": "506644",
     "runtime_fingerprint": {
       "active_mcp_backend_tree_sha": "880fe7f8e39b093e1a53cd13b2a93aea450f830789e0293d0968e0e200834f1d",
