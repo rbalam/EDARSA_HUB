@@ -1,0 +1,49 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 5,
+        "paths": [
+          "tools/mirror_sync/worker_cross_domain_handoff.py",
+          "tools/mirror_sync/worker_v43_coordination.py",
+          "backend/modules/worker_ingress/semantic_capabilities.py"
+        ],
+        "search_terms": [
+          "HANDOFF_OWNER_REQUEST_INVALID",
+          "REQUIRE_DOMAIN_CONTRACT",
+          "DBA_INFRA",
+          "EDARSAHUB_QA",
+          "assign_semantic_owner",
+          "_bind_jarvis_readonly"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-51065A5227DB24EAB2388E14",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-DBAINFRA-WORKERCONTROLP-C158D88EF0D10332 DBA_INFRA->WORKER_CONTROL_PLANE] Control Plane: resolver asignación inicial sobre HO-SQLCONNECTIONS-DBAINFRA-1631EFDF30DC8E9F, conservando DEP-HO-SQLCONNECTIONS-DBAINFRA-1631EFDF30DC8E9F. HANDOFF_OWNER_REQUEST_INVALID: assign_semantic_owner exige resolution_job_id vinculado aún ausente. Identificar contrato autorizado para que DBA_INFRA entregue atestación de ruta privada, instancia EDARSAHUB_QA aislada, permisos efectivos HRLectura en CxP y ausencia de salida a Producción. Revisar enlace inicial y registro de perfiles. Devolver ruta verificable o bloqueo concreto. Sin nueva solicitud DBA, sin cambios de permisos, SQL, red ni Producción. No aceptar auditoría de código como acreditación SQL.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
