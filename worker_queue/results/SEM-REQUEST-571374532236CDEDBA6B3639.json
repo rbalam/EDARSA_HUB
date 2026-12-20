@@ -1,0 +1,159 @@
+{
+  "base_sha": "4be0c7b2b7392bed2fe963e24c864759b629fabc",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-20T03:48:10Z",
+  "execution_base_sha": "4be0c7b2b7392bed2fe963e24c864759b629fabc",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-571374532236CDEDBA6B3639",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-20T03:48:16Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "tools",
+            "connections": [
+              "sql_first"
+            ],
+            "file_sha256": "c743c4525090c98aaf9f575cef1005cf454f6c276526e203c2c9f67f3cc059ad",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "core.scheduler.config",
+              "core.scheduler.job_logger",
+              "core.sql_first.db",
+              "datetime",
+              "fcntl",
+              "hashlib",
+              "json",
+              "logging",
+              "modules.inteligencia_comercial.conciliacion_jarvis",
+              "modules.scheduler_runtime.policy",
+              "os",
+              "pathlib",
+              "tempfile",
+              "tools.mirror_sync",
+              "typing",
+              "worker_cross_domain_handoff",
+              "worker_lifecycle_recovery",
+              "worker_repair_auto_loop",
+              "worker_repair_capability_registry",
+              "worker_repair_execution",
+              "worker_repair_planner",
+              "worker_v43_certification",
+              "worker_v43_recovery"
+            ],
+            "integrations": [
+              "sap"
+            ],
+            "matched_terms": [
+              "commercial_detail",
+              "escalados_ahora",
+              "observar_intradia"
+            ],
+            "path": "tools/mirror_sync/worker_autonomous_continuity.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "c743c4525090c98aaf9f575cef1005cf454f6c276526e203c2c9f67f3cc059ad",
+            "size_bytes": 59301,
+            "symbols": [
+              "_append_jsonl",
+              "_atomic_write_json",
+              "_canonical_identity",
+              "_clean",
+              "_compact_evicted_cycles",
+              "_compute_window_telemetry",
+              "_idempotent_submit",
+              "_observe_commercial_detail",
+              "_parse_utc",
+              "_publish_pending",
+              "_read_json_safe",
+              "_record_assignment_observations",
+              "_record_commercial_detail",
+              "checked",
+              "continuity_events_path",
+              "continuity_state_path",
+              "load_continuity_state",
+              "read_assignment_observations",
+              "run_authorized_successor_activation_stage",
+              "run_autonomous_continuity_cycle",
+              "run_continuity_endurance_certification",
+              "run_persistent_recovery_stage",
+              "run_self_correction_bridge_stage",
+              "utc_now"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.inteligencia_comercial",
+            "connections": [],
+            "file_sha256": "e33d045f7574de38c26afb55b211bcea0651923999edafaee7a795fafa9a6692",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "datetime",
+              "decimal",
+              "json",
+              "sync_control"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "escalados_ahora",
+              "observar_intradia",
+              "validar_intradia"
+            ],
+            "path": "backend/modules/inteligencia_comercial/conciliacion_jarvis.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "e33d045f7574de38c26afb55b211bcea0651923999edafaee7a795fafa9a6692",
+            "size_bytes": 7734,
+            "symbols": [
+              "_clave",
+              "_evaluar",
+              "_pares_de_cierre",
+              "observar_detalle",
+              "observar_intradia",
+              "validar_intradia"
+            ],
+            "tables_referenced": [
+              "Comercial_Ventas_Dia_Abiertas_v2",
+              "Scheduler_BitacoraJobs",
+              "vw_Comercial_KPIs_Diarios_v2_Runtime"
+            ]
+          }
+        ],
+        "head_sha": "4be0c7b2b7392bed2fe963e24c864759b629fabc",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 2,
+          "scanned_files": 2,
+          "skipped_sensitive": 0
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-20T03:48:10Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
