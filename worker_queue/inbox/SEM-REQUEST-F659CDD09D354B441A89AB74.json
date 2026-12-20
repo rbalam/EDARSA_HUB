@@ -1,0 +1,57 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "        paths=(\"backend/tests/test_bos_qa_stress_g2_executor_enablement.py\",),",
+      "path": "backend/modules/worker_ingress/semantic_capabilities.py",
+      "replacement": "        paths=(\n            \"backend/tests/test_bos_qa_stress_g2_executor_enablement.py\",\n            \"backend/tests/test_qa_stress_transactional_acid_m4.py\",\n        ),",
+      "source_sha256": "9d5375a34f41a75d4b617706c2e1c87e0a9ec4e4fe5505ef8033b0266af8b630",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-CXP360-ML05-87B76EEB471A",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/worker_ingress/semantic_capabilities.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_bos_qa_stress_g2_executor_enablement.py",
+        "backend/tests/test_qa_stress_transactional_acid_m4.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-F659CDD09D354B441A89AB74",
+  "mode": "MUTATION",
+  "objective": "Habilitar ML05 para CxP 360 en suite fija BOS_QA_STRESS junto a G2. Mantener HERMETIC_READONLY, solo Desarrollo, sin SQL Server, producción ni cambios financieros.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_INGRESS",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_INGRESS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
