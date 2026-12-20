@@ -1,0 +1,302 @@
+{
+  "base_sha": "8fa7910b1ac504887964021635a0763fa46e213a",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-20T04:47:56Z",
+  "execution_base_sha": "8fa7910b1ac504887964021635a0763fa46e213a",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-6D2CAD60BE1AB779AD38C3CD",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-20T04:48:58Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "tools",
+            "connections": [],
+            "file_sha256": "d35f557bae04608a36170167a2f20e969ff79c325312b23d8dd0b66d68608ae2",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "hashlib",
+              "importlib",
+              "json",
+              "os",
+              "pathlib",
+              "re",
+              "subprocess",
+              "sys",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "capability_catalog"
+            ],
+            "path": "tools/mirror_sync/worker_runtime_fingerprint.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "d35f557bae04608a36170167a2f20e969ff79c325312b23d8dd0b66d68608ae2",
+            "size_bytes": 30314,
+            "symbols": [
+              "RuntimeFingerprintError",
+              "_check_dependency_paths_clean",
+              "_compute_mcp_backend_tree_identity",
+              "_git",
+              "_inspect_proc_identity",
+              "_load_registered_capabilities",
+              "_read",
+              "_safe_rev",
+              "build_mcp_runtime_convergence_report",
+              "build_runtime_fingerprint",
+              "diagnose_capability_failure",
+              "diagnose_mcp_backend_runtime",
+              "expected_generation",
+              "load_semantic_capability_catalog_module",
+              "verify_live_mcp_backend_process_identity"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "tools",
+            "connections": [],
+            "file_sha256": "e4a80e2559bddcd68d11e70ca2c70d2653c36576adb42969294563d71428d34a",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "datetime",
+              "hashlib",
+              "json",
+              "pathlib",
+              "subprocess",
+              "tools.mirror_sync",
+              "tools.mirror_sync.worker_v43_authorization",
+              "tools.mirror_sync.worker_v43_coordination",
+              "tools.mirror_sync.worker_v43_recovery",
+              "typing",
+              "worker_cross_domain_handoff",
+              "worker_lifecycle_recovery",
+              "worker_result_status",
+              "worker_v43_authorization",
+              "worker_v43_coordination",
+              "worker_v43_recovery"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "worker_v43_coordination"
+            ],
+            "path": "tools/mirror_sync/worker_v43_certification.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "e4a80e2559bddcd68d11e70ca2c70d2653c36576adb42969294563d71428d34a",
+            "size_bytes": 33031,
+            "symbols": [
+              "_clean",
+              "_file_sha256",
+              "_git_is_ancestor",
+              "_read_json_safe",
+              "evaluate_authorized_successor_activation",
+              "execute_post_disconnection_autonomous_recovery",
+              "parse_published_marker",
+              "reconcile_job_certification_truth",
+              "reconcile_prepared_packages_with_certified_commits",
+              "run_autonomous_dependency_closure_cycle",
+              "utc_now"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "tools",
+            "connections": [],
+            "file_sha256": "6a1c04e7297b5279b12a406b426de1f5dddc3e41ea64fa60d64d3a018c4b3495",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "collections",
+              "datetime",
+              "hashlib",
+              "json",
+              "pathlib",
+              "tools.mirror_sync",
+              "typing",
+              "worker_cross_domain_handoff"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "worker_v43_coordination"
+            ],
+            "path": "tools/mirror_sync/worker_v43_coordination.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "6a1c04e7297b5279b12a406b426de1f5dddc3e41ea64fa60d64d3a018c4b3495",
+            "size_bytes": 28171,
+            "symbols": [
+              "_clean",
+              "_objective_fingerprint",
+              "build_canonical_domain_communication_plan",
+              "decision",
+              "detect_global_duplicates",
+              "diagnose_and_plan_stalled_handoffs",
+              "plan_jarvis_handoff",
+              "propagate_dependencies_and_attribute_blockers",
+              "resolve_executor_for_handoff",
+              "utc_now",
+              "verify_handoff_evidence_bundle"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.worker_ingress",
+            "connections": [
+              "get_sql_connection",
+              "sql_first"
+            ],
+            "file_sha256": "6b5601e34b4f84ac45177b3ecc40666ce344b4b300ba9bc81ca176ca8221ba51",
+            "helpers": [
+              "get_sql_connection"
+            ],
+            "imports": [
+              "__future__",
+              "dataclasses",
+              "hashlib",
+              "modules.agent_harness.sql_lab_metadata_policy",
+              "modules.qa_stress.isolated_load_executor",
+              "modules.worker_console",
+              "pathlib",
+              "re",
+              "subprocess",
+              "tools.mirror_sync",
+              "tools.mirror_sync.readonly_audit_profiles",
+              "tools.mirror_sync.worker_requester_rbac",
+              "typing"
+            ],
+            "integrations": [
+              "sap",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "capability_catalog"
+            ],
+            "path": "backend/modules/worker_ingress/semantic_capabilities.py",
+            "rbac_contracts": [
+              "Usuario_Roles"
+            ],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler",
+              "scheduler_manager"
+            ],
+            "sha256": "6b5601e34b4f84ac45177b3ecc40666ce344b4b300ba9bc81ca176ca8221ba51",
+            "size_bytes": 256811,
+            "symbols": [
+              "PytestCertificationSuite",
+              "SemanticCapability",
+              "SemanticCapabilityError",
+              "SqlLabMetadataProfile",
+              "SqlReadonlyProfile",
+              "_autonomous_engineering_self_diagnose_builder",
+              "_capability_contract_details",
+              "_coa_gate6f_status_seed_builder",
+              "_cross_domain_handoff_register_submitter",
+              "_dev_apply_virtual_change",
+              "_dev_context_owned_paths",
+              "_dev_read_git_head_blob",
+              "_dev_validate_path",
+              "_dev_validate_verification_test_path",
+              "_development_mutation_bounded_builder",
+              "_g3_constraints",
+              "_g3_context",
+              "_g3_repository_builder",
+              "_g3_result_builder",
+              "_g3_scheduling",
+              "_gate_authorization_lifecycle_submitter",
+              "_handoff_supersede_submitter",
+              "_ia_p1b_scope",
+              "_maintenance_history_readonly_builder",
+              "_prepared_change_lifecycle_submitter",
+              "_qa_stress_isolated_load_builder",
+              "_read_only_canary_builder",
+              "_repository_contract_audit_builder",
+              "_sec_rbac_gate1b_sql_builder",
+              "_sql_connections_bootstrap_readonly_builder",
+              "_sql_lab_metadata_profile_audit_builder",
+              "_sql_migration_development_builder",
+              "_sql_readonly_profile_audit_builder",
+              "_validate_lab_metadata_only_query",
+              "_validate_pytest_suite_path",
+              "_validate_readonly_sql_query",
+              "_worker_incident_provenance_readonly_submitter",
+              "_worker_pytest_certification_readonly_builder",
+              "_worker_repair_bounded_submitter",
+              "_worker_result_detail_builder",
+              "capability_catalog",
+              "pytest_certification_suites",
+              "register_capability",
+              "register_pytest_certification_suite",
+              "register_sql_lab_metadata_profile",
+              "register_sql_readonly_profile",
+              "registered_capabilities",
+              "resolve_capability",
+              "sql_lab_metadata_profiles",
+              "sql_readonly_profiles"
+            ],
+            "tables_referenced": [
+              "Alertas_Sistema",
+              "Comercial_KPIs_Diarios_v2",
+              "Comercial_Metricas_Canonicas",
+              "Comercial_Metricas_Sinonimos",
+              "Comercial_Ventas_Dia_Abiertas_v2",
+              "Fiscal_DocumentosEmitidos",
+              "Fiscal_DocumentosEmitidosEstatus",
+              "RH_WhatsApp_OTP_Challenges",
+              "Scheduler_DistributedLocks",
+              "Servidores_Conexiones",
+              "Sesiones",
+              "Sistema_Modulos",
+              "Sistema_ModulosMenus",
+              "Sys_Worker_Capabilities",
+              "Sys_Worker_Incidents",
+              "Sys_Worker_Jobs",
+              "Unidades_Negocio",
+              "Usuario_Acciones",
+              "Usuario_Catalogo",
+              "Usuario_Modulos",
+              "Usuario_PermisosRolModulo",
+              "Usuario_Roles",
+              "Usuario_RolesAsignacion",
+              "vw_Comercial_KPIs_Diarios_v2_Runtime"
+            ]
+          }
+        ],
+        "head_sha": "8fa7910b1ac504887964021635a0763fa46e213a",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 4,
+          "scanned_files": 5,
+          "skipped_sensitive": 0
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-20T04:47:56Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
