@@ -1,0 +1,69 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "const ExecutionStatusBadge = ({ status }) => {",
+      "path": "frontend/src/pages/Scheduler.jsx",
+      "replacement": "const normalizeSchedulerLog = (row, index) => {\n  let d = row.detalles_json;\n  if (typeof d === 'string') {\n    try { d = JSON.parse(d); } catch { d = null; }\n  }\n  if (!d || typeof d !== 'object' || Array.isArray(d)) d = {};\n  const text = v => typeof v === 'string' ? v : '';\n  const count = k => {\n    const v = row[k] ?? d[k];\n    return Number.isFinite(v) && v >= 0 ? v : null;\n  };\n  const action = text(row.accion).toUpperCase();\n  let status = (text(row.status) || text(d.status)).trim().toLowerCase();\n  if (action === 'START') status = 'running';\n  else if (action === 'SKIPPED') status = 'skipped';\n  else if (['warning','warn','advertencia'].includes(status)) status = 'warning';\n  else if (['error','failure','failed'].includes(status)) status = 'failed';\n  else if (action === 'FINISH' && [false,0].includes(row.exito)) status = 'failed';\n  else if (['success','ok','completed','completado'].includes(status) ||\n    (!status && action === 'FINISH' && [true,1].includes(row.exito))) status = 'success';\n  const date = [row.started_at,d.started_at,row.fecha_accion].find(v => text(v) && Number.isFinite(Date.parse(v)));\n  return {\n    id: row.id ?? [row.run_id, action, row.fecha_accion, index].join(':'),\n    job_name: text(row.job_name), status, started_at: date,\n    duration_ms: count('duration_ms'), processed_count: count('processed_count'),\n    success_count: count('success_count'), failed_count: count('failed_count'),\n    message: text(row.message) || text(d.message),\n    error_detail: text(row.error_detail) || text(d.error_detail) || text(row.mensaje_error)\n  };\n};\n\nconst ExecutionStatusBadge = ({ status }) => {\n  if (status === 'warning') return <Badge className=\"bg-amber-100 text-amber-900\">Advertencia</Badge>;",
+      "source_sha256": "558c7a30f720de4822c969755c2583c6cbde424d7452cbff89e02e527e2154cc",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "setLogs(response.data.items || []);",
+      "path": "frontend/src/pages/Scheduler.jsx",
+      "replacement": "setLogs((response.data.items || []).map(normalizeSchedulerLog));",
+      "source_sha256": "ee41ff942378574cb38467cd65a07ff30b6a443801afa8c38b7e2684d9409f5b",
+      "type": "replace_text"
+    },
+    {
+      "content": "from pathlib import Path\nimport subprocess\n\ndef test_scheduler_log_normalization():\n    src = (Path(__file__).resolve().parents[2] / \"frontend/src/pages/Scheduler.jsx\").read_text(encoding=\"utf-8\")\n    assert \".map(normalizeSchedulerLog)\" in src\n    js = src[src.index(\"const normalizeSchedulerLog =\"):src.index(\"const ExecutionStatusBadge =\")]\n    subprocess.run([\"node\", \"-e\", js + \"\"\"\nconst f = normalizeSchedulerLog, a = require('assert').strict;\nconst stamp = '2026-12-17T15:00:00Z';\nconst r = f({accion:'FINISH', exito:false, fecha_accion:stamp, detalles_json:JSON.stringify({status:'warning',duration_ms:0,processed_count:3,message:'aviso'})});\na.equal(r.status,'warning'); a.equal(r.started_at,stamp); a.equal(r.duration_ms,0);\na.equal(r.message,'aviso'); a.equal(r.processed_count,3);\na.equal(f({accion:'START'}).status,'running');\na.equal(f({accion:'SKIPPED',exito:true}).status,'skipped');\na.equal(f({accion:'FINISH',exito:0,detalles_json:'{'}).status,'failed');\na.equal(f({status:'success',detalles_json:null}).status,'success');\na.equal(f({detalles_json:{error_detail:'detalle'}}).error_detail,'detalle');\na.equal(f({}).status,'');\n\"\"\"], check=True, timeout=10)\n",
+      "path": "backend/tests/test_scheduler_bitacora_contract.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-SCHEDULER-BITACORA-UI-R1",
+  "checks": [
+    {
+      "paths": [
+        "backend/tests/test_scheduler_bitacora_contract.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_scheduler_bitacora_contract.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-1184BE1165AE64627AC4A3DA",
+  "mode": "MUTATION",
+  "objective": "Autorizar en Desarrollo únicamente Scheduler.jsx y prueba de contrato para normalizar lectura de detalles_json, estados, fechas y errores sin modificar SQL, permisos globales ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SCHEDULER",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "SCHEDULER"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
