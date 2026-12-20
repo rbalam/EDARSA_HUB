@@ -4,7 +4,7 @@
   "branch": "Edarsahub_Desarrollo",
   "convergence_status": "SYNC",
   "development_sha": "b90b06935d0941f84b0fa531b0fba53e9798dfa3",
-  "generated_at_utc": "2026-12-20T06:26:40Z",
+  "generated_at_utc": "2026-12-20T06:28:07Z",
   "history": {
     "done_total_local": 4596,
     "pending_total_local": 0,
@@ -16,61 +16,55 @@
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 2394,
+      "age_seconds": 2481,
       "job_id": "SEM-REQUEST-0A484523BB63F080E127F3C3",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2785,
+      "age_seconds": 2872,
       "job_id": "SEM-REQUEST-12512E2B6E8D38088A92B189",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 3516,
-      "job_id": "SEM-REQUEST-49B881EDFB81B7AD52E44782",
-      "reason": null,
-      "state": "RESULT_READY"
-    },
-    {
-      "age_seconds": 2198,
+      "age_seconds": 2285,
       "job_id": "SEM-REQUEST-551B6AE381484CCDCCE80ABD",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1784,
+      "age_seconds": 1872,
       "job_id": "SEM-REQUEST-74F86A9FE87D57A4C5385124",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 3481,
+      "age_seconds": 3568,
       "job_id": "SEM-REQUEST-A78CF110E71CD813E3E816DE",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2922,
+      "age_seconds": 3010,
       "job_id": "SEM-REQUEST-C0002B95545CFDBB5FA6F224",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1587,
+      "age_seconds": 1675,
       "job_id": "SEM-REQUEST-DF6FA55A5F56DFE7B76E59FE",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 3477,
+      "age_seconds": 3565,
       "job_id": "SEM-REQUEST-FC47BEB6A77A64D4C503D1DE",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 3387,
+      "age_seconds": 3474,
       "job_id": "SEM-WORKER_CONTROL_PLANE-WORKER_RESULT_DETAIL_READ-4E5073E7101E22D77755",
       "reason": null,
       "state": "RESULT_READY"
@@ -84,14 +78,14 @@
   "queue_done_local_recent": 0,
   "queue_pending": 0,
   "queue_rejected_recent": 0,
-  "queue_result_ready_recent": 10,
+  "queue_result_ready_recent": 9,
   "queue_running": 0,
   "remote_development_sha": "b90b06935d0941f84b0fa531b0fba53e9798dfa3",
   "runtime": {
     "current_job_id": null,
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-20T06:26:18Z",
-    "last_receive_utc": "2026-12-20T06:26:38Z",
+    "last_cycle_utc": "2026-12-20T06:28:02Z",
+    "last_receive_utc": "2026-12-20T06:27:57Z",
     "last_terminal_utc": "2026-12-20T06:00:12Z",
     "pid": "1659005",
     "runtime_fingerprint": {
