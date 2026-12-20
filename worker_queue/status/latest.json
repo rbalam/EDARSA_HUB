@@ -4,7 +4,7 @@
   "branch": "Edarsahub_Desarrollo",
   "convergence_status": "SYNC",
   "development_sha": "247048bbf6dad405e0fd07b3d48dc94282170fb5",
-  "generated_at_utc": "2026-12-20T09:24:28Z",
+  "generated_at_utc": "2026-12-20T09:25:53Z",
   "history": {
     "done_total_local": 4600,
     "pending_total_local": 0,
@@ -14,20 +14,7 @@
   },
   "intake_sla_breached": false,
   "intake_sla_seconds": 30,
-  "jobs": [
-    {
-      "age_seconds": 3525,
-      "job_id": "SEM-COMERCIAL_ANALYTICS-SQL_READONLY_PROFILE_AUDIT-204078D4B1F74C8FED33",
-      "reason": null,
-      "state": "RESULT_READY"
-    },
-    {
-      "age_seconds": 3522,
-      "job_id": "SEM-COMERCIAL_ANALYTICS-SQL_READONLY_PROFILE_AUDIT-95359752F93E2EC1214F",
-      "reason": null,
-      "state": "RESULT_READY"
-    }
-  ],
+  "jobs": [],
   "local_development_sha": "247048bbf6dad405e0fd07b3d48dc94282170fb5",
   "oldest_pending_age_seconds": 0,
   "production_touched": false,
@@ -36,14 +23,14 @@
   "queue_done_local_recent": 0,
   "queue_pending": 0,
   "queue_rejected_recent": 0,
-  "queue_result_ready_recent": 2,
+  "queue_result_ready_recent": 0,
   "queue_running": 0,
   "remote_development_sha": "247048bbf6dad405e0fd07b3d48dc94282170fb5",
   "runtime": {
     "current_job_id": null,
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-20T09:24:23Z",
-    "last_receive_utc": "2026-12-20T09:24:18Z",
+    "last_cycle_utc": "2026-12-20T09:25:52Z",
+    "last_receive_utc": "2026-12-20T09:25:47Z",
     "last_terminal_utc": "2026-12-20T08:25:45Z",
     "pid": "90",
     "runtime_fingerprint": {
