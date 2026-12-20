@@ -1,0 +1,60 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "backend/tests/test_worker_maintenance_history_readonly.py",
+          "tools/mirror_sync/worker_maintenance_history_readonly.py"
+        ],
+        "search_terms": [
+          "_history_links",
+          "CONFLICTING_LINKS",
+          "SUCCESSOR_NOT_BOUND",
+          "REPAIR_NOT_BOUND",
+          "repair_terminal_certified",
+          "successor_terminal_certified",
+          "_safe_terminal_payload",
+          "pytest_binding",
+          "PROCESSING_STALE_AFTER_SINGLE_REQUEUE",
+          "supersession_kind",
+          "_history_pairs",
+          "_safe_result_summary",
+          "_prior_repair",
+          "_diagnosis",
+          "repair_references",
+          "successor_references",
+          "_source_diagnosis",
+          "_fingerprint"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-FC47BEB6A77A64D4C503D1DE",
+  "mode": "READ_ONLY",
+  "objective": "Verificar en el lector de historial y sus pruebas si una misma fila de incidente puede acreditar reparación y sucesor explícitos a la vez tras G10. Identificar condiciones de conflicto, cobertura positiva y enlace de pytest y actividad de la tarea. Solo Desarrollo, sin registros de incidentes ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_REPAIR_KNOWLEDGE_LOOP",
+    "conflict_domains": [
+      "WORKER_REPAIR_KNOWLEDGE_LOOP"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
