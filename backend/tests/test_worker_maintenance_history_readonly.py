@@ -652,6 +652,61 @@ def test_g6_history_delegates_to_canonical_certification(tmp_path, monkeypatch):
     assert audit._terminal_repair_certified(summary) is True
 
 
+def test_g8_classifies_failures_without_exporting_raw_details():
+    failure = {
+        "status": "GIT_TESTS_FAILED",
+        "blockers": ["check_failed:pytest", "PRIVATE-BLOCKER-86"],
+        "checks": [
+            {"status": "FAIL", "type": "pytest", "output": "E   AssertionError: PRIVATE-DETAIL"},
+            {"status": "PASS", "type": "py_compile", "output": "NameError: PRIVATE-OTHER"},
+            {"status": "FAIL", "type": "PRIVATE-CHECK"},
+        ],
+    }
+    paths = ["tools/mirror_sync/PRIVATE-PATH.py"]
+    scope = {"valid": True, "enabled": True, "production_allowed": False, "adopted_job_ids": []}
+    result = audit._failure_evidence(dict(failure, production_touched=False), paths, (), scope)
+    assert result["classification"] == "TEST_FAILURE"
+    assert result["failed_checks"] == ["other", "pytest"]
+    assert result["exception_types"] == ["AssertionError"]
+    assert result["blocker_codes"] == ["CHECK_FAILED"]
+    assert result["automation_boundary"] == "RESULT_COMPLETED_AT_INVALID"
+    assert result["group_hint"] and "PRIVATE-" not in json.dumps(result)
+    changed = audit._failure_evidence(failure, ["OTHER"], (), None)
+    assert result["group_hint"] != changed["group_hint"]
+    unknown = audit._failure_evidence({"status": "PRIVATE-STATE", "blockers": None}, [], (), None)
+    assert unknown["status"] == "OTHER" and unknown["group_hint"] is None
+    assert "PRIVATE-" not in json.dumps(unknown)
+
+
+def test_g8_prior_repairs_are_candidates_only(tmp_path, monkeypatch):
+    results = tmp_path / "results"
+    results.mkdir()
+    monkeypatch.setattr(audit, "RESULTS_DIR", results)
+    incident, source, repair = "LOCAL-INCIDENT", "LOCAL-SOURCE", "LOCAL-REPAIR"
+    learned = SimpleNamespace(learned_from_incident=incident, evidence={
+        "source_job_id": source, "repair_job_id": repair})
+    wrong = SimpleNamespace(learned_from_incident="OTHER", evidence=learned.evidence)
+    lesson = {"source_job_id": source, "problem_signature": "SIG-A", "certified_repair_job_id": repair}
+    def read(history=(), caps=(), lessons=()):
+        return audit._prior_evidence(incident, source, "SIG-A", history, caps, lessons)
+    assert read([], [wrong])["candidate_count"] == 0
+    one = read([], [learned], [lesson])
+    assert one["sources"] == ["LESSON", "REGISTRY"] and one["candidate_count"] == 1
+    assert one["published_terminal"] is False
+    assert one["candidate_fingerprint"] == audit._fingerprint(repair)
+    history = [{"job_id": "LOCAL-OLD", "terminal_state": "REJECTED"}]
+    assert read(history)["sources"] == ["REJECTED"]
+    pending = tmp_path / "pending"
+    pending.mkdir()
+    job = planner.deterministic_repair_job_id(incident, 1)
+    _write(pending, job + ".json", {"job_id": job})
+    found = read(history, [learned], [lesson])
+    assert found["candidate_count"] == 3 and "PENDING" in found["sources"]
+    assert "candidate_fingerprint" not in found
+    assert "LOCAL-" not in json.dumps([found, one]) and job not in json.dumps(found)
+    assert not list(results.iterdir())
+
+
 def test_g7_reconcile_certified_sample(tmp_path, monkeypatch):
     _mock_synthetic_canonical_result(monkeypatch)
     incidents, results = tmp_path / "incidents", tmp_path / "results"
@@ -712,6 +767,9 @@ def test_g7_reconcile_certified_sample(tmp_path, monkeypatch):
     assert "PRIVATE-" not in json.dumps(report)
     assert len(batch) == 12
     assert batch[0]["source_failure_verified"] is True
+    assert batch[0]["diagnosis"]["status"] == "FAILED"
+    assert batch[0]["prior_repair_evidence"]["candidate_count"] == 0
+    assert "diagnosis" not in batch[1] and "prior_repair_evidence" not in batch[1]
     assert batch[1]["source_terminal_available"] is False
     assert batch[0]["repair_terminal_certified"] is True and not batch[0]["successor_terminal_certified"]
     assert batch[1]["successor_terminal_certified"] is True and not batch[1]["repair_terminal_certified"]

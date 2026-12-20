@@ -678,8 +678,125 @@ def _history_pairs(job_id: str) -> list[tuple[str, str]] | None:
     return pairs
 
 
-def _history_links(pairs, candidates, source_refs, repair_references) -> list[dict]:
+def _failure_evidence(result, paths, learned, automation):
+    """Closed labels only. Classification describes the observed failure, never authority to run."""
+    from tools.mirror_sync.worker_repair_auto_loop import classify_failure_taxonomy
+
+    status = result.get("status")
+    if status not in ("GIT_LOCK_BUSY", "GIT_TESTS_FAILED", "GIT_SCOPE_VIOLATION",
+                      "GIT_DIVERGENCE_BLOCKED", "GIT_PUSH_FAILED", "BLOCKED", "REJECTED",
+                      "FAILED", "CONCURRENT_SCOPE_CONFLICT", "REMOTE_MOVED_RETRY_REQUIRED"):
+        status = "OTHER"
+    raw = result.get("blockers")
+    blockers = sorted({x.strip().upper() for x in raw if isinstance(x, str) and x.strip()}) if isinstance(raw, list) else []
+    error = result.get("error_code")
+    failure = classify_failure_taxonomy(status=status, blockers=blockers,
+                                        error_code=error if isinstance(error, str) else "")
+    allowed = ("CHECK_FAILED", "GIT_LOCK_BUSY", "GIT_TESTS_FAILED", "GIT_DIVERGENCE_BLOCKED",
+               "GIT_SCOPE_VIOLATION", "GIT_PUSH_FAILED", "CONCURRENT_SCOPE_CONFLICT",
+               "AGENT_GUARD_CLAIM_FAILED", "AGENT_GUARD_RELEASE_FAILED", "DISPATCHER_EXCEPTION",
+               "PRE_EXECUTE_AUTHORIZATION_DENIED", "PRE_INTEGRATE_AUTHORIZATION_DENIED",
+               "CONCURRENT_REPLAY_EXHAUSTED", "GIT_WRITER_LOCK_RELEASE_FAILED",
+               "PROCESSING_STALE_DURING_LONG_RUNNING_CHECK_WITHOUT_SLOT_HEARTBEAT",
+               "GIT_PUSH_FAILED:PRE_PUSH_OWN_CLAIM_RELEASE_FAILED",
+               "GIT_DIVERGENCE_BLOCKED:BASE_NO_LONGER_REMOTE_TIP",
+               "GIT_DIVERGENCE_BLOCKED:CANDIDATE_NOT_FAST_FORWARD",
+               "GIT_SCOPE_VIOLATION:REPOSITORY_ARTIFACT_GUARD_FAILED")
+    labels = sorted({tag for tag in allowed if any(b == tag or b.startswith(tag + ":") for b in blockers)})
+    checks = result.get("checks")
+    failed, errors = set(), set()
+    for check in checks if isinstance(checks, list) else ():
+        if not isinstance(check, dict) or check.get("status") != "FAIL":
+            continue
+        kind = check.get("type")
+        failed.add(kind if kind in ("pytest", "py_compile", "git_diff_check", "frontend_build",
+                                    "sql_readonly_audit", "repository_contract_audit",
+                                    "worker_maintenance_history_readonly") else "other")
+        output = check.get("output")
+        if isinstance(output, str):
+            errors.update(re.findall(
+                r"(?m)^(?:E +)?(AssertionError|ImportError|ModuleNotFoundError|SyntaxError|TypeError|"
+                r"AttributeError|KeyError|PermissionError|FileNotFoundError|ValueError|TimeoutError|"
+                r"RuntimeError|IndentationError|NameError)(?=:|$)", output[-12000:]))
+    for blocker in blockers:
+        if blocker.startswith("DISPATCHER_EXCEPTION:"):
+            code = blocker.split(":", 2)[1]
+            if code in ("VALUEERROR", "RUNTIMEERROR", "OSERROR", "TIMEOUTEXPIRED", "GITGUARDERROR",
+                        "PERMISSIONERROR", "KEYERROR", "TYPEERROR", "FILENOTFOUNDERROR"):
+                errors.add(code)
+    matches = [c for c in learned if c.reusable and
+               str((c.evidence or {}).get("blocker_signature") or "").strip().upper() in blockers]
+    matches = registry._filter_superseded_capabilities(matches) if matches else []
+    key = ("CAPABILITY", matches[0].code) if len(matches) == 1 else ("BLOCKERS", blockers)
+    scope = sorted({v.strip() for v in paths if isinstance(v, str) and v.strip()}) if isinstance(paths, list) else []
+    boundary = "NOT_EVALUATED"
+    if automation is not None:
+        from tools.mirror_sync.worker_control_plane import automatic_repair_result_is_eligible
+        _, boundary = automatic_repair_result_is_eligible(result, automation)
+    return {
+        "status": status, "classification": failure["failure_class"], "category": failure["category"],
+        "blocker_codes": labels[:5], "failed_checks": sorted(failed), "exception_types": sorted(errors)[:5],
+        "automation_boundary": boundary, "capability_matches": len(matches),
+        "group_hint": (_fingerprint(json.dumps([status, key, scope], sort_keys=True))
+                       if scope and (blockers or matches) and len(matches) <= 1 else None),
+    }
+
+
+def _prior_evidence(incident_id, source, signature, archive, learned, lessons):
+    """Check explicit references and deterministic attempt slots without creating or replaying jobs."""
+    root = RESULTS_DIR.parent
+    if root.is_symlink() or (root / "maintenance").is_symlink():
+        return {"candidate_count": None, "sources": ["UNSAFE"]}
+    found = {}
+    def add(job, label):
+        if isinstance(job, str) and SAFE_JOB_ID.fullmatch(job) and job != source:
+            found.setdefault(job, set()).add(label)
+
+    if isinstance(archive, list):
+        for row in archive:
+            if isinstance(row, dict):
+                add(row.get("job_id"), "REJECTED" if row.get("terminal_state") == "REJECTED" else "ARCHIVE")
+    for cap in learned:
+        evidence = cap.evidence or {}
+        if cap.learned_from_incident == incident_id and evidence.get("source_job_id") == source:
+            add(evidence.get("repair_job_id"), "REGISTRY")
+    for lesson in lessons:
+        if lesson.get("source_job_id") == source:
+            same = isinstance(signature, str) and signature and str(lesson.get("problem_signature")).upper() == signature.upper()
+            add(lesson.get("certified_repair_job_id"), "LESSON" if same else "SOURCE_ONLY")
+
+    for attempt in range(1, maintenance.MAX_REPAIR_ATTEMPTS + 1):
+        job = planner.deterministic_repair_job_id(incident_id, attempt)
+        for folder in ("drafts", "pending", "processing", "done", "rejected", "results", "maintenance/repair_specs"):
+            directory = root / folder
+            path = directory / (job + ".json")
+            if directory.is_symlink() or path.is_symlink():
+                add(job, "UNSAFE")
+            elif path.is_file():
+                add(job, directory.name.upper())
+
+    evidence = {"candidate_count": len(found), "sources": sorted(set().union(*found.values()))}
+    if len(found) == 1:
+        job = next(iter(found))
+        evidence["candidate_fingerprint"] = _fingerprint(job)
+        terminal = None if "UNSAFE" in found[job] else _safe_result_summary(job)
+        evidence["published_terminal"] = bool(terminal and terminal["publication_verified"]
+                                               and terminal["percent_complete"] == 100)
+    return evidence
+
+
+def _history_links(pairs, candidates, source_refs, repair_references, learned) -> list[dict]:
     """Report distinct evidence for direct repairs and supersessions. Never close incidents."""
+    from tools.mirror_sync import worker_control_plane as control
+
+    root = RESULTS_DIR.parent
+    automation = None
+    state = control.repair_automation_state_path()
+    if (state == root / "maintenance" / "automation_state.json"
+            and not root.is_symlink() and not state.parent.is_symlink() and not state.is_symlink()
+            and state.is_file() and state.stat().st_size <= MAX_BYTES):
+        automation = control.load_repair_automation_state()
+    lessons = verified_knowledge_lessons(root) if not (root / "maintenance").is_symlink() else []
     links = []
     for incident_fp, source_fp in pairs:
         item = {"incident_fingerprint": incident_fp, "source_job_fingerprint": source_fp,
@@ -692,19 +809,25 @@ def _history_links(pairs, candidates, source_refs, repair_references) -> list[di
         if len(rows) != 1 or source_refs[source_fp] > 1:
             item["gap"] = "AMBIGUOUS_REFERENCE"
             continue
-        source, repair, reason, state, consistent = rows[0]
+        source, repair, reason, state, consistent, context = rows[0]
         if (not consistent or not isinstance(source, str) or not SAFE_JOB_ID.fullmatch(source)
                 or _fingerprint(source) != source_fp or source_refs[source_fp] != 1):
             item["gap"] = "UNVERIFIED_BINDING"
             continue
         item["state"] = state
-        original = _safe_result_summary(source)
+        original = _safe_terminal_payload(source)
         item["source_terminal_available"] = original is not None
         item["source_failure_verified"] = bool(
-            original and original["production_touched"] is False
-            and original["certification"] == "NOT_CERTIFIED"
-            and (original["quality_gate"] == "FAIL" or original["tests"] == "FAIL")
+            original and original.get("production_touched") is False
+            and original.get("certification") == "NOT_CERTIFIED"
+            and (original.get("quality_gate") == "FAIL" or original.get("tests") == "FAIL")
         )
+        if item["source_failure_verified"]:
+            incident_id, paths, signature, archive = context
+            item["diagnosis"] = _failure_evidence(original, paths, learned, automation)
+            item["prior_repair_evidence"] = _prior_evidence(
+                incident_id, source, signature, archive, learned, lessons
+            )
         if repair and (reason or state == "SUPERSEDED"):
             item["gap"] = "CONFLICTING_LINKS"
         elif repair:
@@ -798,7 +921,9 @@ def collect(source_job_id: str | None = None) -> dict:
                     "incident_id", "source_job_id", "repair_job_id", "state", "superseded_reason"
                 ) if k in payload and k in incident)
             )
-            candidates[_fingerprint(incident_id)].append((source_id, repair_id, reason, state, consistent))
+            context = (incident_id, payload.get("target_paths") or incident.get("target_paths"),
+                       signature, payload.get("repair_job_history") or incident.get("repair_job_history"))
+            candidates[_fingerprint(incident_id)].append((source_id, repair_id, reason, state, consistent, context))
         raw_attempts = payload.get("attempts", incident.get("attempts", 0))
         if type(raw_attempts) is not int or raw_attempts < 0:
             missing["invalid_attempts"] += 1
@@ -841,7 +966,7 @@ def collect(source_job_id: str | None = None) -> dict:
         )[:50],
         "pending_total": len(pending),
         "history_reconciliation": (
-            _history_links(pairs, candidates, source_refs, repair_references) if pairs else None
+            _history_links(pairs, candidates, source_refs, repair_references, learned_capabilities) if pairs else None
         ),
         "pending_sample": pending[:50],
         "production_touched_records": production_flags,
