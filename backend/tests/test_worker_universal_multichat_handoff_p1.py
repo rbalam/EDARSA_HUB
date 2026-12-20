@@ -721,11 +721,16 @@ def test_p1_req9_and_10_link_certified_resolution_and_gate0_end_to_end_continuit
         checks=[{"type": "repository_contract_audit", "status": "PASS", "request": GATE0_AUDIT_CONSTRAINTS}],
     )
 
-    # Step C: Control Plane reconciles & automatically links certified resolution back to original Gate0 handoff
+    # Step C: Keep the certified audit linked without counting an unmet dependency as a return.
     rec = handoff_mod.reconcile_cross_domain_handoffs(state_root=qroot)
-    assert GATE0_HANDOFF_ID in rec["returned_this_cycle"]
+    assert rec["isolated_errors"] == []
+    assert rec["returned_this_cycle"] == []
+    assert rec["returned_to_source_total"] == 0
+    assert rec["dispatched_this_cycle"] == []
+    assert len(dispatched) == 1
 
     final_doc = handoff_mod.load_handoff(GATE0_HANDOFF_ID, state_root=qroot)
+    assert final_doc["evidence_link"]["acceptance_criteria_verified"] is False
     assert final_doc["handoff_id"] == GATE0_HANDOFF_ID
     assert final_doc["request_key"] == GATE0_REQUEST_KEY
     assert final_doc["dependency_id"] == GATE0_DEPENDENCY_ID

@@ -830,3 +830,88 @@ def test_jarvis_passive_notice_receipt_does_not_execute_or_certify(tmp_path):
     assert notice["resolution_job_id"] is None and notice["production_touched"] is False
     wch.reconcile_cross_domain_handoffs(**kwargs)
     assert wch.load_handoff(hid, state_root=root) == notice
+
+
+@pytest.mark.parametrize("target", ["JARVIS", "WORKER_CONTROL_PLANE"])
+def test_scoped_semantic_owner_claim_does_not_redispatch_or_close(tmp_path, monkeypatch, target):
+    from concurrent.futures import ThreadPoolExecutor
+
+    assert "assign_semantic_owner" in sem_caps._CROSS_DOMAIN_HANDOFF_ALLOWED_CONSTRAINTS
+    actor = {"email": "reviewer@example.invalid", "active": True, "role": "admin"}
+    hid, jid, dep = "HO-OWNER-CASE", "JOB-OWNER-CASE", "DEP-OWNER-CASE"
+    cap = "REPOSITORY_CONTRACT_AUDIT_BOUNDED"
+    proof = dict(job_id=jid, status="READ_ONLY_COMPLETE", certification="CERTIFIED_READ_ONLY",
+                 tests="PASS", quality_gate="PASS", production_touched=False)
+    (tmp_path / "results").mkdir()
+    result_file = tmp_path / "results" / f"{jid}.json"
+    result_file.write_text(json.dumps({"scheduling": {"bounded_context": target}}), encoding="utf-8")
+    monkeypatch.setattr(wch, "_verify_terminal_result_certification",
+                        lambda job_id, **kw: dict(proof) if job_id == jid else None)
+    rec = dict(schema=wch.SCHEMA_HANDOFF, source_domain="ARQ_COMMITS", owner_domain=target,
+               target_domain=target, dependency_id=dep, handoff_id=hid, resolution_job_id=jid,
+               request_key="OWNER-REUSE-R1", payload_fingerprint="1" * 64, handoff_mode="READ_ONLY",
+               risk_level="LOW", lifecycle_state="ESCALATED_HUMAN_REQUIRED", has_executor=False,
+               executor_status="SEMANTIC_BLOCKER", exception_code="HANDOFF_SEMANTIC_CRITERIA_UNMET",
+               requested_capability=cap, requested_constraints={
+                   "paths": ["tools/mirror_sync/worker_cross_domain_handoff.py"],
+                   "search_terms": ["validate_handoff_constraints"]},
+               compatible_capabilities=[dict(code=cap, modes=["READ_ONLY"])],
+               source_resumed=False, dependency_satisfied=False, production_allowed=False,
+               production_touched=False, grants_target_permissions=False, auto_dispatch=True,
+               requires_human_intervention=True, acceptance_criteria=["domain_proof"],
+               evidence_link=dict(proof, resolution_job_id=jid, acceptance_criteria_verified=False),
+               semantic_validation=dict(satisfied=False, unmet_criteria=["domain_proof"]))
+    wch.save_handoff(rec, state_root=tmp_path)
+    other = dict(rec, handoff_id="HO-UNRELATED", request_key="OTHER-REUSE-R1")
+    wch.save_handoff(other, state_root=tmp_path)
+    c = dict(target_domain=target, existing_handoff_id=hid, resolution_job_id=jid,
+             dependency_id=dep, assign_semantic_owner=True)
+    req = dict(objective="Claim a single pending domain resolution without dispatch.",
+               mode="READ_ONLY", bounded_context=target, capability="CROSS_DOMAIN_HANDOFF_REGISTER",
+               request_key=rec["request_key"], constraints=c)
+
+    def claim(request=req, user=actor):
+        return wch.register_cross_domain_handoff(
+            request, current_user=user, state_root=tmp_path, submit_fn=pytest.fail,
+        )
+
+    checked = wch.validate_handoff_constraints(req, current_user=actor, state_root=tmp_path, dry_run=True)
+    assert checked["pending_update"] and not checked["duplicate"]
+    assert wch.load_handoff(hid, state_root=tmp_path) == rec
+    for field, value in (("assign_semantic_owner", 1), ("resolution_job_id", "JOB-OTHER"),
+                         ("dependency_id", "DEP-OTHER"), ("auto_dispatch", True),
+                         ("target_domain", "OTHER_DOMAIN"), ("semantic_assessment", {"satisfied": True})):
+        with pytest.raises(wch.HandoffError):
+            claim(dict(req, constraints={**c, field: value}))
+    with pytest.raises(wch.HandoffError):
+        claim(user={"email": actor["email"], "permissions": ["worker:status"]})
+    with pytest.raises(wch.HandoffError):
+        claim(dict(req, mode="MUTATION"))
+    with pytest.raises(wch.HandoffError):
+        claim(dict(req, request_key="OWNER-NEW-KEY"))
+    result_file.write_text(json.dumps({"scheduling": {"bounded_context": "OTHER_DOMAIN"}}), encoding="utf-8")
+    with pytest.raises(wch.HandoffError):
+        claim()
+    result_file.write_text(json.dumps({"scheduling": {"bounded_context": target}}), encoding="utf-8")
+    for changes in (dict(risk_level="HIGH"), dict(grants_target_permissions=True),
+                    dict(dependency_satisfied=True), dict(assigned_executor="other"),
+                    dict(semantic_validation={"satisfied": True}), dict(successor_spec={"id": "other"})):
+        wch.save_handoff({**rec, **changes}, state_root=tmp_path)
+        with pytest.raises(wch.HandoffError):
+            claim()
+    wch.save_handoff(dict(rec, history=[{"event": "CONCURRENT_EDIT"}]), state_root=tmp_path)
+    with pytest.raises(wch.HandoffConflictError):
+        wch._commit_semantic_owner_request(req, checked, current_user=actor, state_root=tmp_path, now_utc=None)
+    wch.save_handoff(rec, state_root=tmp_path)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        outcomes = list(pool.map(lambda _: claim()["status"], range(2)))
+    assert sorted(outcomes) == ["ASSIGNED_PENDING_TARGET_DELIVERY", "EXISTS"]
+    saved = wch.load_handoff(hid, state_root=tmp_path)
+    assert saved["assigned_executor"] == f"universal-worker-v4:{target}:SEMANTIC_RESOLUTION_OWNER"
+    assert saved["has_executor"] and saved["assigned_capability"] == cap
+    assert sum(x["event"] == "SEMANTIC_BLOCKER_OWNER_ASSIGNED" for x in saved["history"]) == 1
+    assert claim()["status"] == "EXISTS" and wch.load_handoff(hid, state_root=tmp_path) == saved
+    for k, v in rec.items():
+        if k not in {"has_executor", "executor_status"}:
+            assert saved[k] == v
+    assert wch.load_handoff(other["handoff_id"], state_root=tmp_path) == other

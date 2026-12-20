@@ -3479,6 +3479,7 @@ _CAPABILITY_METADATA["SQL_READONLY_PROFILE_AUDIT"] = {
 # A handoff request NEVER grants permissions to target_domain.
 _CROSS_DOMAIN_HANDOFF_ALLOWED_CONSTRAINTS: tuple[str, ...] = (
     "existing_handoff_id",
+    "assign_semantic_owner",
     "acceptance_criteria",
     "authorization_ref",
     "auto_dispatch",

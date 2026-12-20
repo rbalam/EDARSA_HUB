@@ -2227,6 +2227,140 @@ def classify_handoff_request(
     }
 
 
+def _assign_semantic_resolution_owner(rec: dict[str, Any], tgt: str, actor_email: str | None) -> None:
+    """Common G2 assignment only. No dispatch, acknowledgement or dependency change."""
+    now_str = utc_now()
+    cap = _select_compatible_readonly_capability(rec)
+    _ensure_history(rec)
+    rec["assigned_capability"] = cap
+    rec["assigned_executor"] = f"universal-worker-v4:{tgt}:SEMANTIC_RESOLUTION_OWNER"
+    rec["has_executor"] = True
+    rec["executor_status"] = "ASSIGNED_PENDING_TARGET_DELIVERY"
+    rec["next_allowed_action"] = "DELIVER_DOMAIN_CRITERIA_RESOLUTION"
+    rec["updated_at_utc"] = now_str
+    _append_history(
+        rec,
+        "SEMANTIC_BLOCKER_OWNER_ASSIGNED",
+        actor_email=actor_email,
+        details={
+            "target_domain": tgt,
+            "assigned_capability": cap,
+            "dependency_satisfied_preserved": False,
+        },
+    )
+
+
+def _validate_semantic_owner_request(
+    request: Mapping[str, Any], *, current_user: Mapping[str, Any] | None,
+    state_root: Path, now_utc: datetime | None,
+) -> dict[str, Any]:
+    """Only the existing target may claim its own verified, blocked, read-only result."""
+    c = request["constraints"]
+    required = {"existing_handoff_id", "dependency_id", "target_domain",
+                "resolution_job_id", "assign_semantic_owner"}
+    if (set(c) != required or c["assign_semantic_owner"] is not True
+            or request.get("mode") != "READ_ONLY" or not current_user):
+        raise HandoffSecurityError("HANDOFF_OWNER_REQUEST_INVALID")
+    hid = _validate_optional_token(c["existing_handoff_id"], field_name="existing_handoff_id", job_id_style=True)
+    jid = _validate_optional_token(c["resolution_job_id"], field_name="resolution_job_id", job_id_style=True)
+    dep = _validate_optional_token(c["dependency_id"], field_name="dependency_id", job_id_style=True)
+    tgt = validate_domain_token(c["target_domain"], field_name="target_domain")
+    rec = load_handoff(hid, state_root=state_root) if hid else None
+    if not rec or not jid or not dep or not rec.get("request_key") or not rec.get("payload_fingerprint"):
+        raise HandoffConflictError("HANDOFF_OWNER_RECORD_INCOMPLETE")
+    if (request.get("bounded_context") != tgt or rec.get("owner_domain") != tgt
+            or rec.get("target_domain") != tgt or rec.get("handoff_id") != hid
+            or rec.get("dependency_id") != dep or rec.get("resolution_job_id") != jid
+            or request.get("request_key") != rec["request_key"]):
+        raise HandoffConflictError("HANDOFF_OWNER_BINDING_MISMATCH")
+    actor = _resolve_canonical_dispatch_identity(rec, current_user=current_user)
+    email = _clean(actor.get("email")).lower()
+    _, _, admin = _extract_roles_and_perms(actor)
+    scopes = actor.get("allowed_domains") or actor.get("domains") or actor.get("bounded_contexts")
+    if not admin and (not isinstance(scopes, (list, tuple, set, frozenset)) or tgt not in scopes):
+        raise HandoffSecurityError("HANDOFF_TARGET_DOMAIN_FORBIDDEN")
+    if (rec.get("handoff_mode") != "READ_ONLY" or rec.get("risk_level") != "LOW"
+            or rec.get("grants_target_permissions") is not False
+            or rec.get("production_allowed") is not False or rec.get("production_touched") is not False
+            or rec.get("dependency_satisfied") is not False or rec.get("source_resumed") is not False
+            or rec.get("lifecycle_state") != "ESCALATED_HUMAN_REQUIRED"
+            or rec.get("exception_code") != "HANDOFF_SEMANTIC_CRITERIA_UNMET"
+            or rec.get("successor_spec") is not None or rec.get("resumed_job_id")
+            or rec.get("superseded_by_handoff_id") or rec.get("cycle_broken_reference")):
+        raise HandoffSecurityError("HANDOFF_OWNER_STATE_FORBIDDEN")
+    auth = _revalidate_dispatch_authorization(rec, actor=actor, state_root=state_root, now_utc=now_utc)
+    if rec.get("authorization_ref") and auth.get("verified") is not True:
+        raise HandoffSecurityError("HANDOFF_OWNER_AUTHORIZATION_INVALID")
+    sem, ev = rec.get("semantic_validation"), rec.get("evidence_link")
+    if (not isinstance(sem, Mapping) or sem.get("satisfied") is not False or not sem.get("unmet_criteria")
+            or not isinstance(ev, Mapping) or ev.get("resolution_job_id") != jid
+            or ev.get("acceptance_criteria_verified") is not False or ev.get("production_touched") is not False):
+        raise HandoffConflictError("HANDOFF_OWNER_EVIDENCE_MISMATCH")
+    verified = _verify_terminal_result_certification(jid, state_root=state_root)
+    if (not verified or verified.get("job_id") != jid or verified.get("status") != "READ_ONLY_COMPLETE"
+            or verified.get("certification") != "CERTIFIED_READ_ONLY"
+            or verified.get("production_touched") is not False
+            or any(verified.get(k) != ev.get(k) for k in ("status", "certification", "tests", "quality_gate", "published_result_commit"))):
+        raise HandoffSecurityError("HANDOFF_TERMINAL_CERTIFICATION_INVALID")
+    raw = _read_json_safe(state_root / "results" / f"{jid}.json") or {}
+    matched, result_domain = _resolution_domain_matches_handoff(
+        raw, jid, target_domain=tgt, handoff_id=hid, state_root=state_root,
+    )
+    if not matched or not result_domain:
+        raise HandoffSecurityError("HANDOFF_RESOLUTION_DOMAIN_MISMATCH")
+    cap = _select_compatible_readonly_capability(rec)
+    if not cap or cap != rec.get("requested_capability") or cap == "READ_ONLY_CANARY":
+        raise HandoffSecurityError("HANDOFF_CAPABILITY_INCOMPATIBLE")
+    check = resolve_compatible_capabilities(
+        target_domain=tgt, handoff_mode="READ_ONLY", requested_capability=cap,
+        requested_constraints=rec.get("requested_constraints") or {}, incident_id=rec.get("incident_id"),
+    )
+    if (check.get("compatible") is not True or check.get("executable") is not True
+            or check.get("selected_mode") != "READ_ONLY"
+            or check.get("selected_capability") != cap):
+        raise HandoffSecurityError("HANDOFF_CAPABILITY_INCOMPATIBLE")
+    already = (rec.get("has_executor") is True and rec.get("assigned_capability") == cap
+               and rec.get("assigned_executor") == f"universal-worker-v4:{tgt}:SEMANTIC_RESOLUTION_OWNER"
+               and rec.get("executor_status") == "ASSIGNED_PENDING_TARGET_DELIVERY")
+    if not already and (rec.get("has_executor") is not False or rec.get("assigned_executor")
+                        or rec.get("assigned_capability") or rec.get("executor_status") != "SEMANTIC_BLOCKER"):
+        raise HandoffConflictError("HANDOFF_OWNER_CONFLICT")
+    return {"owner_request": True, "existing_handoff": rec, "duplicate": already,
+            "pending_update": not already, "actor_email": email, "handoff_id": hid,
+            "dependency_id": dep, "target_domain": tgt, "classification": rec,
+            "production_touched": False}
+
+
+def _commit_semantic_owner_request(
+    request: Mapping[str, Any], validated: Mapping[str, Any], *,
+    current_user: Mapping[str, Any] | None, state_root: Path, now_utc: datetime | None,
+) -> dict[str, Any]:
+    import fcntl
+
+    hid = validated["handoff_id"]
+    root = handoffs_dir(state_root)
+    with open(root / f"{hid}.supersede.lock", "a+", encoding="utf-8") as first, \
+            open(root / f"{hid}.successor.lock", "a+", encoding="utf-8") as second:
+        fcntl.flock(first.fileno(), fcntl.LOCK_EX)
+        fcntl.flock(second.fileno(), fcntl.LOCK_EX)
+        checked = _validate_semantic_owner_request(
+            request, current_user=current_user, state_root=state_root, now_utc=now_utc,
+        )
+        rec = checked["existing_handoff"]
+        if not checked["duplicate"]:
+            if rec != validated["existing_handoff"]:
+                raise HandoffConflictError("HANDOFF_OWNER_RECORD_CHANGED")
+            _assign_semantic_resolution_owner(rec, checked["target_domain"], checked["actor_email"])
+            save_handoff(rec, state_root=state_root)
+        return {"status": "EXISTS" if checked["duplicate"] else rec["executor_status"],
+                "handoff_updated": not checked["duplicate"], "duplicate_prevented": True,
+                "job_id": rec["resolution_job_id"], "handoff_id": hid, "dependency_id": rec["dependency_id"],
+                "target_domain": rec["target_domain"], "source_domain": rec["source_domain"],
+                "lifecycle_state": rec["lifecycle_state"], "executor_status": rec["executor_status"],
+                "assigned_executor": rec["assigned_executor"], "next_allowed_action": rec["next_allowed_action"],
+                "dependency_satisfied": False, "production_touched": False, "handoff": rec}
+
+
 def validate_handoff_constraints(
     request: Mapping[str, Any],
     *,
@@ -2271,10 +2405,16 @@ def validate_handoff_constraints(
         "successor_spec",
         "existing_handoff_id",
         "semantic_assessment",
+        "assign_semantic_owner",
     }
     extra = sorted(set(constraints.keys()) - allowed_keys)
     if extra:
         raise HandoffError(f"SEMANTIC_CONSTRAINTS_UNSUPPORTED:{','.join(extra)}")
+
+    if "assign_semantic_owner" in constraints:
+        return _validate_semantic_owner_request(
+            request, current_user=current_user, state_root=qroot, now_utc=now_utc,
+        )
 
     if "existing_handoff_id" in constraints:
         if "semantic_assessment" in constraints:
@@ -6053,6 +6193,11 @@ def register_cross_domain_handoff(
         dry_run=False,
     )
 
+    if validated.get("owner_request") is True:
+        return _commit_semantic_owner_request(
+            request, validated, current_user=current_user, state_root=qroot, now_utc=now_utc,
+        )
+
     if validated.get("semantic_assessment_update") is True:
         existing_ho = validated["existing_handoff"]
         return link_certified_resolution_to_handoff(
@@ -8196,25 +8341,7 @@ def reconcile_handoff_backlog_and_unblock_cycles(
             _clean(rec.get("resolution_job_id")) and isinstance(rec.get("semantic_validation"), Mapping) and rec["semantic_validation"].get("satisfied") is False
         ):
             if rec.get("has_executor") is not True or _clean(rec.get("executor_status")).upper() != "ASSIGNED_PENDING_TARGET_DELIVERY":
-                now_str = utc_now()
-                cap = _select_compatible_readonly_capability(rec)
-                _ensure_history(rec)
-                rec["assigned_capability"] = cap
-                rec["assigned_executor"] = f"universal-worker-v4:{tgt}:SEMANTIC_RESOLUTION_OWNER"
-                rec["has_executor"] = True
-                rec["executor_status"] = "ASSIGNED_PENDING_TARGET_DELIVERY"
-                rec["next_allowed_action"] = "DELIVER_DOMAIN_CRITERIA_RESOLUTION"
-                rec["updated_at_utc"] = now_str
-                _append_history(
-                    rec,
-                    "SEMANTIC_BLOCKER_OWNER_ASSIGNED",
-                    actor_email=actor_email,
-                    details={
-                        "target_domain": tgt,
-                        "assigned_capability": cap,
-                        "dependency_satisfied_preserved": False,
-                    },
-                )
+                _assign_semantic_resolution_owner(rec, tgt, actor_email)
                 semantic_owner_assigned.append(hid)
                 dirty_ids.add(hid)
             continue
