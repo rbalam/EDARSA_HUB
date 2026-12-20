@@ -1,0 +1,49 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 40,
+        "paths": [
+          "tools/mirror_sync/worker_autonomous_continuity.py",
+          "tools/mirror_sync/worker_cross_domain_handoff.py",
+          "backend/modules/worker_ingress/semantic_capabilities.py"
+        ],
+        "search_terms": [
+          "run_authorized_successor_activation_stage",
+          "run_persistent_recovery_stage",
+          "native_source_resumptions",
+          "native_certified_returns",
+          "worker_v44",
+          "worker_v45"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-6C59D5AD0058E417C93E3B40",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-ARCHITECTURE-WORKERCONTROLP-3FC26272ECF88208 ARCHITECTURE->WORKER_CONTROL_PLANE] Coordinar preparacion tecnica V4.4 ZERO HUMAN RELAY con propietario Worker Control Plane, reutilizando diagnostico certificado y funciones V4.3; definir parche exacto, pruebas de desconexion, rollback y compatibilidad con liberacion urgente, sin aplicar cambios",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
