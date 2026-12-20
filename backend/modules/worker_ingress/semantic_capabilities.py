@@ -849,6 +849,10 @@ _DEV_VERIFICATION_TEST_FORBIDDEN_TOKENS = (
 # Reviewed bounded-context ownership for legacy/non-module files.
 # Default mutation scope remains _G3_ROOTS; contexts may only add exact paths.
 _DEV_CONTEXT_PATH_OWNERSHIP: dict[str, frozenset[str]] = {
+    "SCHEDULER": frozenset({
+        "backend/core/scheduler/job_logger.py",
+        "backend/core/scheduler/routes.py",
+    }),
     "COMERCIAL_ANALYTICS": frozenset({
         "backend/core/kpis_canonicos/service.py",
         "backend/database/migrations/20261130_001_comercial_kpi_catalog_v1.sql",
