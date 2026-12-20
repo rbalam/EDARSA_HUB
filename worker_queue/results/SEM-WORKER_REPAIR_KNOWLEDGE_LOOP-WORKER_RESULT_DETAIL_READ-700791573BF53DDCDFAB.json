@@ -1,0 +1,82 @@
+{
+  "base_sha": "5501c1e47459972d99f22b34112541da81758777",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_RESULT_DETAIL_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-20T00:59:12Z",
+  "execution_base_sha": "5501c1e47459972d99f22b34112541da81758777",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-WORKER_REPAIR_KNOWLEDGE_LOOP-WORKER_RESULT_DETAIL_READ-700791573BF53DDCDFAB",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-20T01:01:08Z",
+  "quality_gate": "PASS",
+  "result_detail_evidence": {
+    "checks": [
+      {
+        "blockers": [
+          "check_failed:pytest"
+        ],
+        "certification": "NOT_CERTIFIED",
+        "evidence_availability": {
+          "autonomous_engineering_evidence": "NOT_APPLICABLE",
+          "maintenance_history_evidence": "NOT_APPLICABLE",
+          "qa_stress_evidence": "NOT_APPLICABLE",
+          "repository_contract_evidence": "NOT_APPLICABLE",
+          "sql_readonly_evidence": "NOT_APPLICABLE",
+          "worker_result_semantic_evidence": "NOT_APPLICABLE"
+        },
+        "evidence_status": "FAILED_RESULT_NO_STRUCTURED_EVIDENCE",
+        "evidence_truncated": false,
+        "failed_checks": [
+          {
+            "assertion_lines": [
+              "E   AssertionError: assert 'unlink(' not in '#!/usr/bin/...it(main())\\n'",
+              "E     'unlink(' is contained here:",
+              "E               p.unlink(missing_ok=True)",
+              "E     ?           +++++++",
+              "E                       removed += 1",
+              "E               except OSError:",
+              "E                   continue...",
+              "E     ...Full output truncated (2908 lines hidden), use '-vv' to show",
+              "FAILED tests/test_worker_control_plane_contract.py::test_orphan_claims_are_quarantined_not_deleted"
+            ],
+            "output": "============================= test session starts ==============================\nplatform linux -- Python 3.11.18, pytest-9.0.2, pluggy-1.6.0\nrootdir: /tmp/edarsahub-worker-jobs/SEM-REQUEST-7FA4CC73AE4CE555898A65F9/backend\nconfigfile: pytest.ini\nplugins: asyncio-1.4.0, anyio-4.12.1\nasyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function\ncollected 62 items\n\ntests/test_universal_job_dispatcher_python_runtime.py ............       [ 19%]\ntests/test_worker_control_plane_contract.py .F........                   [ 35%]\ntests/test_worker_git_concurrency_wk14.py ..........                     [ 51%]\ntests/test_worker_maintenance_history_readonly.py ...................... [ 87%]\n........                                                                 [100%]\n\n=================================== FAILURES ===================================\n________________ test_orphan_claims_are_quarantined_not_deleted ________________\ntests/test_worker_control_plane_contract.py:28: in test_orphan_claims_are_quarantined_not_deleted\n    assert \"unlink(\" not in text\nE   AssertionError: assert 'unlink(' not in '#!/usr/bin/...it(main())\\n'\nE     \nE     'unlink(' is contained here:\nE               p.unlink(missing_ok=True)\nE     ?           +++++++\nE                       removed += 1\nE               except OSError:\nE                   continue...\nE     \nE     ...Full output truncated (2908 lines hidden), use '-vv' to show\n=========================== short test summary info ============================\nFAILED tests/test_worker_control_plane_contract.py::test_orphan_claims_are_quarantined_not_deleted\n========================= 1 failed, 61 passed in 2.19s =========================",
+            "returncode": 1,
+            "status": "FAIL",
+            "type": "pytest"
+          }
+        ],
+        "files_changed": [
+          "backend/tests/test_universal_job_dispatcher_python_runtime.py",
+          "backend/tests/test_worker_control_plane_contract.py",
+          "backend/tests/test_worker_git_concurrency_wk14.py",
+          "backend/tests/test_worker_maintenance_history_readonly.py",
+          "tools/mirror_sync/git_divergence_guard.py",
+          "tools/mirror_sync/universal_job_dispatcher.py",
+          "tools/mirror_sync/worker_control_plane.py",
+          "tools/mirror_sync/worker_maintenance_history_readonly.py"
+        ],
+        "percent_complete": 80,
+        "production_touched": false,
+        "quality_gate": "FAIL",
+        "result_status": "GIT_TESTS_FAILED",
+        "source_completed_at_utc": "2026-12-20T00:57:57Z",
+        "source_job_id": "SEM-REQUEST-7FA4CC73AE4CE555898A65F9",
+        "source_terminal": true,
+        "tests": "FAIL"
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-20T00:59:12Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
