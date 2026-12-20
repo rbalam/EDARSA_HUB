@@ -806,7 +806,15 @@ def _reported_keyerror(checks):
     frame = re.findall(r"(?m)^(?:backend/)?tests/(test_[a-zA-Z0-9_]{1,160}\.py):([1-9][0-9]{0,5}): KeyError$", output)
     node = re.findall(r"(?m)^FAILED (?:backend/)?tests/(test_[a-zA-Z0-9_]{1,160}\.py)::"
                       r"(?:[A-Za-z_]\w*::)?(test_[a-zA-Z0-9_]{1,180})(?:\[[^\n]*\])?(?: - .*)?$", output)
-    if len(frame) != 1 or len(node) != 1 or frame[0][0] != node[0][0]:
+    if len(node) != 1:
+        return hint
+    if not frame and node[0][0].startswith("test_worker_"):
+        # pytest also reports a single named frame. Only report a closed field, never an exception value.
+        names = re.findall(r"(?m)^(?:backend/)?tests/(test_worker_[a-zA-Z0-9_]{1,153}\.py):"
+                           r"([1-9][0-9]{0,5}): in (test_[a-zA-Z0-9_]{1,180})$", output)
+        if len(names) == 1 and names[0][0] == node[0][0] and names[0][2] == node[0][1]:
+            frame = [(names[0][0], names[0][1])]
+    if len(frame) != 1 or frame[0][0] != node[0][0]:
         return hint
     hint.update({"pytest_binding": "SINGLE_TRACE_ONLY", "reported_contract_field": field})
     # A traceback is a diagnostic clue, never a certification or a repair instruction.
@@ -841,16 +849,24 @@ def _current_worker_test(checks):
     path = folder / filename
     unknown = {"trace_scope": "SOURCE_UNCONFIRMED"}
     try:
-        if (folder.parent.is_symlink() or folder.is_symlink() or path.is_symlink()
-                or not path.is_file() or path.stat().st_size > MAX_BYTES):
+        if folder.parent.is_symlink() or folder.is_symlink() or path.is_symlink():
+            return unknown
+        if not path.exists():
+            return {"trace_scope": "TEST_FILE_ABSENT"}
+        if not path.is_file() or path.stat().st_size > MAX_BYTES:
             return unknown
         tree = ast.parse(path.read_text(encoding="utf-8"))
     except (OSError, SyntaxError, ValueError, RecursionError):
-        return unknown
+        return {"trace_scope": "TEST_SOURCE_UNREADABLE"}
     tests = [n for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))
-             and n.name == name and n.lineno <= line <= n.end_lineno]
+             and n.name == name]
+    if not tests:
+        return {"trace_scope": "SYMBOL_ABSENT"}
     if len(tests) != 1:
-        return unknown
+        return {"trace_scope": "AMBIGUOUS_SYMBOL"}
+    if not tests[0].lineno <= line <= tests[0].end_lineno:
+        return {"trace_scope": "TEST_LINE_DRIFT", "historical_line": line,
+                "current_first_line": tests[0].lineno, "current_last_line": tests[0].end_lineno}
     # Only a repository symbol and a coordinate. No exception value, arguments or job IDs.
     return {"trace_scope": "CURRENT_TEST_ONLY", "test_module": path.stem,
             "test_symbol": tests[0].name, "test_line": line}
@@ -1055,6 +1071,138 @@ def _published_chain(original, source, incident, repair, successor, source_refs,
             "repair_terminal_certified": True, "successor_terminal_certified": True}
 
 
+def _archived_source_evidence(source, original):
+    """Inspect only the verified original request. Never execute or promote archived jobs."""
+    if (not isinstance(source, str) or not SAFE_JOB_ID.fullmatch(source)
+            or original.get("job_id") != source or original.get("production_touched") is not False
+            or original.get("certification") != "NOT_CERTIFIED"
+            or "FAIL" not in (original.get("quality_gate"), original.get("tests"))):
+        return {"archive_status": "SOURCE_UNVERIFIED"}
+    from tools.mirror_sync import worker_control_plane as control
+
+    root = RESULTS_DIR.parent
+    unsafe = {"archive_status": "ARCHIVE_UNSAFE"}
+    try:
+        if root.is_symlink() or RESULTS_DIR.is_symlink():
+            return unsafe
+        found = []
+        for name in ("done", "rejected"):
+            folder = root / name
+            path = folder / (source + ".json")
+            if folder.is_symlink() or path.is_symlink():
+                return unsafe
+            if path.is_file():
+                found.append((name, path))
+        if len(found) != 1:
+            return {"archive_status": "MULTIPLE_RECORDS" if found else "NOT_IN_DONE_OR_REJECTED"}
+        name, path = found[0]
+        envelope = _safe_file(path, root / name)
+    except (OSError, ValueError, RecursionError):
+        return unsafe
+
+    job = envelope.get("job", envelope)
+    if (not isinstance(job, dict) or job.get("job_id") != source
+            or envelope.get("job_id", source) != source):
+        return {"archive_status": "JOB_BINDING_MISMATCH"}
+    if (job.get("production_allowed", envelope.get("production_allowed")) is not False
+            or any(row.get("production_allowed", False) is not False
+                   or row.get("production_touched", False) is not False
+                   or row.get("target_branch", control.DEV_BRANCH) != control.DEV_BRANCH
+                   for row in (envelope, job))):
+        return {"archive_status": "SCOPE_UNVERIFIED"}
+
+    info = {"archive_status": "MATCHED", "archive_location": name.upper()}
+    if original.get("status") == "BLOCKED":
+        key = "_worker_stale_requeue_count"
+        seen = [r[key] for r in (envelope, job) if key in r]
+        if not seen:
+            info["archive_requeue"] = "ABSENT"
+        elif any(type(n) is not int or n < 0 for n in seen) or len(set(seen)) != 1:
+            info["archive_requeue"] = "INVALID_OR_CONFLICTING"
+        elif key in original and (type(original[key]) is not int or original[key] != seen[0]):
+            info["archive_requeue"] = "RESULT_CONFLICT"
+        else:
+            info["archive_requeue"] = "ONE" if seen[0] == 1 else "OTHER_COUNT"
+    # A reference on a request cannot substitute for a published result.
+    for key, label in (("repair_job_id", "archive_repair_ref"), ("successor_job_id", "archive_successor_ref")):
+        refs = [r[key] for r in (envelope, job) if r.get(key) is not None]
+        if refs:
+            if all(isinstance(x, str) and SAFE_JOB_ID.fullmatch(x) and x != source for x in refs) and len(set(refs)) == 1:
+                info[label] = _fingerprint(refs[0])
+            else:
+                info[label + "_invalid"] = True
+    return info
+
+
+def _requeue_audit(source, original, budget):
+    """Look up only this exact terminal failure in the Control Plane log within a shared byte cap."""
+    from tools.mirror_sync import worker_control_plane as control
+
+    root = RESULTS_DIR.parent
+    log = control.AUDIT
+    unavailable = {"processing_audit": "UNAVAILABLE"}
+    if (not isinstance(source, str) or not SAFE_JOB_ID.fullmatch(source)
+            or original.get("job_id") != source or original.get("production_touched") is not False
+            or original.get("certification") != "NOT_CERTIFIED" or original.get("status") != "BLOCKED"
+            or log.parent != root or root.is_symlink() or log.is_symlink() or not log.is_file()):
+        return unavailable
+    name = source + ".json"
+    key = name.encode("ascii")
+    events = {"STALE_PROCESSING_REQUEUED": [], "STALE_PROCESSING_TERMINATED": []}
+    deferred = 0
+    try:
+        size = log.stat().st_size
+        take = min(size, budget["remaining"])
+        if take <= 0:
+            return unavailable
+        budget["remaining"] -= take
+        tail = size > take
+        with log.open("rb") as stream:
+            stream.seek(size - take)
+            if tail:
+                stream.readline(take)
+            while stream.tell() < size:
+                raw = stream.readline(min(MAX_BYTES + 1, size - stream.tell()))
+                if not raw or len(raw) > MAX_BYTES or not raw.endswith(b"\n"):
+                    return {"processing_audit": "INCOMPLETE"}
+                if key not in raw or b"STALE_PROCESSING_" not in raw:
+                    continue
+                row = json.loads(raw)
+                if not isinstance(row, dict) or row.get("job_file") != name:
+                    continue
+                event = row.get("event")
+                if not isinstance(event, str) or row.get("production_touched") is not False:
+                    return {"processing_audit": "UNVERIFIED"}
+                if event == "STALE_PROCESSING_DEFERRED_ACTIVE_OWNERSHIP":
+                    deferred += 1
+                if event not in events:
+                    continue
+                at = control._parse_canonical_utc(row.get("at_utc"))
+                age = row.get("age_seconds")
+                if (not at or type(age) is not int or age < 0 or events[event]
+                        or (event == "STALE_PROCESSING_REQUEUED" and
+                            (type(row.get("retry_count")) is not int or row["retry_count"] != 1))):
+                    return {"processing_audit": "AMBIGUOUS_OR_INVALID"}
+                events[event].append((at, age))
+    except (OSError, ValueError, TypeError, RecursionError, OverflowError):
+        return unavailable
+
+    start, end = events.values()
+    out = {"processing_audit": "TAIL" if tail else "FILE_SNAPSHOT", "deferred_events": deferred,
+           "requeue_observed": bool(start), "termination_observed": bool(end)}
+    terminal = control._parse_canonical_utc(original.get("completed_at_utc"))
+    if end and (not terminal or not 0 <= (end[0][0] - terminal).total_seconds() <= 60):
+        return {"processing_audit": "TERMINAL_TIME_UNCONFIRMED"}
+    if start and terminal and start[0][0] > terminal:
+        return {"processing_audit": "TIME_CONFLICT"}
+    if end:
+        out["terminal_file_age_seconds"] = end[0][1]
+    if start and end:
+        out["first_file_age_seconds"] = start[0][1]
+        out["seconds_between_events"] = int((end[0][0] - start[0][0]).total_seconds())
+    return out
+
+
 def _history_links(pairs, candidates, source_refs, repair_references, learned, successor_refs=None) -> list[dict]:
     """Report distinct evidence for direct repairs and supersessions. Never close incidents."""
     from tools.mirror_sync import worker_control_plane as control
@@ -1069,6 +1217,7 @@ def _history_links(pairs, candidates, source_refs, repair_references, learned, s
     lessons = verified_knowledge_lessons(root) if not (root / "maintenance").is_symlink() else []
     links = []
     recent_scopes = None
+    audit_budget = {"remaining": 32 * MAX_BYTES}
     reverse = {pair: set() for pair in pairs}
     scanned = False
     for incident_fp, source_fp in pairs:
@@ -1098,6 +1247,9 @@ def _history_links(pairs, candidates, source_refs, repair_references, learned, s
         if item["source_failure_verified"]:
             incident_id, paths, signature, archive = context
             item["diagnosis"] = _failure_evidence(original, paths, learned, automation)
+            item["archive_evidence"] = _archived_source_evidence(source, original)
+            if "PROCESSING_STALE_AFTER_SINGLE_REQUEUE" in item["diagnosis"].get("blocker_codes", ()):
+                item["archive_evidence"].update(_requeue_audit(source, original, audit_budget))
             item["prior_repair_evidence"] = _prior_evidence(
                 incident_id, source, signature, archive, learned, lessons
             )

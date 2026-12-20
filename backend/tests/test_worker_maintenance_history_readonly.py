@@ -678,6 +678,100 @@ def test_keyerror_context_rejects_free_text_ambiguous_and_truncated_traces():
     assert diagnose("No traceback") == {}
 
 
+def test_g12_archive_and_processing_events_are_scoped_to_original(tmp_path, monkeypatch):
+    from tools.mirror_sync import worker_control_plane as control
+
+    job = "PRIVATE-SOURCE"
+    failure = dict(job_id=job, status="BLOCKED", certification="NOT_CERTIFIED", quality_gate="FAIL",
+                   blockers=["processing_stale_after_single_requeue"], production_touched=False,
+                   completed_at_utc="2026-12-16T12:04:00Z")
+    monkeypatch.setattr(audit, "RESULTS_DIR", tmp_path / "results")
+    rejected, done = tmp_path / "rejected", tmp_path / "done"
+    for directory in (rejected, done, audit.RESULTS_DIR):
+        directory.mkdir()
+    name = job + ".json"
+    request = dict(job={"job_id": job, "production_allowed": False, "target_branch": control.DEV_BRANCH},
+                   _worker_stale_requeue_count=1, note="PRIVATE-NOTE")
+    read = audit._archived_source_evidence
+    assert read(job, failure)["archive_status"] == "NOT_IN_DONE_OR_REJECTED"
+    _write(rejected, name, request)
+    info = read(job, failure)
+    assert info["archive_requeue"] == "ONE" and info["archive_location"] == "REJECTED"
+    assert "PRIVATE" not in json.dumps(info)
+    assert read(job, dict(failure, _worker_stale_requeue_count=2))["archive_requeue"] == "RESULT_CONFLICT"
+    assert read(job, dict(failure, production_touched=True))["archive_status"] == "SOURCE_UNVERIFIED"
+    _write(done, name, request)
+    assert read(job, failure)["archive_status"] == "MULTIPLE_RECORDS"
+    (done / name).unlink()
+    for changes, reason in (({"job_id": "OTHER"}, "JOB_BINDING_MISMATCH"),
+                            ({"production_allowed": True}, "SCOPE_UNVERIFIED"),
+                            ({"target_branch": "OTHER"}, "SCOPE_UNVERIFIED")):
+        _write(rejected, name, dict(request, job={**request["job"], **changes}))
+        assert read(job, failure)["archive_status"] == reason
+    _write(rejected, name, dict(request, _worker_stale_requeue_count=True))
+    assert read(job, failure)["archive_requeue"] == "INVALID_OR_CONFLICTING"
+    (rejected / name).rename(done / "other.json")
+    (rejected / name).symlink_to(done / "other.json")
+    assert read(job, failure)["archive_status"] == "ARCHIVE_UNSAFE"
+
+    log = tmp_path / "control-plane-audit.jsonl"
+    monkeypatch.setattr(control, "AUDIT", log)
+    def inspect(limit=100000):
+        return audit._requeue_audit(job, failure, {"remaining": limit})
+
+    assert inspect()["processing_audit"] == "UNAVAILABLE"
+    first = dict(event="STALE_PROCESSING_REQUEUED", job_file=name, age_seconds=135, retry_count=1,
+                 production_touched=False, at_utc="2026-12-16T12:00:00Z")
+    last = dict(first, event="STALE_PROCESSING_TERMINATED", age_seconds=240, at_utc="2026-12-16T12:04:01Z")
+    deferred = dict(first, event="STALE_PROCESSING_DEFERRED_ACTIVE_OWNERSHIP", ownership="PRIVATE-NOTE")
+    def write_events(*events):
+        log.write_text("".join(json.dumps(e) + "\n" for e in events), encoding="utf-8")
+
+    write_events(first, dict(first, job_file="X" + name), deferred, last)
+    view = inspect()
+    assert view["seconds_between_events"] == 241 and view["terminal_file_age_seconds"] == 240
+    assert view["deferred_events"] == 1 and "PRIVATE" not in json.dumps(view)
+    assert inspect(0)["processing_audit"] == "UNAVAILABLE"
+    assert inspect(16)["processing_audit"] == "TAIL"
+    write_events(first, first, last)
+    assert inspect()["processing_audit"] == "AMBIGUOUS_OR_INVALID"
+    write_events(first, dict(last, production_touched=True))
+    assert inspect()["processing_audit"] == "UNVERIFIED"
+    write_events(first, dict(last, at_utc="2026-12-16T12:07:00Z"))
+    assert inspect()["processing_audit"] == "TERMINAL_TIME_UNCONFIRMED"
+    log.rename(tmp_path / "other.log")
+    log.symlink_to(tmp_path / "other.log")
+    assert inspect()["processing_audit"] == "UNAVAILABLE"
+
+
+def test_g12_line_drift_keeps_unverified_test_and_values_private(tmp_path, monkeypatch):
+    monkeypatch.setattr(audit, "ROOT", tmp_path)
+    folder = tmp_path / "backend" / "tests"
+    folder.mkdir(parents=True)
+    path = folder / "test_worker_example.py"
+    trace = ("tests/test_worker_example.py:32: in test_contract\nE   KeyError: 'PRIVATE'\n"
+             "FAILED tests/test_worker_example.py::test_contract - KeyError: 'PRIVATE'\n")
+    def check(body=trace):
+        return audit._execution_context({}, "GIT_TESTS_FAILED", [
+            {"type": "pytest", "status": "FAIL", "output": body}
+        ], include_trace_gap=True)
+    assert check()["trace_scope"] == "TEST_FILE_ABSENT"
+    path.write_text("def test_contract():\n    pass\n", encoding="utf-8")
+    moved = check()
+    assert moved["trace_scope"] == "TEST_LINE_DRIFT" and moved["historical_line"] == 32
+    assert "test_symbol" not in moved and "PRIVATE" not in json.dumps(moved)
+    allowed = check(trace.replace("'PRIVATE'", "'status'"))
+    assert allowed["reported_contract_field"] == "status" and allowed["pytest_binding"] == "SINGLE_TRACE_ONLY"
+    assert "reported_contract_field" not in check(trace.replace("in test_contract", "in test_other"))
+    assert "reported_contract_field" not in check(trace + trace)
+    path.write_text("def test_other():\n    pass\n", encoding="utf-8")
+    assert check()["trace_scope"] == "SYMBOL_ABSENT"
+    path.write_text("def test_contract():\n    pass\n" * 2, encoding="utf-8")
+    assert check()["trace_scope"] == "AMBIGUOUS_SYMBOL"
+    path.write_text("def incomplete(", encoding="utf-8")
+    assert check()["trace_scope"] == "TEST_SOURCE_UNREADABLE"
+
+
 def test_g11_same_incident_pair_needs_both_publications_and_exclusive_references(tmp_path, monkeypatch):
     from tools.mirror_sync import worker_control_plane as control
 
