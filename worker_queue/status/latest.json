@@ -4,7 +4,7 @@
   "branch": "Edarsahub_Desarrollo",
   "convergence_status": "SYNC",
   "development_sha": "970534487979ae6499da4f37c69b1f74f1207068",
-  "generated_at_utc": "2026-12-20T01:06:49Z",
+  "generated_at_utc": "2026-12-20T01:08:21Z",
   "history": {
     "done_total_local": 4555,
     "pending_total_local": 0,
@@ -16,7 +16,7 @@
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 2239,
+      "age_seconds": 2331,
       "job_id": "SEM-REQUEST-7707A57B900FD11AC85EFC2B",
       "reasons": [
         "REQUESTER_RBAC_DENIED:REQUESTER_RBAC_LOOKUP_FAILED"
@@ -25,115 +25,115 @@
       "summary_es": "El worker recibio la orden de ChatGPT, pero la rechazo porque el contrato determinista no es valido. Consulta 'reasons' para conocer el motivo exacto."
     },
     {
-      "age_seconds": 478,
+      "age_seconds": 570,
       "job_id": "SEM-REQUEST-07D8BA4179781A7C178DA8A8",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2084,
+      "age_seconds": 2176,
       "job_id": "SEM-REQUEST-1184BE1165AE64627AC4A3DA",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2830,
+      "age_seconds": 2922,
       "job_id": "SEM-REQUEST-18E1F5386DE0F14C4F6A752B",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2112,
+      "age_seconds": 2204,
       "job_id": "SEM-REQUEST-3CC54E868C102846342D191B",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 3010,
+      "age_seconds": 3102,
       "job_id": "SEM-REQUEST-524F03F1CE22DD0F84AB85BF",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1352,
+      "age_seconds": 1445,
       "job_id": "SEM-REQUEST-570330E7C7C49ECEF7B74EA0",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2385,
+      "age_seconds": 2477,
       "job_id": "SEM-REQUEST-5FFA9052E15674501054050C",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1322,
+      "age_seconds": 1414,
       "job_id": "SEM-REQUEST-747C679F580C4E2242EEF004",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 532,
+      "age_seconds": 624,
       "job_id": "SEM-REQUEST-7FA4CC73AE4CE555898A65F9",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 84,
+      "age_seconds": 176,
       "job_id": "SEM-REQUEST-930B6CD17C87198CCC516382",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 3130,
+      "age_seconds": 3222,
       "job_id": "SEM-REQUEST-A0B29981541401311C649159",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 820,
+      "age_seconds": 912,
       "job_id": "SEM-REQUEST-A6587B393C9D689A19C96BAB",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2441,
+      "age_seconds": 2533,
       "job_id": "SEM-REQUEST-AA472FAE9F262665E41681DB",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1795,
+      "age_seconds": 1887,
       "job_id": "SEM-REQUEST-AB01274B24C626368B476D81",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 720,
+      "age_seconds": 812,
       "job_id": "SEM-REQUEST-B18CD81EEF10DA8F723E2D86",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1667,
+      "age_seconds": 1759,
       "job_id": "SEM-REQUEST-B791280F8991932711F26A85",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 260,
+      "age_seconds": 352,
       "job_id": "SEM-REQUEST-E1A1EDF8C6B6669537B79F1A",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 456,
+      "age_seconds": 548,
       "job_id": "SEM-WORKER_REPAIR_KNOWLEDGE_LOOP-WORKER_RESULT_DETAIL_READ-700791573BF53DDCDFAB",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2027,
+      "age_seconds": 2119,
       "job_id": "SEM-WORKER_REPAIR_KNOWLEDGE_LOOP-WORKER_RESULT_DETAIL_READ-BEB8A0844933CC418202",
       "reason": null,
       "state": "RESULT_READY"
@@ -153,8 +153,8 @@
   "runtime": {
     "current_job_id": null,
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-20T01:06:45Z",
-    "last_receive_utc": "2026-12-20T01:06:40Z",
+    "last_cycle_utc": "2026-12-20T01:07:59Z",
+    "last_receive_utc": "2026-12-20T01:07:54Z",
     "last_terminal_utc": "2026-12-20T01:05:25Z",
     "pid": "788908",
     "runtime_fingerprint": {
