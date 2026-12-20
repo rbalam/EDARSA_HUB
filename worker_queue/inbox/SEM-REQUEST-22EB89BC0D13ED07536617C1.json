@@ -1,0 +1,65 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "    if not already and (rec.get(\"has_executor\") is not False or rec.get(\"assigned_executor\")\n                        or rec.get(\"assigned_capability\") or rec.get(\"executor_status\") != \"SEMANTIC_BLOCKER\"):\n        raise HandoffConflictError(\"HANDOFF_OWNER_CONFLICT\")",
+      "path": "tools/mirror_sync/worker_cross_domain_handoff.py",
+      "replacement": "    # An unsatisfied assessment clears has_executor while leaving the canonical assignment on record.\n    # Permit only the identical target owner on a newly verified resolution, never a different owner.\n    same_owner = rec.get(\"assigned_executor\") == f\"universal-worker-v4:{tgt}:SEMANTIC_RESOLUTION_OWNER\"\n    old_cap = rec.get(\"assigned_capability\")\n    previous = rec.get(\"prior_insufficient_resolutions\")\n    prior = previous[-1] if isinstance(previous, list) and previous else None\n    old_evidence = prior.get(\"evidence_link\") if isinstance(prior, Mapping) else None\n    reassigned = (\n        isinstance(old_evidence, Mapping) and isinstance(old_cap, str) and old_cap in SAFE_REUSABLE_READONLY_CAPABILITIES\n        and old_cap != \"READ_ONLY_CANARY\" and old_cap == prior.get(\"previous_capability\")\n        and prior.get(\"exception_code\") == \"HANDOFF_SEMANTIC_CRITERIA_UNMET\"\n        and prior.get(\"resolution_job_id\") and prior.get(\"resolution_job_id\") != jid\n        and old_evidence.get(\"resolution_job_id\") == prior[\"resolution_job_id\"]\n        and old_evidence.get(\"acceptance_criteria_verified\") is False\n        and old_evidence.get(\"production_touched\") is False\n    )\n    retained = (same_owner and sem.get(\"capability_used\") == cap and (old_cap == cap or reassigned))\n    if not already and (rec.get(\"has_executor\") is not False or rec.get(\"executor_status\") != \"SEMANTIC_BLOCKER\"\n                        or ((rec.get(\"assigned_executor\") or old_cap) and not retained)):\n        raise HandoffConflictError(\"HANDOFF_OWNER_CONFLICT\")",
+      "source_sha256": "a0bdadc1a248ac2163059993e579e613aedb08f5f162de0527c959a5ad84e29b",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    assert wch.load_handoff(other[\"handoff_id\"], state_root=tmp_path) == other",
+      "path": "backend/tests/test_p0_jarvis_worker_autonomous_continuity.py",
+      "replacement": "    assert wch.load_handoff(other[\"handoff_id\"], state_root=tmp_path) == other\n    # Domain delivery can preserve the identical owner after a fresh unsatisfied assessment.\n    retained = dict(rec, assigned_executor=saved[\"assigned_executor\"], assigned_capability=cap,\n                    semantic_validation=dict(rec[\"semantic_validation\"], capability_used=cap))\n    wch.save_handoff(retained, state_root=tmp_path)\n    assert claim()[\"status\"] == \"ASSIGNED_PENDING_TARGET_DELIVERY\"\n    assert claim()[\"status\"] == \"EXISTS\"\n    old_cap = \"WORKER_RESULT_SEMANTIC_EXTRACT\"\n    prior = dict(resolution_job_id=\"JOB-OLD\", previous_capability=old_cap,\n                 exception_code=\"HANDOFF_SEMANTIC_CRITERIA_UNMET\",\n                 evidence_link=dict(resolution_job_id=\"JOB-OLD\", acceptance_criteria_verified=False,\n                                    production_touched=False))\n    changed = dict(retained, assigned_capability=old_cap, prior_insufficient_resolutions=[prior])\n    for altered in (dict(assigned_executor=\"other\"), dict(assigned_capability=\"UNRELATED\"),\n                    dict(prior_insufficient_resolutions=[]), dict(semantic_validation=rec[\"semantic_validation\"]),\n                    dict(prior_insufficient_resolutions=[dict(prior, resolution_job_id=jid)]),\n                    dict(prior_insufficient_resolutions=[dict(prior, evidence_link={})])):\n        wch.save_handoff({**changed, **altered}, state_root=tmp_path)\n        with pytest.raises(wch.HandoffConflictError, match=\"HANDOFF_OWNER_CONFLICT\"):\n            claim()\n    wch.save_handoff(changed, state_root=tmp_path)\n    assert claim()[\"status\"] == \"ASSIGNED_PENDING_TARGET_DELIVERY\"\n    result = wch.load_handoff(hid, state_root=tmp_path)\n    assert result[\"has_executor\"] and result[\"assigned_capability\"] == cap\n    assert result[\"resolution_job_id\"] == jid and result[\"assigned_executor\"] == saved[\"assigned_executor\"]\n    assert result[\"semantic_validation\"] == changed[\"semantic_validation\"] and not result[\"dependency_satisfied\"]\n    assert result[\"prior_insufficient_resolutions\"] == [prior] and result[\"requires_human_intervention\"]\n    assert wch.load_handoff(other[\"handoff_id\"], state_root=tmp_path) == other",
+      "source_sha256": "c29fa573edabfe2a686e01a1ec84fc2ab9481bbef346838b6c4c6d4ecda4c3b3",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-KL-CP-SAME-OWNER-RECONCILE-R1",
+  "checks": [
+    {
+      "paths": [
+        "tools/mirror_sync/worker_cross_domain_handoff.py",
+        "backend/tests/test_p0_jarvis_worker_autonomous_continuity.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_p0_jarvis_worker_autonomous_continuity.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-22EB89BC0D13ED07536617C1",
+  "mode": "MUTATION",
+  "objective": "Control Plane. Revalidar exclusivamente al mismo responsable canónico de una resolución insuficiente con su expediente original. Rechazar otro propietario, capacidad sin procedencia, historial incompleto o evidencia discrepante. Conservar autorización, concurrencia, criterios, historial, idempotencia y dependencia abierta. Sin redisparar ni cerrar incidentes. Solo Desarrollo.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
