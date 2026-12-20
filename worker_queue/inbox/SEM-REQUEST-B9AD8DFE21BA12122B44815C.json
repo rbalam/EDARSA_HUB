@@ -1,0 +1,47 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 24,
+        "paths": [
+          "tools/mirror_sync/sql_migration_development.py",
+          "backend/core/connections/edarsahub_readonly_repository.py"
+        ],
+        "search_terms": [
+          "EXPECTED_DATABASE",
+          "MIGRATION_DATABASE_NOT_CANONICAL",
+          "MIGRATION_SHARED_PRODUCTION_TARGET_FORBIDDEN",
+          "MIGRATION_ISOLATION_EVIDENCE_REQUIRED",
+          "MIGRATION_WRITER_MUST_BE_DEDICATED"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-B9AD8DFE21BA12122B44815C",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-COMERCIALANALY-DBAINFRA-71C1961A7BE9205F COMERCIAL_ANALYTICS->DBA_INFRA] DBA_INFRA: verificar compatibilidad específica del ejecutor de migración Runtime R6 PREP-COMERCIAL_ANAL-2AD45EFD9ECB con EDARSAHUB_QA frente a EXPECTED_DATABASE. Reutilizar HO-SQLCONNECTIONS-DBAINFRA-1631EFDF30DC8E9F para aislamiento sin repetir auditoría CxP. Entregar evidencia vigente del destino QA, escritor dedicado, identidad de pre y post auditorías HRLectura, separación de Producción y vínculo Preview, o bloqueo exacto. Sin credenciales, cambios, SQL de escritura ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "DBA_INFRA",
+    "conflict_domains": [
+      "DBA_INFRA"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
