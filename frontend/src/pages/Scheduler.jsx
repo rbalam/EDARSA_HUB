@@ -152,7 +152,39 @@ const JobStatusBadge = ({ status, paused }) => {
 };
 
 // Componente de estado de ejecución en historial
+const normalizeSchedulerLog = (row, index) => {
+  let d = row.detalles_json;
+  if (typeof d === 'string') {
+    try { d = JSON.parse(d); } catch { d = null; }
+  }
+  if (!d || typeof d !== 'object' || Array.isArray(d)) d = {};
+  const text = v => typeof v === 'string' ? v : '';
+  const count = k => {
+    const v = row[k] ?? d[k];
+    return Number.isFinite(v) && v >= 0 ? v : null;
+  };
+  const action = text(row.accion).toUpperCase();
+  let status = (text(row.status) || text(d.status)).trim().toLowerCase();
+  if (action === 'START') status = 'running';
+  else if (action === 'SKIPPED') status = 'skipped';
+  else if (['warning','warn','advertencia'].includes(status)) status = 'warning';
+  else if (['error','failure','failed'].includes(status)) status = 'failed';
+  else if (action === 'FINISH' && [false,0].includes(row.exito)) status = 'failed';
+  else if (['success','ok','completed','completado'].includes(status) ||
+    (!status && action === 'FINISH' && [true,1].includes(row.exito))) status = 'success';
+  const date = [row.started_at,d.started_at,row.fecha_accion].find(v => text(v) && Number.isFinite(Date.parse(v)));
+  return {
+    id: row.id ?? [row.run_id, action, row.fecha_accion, index].join(':'),
+    job_name: text(row.job_name), status, started_at: date,
+    duration_ms: count('duration_ms'), processed_count: count('processed_count'),
+    success_count: count('success_count'), failed_count: count('failed_count'),
+    message: text(row.message) || text(d.message),
+    error_detail: text(row.error_detail) || text(d.error_detail) || text(row.mensaje_error)
+  };
+};
+
 const ExecutionStatusBadge = ({ status }) => {
+  if (status === 'warning') return <Badge className="bg-amber-100 text-amber-900">Advertencia</Badge>;
   switch (status) {
     case 'success':
       return (
@@ -294,7 +326,7 @@ export default function Scheduler() {
       if (filterStatus !== 'all') params.append('status', filterStatus);
       
       const response = await api.get(`/v2/scheduler/logs?${params}`);
-      setLogs(response.data.items || []);
+      setLogs((response.data.items || []).map(normalizeSchedulerLog));
     } catch (error) {
       logger.error('Error fetching logs:', error);
     }
