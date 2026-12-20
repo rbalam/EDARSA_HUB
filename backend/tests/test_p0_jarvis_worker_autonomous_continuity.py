@@ -976,3 +976,47 @@ def test_native_assignment_watchdog_is_bound_and_read_only(tmp_path, target):
     state["assignment_observations"][key]["watchdog"][0]["healthy"] = "true"
     wac._atomic_write_json(wac.continuity_state_path(root), state)
     assert wac.read_assignment_observations(key, state_root=root, now_dt=at)["status"] == "EVIDENCE_UNAVAILABLE"
+
+
+def test_jarvis_watchdog_keeps_utc_slots_across_backend_restarts(monkeypatch):
+    from types import SimpleNamespace
+    from unittest.mock import Mock
+    from core.scheduler import scheduler_manager as sm
+
+    job = "jarvis_worker_continuity_watchdog"
+    monkeypatch.setattr(sm, "get_sync_compras_job_config", lambda: {})
+
+    def register(seconds, enabled=True):
+        # Isolate registration. Never initialize the singleton, connect to SQL or run a job.
+        manager = object.__new__(sm.SchedulerManager)
+        cfg = SimpleNamespace(enabled=enabled, interval_seconds=seconds, job_name=job,
+                              max_instances=1, coalesce=True, misfire_grace_time=300)
+        manager.config = SimpleNamespace(jobs={job: cfg})
+        manager._jobs = {}
+        manager._scheduler = Mock()
+        manager.register_jobs()
+        scheduled = manager._scheduler.add_job
+        manager._scheduler.start.assert_not_called()
+        if not enabled:
+            scheduled.assert_not_called()
+            assert not manager._jobs
+            return None
+        scheduled.assert_called_once()
+        args, options = scheduled.call_args
+        assert args[0] == manager._run_jarvis_worker_continuity_watchdog_job
+        assert options["id"] == job and options["replace_existing"] is True
+        assert options["max_instances"] == 1 and options["coalesce"] is True
+        assert options["misfire_grace_time"] == cfg.misfire_grace_time
+        assert manager._jobs == {job: cfg}
+        return options["trigger"]
+
+    at = datetime(2026, 12, 19, 18, 0, tzinfo=timezone.utc)
+    due = at + timedelta(minutes=30)
+    for minute in (3, 12, 28, 30):
+        trigger = register(1800)
+        assert trigger.get_next_fire_time(None, at + timedelta(minutes=minute)) == due
+    # A restart after a boundary must not replay the earlier slot.
+    assert register(1800).get_next_fire_time(None, due + timedelta(seconds=1)) == at + timedelta(hours=1)
+    assert register(1800).get_next_fire_time(due, due) == at + timedelta(hours=1)
+    assert register(900).get_next_fire_time(None, at + timedelta(minutes=4)) == at + timedelta(minutes=15)
+    assert register(1800, enabled=False) is None

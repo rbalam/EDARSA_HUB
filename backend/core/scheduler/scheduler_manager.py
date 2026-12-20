@@ -2037,7 +2037,12 @@ class SchedulerManager:
         if jarvis_cont_cfg and jarvis_cont_cfg.enabled:
             self._scheduler.add_job(
                 self._run_jarvis_worker_continuity_watchdog_job,
-                trigger=IntervalTrigger(seconds=jarvis_cont_cfg.interval_seconds),
+                # Keep the same UTC slots across restarts, without replaying missed runs.
+                trigger=IntervalTrigger(
+                    seconds=jarvis_cont_cfg.interval_seconds,
+                    start_date=datetime.fromtimestamp(0, tz=timezone.utc),
+                    timezone=timezone.utc,
+                ),
                 id="jarvis_worker_continuity_watchdog",
                 name=jarvis_cont_cfg.job_name,
                 replace_existing=True,
