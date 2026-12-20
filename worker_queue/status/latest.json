@@ -4,98 +4,104 @@
   "branch": "Edarsahub_Desarrollo",
   "convergence_status": "SYNC",
   "development_sha": "bde2b99010d10d58c19eeeeecebee1b49cb4c4c8",
-  "generated_at_utc": "2026-12-20T05:29:18Z",
+  "generated_at_utc": "2026-12-20T05:31:01Z",
   "history": {
-    "done_total_local": 4589,
+    "done_total_local": 4590,
     "pending_total_local": 0,
     "processing_total_local": 0,
     "rejected_total_local": 1609,
-    "results_total_local": 3241
+    "results_total_local": 3242
   },
   "intake_sla_breached": false,
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 1214,
+      "age_seconds": 1317,
       "job_id": "SEM-JARVIS-WORKER_RESULT_DETAIL_READ-D1DE796723FF135CA904",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1285,
+      "age_seconds": 1388,
       "job_id": "SEM-REQUEST-0C00195865BC0718D54D43EC",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 190,
+      "age_seconds": 293,
       "job_id": "SEM-REQUEST-354CBE02FDDCAB8D6A07CE00",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 74,
+      "age_seconds": 178,
       "job_id": "SEM-REQUEST-49B881EDFB81B7AD52E44782",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2748,
+      "age_seconds": 2851,
       "job_id": "SEM-REQUEST-6C59D5AD0058E417C93E3B40",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2482,
+      "age_seconds": 2585,
       "job_id": "SEM-REQUEST-6D2CAD60BE1AB779AD38C3CD",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1377,
+      "age_seconds": 1480,
       "job_id": "SEM-REQUEST-796F59356693079465631713",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2279,
+      "age_seconds": 2382,
       "job_id": "SEM-REQUEST-7BF9F35505CAAA10766684E9",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 39,
+      "age_seconds": 142,
       "job_id": "SEM-REQUEST-A78CF110E71CD813E3E816DE",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1824,
+      "age_seconds": 1928,
       "job_id": "SEM-REQUEST-B7DF261F73AED68FF6B16720",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 947,
+      "age_seconds": 1050,
       "job_id": "SEM-REQUEST-E7E0C2ED01A3008224E9F77A",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1009,
+      "age_seconds": 1112,
       "job_id": "SEM-REQUEST-F64DA95057E82D2F6383B3EA",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 35,
+      "age_seconds": 139,
       "job_id": "SEM-REQUEST-FC47BEB6A77A64D4C503D1DE",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1650,
+      "age_seconds": 1753,
       "job_id": "SEM-SQL_CONNECTIONS_8OF10-WORKER_RESULT_DETAIL_READ-34CFF74B4F286F2BFDC3",
+      "reason": null,
+      "state": "RESULT_READY"
+    },
+    {
+      "age_seconds": 48,
+      "job_id": "SEM-WORKER_CONTROL_PLANE-WORKER_RESULT_DETAIL_READ-4E5073E7101E22D77755",
       "reason": null,
       "state": "RESULT_READY"
     }
@@ -108,15 +114,15 @@
   "queue_done_local_recent": 0,
   "queue_pending": 0,
   "queue_rejected_recent": 0,
-  "queue_result_ready_recent": 14,
+  "queue_result_ready_recent": 15,
   "queue_running": 0,
   "remote_development_sha": "bde2b99010d10d58c19eeeeecebee1b49cb4c4c8",
   "runtime": {
     "current_job_id": null,
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-20T05:28:52Z",
-    "last_receive_utc": "2026-12-20T05:29:18Z",
-    "last_terminal_utc": "2026-12-20T05:28:42Z",
+    "last_cycle_utc": "2026-12-20T05:30:47Z",
+    "last_receive_utc": "2026-12-20T05:30:41Z",
+    "last_terminal_utc": "2026-12-20T05:30:13Z",
     "pid": "1407360",
     "runtime_fingerprint": {
       "active_mcp_backend_tree_sha": "5ef97af1d3e70fe2cdc3e018340b212b6db404f2c39ce9b77c94bebf17e28b9e",
