@@ -4,79 +4,79 @@
   "branch": "Edarsahub_Desarrollo",
   "convergence_status": "SYNC",
   "development_sha": "b2035e668d7c36a90527bb273a71088be406cddd",
-  "generated_at_utc": "2026-12-19T23:59:24Z",
+  "generated_at_utc": "2026-12-20T00:01:13Z",
   "history": {
     "done_total_local": 4537,
     "pending_total_local": 0,
     "processing_total_local": 0,
-    "rejected_total_local": 1603,
-    "results_total_local": 3184
+    "rejected_total_local": 1604,
+    "results_total_local": 3185
   },
   "intake_sla_breached": false,
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 2092,
+      "age_seconds": 2201,
       "job_id": "SEM-REQUEST-40162566F199D3FE607D9769",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2617,
+      "age_seconds": 2726,
       "job_id": "SEM-REQUEST-587236800EE862141FBA3BBA",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 3592,
-      "job_id": "SEM-REQUEST-7CF9498A1D3E992B8E91C6EA",
-      "reason": null,
-      "state": "RESULT_READY"
-    },
-    {
-      "age_seconds": 215,
+      "age_seconds": 323,
       "job_id": "SEM-REQUEST-8368EAA68C4B7E5183B52C88",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 261,
+      "age_seconds": 370,
       "job_id": "SEM-REQUEST-86579D9D6AE4471815FE7453",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2853,
+      "age_seconds": 2961,
       "job_id": "SEM-REQUEST-883601E7CEE5DE2F3A2943DD",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1328,
+      "age_seconds": 1437,
       "job_id": "SEM-REQUEST-B0B2E25B6A4B40FBB4E1CA07",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 3020,
+      "age_seconds": 56,
+      "job_id": "SEM-REQUEST-B0D8CE927EE0F74BBF994DF1",
+      "reason": null,
+      "state": "RESULT_READY"
+    },
+    {
+      "age_seconds": 3129,
       "job_id": "SEM-REQUEST-CEFE96FF2CE83B70DCBB1DB8",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1409,
+      "age_seconds": 1517,
       "job_id": "SEM-REQUEST-E60275DCCBC89FEE130EF5B5",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 3014,
+      "age_seconds": 3122,
       "job_id": "SEM-REQUEST-F002B34FEACD558EF112FD82",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 3149,
+      "age_seconds": 3258,
       "job_id": "SEM-REQUEST-F0170B6F9B70453679C72551",
       "reason": null,
       "state": "RESULT_READY"
@@ -96,9 +96,9 @@
   "runtime": {
     "current_job_id": null,
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-19T23:59:10Z",
-    "last_receive_utc": "2026-12-19T23:59:05Z",
-    "last_terminal_utc": "2026-12-19T23:55:49Z",
+    "last_cycle_utc": "2026-12-20T00:00:30Z",
+    "last_receive_utc": "2026-12-20T00:01:09Z",
+    "last_terminal_utc": "2026-12-20T00:00:17Z",
     "pid": "90",
     "runtime_fingerprint": {
       "active_mcp_backend_tree_sha": "2c865dd82e704abb18f59ce4b2ec369a90eda37f8162c0b422b090993403b514",
@@ -111,19 +111,19 @@
       "mcp_backend_process_identity": {
         "backend": {
           "alive": true,
-          "attested_starttime_ticks": 23375779,
+          "attested_starttime_ticks": 23511431,
           "cmdline_match": true,
           "cwd_canonical": true,
-          "live_starttime_ticks": 23375779,
-          "pid": 40422
+          "live_starttime_ticks": 23511431,
+          "pid": 257234
         },
         "mcp": {
           "alive": true,
-          "attested_starttime_ticks": 23377110,
+          "attested_starttime_ticks": 23513719,
           "cmdline_match": true,
           "cwd_canonical": true,
-          "live_starttime_ticks": 23377110,
-          "pid": 42157
+          "live_starttime_ticks": 23513719,
+          "pid": 258493
         },
         "production_touched": false,
         "reason": null,
