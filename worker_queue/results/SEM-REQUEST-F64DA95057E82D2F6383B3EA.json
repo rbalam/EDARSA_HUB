@@ -1,0 +1,108 @@
+{
+  "base_sha": "2715a99116de3ae83431e8c014195dbe31acf577",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-20T05:12:29Z",
+  "execution_base_sha": "2715a99116de3ae83431e8c014195dbe31acf577",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-F64DA95057E82D2F6383B3EA",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-20T05:12:43Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "bd4bbd2c8d9fcbcfa9164bf0c003f8f5779b11ccf2737d28c4163b96b7c1c187",
+            "helpers": [],
+            "imports": [
+              "pathlib",
+              "pytest",
+              "sys",
+              "tools",
+              "unittest.mock"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "test_no_evidence_fails_closed",
+              "test_precheck_and_batch_use_same_cursor",
+              "test_wrong_session_fails_before_batch"
+            ],
+            "path": "backend/tests/test_qa_runner_identity_r6.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "bd4bbd2c8d9fcbcfa9164bf0c003f8f5779b11ccf2737d28c4163b96b7c1c187",
+            "size_bytes": 1943,
+            "symbols": [
+              "session",
+              "test_no_evidence_fails_closed",
+              "test_precheck_and_batch_use_same_cursor",
+              "test_wrong_session_fails_before_batch"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.core.sql_first",
+            "connections": [
+              "pyodbc",
+              "sql_first"
+            ],
+            "file_sha256": "8aeecb195337f9f784e4cdde40c6ab7af8c5721da0e3fb799da652b376cb894f",
+            "helpers": [],
+            "imports": [
+              "core.config.edarsahub_config",
+              "core.db",
+              "pymssql",
+              "pyodbc"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "get_edarsahub_pymssql_connection",
+              "get_edarsahub_sql_config"
+            ],
+            "path": "backend/core/sql_first/connection_factory.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "8aeecb195337f9f784e4cdde40c6ab7af8c5721da0e3fb799da652b376cb894f",
+            "size_bytes": 5160,
+            "symbols": [
+              "_connect_edarsahub_pymssql",
+              "_get_installed_odbc_drivers",
+              "get_edarsahub_connection",
+              "get_edarsahub_pymssql_connection",
+              "get_external_sql_connection"
+            ],
+            "tables_referenced": []
+          }
+        ],
+        "head_sha": "2715a99116de3ae83431e8c014195dbe31acf577",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 2,
+          "scanned_files": 2,
+          "skipped_sensitive": 0
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-20T05:12:28Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
