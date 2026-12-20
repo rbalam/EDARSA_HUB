@@ -167,7 +167,7 @@ const normalizeSchedulerLog = (row, index) => {
   let status = (text(row.status) || text(d.status)).trim().toLowerCase();
   if (action === 'START') status = 'running';
   else if (action === 'SKIPPED') status = 'skipped';
-  else if (['warning','warn','advertencia'].includes(status)) status = 'warning';
+  else if (['warning','warn','advertencia','partial','partial_success','parcial'].includes(status)) status = 'warning';
   else if (['error','failure','failed'].includes(status)) status = 'failed';
   else if (action === 'FINISH' && [false,0].includes(row.exito)) status = 'failed';
   else if (['success','ok','completed','completado'].includes(status) ||
@@ -320,10 +320,10 @@ export default function Scheduler() {
     try {
       const params = new URLSearchParams({
         hours: filterHours,
-        limit: '100',
+        limit: filterHours === '168' || filterJob !== 'all' ? '500' : '100',
       });
       if (filterJob !== 'all') params.append('job_name', filterJob);
-      if (filterStatus !== 'all') params.append('status', filterStatus);
+      if (['success', 'failed', 'skipped'].includes(filterStatus)) params.append('status', filterStatus);
       
       const response = await api.get(`/v2/scheduler/logs?${params}`);
       setLogs((response.data.items || []).map(normalizeSchedulerLog));
@@ -442,7 +442,11 @@ export default function Scheduler() {
   };
 
   // Filter logs by search text
+  const knownJobs = schedulerStatus?.jobs || [];
+  const additionalJobs = [...new Set([...logs.map(log => log.job_name), filterJob])]
+    .filter(id => id && id !== 'all' && !knownJobs.some(job => job.id === id));
   const filteredLogs = logs.filter(log => {
+    if (filterStatus === 'warning' && log.status !== 'warning') return false;
     if (!searchText) return true;
     const search = searchText.toLowerCase();
     return (
@@ -751,7 +755,8 @@ export default function Scheduler() {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">Todos los jobs</SelectItem>
-                  {schedulerStatus?.jobs?.map(job => (
+                  {additionalJobs.map(id => <SelectItem key={id} value={id}>{id}</SelectItem>)}
+                  {knownJobs.map(job => (
                     <SelectItem key={job.id} value={job.id}>{job.name}</SelectItem>
                   ))}
                 </SelectContent>
@@ -766,6 +771,7 @@ export default function Scheduler() {
                 <SelectItem value="all">Todos</SelectItem>
                 <SelectItem value="success">Éxito</SelectItem>
                 <SelectItem value="failed">Error</SelectItem>
+                <SelectItem value="warning">Advertencia o parcial</SelectItem>
                 <SelectItem value="skipped">Omitido</SelectItem>
               </SelectContent>
             </Select>
@@ -845,6 +851,7 @@ export default function Scheduler() {
           
           <div className="mt-2 text-sm text-zinc-500">
             Mostrando {filteredLogs.length} de {logs.length} registros
+            {logs.length >= (filterHours === '168' || filterJob !== 'all' ? 500 : 100) && ' · Límite alcanzado. Filtra por tarea para ver más historial.'}
           </div>
         </CardContent>
       </Card>
