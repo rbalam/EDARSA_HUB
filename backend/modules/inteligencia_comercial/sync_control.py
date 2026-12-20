@@ -38,9 +38,9 @@ def _validar_rango(fi: date, ff: date) -> None:
         raise HTTPException(status_code=400, detail="El rango máximo de verificación es 63 días")
 
 
-def _conciliacion(fi: date, ff: date, unidad: Optional[str]) -> Dict[str, Any]:
-    _validar_rango(fi, ff)
-    unidad_db, unidad_codigo = _unidad_scope(unidad)
+def consulta_conciliacion(fi, ff, unidad_codigo, *, alcance=None):
+    """El portal conserva su consulta. El monitor agrupa fechas operativas en un viaje."""
+    import json
 
     params: List[Any] = [fi, ff, fi, ff]
     kpi_filter = ""
@@ -50,8 +50,33 @@ def _conciliacion(fi: date, ff: date, unidad: Optional[str]) -> Dict[str, Any]:
         det_filter = " AND d.unidad_negocio_id = %s"
         params = [fi, ff, unidad_codigo, fi, ff, unidad_codigo]
 
+    scope = ""
+    kpi_range = "k.fecha_operacion BETWEEN %s AND %s"
+    det_range = "d.fecha_operacion BETWEEN %s AND %s"
+    ticket_group = "d.numero_ticket"
+    if alcance is not None:
+        if not alcance or unidad_codigo or fi or ff:
+            raise ValueError("ALCANCE_INVALIDO")
+        scope = """ALCANCE AS (
+        SELECT DISTINCT unidad, dia FROM OPENJSON(%s)
+        WITH (unidad nvarchar(256) '$[0]', dia date '$[1]')
+    ), """
+        params = [json.dumps(sorted(alcance))]
+        kpi_range = ("EXISTS (SELECT 1 FROM ALCANCE a WHERE "
+                     "a.unidad=k.unidad_negocio_id AND a.dia=k.fecha_operacion)")
+        det_range = ("EXISTS (SELECT 1 FROM ALCANCE a WHERE "
+                     "a.unidad=d.unidad_negocio_id AND a.dia=d.fecha_operacion)")
+        # Conservar los ajustes legítimos. El marcador MPRO no representa un producto.
+        det_filter = """ AND d.es_kpi_valido = 1 AND NOT (
+            ISNULL(d.sistema_origen,'') = 'MPRO'
+            AND ISNULL(d.producto_codigo_fuente,'') = '__ISCAM_AJUSTE_ENCABEZADO__'
+            AND ISNULL(d.producto_nombre,'') = 'AJUSTE MPRO: HEADER SIN DETALLE DE PRODUCTO')"""
+        ticket_group = "COALESCE(NULLIF(d.id_transaccion, ''), d.numero_ticket)"
+        det_filter += " AND NULLIF(" + ticket_group + ", '') IS NOT NULL"
+
+    ticket_field = ticket_group if alcance is None else ticket_group + " AS numero_ticket"
     sql = f"""
-    WITH KPI AS (
+    WITH {scope}KPI AS (
         SELECT
             k.unidad_negocio_id,
             k.unidad_negocio_nombre,
@@ -60,7 +85,7 @@ def _conciliacion(fi: date, ff: date, unidad: Optional[str]) -> Dict[str, Any]:
             SUM(ISNULL(k.tickets_total,0)) AS tickets_kpi,
             SUM(ISNULL(k.pax_total,0)) AS pax_kpi
         FROM dbo.Comercial_Inteligencia_VW_KPIsEjecutivos k
-        WHERE k.fecha_operacion BETWEEN %s AND %s
+        WHERE {kpi_range}
           {kpi_filter}
         GROUP BY k.unidad_negocio_id, k.unidad_negocio_nombre, k.fecha_operacion
     ),
@@ -69,15 +94,15 @@ def _conciliacion(fi: date, ff: date, unidad: Optional[str]) -> Dict[str, Any]:
             d.unidad_negocio_id,
             d.unidad_negocio_nombre,
             d.fecha_operacion,
-            d.numero_ticket,
+            {ticket_field},
             SUM(ISNULL(d.importe_neto,0)) AS venta_ticket,
             MAX(ISNULL(d.pax,0)) AS pax_ticket,
             COUNT(*) AS lineas_ticket
         FROM dbo.Comercial_Inteligencia_VentasDetalleProducto d
-        WHERE d.fecha_operacion BETWEEN %s AND %s
+        WHERE {det_range}
           AND ISNULL(d.activo,1) = 1
           {det_filter}
-        GROUP BY d.unidad_negocio_id, d.unidad_negocio_nombre, d.fecha_operacion, d.numero_ticket
+        GROUP BY d.unidad_negocio_id, d.unidad_negocio_nombre, d.fecha_operacion, {ticket_group}
     ),
     DET AS (
         SELECT
@@ -120,7 +145,14 @@ def _conciliacion(fi: date, ff: date, unidad: Optional[str]) -> Dict[str, Any]:
      AND d.fecha_operacion = k.fecha_operacion
     ORDER BY k.unidad_negocio_nombre, k.fecha_operacion
     """
+    return sql, tuple(params)
 
+
+def _conciliacion(fi: date, ff: date, unidad: Optional[str]) -> Dict[str, Any]:
+    _validar_rango(fi, ff)
+    unidad_db, unidad_codigo = _unidad_scope(unidad)
+
+    sql, params = consulta_conciliacion(fi, ff, unidad_codigo)
     rows = execute_query(sql, tuple(params))
     detalle = []
     resumen: Dict[str, Dict[str, Any]] = {}

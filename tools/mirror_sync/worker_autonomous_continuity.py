@@ -770,6 +770,86 @@ def read_assignment_observations(key: str, *, state_root: Path, now_dt: datetime
     }
 
 
+def _observe_commercial_detail(qroot, now_dt):
+    """Prepare a read-only sample outside the continuity lock. Never issue a job."""
+    previous = load_continuity_state(qroot).get("commercial_detail") or {}
+    last = _parse_utc(previous.get("checked_at_utc"))
+    if last and now_dt <= last:
+        return None
+    try:
+        from modules.scheduler_runtime.policy import (
+            LEGACY_EMBEDDED, PREVIEW_WEB, runtime_environment, runtime_role,
+        )
+        if (runtime_environment() not in {"PREVIEW", "DEVELOPMENT"}
+                or runtime_role() not in {LEGACY_EMBEDDED, PREVIEW_WEB}):
+            return None
+        from core.scheduler.config import get_scheduler_config
+
+        jobs = get_scheduler_config().jobs
+        watcher = jobs["jarvis_worker_continuity_watchdog"]
+        sync = jobs["sync_comercial_v2"]
+        if not watcher.enabled:
+            return None
+        if last and (now_dt - last).total_seconds() < watcher.interval_seconds:
+            return None
+        if not sync.enabled:
+            raise RuntimeError("SYNC_DISABLED")
+        from core.sql_first.db import fetch_all_dict_readonly
+        from modules.inteligencia_comercial.conciliacion_jarvis import observar_detalle
+
+        result = observar_detalle(previous, fetch_all_dict_readonly, sync)
+    except Exception as exc:
+        # Never persist SQL text, stack traces, connection information or business rows.
+        result = {
+            "estado": "SIN_VERIFICAR", "cobertura_completa": False,
+            "error_type": type(exc).__name__, "pendientes": previous.get("pendientes", []),
+            "escalados_ahora": [], "resueltos": [],
+        }
+    try:
+        from modules.inteligencia_comercial.conciliacion_jarvis import observar_intradia
+        if not result.get("run_id"):
+            raise ValueError("SIN_CIERRE")
+        muestra = observar_intradia(fetch_all_dict_readonly, sync)
+        if muestra["run_id"] != result["run_id"]:
+            raise ValueError("CAMBIO_CIERRE")
+        result["intradia"] = muestra
+    except Exception as exc:
+        result["intradia"] = {"estado": "SIN_VERIFICAR", "error_type": type(exc).__name__}
+    return previous.get("checked_at_utc"), dict(result, checked_at_utc=utc_now(now_dt))
+
+
+def _record_commercial_detail(state, sample):
+    """Reject a stale concurrent observation. Keep incident state across other triggers."""
+    previous = state.get("commercial_detail") or {}
+    fresh = sample is not None and sample[0] == previous.get("checked_at_utc")
+    if fresh:
+        state["commercial_detail"] = sample[1]
+    current = state.get("commercial_detail") or {}
+    if not current:
+        return {}
+    summary = {
+        "estado": current["estado"], "checked_at_utc": current["checked_at_utc"],
+        "run_id": current.get("run_id"), "cobertura_completa": current["cobertura_completa"],
+        "pendientes": len(current["pendientes"]), "actualizado": fresh,
+        "escalados_ahora": current["escalados_ahora"] if fresh else [],
+        "resueltos": current["resueltos"] if fresh else [],
+    }
+    summary["intradia"] = current.get("intradia", {"estado": "SIN_VERIFICAR"})
+    if fresh and "intradia" in current and summary["intradia"].get("estado") != "CONCILIADO" and any(
+            summary["intradia"].get(k) != (previous.get("intradia") or {}).get(k)
+            for k in ("estado", "diferencias", "pendientes")):
+        import logging
+        logging.getLogger(__name__).warning("JARVIS COMERCIAL intradia %s", summary["intradia"])
+    if fresh and (summary["escalados_ahora"] or (
+            not summary["cobertura_completa"] and previous.get("cobertura_completa") is not False)):
+        import logging
+        logging.getLogger(__name__).warning(
+            "JARVIS COMERCIAL_ANALYTICS detalle %s cobertura=%s pares_escalados=%s",
+            summary["estado"], summary["cobertura_completa"], summary["escalados_ahora"],
+        )
+    return summary
+
+
 def run_autonomous_continuity_cycle(
     *,
     state_root: Path | None = None,
@@ -799,12 +879,20 @@ def run_autonomous_continuity_cycle(
         now_dt = now_dt.replace(tzinfo=timezone.utc)
     ts = utc_now(now_dt)
 
+    commercial_sample = None
+    if (qroot == DEFAULT_STATE_ROOT and rroot == ROOT and now_utc is None
+            and publish_ready_successors is True
+            and trigger_source in {_WATCHDOG_TRIGGER, "worker_control_plane"}):
+        commercial_sample = _observe_commercial_detail(qroot, now_dt)
+
     lock_path = qroot / "maintenance" / ".autonomous_continuity.lock"
     lock_path.parent.mkdir(parents=True, exist_ok=True)
     with lock_path.open("a+", encoding="utf-8") as lock_fh:
         fcntl.flock(lock_fh.fileno(), fcntl.LOCK_EX)
         try:
             state = load_continuity_state(qroot)
+
+            commercial = _record_commercial_detail(state, commercial_sample)
 
             recovery_stage = run_persistent_recovery_stage(
                 state_root=qroot,
@@ -906,6 +994,7 @@ def run_autonomous_continuity_cycle(
                 "at_utc": ts,
                 "trigger_source": state["last_trigger_source"],
                 "healthy": healthy,
+                "commercial_detail": commercial,
                 "verified_returns": returned_count,
                 "reclaimed_reservations": int(recovery_stage.get("expired_reservations_reclaimed_count") or 0),
                 "pending_publications": int(recovery_stage.get("pending_publications_count") or 0),
@@ -939,6 +1028,7 @@ def run_autonomous_continuity_cycle(
                 "at_utc": ts,
                 "trigger_source": state["last_trigger_source"],
                 "healthy": healthy,
+                "commercial_detail": commercial,
                 "cycle_number": state["cycle_count"],
                 "independent_of_chat_agents": True,
                 "human_go_messages_required": 0,
@@ -955,6 +1045,7 @@ def run_autonomous_continuity_cycle(
                 "at_utc": ts,
                 "trigger_source": state["last_trigger_source"],
                 "healthy": healthy,
+                "commercial_detail": commercial,
                 "verified_returns": returned_count,
                 "jarvis_pending_by_action": dict(report.get("jarvis_pending_by_action") or {}),
                 "reclaimed_reservations": recovery_stage["expired_reservations_reclaimed_count"],
@@ -971,6 +1062,7 @@ def run_autonomous_continuity_cycle(
                     "cycle_number": state["cycle_count"],
                     "trigger_source": state["last_trigger_source"],
                     "healthy": healthy,
+                    "commercial_detail": commercial,
                     "successors_activated": successor_stage["total_successors_activated"],
                     "errors_self_healed": self_correction_stage["recoverable_events_handled_count"],
                     "production_touched": False,
