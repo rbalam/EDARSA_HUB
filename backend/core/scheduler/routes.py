@@ -250,6 +250,24 @@ async def resume_job(
 # LOGS
 # =============================================================================
 
+@router.get("/logs/preview-history")
+async def preview_history(
+    start: datetime, end: datetime, job_name: Optional[str] = Query(None, max_length=128),
+    warnings_only: bool = False, current_user: dict = Depends(require_permission("SCHEDULER_VER"))
+):
+    import asyncio
+    from .job_logger import preview_events, _preview_source
+    if not _preview_source():
+        raise HTTPException(403, "Se requiere Preview verificable")
+    if not start.tzinfo or not end.tzinfo or not timedelta(0) < end - start <= timedelta(days=7):
+        raise HTTPException(422, "Indica zona horaria y un intervalo positivo de hasta siete días")
+    try:
+        rows = await asyncio.to_thread(preview_events, start, end, job_name, warnings_only)
+    except Exception:
+        raise HTTPException(503, "Historial no disponible") from None
+    return {"items": rows[:500], "truncated": len(rows) > 500, "verified_preview_only": True}
+
+
 @router.get("/logs")
 async def get_job_logs(
     job_name: Optional[str] = None,

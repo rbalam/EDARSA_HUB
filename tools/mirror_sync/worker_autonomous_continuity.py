@@ -928,6 +928,12 @@ def run_autonomous_continuity_cycle(
                 for hours in (24, 72)
             }
 
+            if trigger_source == _WATCHDOG_TRIGGER:
+                try:
+                    from core.scheduler.job_logger import preview_health
+                    state["scheduler_health"] = preview_health(now_dt)
+                except Exception:
+                    state["scheduler_health"] = {"status": "unavailable", "at_utc": ts}
             cycle_report = {
                 "schema": CONTINUITY_CYCLE_SCHEMA,
                 "at_utc": ts,
@@ -942,6 +948,7 @@ def run_autonomous_continuity_cycle(
                 "successors": successor_stage,
                 "self_correction": self_correction_stage,
                 "continuity_windows": state["continuity_windows"],
+                "scheduler_health": state.get("scheduler_health"),
                 "production_touched": False,
             }
             state["last_cycle"] = {
