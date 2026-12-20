@@ -58,7 +58,7 @@ def _safe_file(path: Path, directory: Path) -> dict:
 
 
 
-def _safe_result_summary(repair_job_id: object) -> dict | None:
+def _safe_terminal_payload(repair_job_id: object) -> dict | None:
     if not isinstance(repair_job_id, str) or not SAFE_JOB_ID.fullmatch(repair_job_id):
         return None
     path = RESULTS_DIR / f"{repair_job_id}.json"
@@ -78,8 +78,16 @@ def _safe_result_summary(repair_job_id: object) -> dict | None:
     payload = canonical.payload
     if payload.get("job_id") != repair_job_id:
         return None
+    return payload
+
+
+def _safe_result_summary(repair_job_id: object) -> dict | None:
+    payload = _safe_terminal_payload(repair_job_id)
+    if payload is None:
+        return None
     percent = payload.get("percent_complete")
     return {
+        "publication_verified": _published_repair_verified(payload),
         "status": _bounded_code(payload.get("status")),
         "certification": _bounded_code(payload.get("certification")),
         "quality_gate": _bounded_code(payload.get("quality_gate")),
@@ -104,6 +112,19 @@ def _terminal_repair_certified(result: dict | None) -> bool:
         and result.get("quality_gate") == "PASS"
         and result.get("tests") == "PASS"
         and result.get("production_touched") is False
+    )
+
+
+def _published_repair_verified(repaired: dict) -> bool:
+    """Apply the Knowledge Loop publication requirements to both reports and lessons."""
+    return (
+        _terminal_repair_certified(repaired)
+        and repaired.get("work_completion") == "COMPLETE"
+        and repaired.get("reconciliation_status") == "RECONCILED_CERTIFIED"
+        and repaired.get("published_certification_verified") is True
+        and all(isinstance(repaired.get(k), str) and re.fullmatch(r"[0-9a-f]{64}", repaired[k]) for k in (
+            "attestation_sha256", "published_result_sha256",
+        ))
     )
 
 
@@ -174,13 +195,7 @@ def verified_knowledge_lessons(state_root: Path, *, proposed_lesson: dict | None
             failed.get("production_touched") is not False
             or failed.get("certification") != "NOT_CERTIFIED"
             or (failed.get("quality_gate") != "FAIL" and failed.get("tests") != "FAIL")
-            or not _terminal_repair_certified(repaired)
-            or repaired.get("work_completion") != "COMPLETE"
-            or repaired.get("reconciliation_status") != "RECONCILED_CERTIFIED"
-            or repaired.get("published_certification_verified") is not True
-            or not all(isinstance(repaired.get(k), str) and re.fullmatch(r"[0-9a-f]{64}", repaired[k]) for k in (
-                "attestation_sha256", "published_result_sha256",
-            ))
+            or not _published_repair_verified(repaired)
         ):
             continue
         commit = repaired.get("certified_source_sha")
@@ -620,6 +635,100 @@ def _focused_linkage(
     }
 
 
+def _history_pairs(job_id: str) -> list[tuple[str, str]] | None:
+    """Read the original pairs only from a complete certified maintenance report."""
+    result = _safe_terminal_payload(job_id)
+    if not result or (
+        result.get("status") != "READ_ONLY_COMPLETE"
+        or result.get("certification") != "CERTIFIED_READ_ONLY"
+        or result.get("quality_gate") != "PASS" or result.get("tests") != "PASS"
+        or result.get("percent_complete") != 100 or result.get("production_touched") is not False
+        or result.get("files_changed") != [] or result.get("blockers") != []
+    ):
+        return None
+    checks = result.get("checks")
+    if not isinstance(checks, list):
+        return None
+    reports = [
+        c.get("maintenance_history_evidence") for c in checks
+        if isinstance(c, dict) and c.get("type") == "worker_maintenance_history_readonly"
+        and c.get("status") == "PASS"
+    ]
+    if len(reports) != 1 or not isinstance(reports[0], dict):
+        return None
+    history = reports[0]
+    sample = history.get("pending_sample")
+    if (
+        history.get("schema") != "edarsahub.worker-maintenance-history-readonly.v1"
+        or history.get("status") != "PASS" or history.get("production_allowed") is not False
+        or not isinstance(sample, list) or not 1 <= len(sample) <= 50
+        or type(history.get("pending_total")) is not int or len(sample) != history["pending_total"]
+    ):
+        return None
+    pairs = []
+    for item in sample:
+        if not isinstance(item, dict) or item.get("state") not in ("REPAIR_REQUIRED", "REJECTED"):
+            return None
+        key = item.get("incident_fingerprint"), item.get("source_job_fingerprint")
+        if not all(isinstance(v, str) and re.fullmatch(r"[0-9a-f]{20}", v) for v in key):
+            return None
+        pairs.append(key)
+    if len({i for i, _ in pairs}) != len(pairs) or len({s for _, s in pairs}) != len(pairs):
+        return None
+    return pairs
+
+
+def _history_links(pairs, candidates, source_refs, repair_references) -> list[dict]:
+    """Report distinct evidence for direct repairs and supersessions. Never close incidents."""
+    links = []
+    for incident_fp, source_fp in pairs:
+        item = {"incident_fingerprint": incident_fp, "source_job_fingerprint": source_fp,
+                "repair_terminal_certified": False, "successor_terminal_certified": False}
+        links.append(item)
+        rows = candidates[incident_fp]
+        if not rows:
+            item["gap"] = "INCIDENT_NOT_INDEXED"
+            continue
+        if len(rows) != 1 or source_refs[source_fp] > 1:
+            item["gap"] = "AMBIGUOUS_REFERENCE"
+            continue
+        source, repair, reason, state, consistent = rows[0]
+        if (not consistent or not isinstance(source, str) or not SAFE_JOB_ID.fullmatch(source)
+                or _fingerprint(source) != source_fp or source_refs[source_fp] != 1):
+            item["gap"] = "UNVERIFIED_BINDING"
+            continue
+        item["state"] = state
+        original = _safe_result_summary(source)
+        item["source_terminal_available"] = original is not None
+        item["source_failure_verified"] = bool(
+            original and original["production_touched"] is False
+            and original["certification"] == "NOT_CERTIFIED"
+            and (original["quality_gate"] == "FAIL" or original["tests"] == "FAIL")
+        )
+        if repair and (reason or state == "SUPERSEDED"):
+            item["gap"] = "CONFLICTING_LINKS"
+        elif repair:
+            if (not isinstance(repair, str) or not SAFE_JOB_ID.fullmatch(repair)
+                    or _fingerprint(repair) == source_fp or repair_references[_fingerprint(repair)] != 1):
+                item["gap"] = "AMBIGUOUS_REPAIR"
+                continue
+            item["repair_job_fingerprint"] = _fingerprint(repair)
+            terminal = _safe_result_summary(repair)
+            item["repair_terminal_certified"] = bool(terminal and terminal["publication_verified"] and terminal["percent_complete"] == 100)
+            item["gap"] = "SUCCESSOR_NOT_BOUND" if item["repair_terminal_certified"] else "REPAIR_UNVERIFIED"
+        elif state == "SUPERSEDED" and reason:
+            link = _superseded_linkage(reason) or {}
+            successor = link.get("successor_job_fingerprint")
+            terminal = link.get("successor_result")
+            if successor and successor != source_fp:
+                item["successor_job_fingerprint"] = successor
+                item["successor_terminal_certified"] = bool(terminal and terminal["publication_verified"] and terminal["percent_complete"] == 100)
+            item["gap"] = "REPAIR_NOT_BOUND" if item["successor_terminal_certified"] else "SUCCESSOR_UNVERIFIED"
+        else:
+            item["gap"] = "NO_EXPLICIT_LINK"
+    return links
+
+
 def collect(source_job_id: str | None = None) -> dict:
     if source_job_id is not None:
         if not isinstance(source_job_id, str) or not SAFE_JOB_ID.fullmatch(source_job_id):
@@ -645,6 +754,8 @@ def collect(source_job_id: str | None = None) -> dict:
     attempts: Counter[str] = Counter()
     repair_references: Counter[str] = Counter()
     source_refs: Counter[str] = Counter()
+    pairs = _history_pairs(source_job_id) if source_job_id else None
+    candidates = {incident: [] for incident, _ in pairs or ()}
     pending: list[dict] = []
     production_flags = 0
 
@@ -678,6 +789,16 @@ def collect(source_job_id: str | None = None) -> dict:
             missing["repair_job_id"] += 1
         else:
             repair_references[_fingerprint(repair_id)] += 1
+        if isinstance(incident_id, str) and incident_id and _fingerprint(incident_id) in candidates:
+            reason = payload.get("superseded_reason") or incident.get("superseded_reason")
+            consistent = (
+                payload.get("production_touched") is False
+                and incident.get("production_touched", False) is False
+                and all(payload[k] == incident[k] for k in (
+                    "incident_id", "source_job_id", "repair_job_id", "state", "superseded_reason"
+                ) if k in payload and k in incident)
+            )
+            candidates[_fingerprint(incident_id)].append((source_id, repair_id, reason, state, consistent))
         raw_attempts = payload.get("attempts", incident.get("attempts", 0))
         if type(raw_attempts) is not int or raw_attempts < 0:
             missing["invalid_attempts"] += 1
@@ -719,6 +840,9 @@ def collect(source_job_id: str | None = None) -> dict:
             key for key in used_capabilities if key not in known
         )[:50],
         "pending_total": len(pending),
+        "history_reconciliation": (
+            _history_links(pairs, candidates, source_refs, repair_references) if pairs else None
+        ),
         "pending_sample": pending[:50],
         "production_touched_records": production_flags,
         "learned_registry": _learned_registry_summary(

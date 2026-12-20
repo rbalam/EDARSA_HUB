@@ -652,6 +652,104 @@ def test_g6_history_delegates_to_canonical_certification(tmp_path, monkeypatch):
     assert audit._terminal_repair_certified(summary) is True
 
 
+def test_g7_reconcile_certified_sample(tmp_path, monkeypatch):
+    _mock_synthetic_canonical_result(monkeypatch)
+    incidents, results = tmp_path / "incidents", tmp_path / "results"
+    incidents.mkdir()
+    results.mkdir()
+    monkeypatch.setattr(maintenance, "INCIDENT_DIR", incidents)
+    monkeypatch.setattr(audit, "RESULTS_DIR", results)
+    monkeypatch.setattr(planner, "registered_capabilities", lambda: ())
+    monkeypatch.setattr(registry, "iter_learned_capabilities", lambda: ())
+    for index in range(12):
+        _write(incidents, f"{index:02}.json", {
+            "incident_id": f"PRIVATE-INC-{index}", "source_job_id": f"PRIVATE-SRC-{index}",
+            "production_touched": False, "state": "REPAIR_REQUIRED",
+            "problem_signature": "SHARED-PATTERN",
+        })
+    history = audit.collect()
+    job = "PRIVATE-HISTORY"
+    envelope = {
+        "job_id": job, "status": "READ_ONLY_COMPLETE", "certification": "CERTIFIED_READ_ONLY",
+        "production_touched": False, "quality_gate": "PASS", "tests": "PASS",
+        "percent_complete": 100, "files_changed": [], "blockers": [],
+        "checks": [{"type": "worker_maintenance_history_readonly", "status": "PASS",
+                    "maintenance_history_evidence": history}],
+    }
+    _write(results, job + ".json", envelope)
+
+    def update(index, **changes):
+        name = f"{index:02}.json"
+        row = json.loads((incidents / name).read_text(encoding="utf-8"))
+        _write(incidents, name, dict(row, **changes))
+
+    def terminal(key, **changes):
+        row = dict(job_id=key, status="INTEGRATED", certification="CERTIFIED",
+                   production_touched=False, quality_gate="PASS", tests="PASS", percent_complete=100,
+                   published_certification_verified=True, reconciliation_status="RECONCILED_CERTIFIED",
+                   attestation_sha256="a" * 64, published_result_sha256="b" * 64,
+                   work_completion="COMPLETE")
+        _write(results, key + ".json", dict(row, **changes))
+
+    _write(results, "PRIVATE-SRC-0.json", {
+        "job_id": "PRIVATE-SRC-0", "status": "FAILED", "certification": "NOT_CERTIFIED",
+        "production_touched": False, "quality_gate": "FAIL", "tests": "FAIL",
+    })
+    terminal("PRIVATE-REPAIR")
+    terminal("PRIVATE-NEXT")
+    update(0, state="CERTIFIED", repair_job_id="PRIVATE-REPAIR")
+    update(1, state="SUPERSEDED", superseded_reason="SUPERSEDED_BY_CERTIFIED_SUCCESSOR:PRIVATE-NEXT")
+    update(2, state="SUPERSEDED", superseded_reason="SUPERSEDED_BY_CERTIFIED_INCIDENT:PRIVATE-INC-0")
+    update(3, source_job_id="PRIVATE-DIFFERENT")
+    update(4, repair_job_id="PRIVATE-UNAVAILABLE")
+    update(5, production_touched=True, repair_job_id="PRIVATE-FORBIDDEN")
+    update(6, state="CERTIFIED", repair_job_id="PRIVATE-SHARED")
+    update(7, state="CERTIFIED", repair_job_id="PRIVATE-SHARED")
+    update(8, source_job_id="PRIVATE-SRC-9")
+    (incidents / "10.json").unlink()
+    report = audit.collect(job)
+    batch = report["history_reconciliation"]
+    assert "PRIVATE-" not in json.dumps(report)
+    assert len(batch) == 12
+    assert batch[0]["source_failure_verified"] is True
+    assert batch[1]["source_terminal_available"] is False
+    assert batch[0]["repair_terminal_certified"] is True and not batch[0]["successor_terminal_certified"]
+    assert batch[1]["successor_terminal_certified"] is True and not batch[1]["repair_terminal_certified"]
+    assert [item["gap"] for item in batch[2:]] == [
+        "SUCCESSOR_UNVERIFIED", "UNVERIFIED_BINDING", "REPAIR_UNVERIFIED", "UNVERIFIED_BINDING",
+        "AMBIGUOUS_REPAIR", "AMBIGUOUS_REPAIR", "UNVERIFIED_BINDING", "AMBIGUOUS_REFERENCE",
+        "INCIDENT_NOT_INDEXED", "NO_EXPLICIT_LINK",
+    ]
+    assert not any(row["repair_terminal_certified"] or row["successor_terminal_certified"] for row in batch[2:])
+    assert report["certification"] == "EVIDENCE_ONLY_NOT_G4_CERTIFIED"
+    assert audit.collect()["history_reconciliation"] is None
+
+    _write(incidents, "extra.json", {
+        "incident_id": "PRIVATE-INC-0", "source_job_id": "PRIVATE-OTHER",
+        "production_touched": False, "state": "REPAIR_REQUIRED",
+    })
+    assert audit.collect(job)["history_reconciliation"][0]["gap"] == "AMBIGUOUS_REFERENCE"
+    (incidents / "extra.json").unlink()
+
+    for change in ({"published_certification_verified": False}, {"attestation_sha256": None},
+                   {"reconciliation_status": "CERTIFIED_DIRECT"}, {"tests": "FAIL"}, {"production_touched": None}, {"percent_complete": 95},
+                   {"status": "SUBMITTED"}, {"job_id": "OTHER"}, {"certification": "NOT_CERTIFIED"}):
+        terminal("PRIVATE-REPAIR", **change)
+        terminal("PRIVATE-NEXT", **change)
+        batch = audit.collect(job)["history_reconciliation"]
+        assert not batch[0]["repair_terminal_certified"] and not batch[1]["successor_terminal_certified"]
+
+    for change in ({"pending_total": 13}, {"pending_sample": history["pending_sample"][:1] * 12},
+                   {"pending_sample": [dict(history["pending_sample"][0], incident_fingerprint="unsafe")],
+                    "pending_total": 1}):
+        envelope["checks"][0]["maintenance_history_evidence"] = dict(history, **change)
+        _write(results, job + ".json", envelope)
+        assert audit.collect(job)["history_reconciliation"] is None
+    envelope["checks"][0]["maintenance_history_evidence"] = history
+    _write(results, job + ".json", dict(envelope, certification="NOT_CERTIFIED"))
+    assert audit.collect(job)["history_reconciliation"] is None
+
+
 def test_g6_history_rejects_invalid_canonical_result(tmp_path, monkeypatch):
     results = tmp_path / "results"
     results.mkdir()
