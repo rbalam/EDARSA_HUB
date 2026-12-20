@@ -1,0 +1,97 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "  const [effectivePermissionsLoading, setEffectivePermissionsLoading] = useState(true);",
+      "path": "frontend/src/pages/Usuarios.js",
+      "replacement": "  const [effectivePermissionsLoading, setEffectivePermissionsLoading] = useState(true);\n  const [accessError, setAccessError] = useState(null);\n  const [accessAttempt, setAccessAttempt] = useState(0);",
+      "source_sha256": "bc3d57ff9d393b775200b2d6523d9aaf6fc136a0c21e640f035b70f087bbb97e",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "  useEffect(() => {\n    let mounted = true;\n\n    const loadEffectivePermissions = async () => {\n      setEffectivePermissionsLoading(true);\n      try {\n        const response = await api.get('/auth/me/effective-permissions');\n        if (mounted) {\n          setEffectivePermissions(response.data || {});\n        }\n      } catch (error) {\n        logger.error('Error cargando permisos efectivos:', error);\n        if (mounted) {\n          setEffectivePermissions({});\n        }\n      } finally {\n        if (mounted) {\n          setEffectivePermissionsLoading(false);\n        }\n      }\n    };\n\n    loadEffectivePermissions();\n\n    return () => {\n      mounted = false;\n    };\n  }, []);",
+      "path": "frontend/src/pages/Usuarios.js",
+      "replacement": "  useEffect(() => {\n    let mounted = true;\n    const controller = new AbortController();\n    const loadEffectivePermissions = async () => {\n      setEffectivePermissionsLoading(true);\n      setEffectivePermissions(null);\n      setAccessError(null);\n      try {\n        const { data } = await api.get('/auth/me/effective-permissions', { signal: controller.signal });\n        if (!mounted) return;\n        if (!Array.isArray(data?.roles) || !Array.isArray(data?.permissions_flat)) {\n          setAccessError('invalid');\n          return;\n        }\n        setEffectivePermissions(data);\n      } catch (error) {\n        if (!mounted) return;\n        const status = error?.response?.status;\n        setAccessError(status === 401 ? 'session' : status === 403 ? 'denied' : 'unavailable');\n      } finally {\n        if (mounted) setEffectivePermissionsLoading(false);\n      }\n    };\n    loadEffectivePermissions();\n    return () => {\n      mounted = false;\n      controller.abort();\n    };\n  }, [accessAttempt]);",
+      "source_sha256": "3df05d06aea0b76a0c0a805f09906b3dbb11b0ef8022bf02ecf68693dc980637",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "  const canViewBitacora = () => canViewTab('bitacora');",
+      "path": "frontend/src/pages/Usuarios.js",
+      "replacement": "  const canViewBitacora = () => canViewTab('bitacora');\n  const allowedTabs = Object.keys(TAB_PERMISSIONS)\n    .filter(canViewTab)\n    .map(key => key === 'permisosCatalogos' ? 'permisos-catalogos' : key);\n  const visibleTab = allowedTabs.includes(activeTab) ? activeTab : allowedTabs[0];\n  useEffect(() => {\n    if (visibleTab && visibleTab !== activeTab) handleTabChange(visibleTab);\n  }, [visibleTab, activeTab, handleTabChange]);\n\n  const retryAccess = () => {\n    setEffectivePermissionsLoading(true);\n    setAccessAttempt(previous => previous + 1);\n  };\n  const accessMessage = accessError === 'session'\n    ? 'Tu sesión venció. Vuelve a iniciar sesión.'\n    : accessError === 'denied' || !accessError\n      ? 'Tu cuenta no tiene acceso a ninguna sección de Usuarios y Roles.'\n      : 'No se pudieron verificar tus permisos. Vuelve a intentarlo.';",
+      "source_sha256": "fd9596fd22c0433441750b166a4b7b7049926237944b01ff50dbe581427a763a",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "      <Tabs value={activeTab} onValueChange={handleTabChange} className=\"w-full\">",
+      "path": "frontend/src/pages/Usuarios.js",
+      "replacement": "      {effectivePermissionsLoading ? (\n        <p role=\"status\" data-testid=\"usuarios-access-loading\">Verificando permisos…</p>\n      ) : accessError || !visibleTab ? (\n        <div role=\"alert\" className=\"space-y-3\" data-testid=\"usuarios-access-error\">\n          <p>{accessMessage}</p>\n          {accessError !== 'session' && (\n            <Button type=\"button\" onClick={retryAccess}>Reintentar</Button>\n          )}\n        </div>\n      ) : (\n      <Tabs value={visibleTab} onValueChange={handleTabChange} className=\"w-full\">",
+      "source_sha256": "d67000b772adaff5812e75f5cf48ef8da092c7429d375c83733a35dad0661a48",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "      </Tabs>",
+      "path": "frontend/src/pages/Usuarios.js",
+      "replacement": "      </Tabs>\n      )}",
+      "source_sha256": "e4100a6d884ef4b1eb37ee29f2c421f7a7b732edd46ee0e698b514f06a088e42",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "def test_usuarios_role_permission_tree_batch_and_diff():",
+      "path": "backend/tests/test_usuarios_scope_ui_contract.py",
+      "replacement": "\n\n\ndef test_usuarios_three_deactivations_and_permission_reentry():\n    \"\"\"Exercise candidate callbacks with isolated promises, no browser or live API.\"\"\"\n    import shutil\n    import subprocess\n\n    src = _usuarios_source()\n    assert 'data-testid=\"usuarios-access-loading\"' in src\n    assert 'data-testid=\"usuarios-access-error\"' in src\n    assert 'onClick={retryAccess}' in src\n    assert 'accessError || !visibleTab' in src\n    assert '<Tabs value={visibleTab}' in src\n    start = src.index(\"  const handleToggleActivo = useCallback(\")\n    toggle = src[start:src.index(\"  }, [togglingUserId,\", start)] + \"  });\"\n    pos = src.index(\"const loadEffectivePermissions =\")\n    effect = src[src.rindex(\"  useEffect(() => {\", 0, pos):src.index(\"  }, [accessAttempt]);\", pos)] + \"  });\"\n    selection = src[src.index(\"  const allowedTabs =\"):src.index(\"  useEffect(\", src.index(\"  const allowedTabs =\"))]\n    runner = r\"\"\"\nconst assert = require('node:assert/strict');\nconst useCallback = f => f;\nlet cleanup, pending, busy, permissions, error, patches = [], togglingUserId = null;\nconst useEffect = f => { cleanup = f(); };\nconst setEffectivePermissionsLoading = v => { busy = v; };\nconst setEffectivePermissions = v => { permissions = v; };\nconst setAccessError = v => { error = v; };\nconst setTogglingUserId = v => { togglingUserId = v; };\nlet users = [1,2,3,4].map(id => ({id,active:true}));\nconst setUsers = update => { users = update(users); };\nconst toast = { success() {} };\nconst api = {\n  patch: async url => { patches.push(url); return {data:{active:false}}; },\n  get: url => { assert.equal(url, '/auth/me/effective-permissions'); return pending; }\n};\nfunction mount() {\n__EFFECT__\n}\n__TOGGLE__\nfunction current(activeTab, allowed) {\n  const TAB_PERMISSIONS = {usuarios:1,roles:1,permisosCatalogos:1};\n  const canViewTab = key => allowed.includes(key);\n__SELECTION__\n  return visibleTab;\n}\n(async () => {\n  for (const user of users.slice(1)) await handleToggleActivo(user);\n  assert.deepEqual(users.map(u => u.active), [true,false,false,false]);\n  assert.deepEqual(patches, [2,3,4].map(id => '/admin-sql/users/'+id+'/toggle-activo'));\n  for (const [status, reason] of [[503,'unavailable'],[401,'session'],[403,'denied']]) {\n    pending = Promise.reject({response:{status}});\n    mount();\n    await new Promise(setImmediate);\n    assert.equal(error, reason);\n    assert.equal(permissions, null);\n    assert.equal(busy, false);\n    cleanup();\n  }\n  pending = Promise.resolve({data:{}});\n  mount(); await new Promise(setImmediate);\n  assert.equal(error, 'invalid'); cleanup();\n  let finish;\n  pending = new Promise(resolve => { finish = resolve; });\n  mount(); assert.equal(busy,true); cleanup();\n  const valid = {roles:[],permissions_flat:['SISTEMA_ROLES_VER']};\n  pending = Promise.resolve({data:valid});\n  mount(); await new Promise(setImmediate);\n  finish({data:{roles:[],permissions_flat:[]}});\n  await new Promise(setImmediate);\n  assert.equal(permissions, valid);\n  assert.equal(error, null);\n  assert.equal(current('usuarios',['roles']), 'roles');\n  assert.equal(current('usuarios',['permisosCatalogos']), 'permisos-catalogos');\n  assert.equal(current('usuarios',[]), undefined);\n  assert.equal(patches.length,3);\n  cleanup();\n})().catch(e => { console.error(e); process.exitCode = 1; });\n\"\"\"\n    node = shutil.which(\"node\")\n    assert node\n    script = runner.replace(\"__EFFECT__\", effect).replace(\"__TOGGLE__\", toggle).replace(\"__SELECTION__\", selection)\n    subprocess.run([node, \"-e\", script], timeout=20, check=True, capture_output=True, text=True)\n\n\ndef test_usuarios_role_permission_tree_batch_and_diff():",
+      "source_sha256": "d210622d9aa2572e5535c8af2abe7e7aa2e2d2a9a2d2e8a6004559a6140503f0",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-SEC-RBAC-USUARIOS-REENTRY-E4916A8F02CC-R2",
+  "checks": [
+    {
+      "paths": [
+        "backend/tests/test_usuarios_scope_ui_contract.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_bos_usuarios_rbac_implementation_r1.py",
+        "backend/tests/test_usuarios_scope_ui_contract.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-07D8BA4179781A7C178DA8A8",
+  "mode": "MUTATION",
+  "objective": "Renovar PREP-SEC_RBAC-BD7DBD749802 caducado para recuperar Usuarios y Roles tras bajas y probar reentrada con tres cuentas simuladas. Solo Desarrollo, sin datos reales.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SEC_RBAC",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "SEC_RBAC"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
