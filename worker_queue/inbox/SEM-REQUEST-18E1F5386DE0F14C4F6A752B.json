@@ -1,0 +1,116 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "_CROSS_DOMAIN_HANDOFF_ALLOWED_CONSTRAINTS: tuple[str, ...] = (\n    \"existing_handoff_id\",",
+      "path": "backend/modules/worker_ingress/semantic_capabilities.py",
+      "replacement": "_CROSS_DOMAIN_HANDOFF_ALLOWED_CONSTRAINTS: tuple[str, ...] = (\n    \"existing_handoff_id\",\n    \"assign_semantic_owner\",",
+      "source_sha256": "ce6599b11ee33610005bbee38112b55df9b4e21472213b747e1369549f046597",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "                now_str = utc_now()\n                cap = _select_compatible_readonly_capability(rec)\n                _ensure_history(rec)\n                rec[\"assigned_capability\"] = cap\n                rec[\"assigned_executor\"] = f\"universal-worker-v4:{tgt}:SEMANTIC_RESOLUTION_OWNER\"\n                rec[\"has_executor\"] = True\n                rec[\"executor_status\"] = \"ASSIGNED_PENDING_TARGET_DELIVERY\"\n                rec[\"next_allowed_action\"] = \"DELIVER_DOMAIN_CRITERIA_RESOLUTION\"\n                rec[\"updated_at_utc\"] = now_str\n                _append_history(\n                    rec,\n                    \"SEMANTIC_BLOCKER_OWNER_ASSIGNED\",\n                    actor_email=actor_email,\n                    details={\n                        \"target_domain\": tgt,\n                        \"assigned_capability\": cap,\n                        \"dependency_satisfied_preserved\": False,\n                    },\n                )",
+      "path": "tools/mirror_sync/worker_cross_domain_handoff.py",
+      "replacement": "                _assign_semantic_resolution_owner(rec, tgt, actor_email)",
+      "source_sha256": "020826dbe5a11faae42c99ca2f63a49ad5ee962adc6cff7b9703d937c1722e74",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "        \"existing_handoff_id\",\n        \"semantic_assessment\",\n    }\n    extra = sorted(set(constraints.keys()) - allowed_keys)",
+      "path": "tools/mirror_sync/worker_cross_domain_handoff.py",
+      "replacement": "        \"existing_handoff_id\",\n        \"semantic_assessment\",\n        \"assign_semantic_owner\",\n    }\n    extra = sorted(set(constraints.keys()) - allowed_keys)",
+      "source_sha256": "ef15c296b415a34f3544bb249744f625cdacecb3d98e65247121ca0351f66164",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    if \"existing_handoff_id\" in constraints:\n        if \"semantic_assessment\" in constraints:",
+      "path": "tools/mirror_sync/worker_cross_domain_handoff.py",
+      "replacement": "    if \"assign_semantic_owner\" in constraints:\n        return _validate_semantic_owner_request(\n            request, current_user=current_user, state_root=qroot, now_utc=now_utc,\n        )\n\n    if \"existing_handoff_id\" in constraints:\n        if \"semantic_assessment\" in constraints:",
+      "source_sha256": "9a12a7df03bae37dc15b5e24dc6b2bc3e813b5cee229d191904aca53ea0e8c14",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    if validated.get(\"semantic_assessment_update\") is True:",
+      "path": "tools/mirror_sync/worker_cross_domain_handoff.py",
+      "replacement": "    if validated.get(\"owner_request\") is True:\n        return _commit_semantic_owner_request(\n            request, validated, current_user=current_user, state_root=qroot, now_utc=now_utc,\n        )\n\n    if validated.get(\"semantic_assessment_update\") is True:",
+      "source_sha256": "cad48a0ba5490eb9d2030b4260f172519d620dbb59d98cd58484c2b45a75ba55",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "def validate_handoff_constraints(\n",
+      "path": "tools/mirror_sync/worker_cross_domain_handoff.py",
+      "replacement": "def _assign_semantic_resolution_owner(rec: dict[str, Any], tgt: str, actor_email: str | None) -> None:\n    \"\"\"Common G2 assignment only. No dispatch, acknowledgement or dependency change.\"\"\"\n    now_str = utc_now()\n    cap = _select_compatible_readonly_capability(rec)\n    _ensure_history(rec)\n    rec[\"assigned_capability\"] = cap\n    rec[\"assigned_executor\"] = f\"universal-worker-v4:{tgt}:SEMANTIC_RESOLUTION_OWNER\"\n    rec[\"has_executor\"] = True\n    rec[\"executor_status\"] = \"ASSIGNED_PENDING_TARGET_DELIVERY\"\n    rec[\"next_allowed_action\"] = \"DELIVER_DOMAIN_CRITERIA_RESOLUTION\"\n    rec[\"updated_at_utc\"] = now_str\n    _append_history(\n        rec,\n        \"SEMANTIC_BLOCKER_OWNER_ASSIGNED\",\n        actor_email=actor_email,\n        details={\n            \"target_domain\": tgt,\n            \"assigned_capability\": cap,\n            \"dependency_satisfied_preserved\": False,\n        },\n    )\n\n\ndef _validate_semantic_owner_request(\n    request: Mapping[str, Any], *, current_user: Mapping[str, Any] | None,\n    state_root: Path, now_utc: datetime | None,\n) -> dict[str, Any]:\n    \"\"\"Only the existing target may claim its own verified, blocked, read-only result.\"\"\"\n    c = request[\"constraints\"]\n    required = {\"existing_handoff_id\", \"dependency_id\", \"target_domain\",\n                \"resolution_job_id\", \"assign_semantic_owner\"}\n    if (set(c) != required or c[\"assign_semantic_owner\"] is not True\n            or request.get(\"mode\") != \"READ_ONLY\" or not current_user):\n        raise HandoffSecurityError(\"HANDOFF_OWNER_REQUEST_INVALID\")\n    hid = _validate_optional_token(c[\"existing_handoff_id\"], field_name=\"existing_handoff_id\", job_id_style=True)\n    jid = _validate_optional_token(c[\"resolution_job_id\"], field_name=\"resolution_job_id\", job_id_style=True)\n    dep = _validate_optional_token(c[\"dependency_id\"], field_name=\"dependency_id\", job_id_style=True)\n    tgt = validate_domain_token(c[\"target_domain\"], field_name=\"target_domain\")\n    rec = load_handoff(hid, state_root=state_root) if hid else None\n    if not rec or not jid or not dep or not rec.get(\"request_key\") or not rec.get(\"payload_fingerprint\"):\n        raise HandoffConflictError(\"HANDOFF_OWNER_RECORD_INCOMPLETE\")\n    if (request.get(\"bounded_context\") != tgt or rec.get(\"owner_domain\") != tgt\n            or rec.get(\"target_domain\") != tgt or rec.get(\"handoff_id\") != hid\n            or rec.get(\"dependency_id\") != dep or rec.get(\"resolution_job_id\") != jid\n            or request.get(\"request_key\") != rec[\"request_key\"]):\n        raise HandoffConflictError(\"HANDOFF_OWNER_BINDING_MISMATCH\")\n    actor = _resolve_canonical_dispatch_identity(rec, current_user=current_user)\n    email = _clean(actor.get(\"email\")).lower()\n    _, _, admin = _extract_roles_and_perms(actor)\n    scopes = actor.get(\"allowed_domains\") or actor.get(\"domains\") or actor.get(\"bounded_contexts\")\n    if not admin and (not isinstance(scopes, (list, tuple, set, frozenset)) or tgt not in scopes):\n        raise HandoffSecurityError(\"HANDOFF_TARGET_DOMAIN_FORBIDDEN\")\n    if (rec.get(\"handoff_mode\") != \"READ_ONLY\" or rec.get(\"risk_level\") != \"LOW\"\n            or rec.get(\"grants_target_permissions\") is not False\n            or rec.get(\"production_allowed\") is not False or rec.get(\"production_touched\") is not False\n            or rec.get(\"dependency_satisfied\") is not False or rec.get(\"source_resumed\") is not False\n            or rec.get(\"lifecycle_state\") != \"ESCALATED_HUMAN_REQUIRED\"\n            or rec.get(\"exception_code\") != \"HANDOFF_SEMANTIC_CRITERIA_UNMET\"\n            or rec.get(\"successor_spec\") is not None or rec.get(\"resumed_job_id\")\n            or rec.get(\"superseded_by_handoff_id\") or rec.get(\"cycle_broken_reference\")):\n        raise HandoffSecurityError(\"HANDOFF_OWNER_STATE_FORBIDDEN\")\n    auth = _revalidate_dispatch_authorization(rec, actor=actor, state_root=state_root, now_utc=now_utc)\n    if rec.get(\"authorization_ref\") and auth.get(\"verified\") is not True:\n        raise HandoffSecurityError(\"HANDOFF_OWNER_AUTHORIZATION_INVALID\")\n    sem, ev = rec.get(\"semantic_validation\"), rec.get(\"evidence_link\")\n    if (not isinstance(sem, Mapping) or sem.get(\"satisfied\") is not False or not sem.get(\"unmet_criteria\")\n            or not isinstance(ev, Mapping) or ev.get(\"resolution_job_id\") != jid\n            or ev.get(\"acceptance_criteria_verified\") is not False or ev.get(\"production_touched\") is not False):\n        raise HandoffConflictError(\"HANDOFF_OWNER_EVIDENCE_MISMATCH\")\n    verified = _verify_terminal_result_certification(jid, state_root=state_root)\n    if (not verified or verified.get(\"job_id\") != jid or verified.get(\"status\") != \"READ_ONLY_COMPLETE\"\n            or verified.get(\"certification\") != \"CERTIFIED_READ_ONLY\"\n            or verified.get(\"production_touched\") is not False\n            or any(verified.get(k) != ev.get(k) for k in (\"status\", \"certification\", \"tests\", \"quality_gate\", \"published_result_commit\"))):\n        raise HandoffSecurityError(\"HANDOFF_TERMINAL_CERTIFICATION_INVALID\")\n    raw = _read_json_safe(state_root / \"results\" / f\"{jid}.json\") or {}\n    matched, result_domain = _resolution_domain_matches_handoff(\n        raw, jid, target_domain=tgt, handoff_id=hid, state_root=state_root,\n    )\n    if not matched or not result_domain:\n        raise HandoffSecurityError(\"HANDOFF_RESOLUTION_DOMAIN_MISMATCH\")\n    cap = _select_compatible_readonly_capability(rec)\n    if not cap or cap != rec.get(\"requested_capability\") or cap == \"READ_ONLY_CANARY\":\n        raise HandoffSecurityError(\"HANDOFF_CAPABILITY_INCOMPATIBLE\")\n    check = resolve_compatible_capabilities(\n        target_domain=tgt, handoff_mode=\"READ_ONLY\", requested_capability=cap,\n        requested_constraints=rec.get(\"requested_constraints\") or {}, incident_id=rec.get(\"incident_id\"),\n    )\n    if (check.get(\"compatible\") is not True or check.get(\"executable\") is not True\n            or check.get(\"selected_mode\") != \"READ_ONLY\"\n            or check.get(\"selected_capability\") != cap):\n        raise HandoffSecurityError(\"HANDOFF_CAPABILITY_INCOMPATIBLE\")\n    already = (rec.get(\"has_executor\") is True and rec.get(\"assigned_capability\") == cap\n               and rec.get(\"assigned_executor\") == f\"universal-worker-v4:{tgt}:SEMANTIC_RESOLUTION_OWNER\"\n               and rec.get(\"executor_status\") == \"ASSIGNED_PENDING_TARGET_DELIVERY\")\n    if not already and (rec.get(\"has_executor\") is not False or rec.get(\"assigned_executor\")\n                        or rec.get(\"assigned_capability\") or rec.get(\"executor_status\") != \"SEMANTIC_BLOCKER\"):\n        raise HandoffConflictError(\"HANDOFF_OWNER_CONFLICT\")\n    return {\"owner_request\": True, \"existing_handoff\": rec, \"duplicate\": already,\n            \"pending_update\": not already, \"actor_email\": email, \"handoff_id\": hid,\n            \"dependency_id\": dep, \"target_domain\": tgt, \"classification\": rec,\n            \"production_touched\": False}\n\n\ndef _commit_semantic_owner_request(\n    request: Mapping[str, Any], validated: Mapping[str, Any], *,\n    current_user: Mapping[str, Any] | None, state_root: Path, now_utc: datetime | None,\n) -> dict[str, Any]:\n    import fcntl\n\n    hid = validated[\"handoff_id\"]\n    root = handoffs_dir(state_root)\n    with open(root / f\"{hid}.supersede.lock\", \"a+\", encoding=\"utf-8\") as first, \\\n            open(root / f\"{hid}.successor.lock\", \"a+\", encoding=\"utf-8\") as second:\n        fcntl.flock(first.fileno(), fcntl.LOCK_EX)\n        fcntl.flock(second.fileno(), fcntl.LOCK_EX)\n        checked = _validate_semantic_owner_request(\n            request, current_user=current_user, state_root=state_root, now_utc=now_utc,\n        )\n        rec = checked[\"existing_handoff\"]\n        if not checked[\"duplicate\"]:\n            if rec != validated[\"existing_handoff\"]:\n                raise HandoffConflictError(\"HANDOFF_OWNER_RECORD_CHANGED\")\n            _assign_semantic_resolution_owner(rec, checked[\"target_domain\"], checked[\"actor_email\"])\n            save_handoff(rec, state_root=state_root)\n        return {\"status\": \"EXISTS\" if checked[\"duplicate\"] else rec[\"executor_status\"],\n                \"handoff_updated\": not checked[\"duplicate\"], \"duplicate_prevented\": True,\n                \"job_id\": rec[\"resolution_job_id\"], \"handoff_id\": hid, \"dependency_id\": rec[\"dependency_id\"],\n                \"target_domain\": rec[\"target_domain\"], \"source_domain\": rec[\"source_domain\"],\n                \"lifecycle_state\": rec[\"lifecycle_state\"], \"executor_status\": rec[\"executor_status\"],\n                \"assigned_executor\": rec[\"assigned_executor\"], \"next_allowed_action\": rec[\"next_allowed_action\"],\n                \"dependency_satisfied\": False, \"production_touched\": False, \"handoff\": rec}\n\n\ndef validate_handoff_constraints(\n",
+      "source_sha256": "39dc8b5eab08bc17da3a4d29588a654b78af807d5d00cd7c2eb3cff7ca552bf2",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "path": "backend/tests/test_p0_jarvis_worker_autonomous_continuity.py",
+      "replacement": "\n\n@pytest.mark.parametrize(\"target\", [\"JARVIS\", \"WORKER_CONTROL_PLANE\"])\ndef test_scoped_semantic_owner_claim_does_not_redispatch_or_close(tmp_path, monkeypatch, target):\n    from concurrent.futures import ThreadPoolExecutor\n\n    assert \"assign_semantic_owner\" in sem_caps._CROSS_DOMAIN_HANDOFF_ALLOWED_CONSTRAINTS\n    actor = {\"email\": \"reviewer@example.invalid\", \"active\": True, \"role\": \"admin\"}\n    hid, jid, dep = \"HO-OWNER-CASE\", \"JOB-OWNER-CASE\", \"DEP-OWNER-CASE\"\n    cap = \"REPOSITORY_CONTRACT_AUDIT_BOUNDED\"\n    proof = dict(job_id=jid, status=\"READ_ONLY_COMPLETE\", certification=\"CERTIFIED_READ_ONLY\",\n                 tests=\"PASS\", quality_gate=\"PASS\", production_touched=False)\n    (tmp_path / \"results\").mkdir()\n    result_file = tmp_path / \"results\" / f\"{jid}.json\"\n    result_file.write_text(json.dumps({\"scheduling\": {\"bounded_context\": target}}), encoding=\"utf-8\")\n    monkeypatch.setattr(wch, \"_verify_terminal_result_certification\",\n                        lambda job_id, **kw: dict(proof) if job_id == jid else None)\n    rec = dict(schema=wch.SCHEMA_HANDOFF, source_domain=\"ARQ_COMMITS\", owner_domain=target,\n               target_domain=target, dependency_id=dep, handoff_id=hid, resolution_job_id=jid,\n               request_key=\"OWNER-REUSE-R1\", payload_fingerprint=\"1\" * 64, handoff_mode=\"READ_ONLY\",\n               risk_level=\"LOW\", lifecycle_state=\"ESCALATED_HUMAN_REQUIRED\", has_executor=False,\n               executor_status=\"SEMANTIC_BLOCKER\", exception_code=\"HANDOFF_SEMANTIC_CRITERIA_UNMET\",\n               requested_capability=cap, requested_constraints={\n                   \"paths\": [\"tools/mirror_sync/worker_cross_domain_handoff.py\"],\n                   \"search_terms\": [\"validate_handoff_constraints\"]},\n               compatible_capabilities=[dict(code=cap, modes=[\"READ_ONLY\"])],\n               source_resumed=False, dependency_satisfied=False, production_allowed=False,\n               production_touched=False, grants_target_permissions=False, auto_dispatch=True,\n               requires_human_intervention=True, acceptance_criteria=[\"domain_proof\"],\n               evidence_link=dict(proof, resolution_job_id=jid, acceptance_criteria_verified=False),\n               semantic_validation=dict(satisfied=False, unmet_criteria=[\"domain_proof\"]))\n    wch.save_handoff(rec, state_root=tmp_path)\n    other = dict(rec, handoff_id=\"HO-UNRELATED\", request_key=\"OTHER-REUSE-R1\")\n    wch.save_handoff(other, state_root=tmp_path)\n    c = dict(target_domain=target, existing_handoff_id=hid, resolution_job_id=jid,\n             dependency_id=dep, assign_semantic_owner=True)\n    req = dict(objective=\"Claim a single pending domain resolution without dispatch.\",\n               mode=\"READ_ONLY\", bounded_context=target, capability=\"CROSS_DOMAIN_HANDOFF_REGISTER\",\n               request_key=rec[\"request_key\"], constraints=c)\n\n    def claim(request=req, user=actor):\n        return wch.register_cross_domain_handoff(\n            request, current_user=user, state_root=tmp_path, submit_fn=pytest.fail,\n        )\n\n    checked = wch.validate_handoff_constraints(req, current_user=actor, state_root=tmp_path, dry_run=True)\n    assert checked[\"pending_update\"] and not checked[\"duplicate\"]\n    assert wch.load_handoff(hid, state_root=tmp_path) == rec\n    for field, value in ((\"assign_semantic_owner\", 1), (\"resolution_job_id\", \"JOB-OTHER\"),\n                         (\"dependency_id\", \"DEP-OTHER\"), (\"auto_dispatch\", True),\n                         (\"target_domain\", \"OTHER_DOMAIN\"), (\"semantic_assessment\", {\"satisfied\": True})):\n        with pytest.raises(wch.HandoffError):\n            claim(dict(req, constraints={**c, field: value}))\n    with pytest.raises(wch.HandoffError):\n        claim(user={\"email\": actor[\"email\"], \"permissions\": [\"worker:status\"]})\n    with pytest.raises(wch.HandoffError):\n        claim(dict(req, mode=\"MUTATION\"))\n    with pytest.raises(wch.HandoffError):\n        claim(dict(req, request_key=\"OWNER-NEW-KEY\"))\n    result_file.write_text(json.dumps({\"scheduling\": {\"bounded_context\": \"OTHER_DOMAIN\"}}), encoding=\"utf-8\")\n    with pytest.raises(wch.HandoffError):\n        claim()\n    result_file.write_text(json.dumps({\"scheduling\": {\"bounded_context\": target}}), encoding=\"utf-8\")\n    for changes in (dict(risk_level=\"HIGH\"), dict(grants_target_permissions=True),\n                    dict(dependency_satisfied=True), dict(assigned_executor=\"other\"),\n                    dict(semantic_validation={\"satisfied\": True}), dict(successor_spec={\"id\": \"other\"})):\n        wch.save_handoff({**rec, **changes}, state_root=tmp_path)\n        with pytest.raises(wch.HandoffError):\n            claim()\n    wch.save_handoff(dict(rec, history=[{\"event\": \"CONCURRENT_EDIT\"}]), state_root=tmp_path)\n    with pytest.raises(wch.HandoffConflictError):\n        wch._commit_semantic_owner_request(req, checked, current_user=actor, state_root=tmp_path, now_utc=None)\n    wch.save_handoff(rec, state_root=tmp_path)\n    with ThreadPoolExecutor(max_workers=2) as pool:\n        outcomes = list(pool.map(lambda _: claim()[\"status\"], range(2)))\n    assert sorted(outcomes) == [\"ASSIGNED_PENDING_TARGET_DELIVERY\", \"EXISTS\"]\n    saved = wch.load_handoff(hid, state_root=tmp_path)\n    assert saved[\"assigned_executor\"] == f\"universal-worker-v4:{target}:SEMANTIC_RESOLUTION_OWNER\"\n    assert saved[\"has_executor\"] and saved[\"assigned_capability\"] == cap\n    assert sum(x[\"event\"] == \"SEMANTIC_BLOCKER_OWNER_ASSIGNED\" for x in saved[\"history\"]) == 1\n    assert claim()[\"status\"] == \"EXISTS\" and wch.load_handoff(hid, state_root=tmp_path) == saved\n    for k, v in rec.items():\n        if k not in {\"has_executor\", \"executor_status\"}:\n            assert saved[k] == v\n    assert wch.load_handoff(other[\"handoff_id\"], state_root=tmp_path) == other\n",
+      "source_sha256": "80089d0cef11e93c5975eb862162a88a5abda3f89d024cd221905d04574821eb",
+      "type": "append_once"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    # Step C: Control Plane reconciles & automatically links certified resolution back to original Gate0 handoff\n    rec = handoff_mod.reconcile_cross_domain_handoffs(state_root=qroot)\n    assert GATE0_HANDOFF_ID in rec[\"returned_this_cycle\"]\n\n    final_doc = handoff_mod.load_handoff(GATE0_HANDOFF_ID, state_root=qroot)",
+      "path": "backend/tests/test_worker_universal_multichat_handoff_p1.py",
+      "replacement": "    # Step C: Keep the certified audit linked without counting an unmet dependency as a return.\n    rec = handoff_mod.reconcile_cross_domain_handoffs(state_root=qroot)\n    assert rec[\"isolated_errors\"] == []\n    assert rec[\"returned_this_cycle\"] == []\n    assert rec[\"returned_to_source_total\"] == 0\n    assert rec[\"dispatched_this_cycle\"] == []\n    assert len(dispatched) == 1\n\n    final_doc = handoff_mod.load_handoff(GATE0_HANDOFF_ID, state_root=qroot)\n    assert final_doc[\"evidence_link\"][\"acceptance_criteria_verified\"] is False",
+      "source_sha256": "f54953064c9d117af32b0ae1086dabdb325d0f46d70beb02fa8f7fb04540c76c",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-ARQ-SOV-JARVIS-SEMANTIC-OWNER-BY-ID-R3",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/worker_ingress/semantic_capabilities.py",
+        "tools/mirror_sync/worker_cross_domain_handoff.py",
+        "backend/tests/test_p0_jarvis_worker_autonomous_continuity.py",
+        "backend/tests/test_worker_universal_multichat_handoff_p1.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_bos_auton_eng_g2_handoff_cycles_unblock.py",
+        "backend/tests/test_p0_jarvis_worker_autonomous_continuity.py",
+        "backend/tests/test_worker_universal_multichat_handoff_p1.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-18E1F5386DE0F14C4F6A752B",
+  "mode": "MUTATION",
+  "objective": "Habilitar la asignación individual por el receptor del responsable G2 de un bloqueo semántico READ_ONLY. Mantener los cambios de R2 y corregir la prueba P1 para exigir que una auditoría con criterios incumplidos conserve evidencia, sin contabilizar una entrega ni repetir el despacho. Ejecutar las tres suites completas. Preservar escalación, dependencia abierta y permisos. Uso previsto HO-ARQCOMMITS-WORKERCONTROLP-BADDF7470444C95C y HO-ARQCOMMITS-JARVIS-2212D6E1B39F9DBD. Sin despacho, reconciliación global, cambios de Scheduler ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
