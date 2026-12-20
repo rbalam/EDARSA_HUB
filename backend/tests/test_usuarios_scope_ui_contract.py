@@ -144,6 +144,90 @@ process.stdout.write(JSON.stringify(results));
     assert valid["ok"] and not invalid["ok"], "El control JSX no detecta una celda huérfana"
     assert actual["ok"], f"Usuarios.js contiene JSX inválido en {actual}"
 
+
+
+
+def test_usuarios_three_deactivations_and_permission_reentry():
+    """Exercise candidate callbacks with isolated promises, no browser or live API."""
+    import shutil
+    import subprocess
+
+    src = _usuarios_source()
+    assert 'data-testid="usuarios-access-loading"' in src
+    assert 'data-testid="usuarios-access-error"' in src
+    assert 'onClick={retryAccess}' in src
+    assert 'accessError || !visibleTab' in src
+    assert '<Tabs value={visibleTab}' in src
+    start = src.index("  const handleToggleActivo = useCallback(")
+    toggle = src[start:src.index("  }, [togglingUserId,", start)] + "  });"
+    pos = src.index("const loadEffectivePermissions =")
+    effect = src[src.rindex("  useEffect(() => {", 0, pos):src.index("  }, [accessAttempt]);", pos)] + "  });"
+    selection = src[src.index("  const allowedTabs ="):src.index("  useEffect(", src.index("  const allowedTabs ="))]
+    runner = r"""
+const assert = require('node:assert/strict');
+const useCallback = f => f;
+let cleanup, pending, busy, permissions, error, patches = [], togglingUserId = null;
+const useEffect = f => { cleanup = f(); };
+const setEffectivePermissionsLoading = v => { busy = v; };
+const setEffectivePermissions = v => { permissions = v; };
+const setAccessError = v => { error = v; };
+const setTogglingUserId = v => { togglingUserId = v; };
+let users = [1,2,3,4].map(id => ({id,active:true}));
+const setUsers = update => { users = update(users); };
+const toast = { success() {} };
+const api = {
+  patch: async url => { patches.push(url); return {data:{active:false}}; },
+  get: url => { assert.equal(url, '/auth/me/effective-permissions'); return pending; }
+};
+function mount() {
+__EFFECT__
+}
+__TOGGLE__
+function current(activeTab, allowed) {
+  const TAB_PERMISSIONS = {usuarios:1,roles:1,permisosCatalogos:1};
+  const canViewTab = key => allowed.includes(key);
+__SELECTION__
+  return visibleTab;
+}
+(async () => {
+  for (const user of users.slice(1)) await handleToggleActivo(user);
+  assert.deepEqual(users.map(u => u.active), [true,false,false,false]);
+  assert.deepEqual(patches, [2,3,4].map(id => '/admin-sql/users/'+id+'/toggle-activo'));
+  for (const [status, reason] of [[503,'unavailable'],[401,'session'],[403,'denied']]) {
+    pending = Promise.reject({response:{status}});
+    mount();
+    await new Promise(setImmediate);
+    assert.equal(error, reason);
+    assert.equal(permissions, null);
+    assert.equal(busy, false);
+    cleanup();
+  }
+  pending = Promise.resolve({data:{}});
+  mount(); await new Promise(setImmediate);
+  assert.equal(error, 'invalid'); cleanup();
+  let finish;
+  pending = new Promise(resolve => { finish = resolve; });
+  mount(); assert.equal(busy,true); cleanup();
+  const valid = {roles:[],permissions_flat:['SISTEMA_ROLES_VER']};
+  pending = Promise.resolve({data:valid});
+  mount(); await new Promise(setImmediate);
+  finish({data:{roles:[],permissions_flat:[]}});
+  await new Promise(setImmediate);
+  assert.equal(permissions, valid);
+  assert.equal(error, null);
+  assert.equal(current('usuarios',['roles']), 'roles');
+  assert.equal(current('usuarios',['permisosCatalogos']), 'permisos-catalogos');
+  assert.equal(current('usuarios',[]), undefined);
+  assert.equal(patches.length,3);
+  cleanup();
+})().catch(e => { console.error(e); process.exitCode = 1; });
+"""
+    node = shutil.which("node")
+    assert node
+    script = runner.replace("__EFFECT__", effect).replace("__TOGGLE__", toggle).replace("__SELECTION__", selection)
+    subprocess.run([node, "-e", script], timeout=20, check=True, capture_output=True, text=True)
+
+
 def test_usuarios_role_permission_tree_batch_and_diff():
     src = _usuarios_source()
     for required in ('rbac-permission-tree', 'modulo_padre_id', 'Conceder rama',

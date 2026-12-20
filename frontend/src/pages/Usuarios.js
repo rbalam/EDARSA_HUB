@@ -24,6 +24,8 @@ const Usuarios = () => {
   // RBAC canónico para visibilidad de tabs: fuente primaria /auth/me/effective-permissions
   const [effectivePermissions, setEffectivePermissions] = useState(null);
   const [effectivePermissionsLoading, setEffectivePermissionsLoading] = useState(true);
+  const [accessError, setAccessError] = useState(null);
+  const [accessAttempt, setAccessAttempt] = useState(0);
 
   // ============= ESTADOS USUARIOS =============
   const [users, setUsers] = useState([]);
@@ -242,32 +244,33 @@ const Usuarios = () => {
 
   useEffect(() => {
     let mounted = true;
-
+    const controller = new AbortController();
     const loadEffectivePermissions = async () => {
       setEffectivePermissionsLoading(true);
+      setEffectivePermissions(null);
+      setAccessError(null);
       try {
-        const response = await api.get('/auth/me/effective-permissions');
-        if (mounted) {
-          setEffectivePermissions(response.data || {});
+        const { data } = await api.get('/auth/me/effective-permissions', { signal: controller.signal });
+        if (!mounted) return;
+        if (!Array.isArray(data?.roles) || !Array.isArray(data?.permissions_flat)) {
+          setAccessError('invalid');
+          return;
         }
+        setEffectivePermissions(data);
       } catch (error) {
-        logger.error('Error cargando permisos efectivos:', error);
-        if (mounted) {
-          setEffectivePermissions({});
-        }
+        if (!mounted) return;
+        const status = error?.response?.status;
+        setAccessError(status === 401 ? 'session' : status === 403 ? 'denied' : 'unavailable');
       } finally {
-        if (mounted) {
-          setEffectivePermissionsLoading(false);
-        }
+        if (mounted) setEffectivePermissionsLoading(false);
       }
     };
-
     loadEffectivePermissions();
-
     return () => {
       mounted = false;
+      controller.abort();
     };
-  }, []);
+  }, [accessAttempt]);
 
   useEffect(() => {
     // Frente 3 Rendimiento: cargar solo catálogos críticos del tab inicial ("usuarios").
@@ -1742,6 +1745,23 @@ const Usuarios = () => {
   const canViewPermisosCatalogos = () => canViewTab('permisosCatalogos');
   const canViewEstructura = () => canViewTab('estructura');
   const canViewBitacora = () => canViewTab('bitacora');
+  const allowedTabs = Object.keys(TAB_PERMISSIONS)
+    .filter(canViewTab)
+    .map(key => key === 'permisosCatalogos' ? 'permisos-catalogos' : key);
+  const visibleTab = allowedTabs.includes(activeTab) ? activeTab : allowedTabs[0];
+  useEffect(() => {
+    if (visibleTab && visibleTab !== activeTab) handleTabChange(visibleTab);
+  }, [visibleTab, activeTab, handleTabChange]);
+
+  const retryAccess = () => {
+    setEffectivePermissionsLoading(true);
+    setAccessAttempt(previous => previous + 1);
+  };
+  const accessMessage = accessError === 'session'
+    ? 'Tu sesión venció. Vuelve a iniciar sesión.'
+    : accessError === 'denied' || !accessError
+      ? 'Tu cuenta no tiene acceso a ninguna sección de Usuarios y Roles.'
+      : 'No se pudieron verificar tus permisos. Vuelve a intentarlo.';
 
   return (
     <div className="space-y-6" data-testid="usuarios-page">
@@ -1750,7 +1770,17 @@ const Usuarios = () => {
         <p className="text-sm text-zinc-500">Gestiona los usuarios y roles del sistema</p>
       </div>
 
-      <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full">
+      {effectivePermissionsLoading ? (
+        <p role="status" data-testid="usuarios-access-loading">Verificando permisos…</p>
+      ) : accessError || !visibleTab ? (
+        <div role="alert" className="space-y-3" data-testid="usuarios-access-error">
+          <p>{accessMessage}</p>
+          {accessError !== 'session' && (
+            <Button type="button" onClick={retryAccess}>Reintentar</Button>
+          )}
+        </div>
+      ) : (
+      <Tabs value={visibleTab} onValueChange={handleTabChange} className="w-full">
         <TabsList className="flex flex-wrap gap-1 w-full max-w-4xl">
           {canViewUsuarios() && (
             <TabsTrigger value="usuarios" className="flex items-center gap-2">
@@ -2526,6 +2556,7 @@ const Usuarios = () => {
         )}
 
       </Tabs>
+      )}
 
 
       {/* Modal Configurar Permisos Catálogos */}
