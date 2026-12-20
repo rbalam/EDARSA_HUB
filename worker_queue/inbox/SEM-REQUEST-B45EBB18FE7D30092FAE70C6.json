@@ -1,0 +1,67 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "                trigger=IntervalTrigger(seconds=jarvis_cont_cfg.interval_seconds),\n                id=\"jarvis_worker_continuity_watchdog\",",
+      "path": "backend/core/scheduler/scheduler_manager.py",
+      "replacement": "                # Keep the same UTC slots across restarts, without replaying missed runs.\n                trigger=IntervalTrigger(\n                    seconds=jarvis_cont_cfg.interval_seconds,\n                    start_date=datetime.fromtimestamp(0, tz=timezone.utc),\n                    timezone=timezone.utc,\n                ),\n                id=\"jarvis_worker_continuity_watchdog\",",
+      "source_sha256": "b320ff6ca5325768d423a1f1326fa1dbb2a4477320ea19aa51c3014adc02aad2",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "path": "backend/tests/test_p0_jarvis_worker_autonomous_continuity.py",
+      "replacement": "\n\ndef test_jarvis_watchdog_keeps_utc_slots_across_backend_restarts(monkeypatch):\n    from types import SimpleNamespace\n    from unittest.mock import Mock\n    from core.scheduler import scheduler_manager as sm\n\n    job = \"jarvis_worker_continuity_watchdog\"\n    monkeypatch.setattr(sm, \"get_sync_compras_job_config\", lambda: {})\n\n    def register(seconds, enabled=True):\n        # Isolate registration. Never initialize the singleton, connect to SQL or run a job.\n        manager = object.__new__(sm.SchedulerManager)\n        cfg = SimpleNamespace(enabled=enabled, interval_seconds=seconds, job_name=job,\n                              max_instances=1, coalesce=True, misfire_grace_time=300)\n        manager.config = SimpleNamespace(jobs={job: cfg})\n        manager._jobs = {}\n        manager._scheduler = Mock()\n        manager.register_jobs()\n        scheduled = manager._scheduler.add_job\n        manager._scheduler.start.assert_not_called()\n        if not enabled:\n            scheduled.assert_not_called()\n            assert not manager._jobs\n            return None\n        scheduled.assert_called_once()\n        args, options = scheduled.call_args\n        assert args[0] == manager._run_jarvis_worker_continuity_watchdog_job\n        assert options[\"id\"] == job and options[\"replace_existing\"] is True\n        assert options[\"max_instances\"] == 1 and options[\"coalesce\"] is True\n        assert options[\"misfire_grace_time\"] == cfg.misfire_grace_time\n        assert manager._jobs == {job: cfg}\n        return options[\"trigger\"]\n\n    at = datetime(2026, 12, 19, 18, 0, tzinfo=timezone.utc)\n    due = at + timedelta(minutes=30)\n    for minute in (3, 12, 28, 30):\n        trigger = register(1800)\n        assert trigger.get_next_fire_time(None, at + timedelta(minutes=minute)) == due\n    # A restart after a boundary must not replay the earlier slot.\n    assert register(1800).get_next_fire_time(None, due + timedelta(seconds=1)) == at + timedelta(hours=1)\n    assert register(1800).get_next_fire_time(due, due) == at + timedelta(hours=1)\n    assert register(900).get_next_fire_time(None, at + timedelta(minutes=4)) == at + timedelta(minutes=15)\n    assert register(1800, enabled=False) is None\n",
+      "source_sha256": "2c25c9947c7803873b997c4342cca371eb649ab4708f68853880cfe338067713",
+      "type": "append_once"
+    }
+  ],
+  "authorization_ref": "GO-ARQ-SOV-JARVIS-WATCHDOG-UTC-R5",
+  "checks": [
+    {
+      "paths": [
+        "backend/core/scheduler/scheduler_manager.py",
+        "backend/tests/test_p0_jarvis_worker_autonomous_continuity.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_p0_jarvis_worker_autonomous_continuity.py",
+        "backend/tests/test_scheduler_bitacora_contract.py",
+        "backend/tests/test_scheduler_jarvis_health.py",
+        "backend/tests/test_scheduler_worker_ownership.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-B45EBB18FE7D30092FAE70C6",
+  "mode": "MUTATION",
+  "objective": "Evitar que cada reinicio del backend aplace la revisión de JARVIS. Fijar únicamente la referencia temporal UTC del disparador existente jarvis_worker_continuity_watchdog, conservando el intervalo configurado, hoy 30 minutos, con turnos a la hora y a la media hora. Conservar bloqueos, coalescencia, pausas y permisos. Probar en aislamiento reinicios, límites, cambio de intervalo y desactivación. Sin disparo manual, reenvíos, recuperación retroactiva, cambios a otros jobs ni Producción. Seguimiento de HO-ARQCOMMITS-WORKERCONTROLP-BADDF7470444C95C y HO-ARQCOMMITS-JARVIS-2212D6E1B39F9DBD.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "FIN_MARGENES",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "FIN_MARGENES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
