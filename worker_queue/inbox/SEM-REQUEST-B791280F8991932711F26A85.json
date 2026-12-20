@@ -1,0 +1,115 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "def _jarvis_domain_adoption(items, domain, *, now_dt):",
+      "path": "tools/mirror_sync/worker_cross_domain_handoff.py",
+      "replacement": "def _jarvis_monitor_key(record: Mapping[str, Any]) -> str | None:\n    \"\"\"Bind observations to one assigned read-only dependency, never to a whole domain.\"\"\"\n    if record.get(\"executor_status\") != \"ASSIGNED_PENDING_TARGET_DELIVERY\":\n        return None\n    target = record.get(\"target_domain\")\n    job = record.get(\"resolution_job_id\")\n    ev = record.get(\"evidence_link\")\n    sem = record.get(\"semantic_validation\")\n    if (record.get(\"source_domain\") != \"ARQ_COMMITS\" or target not in (\"JARVIS\", \"WORKER_CONTROL_PLANE\")\n            or target != record.get(\"owner_domain\") or not job or not record.get(\"handoff_id\")\n            or not record.get(\"dependency_id\") or not record.get(\"payload_fingerprint\")\n            or record.get(\"assigned_executor\") != f\"universal-worker-v4:{target}:SEMANTIC_RESOLUTION_OWNER\"\n            or record.get(\"has_executor\") is not True or record.get(\"handoff_mode\") != \"READ_ONLY\"\n            or record.get(\"assigned_capability\") != \"REPOSITORY_CONTRACT_AUDIT_BOUNDED\"\n            or record.get(\"assigned_capability\") != record.get(\"requested_capability\")\n            or record.get(\"lifecycle_state\") != \"ESCALATED_HUMAN_REQUIRED\"\n            or record.get(\"exception_code\") != \"HANDOFF_SEMANTIC_CRITERIA_UNMET\"\n            or record.get(\"successor_spec\") is not None or record.get(\"superseded_by_handoff_id\")\n            or record.get(\"resumed_job_id\") or record.get(\"cycle_broken_reference\")\n            or any(record.get(k) is not False for k in (\"production_allowed\", \"production_touched\",\n                                                       \"grants_target_permissions\", \"source_resumed\", \"dependency_satisfied\"))\n            or not isinstance(sem, Mapping) or sem.get(\"satisfied\") is not False or not sem.get(\"unmet_criteria\")\n            or not isinstance(ev, Mapping) or ev.get(\"resolution_job_id\") != job\n            or ev.get(\"status\") != \"READ_ONLY_COMPLETE\" or ev.get(\"certification\") != \"CERTIFIED_READ_ONLY\"\n            or ev.get(\"quality_gate\") != \"PASS\" or ev.get(\"tests\") != \"PASS\"\n            or ev.get(\"production_touched\") is not False or ev.get(\"acceptance_criteria_verified\") is not False\n            or not re.fullmatch(r\"[0-9a-f]{40}\", _clean(ev.get(\"published_result_commit\")))):\n        return None\n    criteria = record.get(\"acceptance_criteria\")\n    required = (\"event_and_30min_checks_planned\", \"critical_integrity_fail_closed\") if target == \"JARVIS\" else (\n        \"sovereignty_owner_verified\", \"existing_handoffs_reconciled\", \"autonomous_continuity_plan_prepared\")\n    if not isinstance(criteria, list) or not all(c in criteria for c in required):\n        return None\n    history = record.get(\"history\")\n    if not isinstance(history, list):\n        return None\n    assignments = [entry for entry in history if isinstance(entry, Mapping)\n                   and entry.get(\"event\") == \"SEMANTIC_BLOCKER_OWNER_ASSIGNED\"\n                   and entry.get(\"resolution_job_id\") == job]\n    if len(assignments) != 1 or not assignments[0].get(\"at_utc\"):\n        return None\n    binding = [record[\"handoff_id\"], record[\"dependency_id\"], record[\"payload_fingerprint\"], target,\n               job, ev[\"published_result_commit\"], assignments[0][\"at_utc\"], criteria, sem[\"unmet_criteria\"]]\n    return hashlib.sha256(json.dumps(binding, sort_keys=True).encode(\"utf-8\")).hexdigest()\n\n\ndef _jarvis_monitor_view(key: str, state_root: Path, now_dt: datetime) -> dict[str, Any]:\n    # Import lazily. The continuity module also invokes the existing handoff reconciler.\n    try:\n        if __package__:\n            from .worker_autonomous_continuity import read_assignment_observations\n        else:\n            from worker_autonomous_continuity import read_assignment_observations\n        return read_assignment_observations(key, state_root=state_root, now_dt=now_dt)\n    except Exception:\n        return {\"status\": \"EVIDENCE_UNAVAILABLE\", \"certified\": False}\n\n\ndef _jarvis_domain_adoption(items, domain, *, now_dt):",
+      "source_sha256": "cbed33b6fbb30e68bcba96804d2a820aceb0109a3d8e31773d5a59d6645deb46",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    plan_counts: dict[str, int] = {}\n    for item in refreshed:",
+      "path": "tools/mirror_sync/worker_cross_domain_handoff.py",
+      "replacement": "    observation_keys: set[str] = set()\n    plan_counts: dict[str, int] = {}\n    for item in refreshed:",
+      "source_sha256": "a48c20487f843bb4735d8ade2b48af8c32be3cd6ac11ccefb9aa698b15e36b76",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "            plan_counts[action] = plan_counts.get(action, 0) + 1\n    attempted = set(returned_ids)",
+      "path": "tools/mirror_sync/worker_cross_domain_handoff.py",
+      "replacement": "            plan_counts[action] = plan_counts.get(action, 0) + 1\n            if action == \"REQUIRE_DOMAIN_EVIDENCE\":\n                binding = _jarvis_monitor_key(item)\n                if binding:\n                    observation_keys.add(binding)\n    attempted = set(returned_ids)",
+      "source_sha256": "2a6f7a481bea91b507f2d2487768c1be4d5823bc7a9c9e1c2d0db643f1c09deb",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "        \"jarvis_pending_by_action\": plan_counts,\n        \"active_handoffs\": active_count,",
+      "path": "tools/mirror_sync/worker_cross_domain_handoff.py",
+      "replacement": "        \"jarvis_observation_keys\": sorted(observation_keys),\n        \"jarvis_pending_by_action\": plan_counts,\n        \"active_handoffs\": active_count,",
+      "source_sha256": "fadeed0488006c079405315b3b273cd18bd08abe0dc9932e17891baf03cb3fdf",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "        view = _compact_handoff_view(item)\n        if src == \"FIN_MARGENES\" and tgt == \"WORKER_CONTROL_PLANE\":",
+      "path": "tools/mirror_sync/worker_cross_domain_handoff.py",
+      "replacement": "        view = _compact_handoff_view(item)\n        monitor_key = _jarvis_monitor_key(item)\n        if monitor_key:\n            view[\"jarvis_monitoring\"] = _jarvis_monitor_view(monitor_key, qroot, datetime.now(timezone.utc))\n        if src == \"FIN_MARGENES\" and tgt == \"WORKER_CONTROL_PLANE\":",
+      "source_sha256": "048aba90f1a3650d16184210a2606c3462b8c90c7a5b711662c5fd5d702d5ed5",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "def run_autonomous_continuity_cycle(\n",
+      "path": "tools/mirror_sync/worker_autonomous_continuity.py",
+      "replacement": "_WATCHDOG_TRIGGER = \"scheduler_jarvis_worker_continuity_watchdog\"\n\n\ndef _record_assignment_observations(state, report, *, now_dt, healthy, native_reconcile):\n    \"\"\"Use the existing locked state. Only an in-cycle Scheduler reconciliation is a watchdog sample.\"\"\"\n    source = state[\"last_trigger_source\"]\n    if (source not in (\"worker_control_plane\", _WATCHDOG_TRIGGER)\n            or (source == _WATCHDOG_TRIGGER and not native_reconcile)\n            or report.get(\"schema\") != handoff_mod.SCHEMA_HANDOFF_RECONCILE\n            or report.get(\"production_touched\") is not False or report.get(\"error\")):\n        return\n    keys = report.get(\"jarvis_observation_keys\")\n    if not isinstance(keys, list) or (not keys and \"assignment_observations\" not in state):\n        return\n    previous = state.get(\"assignment_observations\")\n    previous = previous if isinstance(previous, dict) else {}\n    ts = utc_now(now_dt)\n    sample = {\"at_utc\": ts, \"healthy\": healthy is True and not report.get(\"isolated_errors\"),\n              \"cycle\": state[\"cycle_count\"], \"trigger_source\": source}\n    for key in keys:\n        if not isinstance(key, str) or len(key) != 64:\n            continue\n        data = previous.get(key)\n        data = data if isinstance(data, dict) else {}\n        if source == \"worker_control_plane\":\n            data[\"last_control_plane\"] = sample\n        else:\n            rows = data.get(\"watchdog\")\n            rows = rows if isinstance(rows, list) else []\n            rows = [r for r in rows[-MAX_HISTORY_ENTRIES:] if isinstance(r, dict)\n                    and (dt := _parse_utc(r.get(\"at_utc\"))) is not None\n                    and 0 < (now_dt - dt).total_seconds() <= 72 * 3600]\n            data[\"watchdog\"] = (rows + [sample])[-MAX_HISTORY_ENTRIES:]\n        previous[key] = data\n    # Bound storage and drop observations when the assignment changes or disappears.\n    if not report.get(\"isolated_errors\"):\n        previous = {k: previous[k] for k in keys if isinstance(k, str) and k in previous}\n    if previous:\n        state[\"assignment_observations\"] = previous\n    else:\n        state.pop(\"assignment_observations\", None)\n\n\ndef read_assignment_observations(key: str, *, state_root: Path, now_dt: datetime) -> dict[str, Any]:\n    \"\"\"Read only the caller's binding. Never present observations as acceptance or as dispatched work.\"\"\"\n    state = load_continuity_state(state_root)\n    entries = state.get(\"assignment_observations\") or {}\n    data = entries.get(key, {}) if isinstance(entries, dict) else None\n    cycles = state.get(\"cycle_count\")\n    if (state.get(\"production_touched\") is not False or type(cycles) is not int\n            or not isinstance(data, dict) or not isinstance(data.get(\"watchdog\", []), list)):\n        return {\"status\": \"EVIDENCE_UNAVAILABLE\", \"certified\": False}\n\n    def checked(row, source):\n        if not isinstance(row, dict) or row.get(\"trigger_source\") != source:\n            return None\n        dt = _parse_utc(row.get(\"at_utc\"))\n        if (dt is None or dt > now_dt or type(row.get(\"healthy\")) is not bool\n                or type(row.get(\"cycle\")) is not int or not 0 < row[\"cycle\"] <= cycles):\n            return None\n        return {\"at_utc\": utc_now(dt), \"healthy\": row[\"healthy\"], \"cycle\": row[\"cycle\"]}\n\n    samples = []\n    for row in data.get(\"watchdog\", []):\n        point = checked(row, _WATCHDOG_TRIGGER)\n        if not point or (samples and (point[\"cycle\"] <= samples[-1][\"cycle\"]\n                                     or point[\"at_utc\"] <= samples[-1][\"at_utc\"])):\n            return {\"status\": \"EVIDENCE_UNAVAILABLE\", \"certified\": False}\n        samples.append(point)\n    last = samples[-1] if samples else None\n    age = int((now_dt - _parse_utc(last[\"at_utc\"])).total_seconds()) if last else None\n    windows = {}\n    for hours in (24, 72):\n        stats = _compute_window_telemetry(samples, window_hours=hours, now_dt=now_dt)\n        windows[f\"{hours}h\"] = {k: stats[k] for k in (\n            \"cycles\", \"healthy_cycles\", \"span_hours\", \"max_gap_seconds\", \"sla_pct\")}\n    return {\n        \"status\": \"NO_WATCHDOG_SAMPLE\" if not last else (\n            \"STALE\" if age > 30 * 60 else (\"OBSERVED\" if last[\"healthy\"] else \"UNHEALTHY\")),\n        \"last_watchdog\": last, \"age_seconds\": age, \"watchdog_windows\": windows,\n        \"last_control_plane\": checked(data.get(\"last_control_plane\"), \"worker_control_plane\"),\n        \"certified\": False,\n    }\n\n\ndef run_autonomous_continuity_cycle(\n",
+      "source_sha256": "59863c8cd82cc220eb8af5b207528d4ba7ecdd4652447cb09395573abfa801cd",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "            state[\"cycle_history\"] = history\n            state[\"continuity_windows\"] = {",
+      "path": "tools/mirror_sync/worker_autonomous_continuity.py",
+      "replacement": "            state[\"cycle_history\"] = history\n            _record_assignment_observations(\n                state, report, now_dt=now_dt, healthy=healthy,\n                native_reconcile=(reconcile_handoffs and reconciled_handoffs is None\n                                  and publish_ready_successors is True),\n            )\n            state[\"continuity_windows\"] = {",
+      "source_sha256": "c3ed498fda4770a27c20f9355acde6ef4b3d330cd2b95dc3876b04733f08eace",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "path": "backend/tests/test_p0_jarvis_worker_autonomous_continuity.py",
+      "replacement": "\n\n@pytest.mark.parametrize(\"target\", [\"JARVIS\", \"WORKER_CONTROL_PLANE\"])\ndef test_native_assignment_watchdog_is_bound_and_read_only(tmp_path, target):\n    repo, root, _ = _init_mini_repo(tmp_path)\n    at = datetime.now(timezone.utc).replace(microsecond=0)\n    jid, hid = \"JOB-WATCH-01\", \"HO-WATCH-01\"\n    cap = \"REPOSITORY_CONTRACT_AUDIT_BOUNDED\"\n    criteria = ([\"event_and_30min_checks_planned\", \"critical_integrity_fail_closed\"]\n                if target == \"JARVIS\" else [\"sovereignty_owner_verified\", \"existing_handoffs_reconciled\",\n                                           \"autonomous_continuity_plan_prepared\"])\n    record = dict(schema=wch.SCHEMA_HANDOFF, source_domain=\"ARQ_COMMITS\", target_domain=target,\n                  owner_domain=target, handoff_id=hid, dependency_id=\"DEP-WATCH-01\", resolution_job_id=jid,\n                  request_key=\"REQ-WATCH-01\", payload_fingerprint=\"1\" * 64, handoff_mode=\"READ_ONLY\",\n                  risk_level=\"LOW\", production_allowed=False, production_touched=False,\n                  grants_target_permissions=False, dependency_satisfied=False, source_resumed=False,\n                  has_executor=True, assigned_executor=f\"universal-worker-v4:{target}:SEMANTIC_RESOLUTION_OWNER\",\n                  assigned_capability=cap, requested_capability=cap, acceptance_criteria=criteria,\n                  lifecycle_state=\"ESCALATED_HUMAN_REQUIRED\", executor_status=\"ASSIGNED_PENDING_TARGET_DELIVERY\",\n                  exception_code=\"HANDOFF_SEMANTIC_CRITERIA_UNMET\", requires_human_intervention=True,\n                  semantic_validation=dict(satisfied=False, unmet_criteria=criteria[:1]),\n                  evidence_link=dict(resolution_job_id=jid, status=\"READ_ONLY_COMPLETE\",\n                                     certification=\"CERTIFIED_READ_ONLY\", published_result_commit=\"2\" * 40,\n                                     quality_gate=\"PASS\", tests=\"PASS\", production_touched=False,\n                                     acceptance_criteria_verified=False),\n                  history=[dict(event=\"SEMANTIC_BLOCKER_OWNER_ASSIGNED\", resolution_job_id=jid,\n                                at_utc=wch.utc_now())])\n    wch.save_handoff(record, state_root=root)\n    key = wch._jarvis_monitor_key(record)\n    assert key and len(key) == 64\n    for change in (dict(grants_target_permissions=True), dict(production_touched=True),\n                   dict(source_resumed=True), dict(assigned_executor=\"other\"), dict(history=[]),\n                   dict(resolution_job_id=\"JOB-OTHER\"), dict(dependency_satisfied=True)):\n        assert wch._jarvis_monitor_key({**record, **change}) is None\n    report = wch.reconcile_cross_domain_handoffs(state_root=root, repo_root=repo, submit_fn=pytest.fail)\n    assert report[\"jarvis_observation_keys\"] == [key] and report[\"returned_this_cycle\"] == []\n    assert not report[\"dispatched_this_cycle\"] and not report[\"isolated_errors\"]\n    args = dict(state_root=root, repo_root=repo, submit_fn=pytest.fail, now_utc=at)\n    wac.run_autonomous_continuity_cycle(**args, reconciled_handoffs=report)\n    watch = \"scheduler_jarvis_worker_continuity_watchdog\"\n    # A supplied report cannot stand in for a live scheduler reconciliation.\n    wac.run_autonomous_continuity_cycle(**args, trigger_source=watch, reconciled_handoffs=report)\n    prior = wac.read_assignment_observations(key, state_root=root, now_dt=at)\n    assert prior[\"status\"] == \"NO_WATCHDOG_SAMPLE\" and prior[\"last_control_plane\"]\n    for _ in range(2):\n        wac.run_autonomous_continuity_cycle(**args, trigger_source=watch, reconcile_handoffs=True)\n    after = wac.read_assignment_observations(key, state_root=root, now_dt=at)\n    assert after[\"status\"] == \"OBSERVED\" and not after[\"certified\"]\n    assert [v[\"cycles\"] for v in after[\"watchdog_windows\"].values()] == [1, 1]\n    assert after[\"watchdog_windows\"][\"24h\"][\"max_gap_seconds\"] == 86400\n    assert wac.read_assignment_observations(key, state_root=root, now_dt=at + timedelta(minutes=31))[\"status\"] == \"STALE\"\n    changed = wch._jarvis_monitor_key(dict(record, dependency_id=\"DEP-OTHER\"))\n    assert changed != key and wac.read_assignment_observations(changed, state_root=root, now_dt=at)[\"last_watchdog\"] is None\n    view = wch.summarize_handoffs_for_domain(target, state_root=root)\n    assert view[\"incoming_handoffs\"][0][\"jarvis_monitoring\"][\"last_watchdog\"][\"cycle\"] == 4\n    assert view[\"jarvis_adoption\"][\"native_certified_returns\"] == 0\n    assert wch.load_handoff(hid, state_root=root) == record\n    state = wac.load_continuity_state(root)\n    state[\"assignment_observations\"][key][\"watchdog\"][0][\"healthy\"] = \"true\"\n    wac._atomic_write_json(wac.continuity_state_path(root), state)\n    assert wac.read_assignment_observations(key, state_root=root, now_dt=at)[\"status\"] == \"EVIDENCE_UNAVAILABLE\"\n",
+      "source_sha256": "32e278ec77b6421784511e173f24aa86b6d1e3fc8b45f0ac91871dca2df2a4b2",
+      "type": "append_once"
+    }
+  ],
+  "authorization_ref": "GO-ARQ-SOV-JARVIS-MONITOR-BY-ID-R4",
+  "checks": [
+    {
+      "paths": [
+        "tools/mirror_sync/worker_cross_domain_handoff.py",
+        "tools/mirror_sync/worker_autonomous_continuity.py",
+        "backend/tests/test_p0_jarvis_worker_autonomous_continuity.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_bos_auton_eng_g2_handoff_cycles_unblock.py",
+        "backend/tests/test_p0_jarvis_worker_autonomous_continuity.py",
+        "backend/tests/test_worker_universal_multichat_handoff_p1.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-B791280F8991932711F26A85",
+  "mode": "MUTATION",
+  "objective": "Observar los handoffs ya asignados HO-ARQCOMMITS-WORKERCONTROLP-BADDF7470444C95C y HO-ARQCOMMITS-JARVIS-2212D6E1B39F9DBD mediante el ciclo existente de JARVIS. Separar señales del Control Plane y del watchdog en el estado canónico. Exponer por ID en V4 última revisión, antigüedad, salud y brechas de 24 y 72 horas, sin contar revisiones como despachos ni entregas. Conservar evidencias, bloqueos, permisos y controles de parada. Sin activar procesos, alterar Scheduler, autocertificar, cerrar dependencias ni tocar Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
