@@ -857,6 +857,8 @@ _DEV_CONTEXT_PATH_OWNERSHIP: dict[str, frozenset[str]] = {
         "backend/core/kpis_canonicos/service.py",
         "backend/database/migrations/20261130_001_comercial_kpi_catalog_v1.sql",
         "backend/database/migrations/20261130_001_comercial_kpi_catalog_v1_rollback.sql",
+        "backend/database/migrations/20261219_002_comercial_runtime_intradia.sql",
+        "backend/database/migrations/20261219_002_comercial_runtime_intradia_rollback.sql",
     }),
     "BOS.V1.QUALITY": frozenset({
         "backend/server.py",
