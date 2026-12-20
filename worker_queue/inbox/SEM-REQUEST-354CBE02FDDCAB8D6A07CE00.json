@@ -1,0 +1,89 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "def register_handoff_successor(",
+      "path": "tools/mirror_sync/worker_cross_domain_handoff.py",
+      "replacement": "def _native_jarvis_evidence_step(record, state_root):\n    \"\"\"Only explicitly opted-in JARVIS audits. A request key never grants RBAC.\"\"\"\n    hid = _clean(record.get(\"handoff_id\"))\n    jid = _clean(record.get(\"resolution_job_id\"))\n    key = _clean(record.get(\"request_key\"))\n    target = _clean(record.get(\"target_domain\"))\n    if (not key.startswith(\"JARVIS-AUTO-EVIDENCE-\") or not target\n            or record.get(\"source_domain\") != \"JARVIS\" or target == \"JARVIS\"\n            or not _JOB_ID_RE.fullmatch(jid)\n            or hid != compute_handoff_id(source_domain=\"JARVIS\", target_domain=target, request_key=key)\n            or record.get(\"handoff_mode\") != \"READ_ONLY\"\n            or record.get(\"requested_capability\") != \"REPOSITORY_CONTRACT_AUDIT_BOUNDED\"\n            or record.get(\"auto_dispatch\") is not True\n            or record.get(\"production_allowed\") is not False\n            or record.get(\"production_touched\") is not False\n            or record.get(\"grants_target_permissions\") is not False\n            or record.get(\"requires_human_intervention\") or record.get(\"authorization_ref\")\n            or record.get(\"superseded_by_handoff_id\") or record.get(\"cycle_broken_reference\")\n            or record.get(\"successor_spec\") is not None or record.get(\"resumed_job_id\")\n            or record.get(\"source_resumed\") or record.get(\"dependency_satisfied\") is not True\n            or record.get(\"lifecycle_state\") != \"RETURNED_TO_SOURCE\"\n            or record.get(\"certification\") != \"CERTIFIED_READ_ONLY\"\n            or set(record.get(\"acceptance_criteria\") or ()) != _GENERIC_ACCEPTANCE_CRITERIA):\n        return None\n    link = record.get(\"evidence_link\") or {}\n    if (link.get(\"resolution_job_id\") != jid or link.get(\"acceptance_criteria_verified\") is not True\n            or link.get(\"production_touched\") is not False or link.get(\"certification\") != \"CERTIFIED_READ_ONLY\"):\n        return None\n    native = False\n    for event in record.get(\"history\") or ():\n        if event.get(\"resolution_job_id\") != jid:\n            continue\n        details = event.get(\"details\") or {}\n        if event.get(\"event\") == \"DISPATCHED\":\n            native = (event.get(\"auto_dispatch\") is True and details.get(\"jarvis_binding\") is True\n                      and details.get(\"job_id\") == jid and details.get(\"publication_status\") in {\"PUBLISHED\", \"SUBMITTED\"})\n        elif (native and event.get(\"event\") == \"RETURNED_CERTIFIED_TO_SOURCE\"\n              and details.get(\"resolution_job_id\") == jid and details.get(\"certification\") == \"CERTIFIED_READ_ONLY\"):\n            break\n    else:\n        return None\n    result = _verify_terminal_result_certification(jid, state_root=state_root)\n    if not result or result.get(\"status\") != \"READ_ONLY_COMPLETE\" or result.get(\"certification\") != \"CERTIFIED_READ_ONLY\":\n        return None\n    raw = _read_json_safe(state_root / \"results\" / f\"{jid}.json\") or {}\n    ok, domain = _resolution_domain_matches_handoff(raw, jid, target_domain=target, handoff_id=hid, state_root=state_root)\n    if not ok or domain != target:\n        return None\n    return _validate_successor_spec({\n        \"objective\": \"Recuperar evidencia del resultado certificado de la auditoría nativa de JARVIS.\",\n        \"bounded_context\": \"JARVIS\", \"mode\": \"READ_ONLY\",\n        \"capability\": \"WORKER_RESULT_SEMANTIC_EXTRACT\",\n        \"constraints\": {\"source_job_id\": jid},\n        \"request_key\": \"JARVIS-RETURN-\" + hashlib.sha256(f\"{hid}:{jid}\".encode()).hexdigest()[:32],\n        \"production_allowed\": False,\n    }, source_domain=\"JARVIS\")\n\n\ndef register_native_jarvis_evidence(record, *, state_root, identity_resolver=None):\n    spec = _native_jarvis_evidence_step(record, state_root)\n    if not spec:\n        return None\n    actor = _resolve_canonical_dispatch_identity(record, identity_resolver=identity_resolver)\n    if _clean(actor.get(\"email\")).lower() != _clean(record.get(\"requester_email\")).lower():\n        raise HandoffSecurityError(\"HANDOFF_REQUESTER_IDENTITY_REQUIRED\")\n    return register_handoff_successor(record[\"handoff_id\"], spec, current_user=actor,\n                                      state_root=state_root, _native_snapshot=record)\n\n\ndef register_handoff_successor(",
+      "source_sha256": "073122deb4facec851727832d854f9eb71f5c223f108e041a696994c5ba0e4a8",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    state_root: Path | None = None,\n) -> dict[str, Any]:\n    \"\"\"Attach a strictly validated pre-defined successor",
+      "path": "tools/mirror_sync/worker_cross_domain_handoff.py",
+      "replacement": "    state_root: Path | None = None,\n    _native_snapshot: Mapping[str, Any] | None = None,\n) -> dict[str, Any]:\n    \"\"\"Attach a strictly validated pre-defined successor",
+      "source_sha256": "99a99a0315fb601574428fbb462defca2682de1eec9482c2a1769ab548de75a4",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "            _validate_existing_successor_registration(handoff, validated_spec, current_user=current_user)",
+      "path": "tools/mirror_sync/worker_cross_domain_handoff.py",
+      "replacement": "            if _native_snapshot is not None:\n                if handoff != _native_snapshot or _native_jarvis_evidence_step(handoff, qroot) != validated_spec:\n                    raise HandoffConflictError(\"HANDOFF_NATIVE_SNAPSHOT_CHANGED\")\n            _validate_existing_successor_registration(handoff, validated_spec, current_user=current_user)",
+      "source_sha256": "89773e31ac8b97dc0af3915e7869929c70f228e24067a03e16a20a3e1071e3ce",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "        spec = h.get(\"successor_spec\")\n        if not isinstance(spec, Mapping):\n            continue\n        hid = _clean(h.get(\"handoff_id\"))",
+      "path": "tools/mirror_sync/worker_autonomous_continuity.py",
+      "replacement": "        spec = h.get(\"successor_spec\")\n        if (spec is None and publish_ready is True and budget > 0\n                and h.get(\"source_domain\") == \"JARVIS\"\n                and _clean(h.get(\"request_key\")).startswith(\"JARVIS-AUTO-EVIDENCE-\")):\n            try:\n                registered = handoff_mod.register_native_jarvis_evidence(\n                    h, state_root=state_root, identity_resolver=identity_resolver)\n                if registered is not None:\n                    h = registered\n                    spec = h.get(\"successor_spec\")\n            except Exception as exc:\n                handoff_waiting.append({\"handoff_id\": _clean(h.get(\"handoff_id\")),\n                                        \"status\": \"FAIL_CLOSED\", \"reason\": type(exc).__name__})\n                continue\n        if not isinstance(spec, Mapping):\n            continue\n        hid = _clean(h.get(\"handoff_id\"))",
+      "source_sha256": "c743c4525090c98aaf9f575cef1005cf454f6c276526e203c2c9f67f3cc059ad",
+      "type": "replace_text"
+    },
+    {
+      "content": "\"\"\"Opt-in, bounded JARVIS return. No external services or SQL.\"\"\"\nimport sys\nfrom pathlib import Path\nfrom unittest.mock import Mock\n\nimport pytest\n\nsys.path.insert(0, str(Path(__file__).resolve().parents[2]))\nfrom tools.mirror_sync import worker_cross_domain_handoff as hand\nfrom tools.mirror_sync import worker_autonomous_continuity as cycle\n\n\n@pytest.fixture\ndef returned(monkeypatch):\n    jid = \"SEM-REQUEST-ABCDE0123456789\"\n    key = \"JARVIS-AUTO-EVIDENCE-TEST\"\n    target = \"SQL_CONNECTIONS_8OF10\"\n    cert = \"CERTIFIED_READ_ONLY\"\n    record = dict(\n        handoff_id=hand.compute_handoff_id(source_domain=\"JARVIS\", target_domain=target, request_key=key),\n        resolution_job_id=jid, source_domain=\"JARVIS\", target_domain=target, request_key=key,\n        handoff_mode=\"READ_ONLY\", requested_capability=\"REPOSITORY_CONTRACT_AUDIT_BOUNDED\",\n        requester_email=\"fixture@example.invalid\", auto_dispatch=True, production_allowed=False,\n        production_touched=False, grants_target_permissions=False, lifecycle_state=\"RETURNED_TO_SOURCE\",\n        acceptance_criteria=list(hand._GENERIC_ACCEPTANCE_CRITERIA), dependency_satisfied=True,\n        certification=cert, evidence_link=dict(resolution_job_id=jid, acceptance_criteria_verified=True,\n                                               production_touched=False, certification=cert),\n        history=[dict(event=\"DISPATCHED\", resolution_job_id=jid, auto_dispatch=True,\n                      details=dict(jarvis_binding=True, job_id=jid, publication_status=\"SUBMITTED\")),\n                 dict(event=\"RETURNED_CERTIFIED_TO_SOURCE\", resolution_job_id=jid,\n                      details=dict(resolution_job_id=jid, certification=cert))])\n    monkeypatch.setattr(hand, \"_verify_terminal_result_certification\",\n                        lambda *a, **kw: dict(status=\"READ_ONLY_COMPLETE\", certification=cert))\n    monkeypatch.setattr(hand, \"_read_json_safe\", lambda *a, **kw: {})\n    monkeypatch.setattr(hand, \"_resolution_domain_matches_handoff\", lambda *a, **kw: (True, target))\n    return record\n\n\ndef test_exact_successor(returned, tmp_path):\n    step = hand._native_jarvis_evidence_step(returned, tmp_path)\n    assert step == hand._native_jarvis_evidence_step(returned, tmp_path)\n    assert step[\"constraints\"] == {\"source_job_id\": returned[\"resolution_job_id\"]}\n    assert step[\"capability\"] == \"WORKER_RESULT_SEMANTIC_EXTRACT\"\n    assert step[\"mode\"] == \"READ_ONLY\" and not step[\"production_allowed\"]\n\n\n@pytest.mark.parametrize(\"change\", [\n    {\"source_resumed\": True}, {\"production_allowed\": True}, {\"handoff_mode\": \"MUTATION\"},\n    {\"successor_spec\": {}}, {\"requires_human_intervention\": True}, {\"auto_dispatch\": False},\n    {\"request_key\": \"LEGACY\"}, {\"history\": []}, {\"evidence_link\": {}},\n    {\"source_domain\": \"OTHER\"}, {\"requested_capability\": \"READ_ONLY_CANARY\"},\n])\ndef test_no_implicit_work(returned, tmp_path, change):\n    assert hand._native_jarvis_evidence_step({**returned, **change}, tmp_path) is None\n\n\ndef test_actor_mismatch(returned, tmp_path, monkeypatch):\n    monkeypatch.setattr(hand, \"_resolve_canonical_dispatch_identity\", lambda *a, **kw: {\"email\": \"other@example.invalid\"})\n    with pytest.raises(hand.HandoffSecurityError):\n        hand.register_native_jarvis_evidence(returned, state_root=tmp_path)\n\n\ndef test_revoked_evidence(returned, tmp_path, monkeypatch):\n    monkeypatch.setattr(hand, \"_verify_terminal_result_certification\", lambda *a, **kw: None)\n    assert hand._native_jarvis_evidence_step(returned, tmp_path) is None\n\n\ndef test_cycle_respects_publication_and_budget(returned, tmp_path, monkeypatch):\n    register = Mock(return_value=None)\n    monkeypatch.setattr(cycle.handoff_mod, \"register_native_jarvis_evidence\", register)\n    monkeypatch.setattr(cycle.handoff_mod, \"list_handoffs\", lambda **kw: [returned])\n    monkeypatch.setattr(cycle.lifecycle_mod, \"list_active_gate_authorizations\", lambda **kw: [])\n    for publish, budget in [(False, 1), (True, 0), (True, 1)]:\n        cycle.run_authorized_successor_activation_stage(\n            state_root=tmp_path, repo_root=tmp_path, publish_ready=publish, max_activations_per_cycle=budget)\n    register.assert_called_once()\n",
+      "path": "backend/tests/test_jarvis_native_successor_policy.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-JARVIS-V44-NATIVE-RETURN-20261219-R1",
+  "checks": [
+    {
+      "paths": [
+        "tools/mirror_sync/worker_cross_domain_handoff.py",
+        "tools/mirror_sync/worker_autonomous_continuity.py",
+        "backend/tests/test_jarvis_native_successor_policy.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_jarvis_continuity_suite_registration.py",
+        "backend/tests/test_jarvis_native_successor_policy.py",
+        "backend/tests/test_p0_jarvis_worker_autonomous_continuity.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-354CBE02FDDCAB8D6A07CE00",
+  "mode": "MUTATION",
+  "objective": "V4.4 Desarrollo. Seleccionar y registrar automáticamente solo recuperación READ_ONLY del mismo resultado en auditorías nativas certificadas de origen JARVIS con petición explícita JARVIS-AUTO-EVIDENCE-. Revalidar identidad, RBAC y estado bajo bloqueo, sin reemplazar sucesores ni autorizar SQL o Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
