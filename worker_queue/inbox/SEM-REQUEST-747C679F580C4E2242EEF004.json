@@ -1,0 +1,111 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "limit: '100',",
+      "path": "frontend/src/pages/Scheduler.jsx",
+      "replacement": "limit: filterHours === '168' || filterJob !== 'all' ? '500' : '100',",
+      "source_sha256": "1e39439392796cd85a0b1c898281fad00624edcf928985badb0f1af9cbe62569",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "if (filterStatus !== 'all') params.append('status', filterStatus);",
+      "path": "frontend/src/pages/Scheduler.jsx",
+      "replacement": "if (['success', 'failed', 'skipped'].includes(filterStatus)) params.append('status', filterStatus);",
+      "source_sha256": "ba1ac1dde0f4962b24b6efdf602c7d7094dcceddb8c9e48f366566475399118c",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "['warning','warn','advertencia']",
+      "path": "frontend/src/pages/Scheduler.jsx",
+      "replacement": "['warning','warn','advertencia','partial','partial_success','parcial']",
+      "source_sha256": "e4ab60802ca3734757378b2297fa9bdcc267209a6ff4cd59a38108c625f0a6b3",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "const filteredLogs = logs.filter(log => {",
+      "path": "frontend/src/pages/Scheduler.jsx",
+      "replacement": "const knownJobs = schedulerStatus?.jobs || [];\n  const additionalJobs = [...new Set([...logs.map(log => log.job_name), filterJob])]\n    .filter(id => id && id !== 'all' && !knownJobs.some(job => job.id === id));\n  const filteredLogs = logs.filter(log => {\n    if (filterStatus === 'warning' && log.status !== 'warning') return false;",
+      "source_sha256": "6a8ce038a305fd75e0c816742b6e30280bdb71e288e977a6d071d6e1a3f45294",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "{schedulerStatus?.jobs?.map(job => (",
+      "path": "frontend/src/pages/Scheduler.jsx",
+      "replacement": "{additionalJobs.map(id => <SelectItem key={id} value={id}>{id}</SelectItem>)}\n                  {knownJobs.map(job => (",
+      "source_sha256": "6b2730a94abecebe75dc65f57612d316223070f4ef2137ada1dc354f5337ee27",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "<SelectItem value=\"failed\">Error</SelectItem>",
+      "path": "frontend/src/pages/Scheduler.jsx",
+      "replacement": "<SelectItem value=\"failed\">Error</SelectItem>\n                <SelectItem value=\"warning\">Advertencia o parcial</SelectItem>",
+      "source_sha256": "9d669bbf59c1d96bf5d2814f87db7f55da308b8fd868d44a29bd53f7e9be3d5c",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "Mostrando {filteredLogs.length} de {logs.length} registros",
+      "path": "frontend/src/pages/Scheduler.jsx",
+      "replacement": "Mostrando {filteredLogs.length} de {logs.length} registros\n            {logs.length >= (filterHours === '168' || filterJob !== 'all' ? 500 : 100) && ' · Límite alcanzado. Filtra por tarea para ver más historial.'}",
+      "source_sha256": "8e416a70dc01cb4b77aab83d96fb94dff2fa4d0d15de6fa795e585647a76ffd8",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "path": "backend/tests/test_scheduler_bitacora_contract.py",
+      "replacement": "\n\ndef test_scheduler_weekly_history():\n    src = (Path(__file__).resolve().parents[2] / \"frontend/src/pages/Scheduler.jsx\").read_text(encoding=\"utf-8\")\n    assert \"filterHours === '168' || filterJob !== 'all' ? '500' : '100'\" in src\n    assert \"additionalJobs.map\" in src\n    assert \"filterStatus === 'warning'\" in src\n    js = src[src.index(\"const normalizeSchedulerLog =\"):src.index(\"const ExecutionStatusBadge =\")]\n    subprocess.run([\"node\", \"-e\", js + \"\"\"\nconst a = require('assert').strict;\nfor (const status of ['partial','warning','partial_success']) {\n  a.equal(normalizeSchedulerLog({accion:'FINISH',exito:false,detalles_json:{status}}).status,'warning');\n}\n\"\"\"], check=True, timeout=10)\n",
+      "source_sha256": "d904f2a2ee7ffb72c051fb571d4cc1cc88051052e61e2c1dc519262cbbd73f32",
+      "type": "append_once"
+    }
+  ],
+  "authorization_ref": "GO-SCHEDULER-BITACORA-UI-R2",
+  "checks": [
+    {
+      "paths": [
+        "backend/tests/test_scheduler_bitacora_contract.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_scheduler_bitacora_contract.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-747C679F580C4E2242EEF004",
+  "mode": "MUTATION",
+  "objective": "Scheduler UI R2 Desarrollo: consultar hasta 500 eventos semanales por job observado, incluir sincronizadores ausentes del catálogo visible, filtrar advertencias y parciales, indicar límite y probar contrato. Solo lectura operativa sin Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SCHEDULER",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "SCHEDULER"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
