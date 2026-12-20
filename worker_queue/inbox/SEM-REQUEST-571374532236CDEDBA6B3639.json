@@ -1,0 +1,46 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 45,
+        "paths": [
+          "tools/mirror_sync/worker_autonomous_continuity.py",
+          "backend/modules/inteligencia_comercial/conciliacion_jarvis.py"
+        ],
+        "search_terms": [
+          "commercial_detail",
+          "observar_intradia",
+          "escalados_ahora",
+          "validar_intradia"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-571374532236CDEDBA6B3639",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-COMERCIALANALY-JARVIS-C6425FD574B21599 COMERCIAL_ANALYTICS->JARVIS] Delegar a JARVIS continuidad nativa de reconciliación comercial mediante contrato megamultibloques existente: recuperar MB02 y MB04 certificados, coordinar en paralelo diagnóstico Runtime y paridad Ejecutivo Comercial Inteligencia, preparar regresión y corrección sin aplicar hasta autorización específica. No repetir trabajos, no modificar Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "JARVIS",
+    "conflict_domains": [
+      "JARVIS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "HIGH",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
