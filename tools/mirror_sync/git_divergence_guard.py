@@ -501,6 +501,10 @@ def acquire_writer_lock(repo: Path, *, job_id: str, owner: str, owner_pid: int |
     current_boot_id = _current_boot_id()
 
     if lock_dir.exists():
+        try:
+            snapshot = lock_dir.stat()
+        except FileNotFoundError as exc:
+            raise GitGuardError("GIT_LOCK_BUSY", {"reason": "LOCK_CHANGED"}) from exc
         previous = _read_json(lock_dir / "owner.json")
         created = float(previous.get("created_epoch") or 0)
         previous_pid = int(previous.get("owner_pid") or 0)
@@ -508,11 +512,8 @@ def acquire_writer_lock(repo: Path, *, job_id: str, owner: str, owner_pid: int |
         previous_boot_id = str(previous.get("owner_boot_id") or "").strip() or None
         previous_start_ticks = previous.get("owner_proc_starttime_ticks")
         live_proc = _proc_start_info(previous_pid) if previous_pid_alive else {}
-        age = (
-            max(0.0, time.time() - created)
-            if created
-            else float("inf")
-        )
+        # mkdir precedes publication of owner.json. Missing metadata is not evidence of expiry.
+        age = max(0.0, time.time() - (created if created > 0 else snapshot.st_mtime))
 
         # A process-owned lock cannot remain valid after its owner PID dies,
         # after a container/kernel reboot (boot_id changed), or when the OS
@@ -572,7 +573,23 @@ def acquire_writer_lock(repo: Path, *, job_id: str, owner: str, owner_pid: int |
             f"{int(time.time())}."
             f"{previous.get('job_id', 'unknown')}"
         )
-        os.replace(lock_dir, preserved)
+        # Serialize stale recovery on the original directory, without creating a second lock.
+        import fcntl
+        try:
+            fd = os.open(lock_dir, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+            try:
+                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                live = lock_dir.stat()
+                if (not os.path.samestat(snapshot, os.fstat(fd))
+                        or not os.path.samestat(snapshot, live)
+                        or snapshot.st_mtime_ns != live.st_mtime_ns
+                        or _read_json(lock_dir / "owner.json") != previous):
+                    raise GitGuardError("GIT_LOCK_BUSY", {"reason": "LOCK_CHANGED"})
+                os.replace(lock_dir, preserved)
+            finally:
+                os.close(fd)
+        except (BlockingIOError, FileNotFoundError) as exc:
+            raise GitGuardError("GIT_LOCK_BUSY", {"reason": "LOCK_CHANGED"}) from exc
         stale_evidence = {
             "previous": previous,
             "preserved_at": str(preserved),

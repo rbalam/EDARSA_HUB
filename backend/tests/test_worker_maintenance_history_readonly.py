@@ -652,6 +652,32 @@ def test_g6_history_delegates_to_canonical_certification(tmp_path, monkeypatch):
     assert audit._terminal_repair_certified(summary) is True
 
 
+def test_failure_context_distinguishes_live_writers_and_ownership_loss():
+    original = {"slot_class": "MUTATION", "git_guard_error": {
+        "owner_pid_alive": True, "lock_owner": {"owner": "worker-control-plane", "job_id": "PRIVATE"}}}
+    result = audit._execution_context(original, "GIT_LOCK_BUSY", None)
+    assert result == {"slot_class": "MUTATION", "writer_conflict": "LIVE_WRITER",
+                      "writer_role": "worker-control-plane"}
+    original["git_guard_error"] = {"reason": "LOCK_OWNERSHIP_MISMATCH", "current": "PRIVATE"}
+    assert audit._execution_context(original, "GIT_LOCK_BUSY", None)["writer_conflict"] == "OWNERSHIP_LOST"
+    original["git_guard_error"] = {"lock_dir": "PRIVATE"}
+    assert audit._execution_context(original, "GIT_LOCK_BUSY", None)["writer_conflict"] == "DIRECTORY_EXISTS"
+    assert audit._execution_context({"slot_class": "PRIVATE"}, "BLOCKED", None) == {}
+
+
+def test_keyerror_context_rejects_free_text_ambiguous_and_truncated_traces():
+    trace = ("E   KeyError: 'status'\nbackend/tests/test_private.py:91: KeyError\n"
+             "FAILED backend/tests/test_private.py::test_case[PRIVATE] - KeyError: 'status'\n")
+    def diagnose(output):
+        return audit._execution_context({}, "GIT_TESTS_FAILED",
+                                        [{"type": "pytest", "status": "FAIL", "output": output}])
+    assert diagnose(trace) == {"pytest_binding": "SINGLE_TRACE_ONLY", "reported_contract_field": "status"}
+    for text in (trace * 2, trace.replace("'status'", "'private'"),
+                 trace.replace("test_private", "test_other", 1), "x" * 12000 + "\n" + trace):
+        assert diagnose(text) == {"pytest_binding": "UNRESOLVED"}
+    assert diagnose("No traceback") == {}
+
+
 def test_g8_classifies_failures_without_exporting_raw_details():
     failure = {
         "status": "GIT_TESTS_FAILED",

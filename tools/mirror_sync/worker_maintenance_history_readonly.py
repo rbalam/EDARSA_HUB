@@ -734,12 +734,77 @@ def _failure_evidence(result, paths, learned, automation):
         from tools.mirror_sync.worker_control_plane import automatic_repair_result_is_eligible
         _, boundary = automatic_repair_result_is_eligible(result, automation)
     return {
+        **_execution_context(result, status, checks),
         "status": status, "classification": failure["failure_class"], "category": failure["category"],
         "blocker_codes": labels[:5], "failed_checks": sorted(failed), "exception_types": sorted(errors)[:5],
         "automation_boundary": boundary, "capability_matches": len(matches),
         "group_hint": (_fingerprint(json.dumps([status, key, scope], sort_keys=True))
                        if scope and (blockers or matches) and len(matches) <= 1 else None),
     }
+
+
+def _reported_keyerror(checks):
+    """Match just one pytest failure to a closed contract field. Never export test output."""
+    failed = [x.get("output") for x in checks if isinstance(x, dict)
+              and x.get("status") == "FAIL" and x.get("type") == "pytest"]
+    if len(failed) != 1 or not isinstance(failed[0], str):
+        return {}
+    output = failed[0][-12000:]
+    lines = re.findall(r"(?m)^(?:E +)?KeyError: (.*)$", output)
+    if not lines:
+        return {}
+    hint = {"pytest_binding": "UNRESOLVED"}
+    if len(lines) != 1 or len(output) >= 12000 or len(re.findall(r"(?m)^FAILED ", output)) != 1:
+        return hint
+    match = re.fullmatch(r"'([a-z][a-z0-9_]{0,63})'", lines[0])
+    fields = {
+        "schema", "ok", "status", "certification", "quality_gate", "blockers", "tests",
+        "production_touched", "production_allowed", "percent_complete", "files_changed", "job_id",
+        "source_job_id", "repair_job_id", "mode", "slot_id", "slot_class", "state", "owner_pid",
+        "checks", "result", "error_code", "capability", "capability_code", "incident_id",
+        "evidence", "summary", "paths", "details", "data", "code", "reason", "success",
+    }
+    if not match or match[1] not in fields:
+        return hint
+    field = match[1]
+    frame = re.findall(r"(?m)^(?:backend/)?tests/(test_[a-zA-Z0-9_]{1,160}\.py):([1-9][0-9]{0,5}): KeyError$", output)
+    node = re.findall(r"(?m)^FAILED (?:backend/)?tests/(test_[a-zA-Z0-9_]{1,160}\.py)::"
+                      r"(?:[A-Za-z_]\w*::)?(test_[a-zA-Z0-9_]{1,180})(?:\[[^\n]*\])?(?: - .*)?$", output)
+    if len(frame) != 1 or len(node) != 1 or frame[0][0] != node[0][0]:
+        return hint
+    hint.update({"pytest_binding": "SINGLE_TRACE_ONLY", "reported_contract_field": field})
+    # A traceback is a diagnostic clue, never a certification or a repair instruction.
+    return hint
+
+
+def _execution_context(result, status, checks):
+    context = {}
+    slot = result.get("slot_class")
+    if slot in ("READ_ONLY", "MUTATION"):
+        context["slot_class"] = slot
+    if status == "GIT_TESTS_FAILED" and isinstance(checks, list):
+        context.update(_reported_keyerror(checks))
+    if status != "GIT_LOCK_BUSY":
+        return context
+    evidence = result.get("git_guard_error")
+    if not isinstance(evidence, dict):
+        return context
+    owner = evidence.get("lock_owner")
+    reason = evidence.get("reason")
+    if reason in ("LOCK_OWNERSHIP_MISMATCH", "LOCK_DIRECTORY_MISSING",
+                  "LOCAL_AHEAD_RECOVERY_REQUIRES_OWNED_WRITER_LOCK", "FAST_FORWARD_REQUIRES_OWNED_WRITER_LOCK"):
+        context["writer_conflict"] = "OWNERSHIP_LOST"
+    elif reason == "LOCK_CHANGED":
+        context["writer_conflict"] = "LOCK_CHANGED"
+    elif isinstance(owner, dict) and not reason:
+        live = evidence.get("owner_pid_alive")
+        context["writer_conflict"] = "LIVE_WRITER" if live is True else "OWNER_UNCONFIRMED"
+        role = owner.get("owner")
+        if role in ("universal-worker", "worker-control-plane"):
+            context["writer_role"] = role
+    elif set(evidence) == {"lock_dir"}:
+        context["writer_conflict"] = "DIRECTORY_EXISTS"
+    return context
 
 
 def _prior_evidence(incident_id, source, signature, archive, learned, lessons):

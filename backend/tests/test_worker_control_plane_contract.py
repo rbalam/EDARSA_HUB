@@ -20,12 +20,94 @@ def test_control_plane_is_independent_and_supervised():
 
 
 def test_orphan_claims_are_quarantined_not_deleted():
-    text = CONTROL.read_text(encoding="utf-8")
+    from inspect import getsource
+    from tools.mirror_sync import worker_control_plane as plane
+
+    # The separate stale tmp-file cleanup is allowed to unlink empty runtime files.
+    text = getsource(plane.reconcile_agent_guard_orphans)
     assert "AGENT_GUARD_ORPHAN_QUARANTINED" in text
     assert "shutil.move" in text
     assert "pid_alive" in text
     assert "CLAIM_GRACE" in text
     assert "unlink(" not in text
+
+
+def test_quarantine_preserves_claim_bytes_and_leaves_active_claims_in_place(tmp_path, monkeypatch):
+    import json
+    import os
+    from tools.mirror_sync import worker_control_plane as plane
+
+    for name in ("GIT", "AGENT_GUARD", "AGENT_QUARANTINE", "RUNTIME"):
+        directory = tmp_path / name
+        directory.mkdir()
+        monkeypatch.setattr(plane, name, directory)
+    events = []
+    monkeypatch.setattr(plane, "audit", lambda event, **fields: events.append(event))
+    monkeypatch.setattr(plane, "epoch", lambda: 10000)
+    monkeypatch.setattr(plane, "CLAIM_GRACE", 90)
+    monkeypatch.setattr(plane, "pid_alive", lambda pid: pid == 1234)
+    claims = plane.AGENT_GUARD / "claims"
+    claims.mkdir()
+    saved = {}
+    for case, pid, stamp, state in (
+        ("orphan", 4321, 9000, "ACTIVE"), ("live", 1234, 9000, "ACTIVE"),
+        ("recent", 4321, 9999, "ACTIVE"), ("released", 4321, 9000, "RELEASED"),
+    ):
+        path = claims / ("worker-" + case + ".json")
+        saved[case] = json.dumps({"pid": pid, "status": state, "case": case}).encode()
+        path.write_bytes(saved[case])
+        os.utime(path, (stamp, stamp))
+    empty = plane.RUNTIME / "tmp-empty"
+    keep = plane.RUNTIME / "tmp-nonempty"
+    empty.touch()
+    keep.write_bytes(b"keep")
+    for item in (empty, keep):
+        os.utime(item, (1, 1))
+    result = plane.reconcile_agent_guard_orphans()
+    assert result["quarantined"] == result["live"] == result["recent"] == 1
+    assert events.count("AGENT_GUARD_ORPHAN_QUARANTINED") == 1
+    assert not (claims / "worker-orphan.json").exists()
+    moved = list(plane.AGENT_QUARANTINE.glob("*/claims/worker-orphan.json"))
+    assert len(moved) == 1 and moved[0].read_bytes() == saved["orphan"]
+    for case in ("live", "recent", "released"):
+        assert (claims / ("worker-" + case + ".json")).read_bytes() == saved[case]
+    assert not empty.exists() and keep.read_bytes() == b"keep"
+    assert plane.reconcile_agent_guard_orphans()["quarantined"] == 0
+    assert moved[0].read_bytes() == saved["orphan"]
+
+
+def test_stale_processing_preserves_each_live_slot_and_requeues_only_once(tmp_path, monkeypatch):
+    import json
+    import os
+    from tools.mirror_sync import worker_control_plane as plane
+
+    for key in ("RUNTIME", "STATE", "PENDING", "PROCESSING", "REJECTED", "RESULTS"):
+        location = tmp_path / key
+        location.mkdir()
+        monkeypatch.setattr(plane, key, location)
+    monkeypatch.setattr(plane, "audit", lambda *args, **kw: None)
+    monkeypatch.setattr(plane, "PROCESSING_GRACE", 120)
+    monkeypatch.setattr(plane, "OPERATIONAL_PROCESSING_GRACE", 120)
+    monkeypatch.setattr(plane, "epoch", lambda: 1000)
+    slots = {}
+    monkeypatch.setattr(plane, "load_slot", slots.get)
+    monkeypatch.setattr(plane, "slot_is_live",
+                        lambda slot, heartbeat_stale_seconds: slot["age"] <= heartbeat_stale_seconds)
+    for slot_id, mode in (("readonly-1", "READ_ONLY"), ("mutation-1", "MUTATION")):
+        job_id = "JOB-" + mode
+        path = plane.PROCESSING / (job_id + ".json")
+        path.write_text(json.dumps({"job": {"job_id": job_id, "mode": mode}}), encoding="utf-8")
+        os.utime(path, (1, 1))
+        slots[slot_id] = dict(slot_id=slot_id, job_id=job_id, state="RUNNING", age=20)
+        assert not plane.active_execution_ownership("OTHER", heartbeat_stale_seconds=120)["active"]
+        assert plane.requeue_stale_processing() == 0
+        assert path.exists() and not (plane.PENDING / path.name).exists()
+        slots[slot_id]["age"] = 121
+        assert plane.requeue_stale_processing() == 1
+        pending = plane.PENDING / path.name
+        assert json.loads(pending.read_text())["_worker_stale_requeue_count"] == 1
+        assert plane.requeue_stale_processing() == 0
+        assert not (plane.RESULTS / path.name).exists()
 
 
 def test_runtime_self_heal_detects_generation_heartbeat_and_pid():

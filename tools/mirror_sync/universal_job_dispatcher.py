@@ -50,7 +50,10 @@ from worker_slot_runtime import (
     release_slot,
     update_slot_state,
 )
+from contextvars import ContextVar
 from worker_slot_runtime import SlotRuntimeError
+
+_ACTIVE_SLOT = ContextVar("dispatcher_active_slot", default=None)
 from git_divergence_guard import (GitGuardError, _expected_platform_system_deps_drift, acquire_writer_lock, compare_and_swap, inspect_repository, mutation_policy, post_push_verify, recover_authorized_local_ahead, release_writer_lock, requires_writer_lock, scoped_push_env, validate_commit_scope)
 
 ROOT = Path(os.environ.get("EDARSAHUB_ROOT", "/app"))
@@ -565,46 +568,56 @@ def apply_action(worktree: Path, action: dict[str, Any]) -> str:
     raise ValueError(f"UNSUPPORTED_ACTION:{kind}")
 
 
-def heartbeat_active_slot() -> bool:
-    """Refresh canonical ownership while a long validation is running."""
-    current_job_path = RUNTIME / "current_job_id"
-
-    try:
-        current_job_id = current_job_path.read_text(
-            encoding="utf-8"
-        ).strip()
-    except OSError:
-        return False
-
-    if not current_job_id:
-        return False
-
-    for slot_id in ("readonly-1", "mutation-1"):
+def _acquire_initial_writer(job_id: str, result: dict[str, Any]) -> dict[str, Any]:
+    """Only wait for initial acquisition. No worktree, mutation or replay has started."""
+    limit = max(1, min(MAX_CONCURRENCY_REPLAY_ATTEMPTS, 4))
+    for attempt in range(1, limit + 1):
+        result["writer_acquire_attempts"] = attempt
         try:
-            slot = load_slot(slot_id)
+            return acquire_writer_lock(ROOT, job_id=job_id, owner="universal-worker", owner_pid=os.getpid())
+        except GitGuardError as exc:
+            if (exc.code != "GIT_LOCK_BUSY" or attempt == limit
+                    or exc.evidence.get("reason") not in (None, "LOCK_CHANGED")):
+                raise
+            time.sleep(0.5 * attempt)
+    raise AssertionError("UNREACHABLE_WRITER_ACQUIRE")
+
+
+def _owned_slot(claim: dict[str, Any]) -> bool:
+    slot = load_slot(claim["slot_id"])
+    if slot is None:
+        raise SlotRuntimeError("SLOT_NOT_FOUND")
+    return (
+        slot.get("state") in {"CLAIMED", "RUNNING", "TERMINALIZING"}
+        and slot.get("worker_pid") == slot.get("execution_pid") == os.getpid()
+        and all(slot.get(k) == claim[k] for k in ("slot_id", "job_id", "claimed_at_utc"))
+    )
+
+
+def heartbeat_active_slot() -> bool:
+    """Refresh only this execution's slot, independent of the legacy projection."""
+    claim = _ACTIVE_SLOT.get()
+    if claim is None:
+        return False
+    with LOCK_FILE.open("a+") as lock:
+        fcntl.flock(lock.fileno(), fcntl.LOCK_EX)
+        try:
+            if not _owned_slot(claim):
+                return False
+            heartbeat_slot(claim["slot_id"], execution_pid=os.getpid())
         except SlotRuntimeError:
-            continue
+            return False
+    return True
 
-        if not isinstance(slot, dict):
-            continue
 
-        if str(slot.get("job_id") or "").strip() != current_job_id:
-            continue
-
-        if str(slot.get("state") or "").strip() not in {
-            "CLAIMED",
-            "RUNNING",
-            "TERMINALIZING",
-        }:
-            continue
-
-        heartbeat_slot(
-            slot_id,
-            execution_pid=os.getpid(),
-        )
-        return True
-
-    return False
+def _finish_owned_slot(claim: dict[str, Any]) -> None:
+    with LOCK_FILE.open("a+") as lock:
+        fcntl.flock(lock.fileno(), fcntl.LOCK_EX)
+        if not _owned_slot(claim):
+            raise SlotRuntimeError("SLOT_OWNERSHIP_MISMATCH")
+        slot_id = claim["slot_id"]
+        update_slot_state(slot_id, "TERMINALIZING", execution_pid=os.getpid())
+        release_slot(slot_id)
 
 
 def run_check_process(
@@ -1460,7 +1473,7 @@ def process_one(path: Path, *, already_claimed: bool = False) -> int:
     branch = ""
     agent_guard_claim_created = False
     git_writer_lock: dict[str, Any] | None = None
-    slot_id: str | None = None
+    slot_token = None
     try:
         if job.get("schema") != "edarsahub.worker-job.v2":
             raise ValueError("UNSUPPORTED_JOB_SCHEMA")
@@ -1470,24 +1483,27 @@ def process_one(path: Path, *, already_claimed: bool = False) -> int:
         scheduling = normalize_metadata(job)
         slot_class = "READ_ONLY" if mode in {READ_ONLY_MODE, "READ_ONLY_SQL", FRONTEND_BUILD_CERTIFICATION_MODE} else "MUTATION"
         slot_id = "readonly-1" if slot_class == "READ_ONLY" else "mutation-1"
-        result["slot_recovery"] = reclaim_stale_slot(
-            slot_id,
-            heartbeat_stale_seconds=90,
-        )
-        create_slot(
-            slot_id=slot_id,
-            slot_class=slot_class,
-            job_id=job_id,
-            mode=mode,
-            project_id=scheduling.project_id,
-            bounded_context=scheduling.bounded_context,
-            resource_claims=list(scheduling.resource_claims),
-            conflict_domains=list(scheduling.conflict_domains),
-            worker_pid=os.getpid(),
-            execution_pid=os.getpid(),
-            legacy_defaults=scheduling.legacy_defaults,
-        )
-        update_slot_state(slot_id, "RUNNING", execution_pid=os.getpid())
+        with LOCK_FILE.open("a+") as lock:
+            fcntl.flock(lock.fileno(), fcntl.LOCK_EX)
+            result["slot_recovery"] = reclaim_stale_slot(
+                slot_id,
+                heartbeat_stale_seconds=90,
+            )
+            claim = create_slot(
+                slot_id=slot_id,
+                slot_class=slot_class,
+                job_id=job_id,
+                mode=mode,
+                project_id=scheduling.project_id,
+                bounded_context=scheduling.bounded_context,
+                resource_claims=list(scheduling.resource_claims),
+                conflict_domains=list(scheduling.conflict_domains),
+                worker_pid=os.getpid(),
+                execution_pid=os.getpid(),
+                legacy_defaults=scheduling.legacy_defaults,
+            )
+            slot_token = _ACTIVE_SLOT.set(claim)
+            update_slot_state(slot_id, "RUNNING", execution_pid=os.getpid())
         result["slot_id"] = slot_id
         result["slot_class"] = slot_class
         result["parallel_execution_enabled"] = False
@@ -1496,7 +1512,7 @@ def process_one(path: Path, *, already_claimed: bool = False) -> int:
             current_head = git("rev-parse", f"{REMOTE}/{DEV_BRANCH}").stdout.strip()
         elif git_mutating:
             try:
-                git_writer_lock = acquire_writer_lock(ROOT, job_id=job_id, owner="universal-worker", owner_pid=os.getpid())
+                git_writer_lock = _acquire_initial_writer(job_id, result)
             except GitGuardError as exc:
                 result["status"] = exc.code; result["git_guard_error"] = exc.evidence; raise RuntimeError(exc.code) from exc
             git_state = inspect_repository(ROOT, fetch=True)
@@ -3470,10 +3486,10 @@ def process_one(path: Path, *, already_claimed: bool = False) -> int:
         result["quality_gate"] = "FAIL"
         result["summary_es"] = "El worker se detuvo por un error verificable antes de certificar el trabajo. No invento una solucion adicional y Produccion no fue tocada."
     finally:
-        if slot_id is not None:
+        if slot_token is not None:
+            _ACTIVE_SLOT.reset(slot_token)
             try:
-                update_slot_state(slot_id, "TERMINALIZING", execution_pid=os.getpid())
-                release_slot(slot_id)
+                _finish_owned_slot(claim)
                 result["slot_release"] = "PASS"
             except SlotRuntimeError as exc:
                 if str(exc) == "SLOT_NOT_FOUND":

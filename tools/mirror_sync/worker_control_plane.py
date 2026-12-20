@@ -32,6 +32,7 @@ if not str(os.environ.get("HOME") or "").strip():
     os.environ["HOME"] = "/root"
 
 from tools.mirror_sync.worker_slot_runtime import (
+    GATE4B1_EFFECTIVE_SLOT_IDS,
     load_slot,
     slot_is_live,
 )
@@ -791,34 +792,19 @@ def active_execution_ownership(
                     }
                 )
 
-    try:
-        slot = load_slot("mutation-1")
-    except Exception as exc:
-        evidence["slot_error"] = type(exc).__name__
-        slot = None
-
-    if (
-        isinstance(slot, dict)
-        and str(slot.get("job_id") or "").strip() == job_id
-    ):
+    for slot_id in GATE4B1_EFFECTIVE_SLOT_IDS:
         try:
-            live_slot = slot_is_live(
-                slot,
-                heartbeat_stale_seconds=heartbeat_stale_seconds,
-            )
+            slot = load_slot(slot_id)
+            if not isinstance(slot, dict) or str(slot.get("job_id") or "").strip() != job_id:
+                continue
+            if slot_is_live(slot, heartbeat_stale_seconds=heartbeat_stale_seconds):
+                evidence["active"] = True
+                evidence["sources"].append(
+                    {"kind": "slot", "slot_id": slot_id, "state": slot.get("state")}
+                )
         except Exception as exc:
             evidence["slot_error"] = type(exc).__name__
-            live_slot = False
 
-        if live_slot:
-            evidence["active"] = True
-            evidence["sources"].append(
-                {
-                    "kind": "slot",
-                    "slot_id": slot.get("slot_id"),
-                    "state": slot.get("state"),
-                }
-            )
 
     writer_owner = STATE / "git-writer.lock.d" / "owner.json"
     try:

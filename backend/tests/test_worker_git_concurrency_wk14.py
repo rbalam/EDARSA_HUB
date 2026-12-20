@@ -45,6 +45,49 @@ def _init_origin_and_clone(tmp_path: Path) -> tuple[Path, Path]:
     return origin, clone
 
 
+@pytest.mark.parametrize("metadata", [None, "{"])
+def test_fresh_incomplete_writer_is_never_reclaimed(tmp_path, monkeypatch, metadata):
+    monkeypatch.setattr(gdg, "_git_dir", lambda _: tmp_path)
+    lock = tmp_path / "universal-worker-queue" / gdg.LOCK_NAME
+    lock.mkdir(parents=True)
+    if metadata:
+        (lock / "owner.json").write_text(metadata, encoding="utf-8")
+    before = lock.stat().st_ino
+    with pytest.raises(gdg.GitGuardError) as failure:
+        gdg.acquire_writer_lock(tmp_path, job_id="NEW", owner="test")
+    assert failure.value.code == "GIT_LOCK_BUSY"
+    assert lock.stat().st_ino == before
+    assert not list(lock.parent.glob("*.stale.*"))
+
+
+def test_unknown_writer_requires_expired_ttl(tmp_path, monkeypatch):
+    monkeypatch.setattr(gdg, "_git_dir", lambda _: tmp_path)
+    lock = tmp_path / "universal-worker-queue" / gdg.LOCK_NAME
+    lock.mkdir(parents=True)
+    old = time.time() - gdg.DEFAULT_LOCK_TTL_SECONDS - 120
+    os.utime(lock, (old, old))
+    token = gdg.acquire_writer_lock(tmp_path, job_id="NEW", owner="test")
+    try:
+        assert token["stale_lock_recovered"]["recovery_reason"] == "TTL_EXPIRED_OWNER_UNKNOWN"
+    finally:
+        gdg.release_writer_lock(tmp_path, token)
+
+
+def test_changed_owner_prevents_stale_recovery(tmp_path, monkeypatch):
+    monkeypatch.setattr(gdg, "_git_dir", lambda _: tmp_path)
+    lock = tmp_path / "universal-worker-queue" / gdg.LOCK_NAME
+    lock.mkdir(parents=True)
+    old = time.time() - gdg.DEFAULT_LOCK_TTL_SECONDS - 120
+    os.utime(lock, (old, old))
+    reads = iter([{}, {"owner_pid": os.getpid()}])
+    monkeypatch.setattr(gdg, "_read_json", lambda _: next(reads))
+    with pytest.raises(gdg.GitGuardError) as failure:
+        gdg.acquire_writer_lock(tmp_path, job_id="NEW", owner="test")
+    assert failure.value.code == "GIT_LOCK_BUSY"
+    assert failure.value.evidence["reason"] == "LOCK_CHANGED"
+    assert lock.is_dir()
+
+
 def test_writer_lock_persists_boot_id_and_proc_start_metadata(tmp_path: Path):
     _, repo = _init_origin_and_clone(tmp_path)
     tok = gdg.acquire_writer_lock(repo, job_id="WK14-META", owner="test", owner_pid=os.getpid())

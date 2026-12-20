@@ -27,6 +27,72 @@ def load_dispatcher():
     return module
 
 
+def test_initial_writer_wait_is_bounded_and_does_not_retry_lost_ownership(monkeypatch):
+    import pytest
+    module = load_dispatcher()
+    sleeps = []
+    monkeypatch.setattr(module, "MAX_CONCURRENCY_REPLAY_ATTEMPTS", 3)
+    monkeypatch.setattr(module, "time", SimpleNamespace(sleep=sleeps.append))
+    busy = module.GitGuardError("GIT_LOCK_BUSY", {"lock_dir": "test"})
+    token = {"job_id": "SAME-JOB"}
+    queue = [busy, token]
+
+    def attempt(root, *, job_id, **kwargs):
+        assert job_id == "SAME-JOB"
+        outcome = queue.pop(0)
+        if isinstance(outcome, Exception):
+            raise outcome
+        return outcome
+
+    monkeypatch.setattr(module, "acquire_writer_lock", attempt)
+    result = {}
+    assert module._acquire_initial_writer("SAME-JOB", result) is token
+    assert result["writer_acquire_attempts"] == 2 and sleeps == [0.5]
+    queue.extend([busy] * 3)
+    with pytest.raises(module.GitGuardError) as error:
+        module._acquire_initial_writer("SAME-JOB", result)
+    assert error.value is busy and result["writer_acquire_attempts"] == 3
+    assert sleeps == [0.5, 0.5, 1.0]
+    for fault in (module.GitGuardError("GIT_DIVERGENCE_BLOCKED"),
+                  module.GitGuardError("GIT_LOCK_BUSY", {"reason": "LOCK_OWNERSHIP_MISMATCH"})):
+        queue.append(fault)
+        with pytest.raises(module.GitGuardError) as error:
+            module._acquire_initial_writer("SAME-JOB", result)
+        assert error.value is fault and result["writer_acquire_attempts"] == 1
+    assert sleeps == [0.5, 0.5, 1.0]
+
+
+def test_only_owned_slot_is_refreshed_or_released(tmp_path, monkeypatch):
+    import pytest
+    module = load_dispatcher()
+    monkeypatch.setattr(module, "LOCK_FILE", tmp_path / "dispatcher.lock")
+    calls = []
+    claim = dict(slot_id="readonly-1", job_id="CURRENT", state="RUNNING",
+                 worker_pid=os.getpid(), execution_pid=os.getpid(), claimed_at_utc="first")
+    current = dict(claim)
+    monkeypatch.setattr(module, "load_slot", lambda slot_id: current)
+    monkeypatch.setattr(module, "heartbeat_slot", lambda slot_id, **kw: calls.append(("refresh", slot_id)))
+    monkeypatch.setattr(module, "update_slot_state", lambda slot_id, state, **kw: calls.append((state, slot_id)))
+    monkeypatch.setattr(module, "release_slot", lambda slot_id: calls.append(("release", slot_id)))
+    assert not module.heartbeat_active_slot()
+    token = module._ACTIVE_SLOT.set(claim)
+    try:
+        for changed in (dict(job_id="OTHER"), dict(worker_pid=1 + os.getpid()),
+                        dict(execution_pid=1 + os.getpid()), dict(claimed_at_utc="later")):
+            current = dict(claim, **changed)
+            assert not module.heartbeat_active_slot()
+            with pytest.raises(module.SlotRuntimeError, match="SLOT_OWNERSHIP_MISMATCH"):
+                module._finish_owned_slot(claim)
+        assert not calls
+        current = dict(claim)
+        assert module.heartbeat_active_slot()
+        module._finish_owned_slot(claim)
+        assert calls == [("refresh", "readonly-1"), ("TERMINALIZING", "readonly-1"),
+                         ("release", "readonly-1")]
+    finally:
+        module._ACTIVE_SLOT.reset(token)
+
+
 def test_dispatcher_prefers_runtime_virtualenv():
     module = load_dispatcher()
 
