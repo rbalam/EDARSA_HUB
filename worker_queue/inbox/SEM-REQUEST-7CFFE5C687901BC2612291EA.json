@@ -1,0 +1,153 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "    return True, \"CERTIFIED_SUCCESSOR_RESULT\"",
+      "path": "tools/mirror_sync/worker_control_plane.py",
+      "replacement": "    # Keep the exact internal candidate. Selection may precede independent publication.\n    job = successor.get(\"job_id\")\n    if (isinstance(job, str) and re.fullmatch(r\"[A-Za-z0-9][A-Za-z0-9._-]{2,120}\", job)\n            and job != str(source_result.get(\"job_id\") or \"\").strip()):\n        return True, \"SUPERSEDED_BY_CANDIDATE_SUCCESSOR:\" + job\n    return True, \"CERTIFIED_SUCCESSOR_RESULT\"",
+      "source_sha256": "cc4b4aa4e591c33d80d92321dc72f0fa143601ad79f3a912947c055bb2bf1442",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "                    \"repair_reason\": superseded_reason,",
+      "path": "tools/mirror_sync/worker_control_plane.py",
+      "replacement": "                    \"repair_reason\": (\n                        \"CERTIFIED_SUCCESSOR_RESULT\"\n                        if superseded_reason.startswith(\"SUPERSEDED_BY_CANDIDATE_SUCCESSOR:\")\n                        else superseded_reason\n                    ),",
+      "source_sha256": "189bc5e5829b0588984c3df2fb3482a6acadf18fa71405ab5bbe456e3256e9e0",
+      "type": "replace_text"
+    },
+    {
+      "anchor": "def test_find_certified_successor_supports_preworktree_git_lock_busy(",
+      "path": "backend/tests/test_worker_automatic_repair_orchestration_contract.py",
+      "replacement": "def test_supersession_persists_exact_candidate_without_claiming_certification(monkeypatch):\n    from tools.mirror_sync import worker_control_plane as control\n\n    monkeypatch.setattr(control, \"git_output\", lambda *args: \"f\" * 40)\n    candidate = {\"job_id\": \"TEST-FOLLOW-UP\", \"certification\": \"PENDING_AUDIT_EVIDENCE\"}\n    monkeypatch.setattr(control, \"find_certified_successor_result\", lambda *a, **kw: candidate)\n    source_result = {\"job_id\": \"TEST-ORIGINAL\", \"status\": \"GIT_LOCK_BUSY\"}\n    scope = (\"tools/mirror_sync/git_divergence_guard.py\",)\n    assert control.repair_incident_is_superseded(source_result, scope) == (\n        True, \"SUPERSEDED_BY_CANDIDATE_SUCCESSOR:TEST-FOLLOW-UP\"\n    )\n    for job in (\"TEST-ORIGINAL\", \"../invalid\", None):\n        candidate[\"job_id\"] = job\n        assert control.repair_incident_is_superseded(source_result, scope) == (\n            True, \"CERTIFIED_SUCCESSOR_RESULT\"\n        )\n\n\n",
+      "source_sha256": "c7eace49a3dae84adef1d4a6dacd5433b95218431e0177ebf5bfe6f8da3d52f8",
+      "type": "insert_before"
+    },
+    {
+      "anchor": "def test_long_checks_refresh_existing_slot_ownership():",
+      "path": "backend/tests/test_worker_universal_queue_sla_contract.py",
+      "replacement": "def test_long_check_renews_only_the_owning_slot_past_the_processing_grace(tmp_path, monkeypatch):\n    import importlib.util\n    import os\n    import subprocess\n    from types import SimpleNamespace\n\n    monkeypatch.syspath_prepend(str(DISPATCHER.parent))\n    spec = importlib.util.spec_from_file_location(\"sla_dispatcher_validation\", DISPATCHER)\n    module = importlib.util.module_from_spec(spec)\n    spec.loader.exec_module(module)\n    clock = [0.0]\n    events = []\n    pid = os.getpid()\n    claim = dict(job_id=\"TEST-LONG\", slot_id=\"mutation-1\", worker_pid=pid,\n                 execution_pid=pid, state=\"RUNNING\", claimed_at_utc=\"initial\")\n    current = dict(claim)\n    monkeypatch.setattr(module, \"LOCK_FILE\", tmp_path / \"dispatcher.lock\")\n    monkeypatch.setattr(module, \"time\", SimpleNamespace(monotonic=lambda: clock[0]))\n    monkeypatch.setattr(module, \"load_slot\", lambda name: current)\n    monkeypatch.setattr(module, \"heartbeat_slot\",\n                        lambda name, execution_pid: events.append((name, execution_pid, clock[0])))\n\n    class TimedProcess:\n        def wait(self, timeout):\n            assert 0 < timeout <= 20\n            clock[0] += timeout\n            if clock[0] <= 140:\n                raise subprocess.TimeoutExpired(\"simulated\", timeout)\n            return 0\n\n    monkeypatch.setattr(module, \"subprocess\", SimpleNamespace(\n        STDOUT=subprocess.STDOUT, TimeoutExpired=subprocess.TimeoutExpired,\n        CompletedProcess=subprocess.CompletedProcess, Popen=lambda *args, **kw: TimedProcess()\n    ))\n    token = module._ACTIVE_SLOT.set(claim)\n    try:\n        result = module.run_check_process([\"simulated\"], cwd=tmp_path, timeout=200)\n        assert result.returncode == 0\n        assert events == [(\"mutation-1\", pid, moment) for moment in range(0, 161, 20)]\n        current[\"job_id\"] = \"OTHER-JOB\"\n        assert not module.heartbeat_active_slot()\n        assert len(events) == 9\n    finally:\n        module._ACTIVE_SLOT.reset(token)\n\n\n",
+      "source_sha256": "03c5f97988750adcf50d32f341bd588c6e5951a5a8ea91296c75288056d27873",
+      "type": "insert_before"
+    },
+    {
+      "anchor": "def _execution_context(result, status, checks):",
+      "path": "tools/mirror_sync/worker_maintenance_history_readonly.py",
+      "replacement": "def _current_worker_test(checks):\n    \"\"\"Cross-check one unambiguous trace against current test code, never execute it.\"\"\"\n    import ast\n\n    failed = [c.get(\"output\") for c in checks if isinstance(c, dict)\n              and c.get(\"type\") == \"pytest\" and c.get(\"status\") == \"FAIL\"]\n    if len(failed) != 1 or not isinstance(failed[0], str):\n        return {}\n    output = failed[0]\n    if len(output) >= 12000:\n        return {\"trace_scope\": \"POSSIBLY_TRUNCATED\"}\n    if (len(re.findall(r\"(?m)^FAILED \", output)) != 1\n            or len(re.findall(r\"(?m)^(?:E +)?KeyError:\", output)) != 1):\n        return {\"trace_scope\": \"AMBIGUOUS_OR_INCOMPLETE\"}\n    nodes = re.findall(r\"(?m)^FAILED (?:backend/)?tests/(test_worker_[a-z0-9_]{1,120}\\.py)::\"\n                       r\"(?:[A-Za-z_]\\w*::)?(test_[a-z0-9_]{1,160})(?:\\[[^\\n]*\\])?(?: - .*)?$\", output)\n    if len(nodes) != 1:\n        return {\"trace_scope\": \"OUTSIDE_WORKER_TEST_CONTRACT\"}\n    filename, name = nodes[0]\n    frames = re.findall(r\"(?m)^(?:backend/)?tests/\" + re.escape(filename)\n                        + r\":([1-9]\\d{0,5}): (?:in \" + re.escape(name) + r\"|KeyError)$\", output)\n    if len(set(frames)) != 1:\n        return {\"trace_scope\": \"NO_UNIQUE_FRAME\"}\n    line = int(frames[0])\n    folder = ROOT / \"backend\" / \"tests\"\n    path = folder / filename\n    unknown = {\"trace_scope\": \"SOURCE_UNCONFIRMED\"}\n    try:\n        if (folder.parent.is_symlink() or folder.is_symlink() or path.is_symlink()\n                or not path.is_file() or path.stat().st_size > MAX_BYTES):\n            return unknown\n        tree = ast.parse(path.read_text(encoding=\"utf-8\"))\n    except (OSError, SyntaxError, ValueError, RecursionError):\n        return unknown\n    tests = [n for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))\n             and n.name == name and n.lineno <= line <= n.end_lineno]\n    if len(tests) != 1:\n        return unknown\n    # Only a repository symbol and a coordinate. No exception value, arguments or job IDs.\n    return {\"trace_scope\": \"CURRENT_TEST_ONLY\", \"test_module\": path.stem,\n            \"test_symbol\": tests[0].name, \"test_line\": line}\n\n\n",
+      "source_sha256": "3c668e42e1ee4ecd17e8d44ead513fd3de5ea235d0f3f2fbf407bf64d523fdea",
+      "type": "insert_before"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "        context.update(_reported_keyerror(checks))",
+      "path": "tools/mirror_sync/worker_maintenance_history_readonly.py",
+      "replacement": "        context.update(_reported_keyerror(checks))\n        if context.get(\"pytest_binding\") == \"UNRESOLVED\":\n            trace = _current_worker_test(checks)\n            if trace.get(\"trace_scope\") == \"CURRENT_TEST_ONLY\":\n                context.update(trace)",
+      "source_sha256": "57cd7a440374cc5abbf07345f09cb5d207427f868b3a33d58209708740778dc6",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "               \"PROCESSING_STALE_DURING_LONG_RUNNING_CHECK_WITHOUT_SLOT_HEARTBEAT\",",
+      "path": "tools/mirror_sync/worker_maintenance_history_readonly.py",
+      "replacement": "               \"PROCESSING_STALE_DURING_LONG_RUNNING_CHECK_WITHOUT_SLOT_HEARTBEAT\",\n               \"PROCESSING_STALE_AFTER_SINGLE_REQUEUE\",",
+      "source_sha256": "c758ddef73ca44d02262fdc412effa42c144d1feade5b8ee8cc790e507468062",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    if value.startswith(successor_prefix):",
+      "path": "tools/mirror_sync/worker_maintenance_history_readonly.py",
+      "replacement": "    candidate_prefix = \"SUPERSEDED_BY_CANDIDATE_SUCCESSOR:\"\n    if value.startswith(candidate_prefix):\n        candidate = value[len(candidate_prefix):]\n        if not SAFE_JOB_ID.fullmatch(candidate):\n            return {\"reason_class\": \"INVALID_CANDIDATE\"}\n        terminal = _safe_result_summary(candidate)\n        return {\n            \"reason_class\": \"CANDIDATE_SUCCESSOR\",\n            \"candidate_fingerprint\": _fingerprint(candidate),\n            \"candidate_published\": bool(terminal and terminal[\"publication_verified\"]\n                                        and terminal[\"percent_complete\"] == 100),\n            \"successor_certified\": False,\n        }\n    if value in (\"SUPERSEDED_BY_CURRENT_HEAD\", \"CERTIFIED_SUCCESSOR_RESULT\"):\n        return {\"reason_class\": \"HEAD_ONLY\" if value == \"SUPERSEDED_BY_CURRENT_HEAD\" else \"LEGACY_NO_REFERENCE\"}\n\n    if value.startswith(successor_prefix):",
+      "source_sha256": "9d000e7eaab211f193d15e34d8b583665a447c412003bb5ba1f9eb86b70d86a0",
+      "type": "replace_text"
+    },
+    {
+      "anchor": "def _history_links(pairs, candidates, source_refs, repair_references, learned) -> list[dict]:",
+      "path": "tools/mirror_sync/worker_maintenance_history_readonly.py",
+      "replacement": "def _recent_published_scopes():\n    \"\"\"Bounded diagnostic window. Never infer a link from an overlapping change.\"\"\"\n    from itertools import islice\n    from tools.mirror_sync import worker_control_plane as control\n\n    if RESULTS_DIR.is_symlink() or RESULTS_DIR.parent.is_symlink() or not RESULTS_DIR.is_dir():\n        return None\n    files = list(islice(RESULTS_DIR.glob(\"*.json\"), MAX_FILES + 1))\n    if len(files) > MAX_FILES:\n        return None\n    ranked = []\n    for path in files:\n        if not SAFE_JOB_ID.fullmatch(path.stem) or path.is_symlink():\n            continue\n        try:\n            stat = path.stat()\n            if path.is_file() and stat.st_size <= MAX_BYTES:\n                ranked.append((stat.st_mtime_ns, path.stem, stat.st_size))\n        except OSError:\n            continue\n    remaining = 16 * MAX_BYTES\n    scopes = []\n    for _, job_id, size in sorted(ranked, reverse=True)[:64]:\n        if size > remaining:\n            break\n        remaining -= size\n        try:\n            row = _safe_terminal_payload(job_id)\n        except OSError:\n            continue\n        if (not row or not _published_repair_verified(row) or row.get(\"percent_complete\") != 100\n                or row.get(\"blockers\") != [] or not control.automatic_repair_result_is_certified_successor(row)):\n            continue\n        paths = row.get(\"files_changed\")\n        completed = control._parse_canonical_utc(row.get(\"completed_at_utc\"))\n        if completed and isinstance(paths, list) and paths and all(isinstance(p, str) and p for p in paths):\n            scopes.append((_fingerprint(job_id), completed, frozenset(paths)))\n    return scopes\n\n\ndef _legacy_scope_hint(original, paths, scopes):\n    from tools.mirror_sync import worker_control_plane as control\n\n    completed = control._parse_canonical_utc(original.get(\"completed_at_utc\"))\n    if (not completed or scopes is None or not isinstance(paths, list) or not paths\n            or not all(isinstance(p, str) and p for p in paths)):\n        return {\"scope_search\": \"UNAVAILABLE\"}\n    hits = {fingerprint for fingerprint, when, changed in scopes\n            if when > completed and set(paths).issubset(changed)}\n    result = {\"scope_search\": \"RECENT_SCOPE_AND_TIME_ONLY\", \"scope_hits_in_window\": len(hits)}\n    if len(hits) == 1:\n        result[\"scope_candidate_fingerprint\"] = next(iter(hits))\n    return result\n\n\ndef _mark_shared_candidates(links):\n    def fingerprints(item):\n        return {item[key] for key in (\"successor_job_fingerprint\", \"scope_candidate_fingerprint\",\n                                      \"selected_candidate_fingerprint\") if item.get(key)}\n    refs = Counter(fp for item in links for fp in fingerprints(item))\n    for item in links:\n        if any(refs[fp] > 1 for fp in fingerprints(item)):\n            item[\"shared_candidate\"] = True\n            if item.get(\"successor_job_fingerprint\"):\n                item[\"successor_terminal_certified\"] = False\n                item[\"gap\"] = \"SHARED_SUCCESSOR_REQUIRES_INDIVIDUAL_EVIDENCE\"\n\n\n",
+      "source_sha256": "28d8fa02cd24ff9a03d51425f67a5c0f86cf5ec6e600c723ba22f5c6f193847a",
+      "type": "insert_before"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    links = []\n    for incident_fp, source_fp in pairs:",
+      "path": "tools/mirror_sync/worker_maintenance_history_readonly.py",
+      "replacement": "    links = []\n    recent_scopes = None\n    scanned = False\n    for incident_fp, source_fp in pairs:",
+      "source_sha256": "c3bc1b27ef36da460224087dd65b1cb5e7dc123d63f93f79cf6c91d4f1293d5d",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "            successor = link.get(\"successor_job_fingerprint\")",
+      "path": "tools/mirror_sync/worker_maintenance_history_readonly.py",
+      "replacement": "            item[\"supersession_kind\"] = link.get(\"reason_class\", \"UNVERIFIED\")\n            if item[\"source_failure_verified\"]:\n                if link.get(\"reason_class\") == \"CANDIDATE_SUCCESSOR\":\n                    if link.get(\"candidate_fingerprint\") != source_fp:\n                        item[\"selected_candidate_fingerprint\"] = link.get(\"candidate_fingerprint\")\n                        item[\"selected_candidate_published\"] = link.get(\"candidate_published\") is True\n                elif link.get(\"reason_class\") in (\"HEAD_ONLY\", \"LEGACY_NO_REFERENCE\"):\n                    if not scanned:\n                        recent_scopes = _recent_published_scopes()\n                        scanned = True\n                    item.update(_legacy_scope_hint(original, paths, recent_scopes))\n            successor = link.get(\"successor_job_fingerprint\")",
+      "source_sha256": "b85a76e79ec80d21f0d1317851295c505b03ca04101e33ad421741b2142d8f86",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    return links\n\n\ndef collect(source_job_id: str | None = None) -> dict:",
+      "path": "tools/mirror_sync/worker_maintenance_history_readonly.py",
+      "replacement": "    _mark_shared_candidates(links)\n    return links\n\n\ndef collect(source_job_id: str | None = None) -> dict:",
+      "source_sha256": "9ca8e71e31c7b887c7b43a8fd1776ccd92333bf0428ff14580d8baa624925770",
+      "type": "replace_text"
+    },
+    {
+      "anchor": "def test_g8_classifies_failures_without_exporting_raw_details():",
+      "path": "backend/tests/test_worker_maintenance_history_readonly.py",
+      "replacement": "def test_only_cross_checked_current_worker_symbols_are_returned(tmp_path, monkeypatch):\n    monkeypatch.setattr(audit, \"ROOT\", tmp_path)\n    folder = tmp_path / \"backend\" / \"tests\"\n    folder.mkdir(parents=True)\n    path = folder / \"test_worker_example.py\"\n    path.write_text(\"def test_contract():\\n    assert {}['field']\\n\", encoding=\"utf-8\")\n    trace = (\"tests/test_worker_example.py:2: in test_contract\\nE   KeyError: 'PRIVATE'\\n\"\n             \"FAILED tests/test_worker_example.py::test_contract[PRIVATE] - KeyError: 'PRIVATE'\\n\")\n\n    def inspect_trace(text):\n        return audit._execution_context({}, \"GIT_TESTS_FAILED\", [\n            {\"type\": \"pytest\", \"status\": \"FAIL\", \"output\": text}\n        ])\n\n    context = inspect_trace(trace)\n    assert context[\"trace_scope\"] == \"CURRENT_TEST_ONLY\"\n    assert context[\"test_symbol\"] == \"test_contract\" and context[\"test_line\"] == 2\n    assert context[\"pytest_binding\"] == \"UNRESOLVED\"\n    assert \"PRIVATE\" not in json.dumps(context)\n    for bad in (trace + trace, trace.replace(\":2:\", \":20:\"), trace.replace(\"test_contract\", \"test_unknown\"),\n                trace.replace(\"test_worker_example\", \"../other\"), \"a\" * 12000 + trace):\n        assert \"test_symbol\" not in inspect_trace(bad)\n    path.rename(folder / \"another.py\")\n    path.symlink_to(folder / \"another.py\")\n    assert \"test_symbol\" not in inspect_trace(trace)\n\n\ndef test_successor_candidate_is_not_a_repair_or_successor_certificate(monkeypatch):\n    monkeypatch.setattr(audit, \"_safe_result_summary\",\n                        lambda job: {\"publication_verified\": True, \"percent_complete\": 100})\n    proof = audit._superseded_linkage(\"SUPERSEDED_BY_CANDIDATE_SUCCESSOR:PRIVATE-CANDIDATE\")\n    assert proof[\"candidate_published\"] and not proof[\"successor_certified\"]\n    assert \"PRIVATE\" not in json.dumps(proof)\n    assert audit._superseded_linkage(\"CERTIFIED_SUCCESSOR_RESULT\")[\"reason_class\"] == \"LEGACY_NO_REFERENCE\"\n    assert audit._superseded_linkage(\"SUPERSEDED_BY_CURRENT_HEAD\")[\"reason_class\"] == \"HEAD_ONLY\"\n    assert audit._superseded_linkage(\"SUPERSEDED_BY_CANDIDATE_SUCCESSOR:../bad\") == {\n        \"reason_class\": \"INVALID_CANDIDATE\"\n    }\n    rows = [{\"selected_candidate_fingerprint\": \"shared\"},\n            {\"successor_job_fingerprint\": \"shared\", \"successor_terminal_certified\": True},\n            {\"scope_candidate_fingerprint\": \"unique\"}]\n    audit._mark_shared_candidates(rows)\n    assert rows[0][\"shared_candidate\"] and rows[1][\"shared_candidate\"]\n    assert not rows[1][\"successor_terminal_certified\"]\n    assert \"shared_candidate\" not in rows[2]\n\n\ndef test_legacy_hint_never_promotes_shared_or_partial_scope(tmp_path, monkeypatch):\n    monkeypatch.setattr(audit, \"RESULTS_DIR\", tmp_path)\n    row = dict(status=\"INTEGRATED\", certification=\"CERTIFIED\", production_touched=False,\n               quality_gate=\"PASS\", tests=\"PASS\", percent_complete=100, blockers=[],\n               published_certification_verified=True, reconciliation_status=\"RECONCILED_CERTIFIED\",\n               attestation_sha256=\"a\" * 64, published_result_sha256=\"b\" * 64, work_completion=\"COMPLETE\",\n               git_sync_status=\"CERTIFIED_GIT_SYNC\", development_sha=\"c\" * 40,\n               completed_at_utc=\"2026-12-19T12:00:00Z\", files_changed=[\"one\", \"two\"])\n    docs = {\"PRIVATE-ONE\": row, \"PRIVATE-MISSING\": dict(row, published_certification_verified=False),\n            \"PRIVATE-PARTIAL\": dict(row, files_changed=[\"one\"])}\n    for job in docs:\n        _write(tmp_path, job + \".json\", {})\n    monkeypatch.setattr(audit, \"_safe_terminal_payload\", docs.get)\n    scopes = audit._recent_published_scopes()\n    assert len(scopes) == 2\n    original = {\"completed_at_utc\": \"2026-12-18T12:00:00Z\"}\n    single = audit._legacy_scope_hint(original, [\"one\", \"two\"], scopes)\n    assert single[\"scope_hits_in_window\"] == 1 and single[\"scope_candidate_fingerprint\"]\n    assert \"PRIVATE\" not in json.dumps(single)\n    assert \"successor_terminal_certified\" not in single\n    multiple = audit._legacy_scope_hint(original, [\"one\"], scopes)\n    assert multiple[\"scope_hits_in_window\"] == 2 and \"scope_candidate_fingerprint\" not in multiple\n    assert audit._legacy_scope_hint(row, [\"one\"], scopes)[\"scope_hits_in_window\"] == 0\n    monkeypatch.setattr(audit, \"MAX_FILES\", 1)\n    assert audit._recent_published_scopes() is None\n\n\n",
+      "source_sha256": "df55db28d75737710640e81720a070ba5e2d1375000b3cf439e52540d55672fc",
+      "type": "insert_before"
+    }
+  ],
+  "authorization_ref": "GO-WK-KNOWLEDGE-LOOP-G10-EVIDENCE12-R1",
+  "checks": [
+    {
+      "paths": [
+        "tools/mirror_sync/worker_control_plane.py",
+        "backend/tests/test_worker_automatic_repair_orchestration_contract.py",
+        "backend/tests/test_worker_universal_queue_sla_contract.py",
+        "tools/mirror_sync/worker_maintenance_history_readonly.py",
+        "backend/tests/test_worker_maintenance_history_readonly.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_worker_automatic_repair_orchestration_contract.py",
+        "backend/tests/test_worker_maintenance_history_readonly.py",
+        "backend/tests/test_worker_universal_queue_sla_contract.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-7CFFE5C687901BC2612291EA",
+  "mode": "MUTATION",
+  "objective": "G10. Preservar la referencia interna del sucesor seleccionado por el Control Plane y recuperar indicios verificables de los doce casos originales sin reabrir ni reejecutar trabajos. Separar referencias candidatas, compartidas y certificadas, identificar de forma acotada el contrato afectado por KeyError y probar la renovación de tareas largas. Sin texto libre, identificadores de incidentes en informes, cambios SQL, alteraciones del histórico, autocertificación o Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_REPAIR_KNOWLEDGE_LOOP",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_REPAIR_KNOWLEDGE_LOOP"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
