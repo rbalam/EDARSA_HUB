@@ -7221,11 +7221,16 @@ def reconcile_cross_domain_handoffs(
     active_count = sum(1 for h in refreshed if _clean(h.get("lifecycle_state")).upper() in ACTIVE_HANDOFF_STATES)
     returned_count = sum(1 for h in refreshed if _clean(h.get("lifecycle_state")).upper() == "RETURNED_TO_SOURCE")
     # A terminal audit can still fail domain acceptance. Count verified returns only.
+    observation_keys: set[str] = set()
     plan_counts: dict[str, int] = {}
     for item in refreshed:
         if item.get("lifecycle_state") in NON_TERMINAL_CYCLE_STATES:
             action = _jarvis_plan(item)["action"]
             plan_counts[action] = plan_counts.get(action, 0) + 1
+            if action == "REQUIRE_DOMAIN_EVIDENCE":
+                binding = _jarvis_monitor_key(item)
+                if binding:
+                    observation_keys.add(binding)
     attempted = set(returned_ids)
     returned_ids = sorted({
         h["handoff_id"] for h in refreshed
@@ -7242,6 +7247,7 @@ def reconcile_cross_domain_handoffs(
         "schema": SCHEMA_HANDOFF_RECONCILE,
         "reconciled_at_utc": utc_now(),
         "total_handoffs": len(refreshed),
+        "jarvis_observation_keys": sorted(observation_keys),
         "jarvis_pending_by_action": plan_counts,
         "active_handoffs": active_count,
         "returned_to_source_total": returned_count,
@@ -7255,6 +7261,64 @@ def reconcile_cross_domain_handoffs(
         "isolated_errors": errors,
         "production_touched": False,
     }
+
+
+def _jarvis_monitor_key(record: Mapping[str, Any]) -> str | None:
+    """Bind observations to one assigned read-only dependency, never to a whole domain."""
+    if record.get("executor_status") != "ASSIGNED_PENDING_TARGET_DELIVERY":
+        return None
+    target = record.get("target_domain")
+    job = record.get("resolution_job_id")
+    ev = record.get("evidence_link")
+    sem = record.get("semantic_validation")
+    if (record.get("source_domain") != "ARQ_COMMITS" or target not in ("JARVIS", "WORKER_CONTROL_PLANE")
+            or target != record.get("owner_domain") or not job or not record.get("handoff_id")
+            or not record.get("dependency_id") or not record.get("payload_fingerprint")
+            or record.get("assigned_executor") != f"universal-worker-v4:{target}:SEMANTIC_RESOLUTION_OWNER"
+            or record.get("has_executor") is not True or record.get("handoff_mode") != "READ_ONLY"
+            or record.get("assigned_capability") != "REPOSITORY_CONTRACT_AUDIT_BOUNDED"
+            or record.get("assigned_capability") != record.get("requested_capability")
+            or record.get("lifecycle_state") != "ESCALATED_HUMAN_REQUIRED"
+            or record.get("exception_code") != "HANDOFF_SEMANTIC_CRITERIA_UNMET"
+            or record.get("successor_spec") is not None or record.get("superseded_by_handoff_id")
+            or record.get("resumed_job_id") or record.get("cycle_broken_reference")
+            or any(record.get(k) is not False for k in ("production_allowed", "production_touched",
+                                                       "grants_target_permissions", "source_resumed", "dependency_satisfied"))
+            or not isinstance(sem, Mapping) or sem.get("satisfied") is not False or not sem.get("unmet_criteria")
+            or not isinstance(ev, Mapping) or ev.get("resolution_job_id") != job
+            or ev.get("status") != "READ_ONLY_COMPLETE" or ev.get("certification") != "CERTIFIED_READ_ONLY"
+            or ev.get("quality_gate") != "PASS" or ev.get("tests") != "PASS"
+            or ev.get("production_touched") is not False or ev.get("acceptance_criteria_verified") is not False
+            or not re.fullmatch(r"[0-9a-f]{40}", _clean(ev.get("published_result_commit")))):
+        return None
+    criteria = record.get("acceptance_criteria")
+    required = ("event_and_30min_checks_planned", "critical_integrity_fail_closed") if target == "JARVIS" else (
+        "sovereignty_owner_verified", "existing_handoffs_reconciled", "autonomous_continuity_plan_prepared")
+    if not isinstance(criteria, list) or not all(c in criteria for c in required):
+        return None
+    history = record.get("history")
+    if not isinstance(history, list):
+        return None
+    assignments = [entry for entry in history if isinstance(entry, Mapping)
+                   and entry.get("event") == "SEMANTIC_BLOCKER_OWNER_ASSIGNED"
+                   and entry.get("resolution_job_id") == job]
+    if len(assignments) != 1 or not assignments[0].get("at_utc"):
+        return None
+    binding = [record["handoff_id"], record["dependency_id"], record["payload_fingerprint"], target,
+               job, ev["published_result_commit"], assignments[0]["at_utc"], criteria, sem["unmet_criteria"]]
+    return hashlib.sha256(json.dumps(binding, sort_keys=True).encode("utf-8")).hexdigest()
+
+
+def _jarvis_monitor_view(key: str, state_root: Path, now_dt: datetime) -> dict[str, Any]:
+    # Import lazily. The continuity module also invokes the existing handoff reconciler.
+    try:
+        if __package__:
+            from .worker_autonomous_continuity import read_assignment_observations
+        else:
+            from worker_autonomous_continuity import read_assignment_observations
+        return read_assignment_observations(key, state_root=state_root, now_dt=now_dt)
+    except Exception:
+        return {"status": "EVIDENCE_UNAVAILABLE", "certified": False}
 
 
 def _jarvis_domain_adoption(items, domain, *, now_dt):
@@ -7396,6 +7460,9 @@ def summarize_handoffs_for_domain(
         if dom not in (src, tgt):
             continue
         view = _compact_handoff_view(item)
+        monitor_key = _jarvis_monitor_key(item)
+        if monitor_key:
+            view["jarvis_monitoring"] = _jarvis_monitor_view(monitor_key, qroot, datetime.now(timezone.utc))
         if src == "FIN_MARGENES" and tgt == "WORKER_CONTROL_PLANE":
             diagnostic = _margenes_catalog_diagnostic(item, qroot)
             if diagnostic is not None:

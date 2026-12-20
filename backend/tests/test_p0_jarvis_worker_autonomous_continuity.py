@@ -915,3 +915,64 @@ def test_scoped_semantic_owner_claim_does_not_redispatch_or_close(tmp_path, monk
         if k not in {"has_executor", "executor_status"}:
             assert saved[k] == v
     assert wch.load_handoff(other["handoff_id"], state_root=tmp_path) == other
+
+
+@pytest.mark.parametrize("target", ["JARVIS", "WORKER_CONTROL_PLANE"])
+def test_native_assignment_watchdog_is_bound_and_read_only(tmp_path, target):
+    repo, root, _ = _init_mini_repo(tmp_path)
+    at = datetime.now(timezone.utc).replace(microsecond=0)
+    jid, hid = "JOB-WATCH-01", "HO-WATCH-01"
+    cap = "REPOSITORY_CONTRACT_AUDIT_BOUNDED"
+    criteria = (["event_and_30min_checks_planned", "critical_integrity_fail_closed"]
+                if target == "JARVIS" else ["sovereignty_owner_verified", "existing_handoffs_reconciled",
+                                           "autonomous_continuity_plan_prepared"])
+    record = dict(schema=wch.SCHEMA_HANDOFF, source_domain="ARQ_COMMITS", target_domain=target,
+                  owner_domain=target, handoff_id=hid, dependency_id="DEP-WATCH-01", resolution_job_id=jid,
+                  request_key="REQ-WATCH-01", payload_fingerprint="1" * 64, handoff_mode="READ_ONLY",
+                  risk_level="LOW", production_allowed=False, production_touched=False,
+                  grants_target_permissions=False, dependency_satisfied=False, source_resumed=False,
+                  has_executor=True, assigned_executor=f"universal-worker-v4:{target}:SEMANTIC_RESOLUTION_OWNER",
+                  assigned_capability=cap, requested_capability=cap, acceptance_criteria=criteria,
+                  lifecycle_state="ESCALATED_HUMAN_REQUIRED", executor_status="ASSIGNED_PENDING_TARGET_DELIVERY",
+                  exception_code="HANDOFF_SEMANTIC_CRITERIA_UNMET", requires_human_intervention=True,
+                  semantic_validation=dict(satisfied=False, unmet_criteria=criteria[:1]),
+                  evidence_link=dict(resolution_job_id=jid, status="READ_ONLY_COMPLETE",
+                                     certification="CERTIFIED_READ_ONLY", published_result_commit="2" * 40,
+                                     quality_gate="PASS", tests="PASS", production_touched=False,
+                                     acceptance_criteria_verified=False),
+                  history=[dict(event="SEMANTIC_BLOCKER_OWNER_ASSIGNED", resolution_job_id=jid,
+                                at_utc=wch.utc_now())])
+    wch.save_handoff(record, state_root=root)
+    key = wch._jarvis_monitor_key(record)
+    assert key and len(key) == 64
+    for change in (dict(grants_target_permissions=True), dict(production_touched=True),
+                   dict(source_resumed=True), dict(assigned_executor="other"), dict(history=[]),
+                   dict(resolution_job_id="JOB-OTHER"), dict(dependency_satisfied=True)):
+        assert wch._jarvis_monitor_key({**record, **change}) is None
+    report = wch.reconcile_cross_domain_handoffs(state_root=root, repo_root=repo, submit_fn=pytest.fail)
+    assert report["jarvis_observation_keys"] == [key] and report["returned_this_cycle"] == []
+    assert not report["dispatched_this_cycle"] and not report["isolated_errors"]
+    args = dict(state_root=root, repo_root=repo, submit_fn=pytest.fail, now_utc=at)
+    wac.run_autonomous_continuity_cycle(**args, reconciled_handoffs=report)
+    watch = "scheduler_jarvis_worker_continuity_watchdog"
+    # A supplied report cannot stand in for a live scheduler reconciliation.
+    wac.run_autonomous_continuity_cycle(**args, trigger_source=watch, reconciled_handoffs=report)
+    prior = wac.read_assignment_observations(key, state_root=root, now_dt=at)
+    assert prior["status"] == "NO_WATCHDOG_SAMPLE" and prior["last_control_plane"]
+    for _ in range(2):
+        wac.run_autonomous_continuity_cycle(**args, trigger_source=watch, reconcile_handoffs=True)
+    after = wac.read_assignment_observations(key, state_root=root, now_dt=at)
+    assert after["status"] == "OBSERVED" and not after["certified"]
+    assert [v["cycles"] for v in after["watchdog_windows"].values()] == [1, 1]
+    assert after["watchdog_windows"]["24h"]["max_gap_seconds"] == 86400
+    assert wac.read_assignment_observations(key, state_root=root, now_dt=at + timedelta(minutes=31))["status"] == "STALE"
+    changed = wch._jarvis_monitor_key(dict(record, dependency_id="DEP-OTHER"))
+    assert changed != key and wac.read_assignment_observations(changed, state_root=root, now_dt=at)["last_watchdog"] is None
+    view = wch.summarize_handoffs_for_domain(target, state_root=root)
+    assert view["incoming_handoffs"][0]["jarvis_monitoring"]["last_watchdog"]["cycle"] == 4
+    assert view["jarvis_adoption"]["native_certified_returns"] == 0
+    assert wch.load_handoff(hid, state_root=root) == record
+    state = wac.load_continuity_state(root)
+    state["assignment_observations"][key]["watchdog"][0]["healthy"] = "true"
+    wac._atomic_write_json(wac.continuity_state_path(root), state)
+    assert wac.read_assignment_observations(key, state_root=root, now_dt=at)["status"] == "EVIDENCE_UNAVAILABLE"

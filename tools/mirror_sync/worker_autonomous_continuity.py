@@ -685,6 +685,91 @@ def run_self_correction_bridge_stage(
     }
 
 
+_WATCHDOG_TRIGGER = "scheduler_jarvis_worker_continuity_watchdog"
+
+
+def _record_assignment_observations(state, report, *, now_dt, healthy, native_reconcile):
+    """Use the existing locked state. Only an in-cycle Scheduler reconciliation is a watchdog sample."""
+    source = state["last_trigger_source"]
+    if (source not in ("worker_control_plane", _WATCHDOG_TRIGGER)
+            or (source == _WATCHDOG_TRIGGER and not native_reconcile)
+            or report.get("schema") != handoff_mod.SCHEMA_HANDOFF_RECONCILE
+            or report.get("production_touched") is not False or report.get("error")):
+        return
+    keys = report.get("jarvis_observation_keys")
+    if not isinstance(keys, list) or (not keys and "assignment_observations" not in state):
+        return
+    previous = state.get("assignment_observations")
+    previous = previous if isinstance(previous, dict) else {}
+    ts = utc_now(now_dt)
+    sample = {"at_utc": ts, "healthy": healthy is True and not report.get("isolated_errors"),
+              "cycle": state["cycle_count"], "trigger_source": source}
+    for key in keys:
+        if not isinstance(key, str) or len(key) != 64:
+            continue
+        data = previous.get(key)
+        data = data if isinstance(data, dict) else {}
+        if source == "worker_control_plane":
+            data["last_control_plane"] = sample
+        else:
+            rows = data.get("watchdog")
+            rows = rows if isinstance(rows, list) else []
+            rows = [r for r in rows[-MAX_HISTORY_ENTRIES:] if isinstance(r, dict)
+                    and (dt := _parse_utc(r.get("at_utc"))) is not None
+                    and 0 < (now_dt - dt).total_seconds() <= 72 * 3600]
+            data["watchdog"] = (rows + [sample])[-MAX_HISTORY_ENTRIES:]
+        previous[key] = data
+    # Bound storage and drop observations when the assignment changes or disappears.
+    if not report.get("isolated_errors"):
+        previous = {k: previous[k] for k in keys if isinstance(k, str) and k in previous}
+    if previous:
+        state["assignment_observations"] = previous
+    else:
+        state.pop("assignment_observations", None)
+
+
+def read_assignment_observations(key: str, *, state_root: Path, now_dt: datetime) -> dict[str, Any]:
+    """Read only the caller's binding. Never present observations as acceptance or as dispatched work."""
+    state = load_continuity_state(state_root)
+    entries = state.get("assignment_observations") or {}
+    data = entries.get(key, {}) if isinstance(entries, dict) else None
+    cycles = state.get("cycle_count")
+    if (state.get("production_touched") is not False or type(cycles) is not int
+            or not isinstance(data, dict) or not isinstance(data.get("watchdog", []), list)):
+        return {"status": "EVIDENCE_UNAVAILABLE", "certified": False}
+
+    def checked(row, source):
+        if not isinstance(row, dict) or row.get("trigger_source") != source:
+            return None
+        dt = _parse_utc(row.get("at_utc"))
+        if (dt is None or dt > now_dt or type(row.get("healthy")) is not bool
+                or type(row.get("cycle")) is not int or not 0 < row["cycle"] <= cycles):
+            return None
+        return {"at_utc": utc_now(dt), "healthy": row["healthy"], "cycle": row["cycle"]}
+
+    samples = []
+    for row in data.get("watchdog", []):
+        point = checked(row, _WATCHDOG_TRIGGER)
+        if not point or (samples and (point["cycle"] <= samples[-1]["cycle"]
+                                     or point["at_utc"] <= samples[-1]["at_utc"])):
+            return {"status": "EVIDENCE_UNAVAILABLE", "certified": False}
+        samples.append(point)
+    last = samples[-1] if samples else None
+    age = int((now_dt - _parse_utc(last["at_utc"])).total_seconds()) if last else None
+    windows = {}
+    for hours in (24, 72):
+        stats = _compute_window_telemetry(samples, window_hours=hours, now_dt=now_dt)
+        windows[f"{hours}h"] = {k: stats[k] for k in (
+            "cycles", "healthy_cycles", "span_hours", "max_gap_seconds", "sla_pct")}
+    return {
+        "status": "NO_WATCHDOG_SAMPLE" if not last else (
+            "STALE" if age > 30 * 60 else ("OBSERVED" if last["healthy"] else "UNHEALTHY")),
+        "last_watchdog": last, "age_seconds": age, "watchdog_windows": windows,
+        "last_control_plane": checked(data.get("last_control_plane"), "worker_control_plane"),
+        "certified": False,
+    }
+
+
 def run_autonomous_continuity_cycle(
     *,
     state_root: Path | None = None,
@@ -831,6 +916,11 @@ def run_autonomous_continuity_cycle(
             state["older_cycle_bins"] = older
             history = history[-MAX_HISTORY_ENTRIES:]
             state["cycle_history"] = history
+            _record_assignment_observations(
+                state, report, now_dt=now_dt, healthy=healthy,
+                native_reconcile=(reconcile_handoffs and reconciled_handoffs is None
+                                  and publish_ready_successors is True),
+            )
             state["continuity_windows"] = {
                 f"{hours}h": _compute_window_telemetry(
                     history, window_hours=hours, now_dt=now_dt, older_cycles=older,
