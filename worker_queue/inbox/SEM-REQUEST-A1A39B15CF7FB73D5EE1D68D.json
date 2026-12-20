@@ -1,0 +1,48 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 40,
+        "paths": [
+          "backend/modules/qa_stress/isolated_load_executor.py",
+          "tools/mirror_sync/readonly_audit_profiles.py"
+        ],
+        "search_terms": [
+          "verify_production_isolation",
+          "EDARSAHUB_QA",
+          "ISOLATED_LAB_SQL_READONLY_VERIFIED",
+          "HRLectura",
+          "production_egress_denied",
+          "private_route_from_qa_executor_attested"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-A1A39B15CF7FB73D5EE1D68D",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-SQLCONNECTIONS-DBAINFRA-1631EFDF30DC8E9F SQL_CONNECTIONS_8OF10->DBA_INFRA] Dependencia de infraestructura del handoff HO-BOSQASTRESS-SQLCONNECTIONS-2F648375C82C7E39. DBA_INFRA: devolver al propietario SQL la atestación vigente desde el ejecutor autorizado para EDARSAHUB_QA, ruta privada, identidad de instancia y base, aislamiento de Producción y permisos efectivos de HRLectura para procedimientos y objetos de CxP 360, incluidos permisos de escritura reportados. Reutilizar evidencia existente. Sin credenciales en respuesta, sin DML, sin cambios de permisos, sin aprovisionamiento ni carga. Si falta evidencia identificar responsable y requisito exacto.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "DBA_INFRA",
+    "conflict_domains": [
+      "DBA_INFRA"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
