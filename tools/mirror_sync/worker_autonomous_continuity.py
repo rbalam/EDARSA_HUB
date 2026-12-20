@@ -477,6 +477,19 @@ def run_authorized_successor_activation_stage(
         if h.get("dependency_satisfied") is not True:
             continue
         spec = h.get("successor_spec")
+        if (spec is None and publish_ready is True and budget > 0
+                and h.get("source_domain") == "JARVIS"
+                and _clean(h.get("request_key")).startswith("JARVIS-AUTO-EVIDENCE-")):
+            try:
+                registered = handoff_mod.register_native_jarvis_evidence(
+                    h, state_root=state_root, identity_resolver=identity_resolver)
+                if registered is not None:
+                    h = registered
+                    spec = h.get("successor_spec")
+            except Exception as exc:
+                handoff_waiting.append({"handoff_id": _clean(h.get("handoff_id")),
+                                        "status": "FAIL_CLOSED", "reason": type(exc).__name__})
+                continue
         if not isinstance(spec, Mapping):
             continue
         hid = _clean(h.get("handoff_id"))

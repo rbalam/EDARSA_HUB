@@ -5194,6 +5194,75 @@ def _validate_existing_successor_registration(
         raise HandoffSecurityError("HANDOFF_SUCCESSOR_AUTHORIZATION_REQUIRED")
 
 
+def _native_jarvis_evidence_step(record, state_root):
+    """Only explicitly opted-in JARVIS audits. A request key never grants RBAC."""
+    hid = _clean(record.get("handoff_id"))
+    jid = _clean(record.get("resolution_job_id"))
+    key = _clean(record.get("request_key"))
+    target = _clean(record.get("target_domain"))
+    if (not key.startswith("JARVIS-AUTO-EVIDENCE-") or not target
+            or record.get("source_domain") != "JARVIS" or target == "JARVIS"
+            or not _JOB_ID_RE.fullmatch(jid)
+            or hid != compute_handoff_id(source_domain="JARVIS", target_domain=target, request_key=key)
+            or record.get("handoff_mode") != "READ_ONLY"
+            or record.get("requested_capability") != "REPOSITORY_CONTRACT_AUDIT_BOUNDED"
+            or record.get("auto_dispatch") is not True
+            or record.get("production_allowed") is not False
+            or record.get("production_touched") is not False
+            or record.get("grants_target_permissions") is not False
+            or record.get("requires_human_intervention") or record.get("authorization_ref")
+            or record.get("superseded_by_handoff_id") or record.get("cycle_broken_reference")
+            or record.get("successor_spec") is not None or record.get("resumed_job_id")
+            or record.get("source_resumed") or record.get("dependency_satisfied") is not True
+            or record.get("lifecycle_state") != "RETURNED_TO_SOURCE"
+            or record.get("certification") != "CERTIFIED_READ_ONLY"
+            or set(record.get("acceptance_criteria") or ()) != _GENERIC_ACCEPTANCE_CRITERIA):
+        return None
+    link = record.get("evidence_link") or {}
+    if (link.get("resolution_job_id") != jid or link.get("acceptance_criteria_verified") is not True
+            or link.get("production_touched") is not False or link.get("certification") != "CERTIFIED_READ_ONLY"):
+        return None
+    native = False
+    for event in record.get("history") or ():
+        if event.get("resolution_job_id") != jid:
+            continue
+        details = event.get("details") or {}
+        if event.get("event") == "DISPATCHED":
+            native = (event.get("auto_dispatch") is True and details.get("jarvis_binding") is True
+                      and details.get("job_id") == jid and details.get("publication_status") in {"PUBLISHED", "SUBMITTED"})
+        elif (native and event.get("event") == "RETURNED_CERTIFIED_TO_SOURCE"
+              and details.get("resolution_job_id") == jid and details.get("certification") == "CERTIFIED_READ_ONLY"):
+            break
+    else:
+        return None
+    result = _verify_terminal_result_certification(jid, state_root=state_root)
+    if not result or result.get("status") != "READ_ONLY_COMPLETE" or result.get("certification") != "CERTIFIED_READ_ONLY":
+        return None
+    raw = _read_json_safe(state_root / "results" / f"{jid}.json") or {}
+    ok, domain = _resolution_domain_matches_handoff(raw, jid, target_domain=target, handoff_id=hid, state_root=state_root)
+    if not ok or domain != target:
+        return None
+    return _validate_successor_spec({
+        "objective": "Recuperar evidencia del resultado certificado de la auditoría nativa de JARVIS.",
+        "bounded_context": "JARVIS", "mode": "READ_ONLY",
+        "capability": "WORKER_RESULT_SEMANTIC_EXTRACT",
+        "constraints": {"source_job_id": jid},
+        "request_key": "JARVIS-RETURN-" + hashlib.sha256(f"{hid}:{jid}".encode()).hexdigest()[:32],
+        "production_allowed": False,
+    }, source_domain="JARVIS")
+
+
+def register_native_jarvis_evidence(record, *, state_root, identity_resolver=None):
+    spec = _native_jarvis_evidence_step(record, state_root)
+    if not spec:
+        return None
+    actor = _resolve_canonical_dispatch_identity(record, identity_resolver=identity_resolver)
+    if _clean(actor.get("email")).lower() != _clean(record.get("requester_email")).lower():
+        raise HandoffSecurityError("HANDOFF_REQUESTER_IDENTITY_REQUIRED")
+    return register_handoff_successor(record["handoff_id"], spec, current_user=actor,
+                                      state_root=state_root, _native_snapshot=record)
+
+
 def register_handoff_successor(
     handoff_id: str,
     successor_spec: Mapping[str, Any],
@@ -5201,6 +5270,7 @@ def register_handoff_successor(
     current_user: Mapping[str, Any] | None = None,
     requester: Mapping[str, Any] | None = None,
     state_root: Path | None = None,
+    _native_snapshot: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Attach a strictly validated pre-defined successor spec to an existing handoff without duplicating it."""
     qroot = state_root or _default_state_root()
@@ -5231,6 +5301,9 @@ def register_handoff_successor(
                 if existing_spec == validated_spec:
                     return handoff
                 raise HandoffConflictError("HANDOFF_SUCCESSOR_ALREADY_DEFINED")
+            if _native_snapshot is not None:
+                if handoff != _native_snapshot or _native_jarvis_evidence_step(handoff, qroot) != validated_spec:
+                    raise HandoffConflictError("HANDOFF_NATIVE_SNAPSHOT_CHANGED")
             _validate_existing_successor_registration(handoff, validated_spec, current_user=current_user)
             handoff["successor_spec"] = validated_spec
             if not handoff.get("source_resumed"):
