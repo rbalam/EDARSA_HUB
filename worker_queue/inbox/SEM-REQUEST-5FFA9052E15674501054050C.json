@@ -1,0 +1,103 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "def _history_links(pairs, candidates, source_refs, repair_references) -> list[dict]:\n    \"\"\"Report distinct evidence for direct repairs and supersessions. Never close incidents.\"\"\"\n",
+      "path": "tools/mirror_sync/worker_maintenance_history_readonly.py",
+      "replacement": "def _failure_evidence(result, paths, learned, automation):\n    \"\"\"Closed labels only. Classification describes the observed failure, never authority to run.\"\"\"\n    from tools.mirror_sync.worker_repair_auto_loop import classify_failure_taxonomy\n\n    status = result.get(\"status\")\n    if status not in (\"GIT_LOCK_BUSY\", \"GIT_TESTS_FAILED\", \"GIT_SCOPE_VIOLATION\",\n                      \"GIT_DIVERGENCE_BLOCKED\", \"GIT_PUSH_FAILED\", \"BLOCKED\", \"REJECTED\",\n                      \"FAILED\", \"CONCURRENT_SCOPE_CONFLICT\", \"REMOTE_MOVED_RETRY_REQUIRED\"):\n        status = \"OTHER\"\n    raw = result.get(\"blockers\")\n    blockers = sorted({x.strip().upper() for x in raw if isinstance(x, str) and x.strip()}) if isinstance(raw, list) else []\n    error = result.get(\"error_code\")\n    failure = classify_failure_taxonomy(status=status, blockers=blockers,\n                                        error_code=error if isinstance(error, str) else \"\")\n    allowed = (\"CHECK_FAILED\", \"GIT_LOCK_BUSY\", \"GIT_TESTS_FAILED\", \"GIT_DIVERGENCE_BLOCKED\",\n               \"GIT_SCOPE_VIOLATION\", \"GIT_PUSH_FAILED\", \"CONCURRENT_SCOPE_CONFLICT\",\n               \"AGENT_GUARD_CLAIM_FAILED\", \"AGENT_GUARD_RELEASE_FAILED\", \"DISPATCHER_EXCEPTION\",\n               \"PRE_EXECUTE_AUTHORIZATION_DENIED\", \"PRE_INTEGRATE_AUTHORIZATION_DENIED\",\n               \"CONCURRENT_REPLAY_EXHAUSTED\", \"GIT_WRITER_LOCK_RELEASE_FAILED\",\n               \"PROCESSING_STALE_DURING_LONG_RUNNING_CHECK_WITHOUT_SLOT_HEARTBEAT\",\n               \"GIT_PUSH_FAILED:PRE_PUSH_OWN_CLAIM_RELEASE_FAILED\",\n               \"GIT_DIVERGENCE_BLOCKED:BASE_NO_LONGER_REMOTE_TIP\",\n               \"GIT_DIVERGENCE_BLOCKED:CANDIDATE_NOT_FAST_FORWARD\",\n               \"GIT_SCOPE_VIOLATION:REPOSITORY_ARTIFACT_GUARD_FAILED\")\n    labels = sorted({tag for tag in allowed if any(b == tag or b.startswith(tag + \":\") for b in blockers)})\n    checks = result.get(\"checks\")\n    failed, errors = set(), set()\n    for check in checks if isinstance(checks, list) else ():\n        if not isinstance(check, dict) or check.get(\"status\") != \"FAIL\":\n            continue\n        kind = check.get(\"type\")\n        failed.add(kind if kind in (\"pytest\", \"py_compile\", \"git_diff_check\", \"frontend_build\",\n                                    \"sql_readonly_audit\", \"repository_contract_audit\",\n                                    \"worker_maintenance_history_readonly\") else \"other\")\n        output = check.get(\"output\")\n        if isinstance(output, str):\n            errors.update(re.findall(\n                r\"(?m)^(?:E +)?(AssertionError|ImportError|ModuleNotFoundError|SyntaxError|TypeError|\"\n                r\"AttributeError|KeyError|PermissionError|FileNotFoundError|ValueError|TimeoutError|\"\n                r\"RuntimeError|IndentationError|NameError)(?=:|$)\", output[-12000:]))\n    for blocker in blockers:\n        if blocker.startswith(\"DISPATCHER_EXCEPTION:\"):\n            code = blocker.split(\":\", 2)[1]\n            if code in (\"VALUEERROR\", \"RUNTIMEERROR\", \"OSERROR\", \"TIMEOUTEXPIRED\", \"GITGUARDERROR\",\n                        \"PERMISSIONERROR\", \"KEYERROR\", \"TYPEERROR\", \"FILENOTFOUNDERROR\"):\n                errors.add(code)\n    matches = [c for c in learned if c.reusable and\n               str((c.evidence or {}).get(\"blocker_signature\") or \"\").strip().upper() in blockers]\n    matches = registry._filter_superseded_capabilities(matches) if matches else []\n    key = (\"CAPABILITY\", matches[0].code) if len(matches) == 1 else (\"BLOCKERS\", blockers)\n    scope = sorted({v.strip() for v in paths if isinstance(v, str) and v.strip()}) if isinstance(paths, list) else []\n    boundary = \"NOT_EVALUATED\"\n    if automation is not None:\n        from tools.mirror_sync.worker_control_plane import automatic_repair_result_is_eligible\n        _, boundary = automatic_repair_result_is_eligible(result, automation)\n    return {\n        \"status\": status, \"classification\": failure[\"failure_class\"], \"category\": failure[\"category\"],\n        \"blocker_codes\": labels[:5], \"failed_checks\": sorted(failed), \"exception_types\": sorted(errors)[:5],\n        \"automation_boundary\": boundary, \"capability_matches\": len(matches),\n        \"group_hint\": (_fingerprint(json.dumps([status, key, scope], sort_keys=True))\n                       if scope and (blockers or matches) and len(matches) <= 1 else None),\n    }\n\n\ndef _prior_evidence(incident_id, source, signature, archive, learned, lessons):\n    \"\"\"Check explicit references and deterministic attempt slots without creating or replaying jobs.\"\"\"\n    root = RESULTS_DIR.parent\n    if root.is_symlink() or (root / \"maintenance\").is_symlink():\n        return {\"candidate_count\": None, \"sources\": [\"UNSAFE\"]}\n    found = {}\n    def add(job, label):\n        if isinstance(job, str) and SAFE_JOB_ID.fullmatch(job) and job != source:\n            found.setdefault(job, set()).add(label)\n\n    if isinstance(archive, list):\n        for row in archive:\n            if isinstance(row, dict):\n                add(row.get(\"job_id\"), \"REJECTED\" if row.get(\"terminal_state\") == \"REJECTED\" else \"ARCHIVE\")\n    for cap in learned:\n        evidence = cap.evidence or {}\n        if cap.learned_from_incident == incident_id and evidence.get(\"source_job_id\") == source:\n            add(evidence.get(\"repair_job_id\"), \"REGISTRY\")\n    for lesson in lessons:\n        if lesson.get(\"source_job_id\") == source:\n            same = isinstance(signature, str) and signature and str(lesson.get(\"problem_signature\")).upper() == signature.upper()\n            add(lesson.get(\"certified_repair_job_id\"), \"LESSON\" if same else \"SOURCE_ONLY\")\n\n    for attempt in range(1, maintenance.MAX_REPAIR_ATTEMPTS + 1):\n        job = planner.deterministic_repair_job_id(incident_id, attempt)\n        for folder in (\"drafts\", \"pending\", \"processing\", \"done\", \"rejected\", \"results\", \"maintenance/repair_specs\"):\n            directory = root / folder\n            path = directory / (job + \".json\")\n            if directory.is_symlink() or path.is_symlink():\n                add(job, \"UNSAFE\")\n            elif path.is_file():\n                add(job, directory.name.upper())\n\n    evidence = {\"candidate_count\": len(found), \"sources\": sorted(set().union(*found.values()))}\n    if len(found) == 1:\n        job = next(iter(found))\n        evidence[\"candidate_fingerprint\"] = _fingerprint(job)\n        terminal = None if \"UNSAFE\" in found[job] else _safe_result_summary(job)\n        evidence[\"published_terminal\"] = bool(terminal and terminal[\"publication_verified\"]\n                                               and terminal[\"percent_complete\"] == 100)\n    return evidence\n\n\ndef _history_links(pairs, candidates, source_refs, repair_references, learned) -> list[dict]:\n    \"\"\"Report distinct evidence for direct repairs and supersessions. Never close incidents.\"\"\"\n    from tools.mirror_sync import worker_control_plane as control\n\n    root = RESULTS_DIR.parent\n    automation = None\n    state = control.repair_automation_state_path()\n    if (state == root / \"maintenance\" / \"automation_state.json\"\n            and not root.is_symlink() and not state.parent.is_symlink() and not state.is_symlink()\n            and state.is_file() and state.stat().st_size <= MAX_BYTES):\n        automation = control.load_repair_automation_state()\n    lessons = verified_knowledge_lessons(root) if not (root / \"maintenance\").is_symlink() else []\n",
+      "source_sha256": "68560c25bf050872c7c33f4a4c1101ab9aa94615595d61cbe3aabe44e86c1b93",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "        source, repair, reason, state, consistent = rows[0]",
+      "path": "tools/mirror_sync/worker_maintenance_history_readonly.py",
+      "replacement": "        source, repair, reason, state, consistent, context = rows[0]",
+      "source_sha256": "a45c716f63edca2a26b1576e2b31a07960096cd994912b2589edff72b1b73f98",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "        original = _safe_result_summary(source)\n        item[\"source_terminal_available\"] = original is not None\n        item[\"source_failure_verified\"] = bool(\n            original and original[\"production_touched\"] is False\n            and original[\"certification\"] == \"NOT_CERTIFIED\"\n            and (original[\"quality_gate\"] == \"FAIL\" or original[\"tests\"] == \"FAIL\")\n        )\n",
+      "path": "tools/mirror_sync/worker_maintenance_history_readonly.py",
+      "replacement": "        original = _safe_terminal_payload(source)\n        item[\"source_terminal_available\"] = original is not None\n        item[\"source_failure_verified\"] = bool(\n            original and original.get(\"production_touched\") is False\n            and original.get(\"certification\") == \"NOT_CERTIFIED\"\n            and (original.get(\"quality_gate\") == \"FAIL\" or original.get(\"tests\") == \"FAIL\")\n        )\n        if item[\"source_failure_verified\"]:\n            incident_id, paths, signature, archive = context\n            item[\"diagnosis\"] = _failure_evidence(original, paths, learned, automation)\n            item[\"prior_repair_evidence\"] = _prior_evidence(\n                incident_id, source, signature, archive, learned, lessons\n            )\n",
+      "source_sha256": "4a7c611c6d620205f97d26907d61a6b3519de9fc2c379abece477384dfd46a2e",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "            candidates[_fingerprint(incident_id)].append((source_id, repair_id, reason, state, consistent))",
+      "path": "tools/mirror_sync/worker_maintenance_history_readonly.py",
+      "replacement": "            context = (incident_id, payload.get(\"target_paths\") or incident.get(\"target_paths\"),\n                       signature, payload.get(\"repair_job_history\") or incident.get(\"repair_job_history\"))\n            candidates[_fingerprint(incident_id)].append((source_id, repair_id, reason, state, consistent, context))",
+      "source_sha256": "111afe45893239b3aa946aef04021f8f32cebd595910dfd6b697af83f1672274",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "            _history_links(pairs, candidates, source_refs, repair_references) if pairs else None",
+      "path": "tools/mirror_sync/worker_maintenance_history_readonly.py",
+      "replacement": "            _history_links(pairs, candidates, source_refs, repair_references, learned_capabilities) if pairs else None",
+      "source_sha256": "4452e4e707f7885c4cd7ae5a74a9892867afca811b665fc6df8848a99d1ade67",
+      "type": "replace_text"
+    },
+    {
+      "anchor": "def test_g7_reconcile_certified_sample(tmp_path, monkeypatch):",
+      "path": "backend/tests/test_worker_maintenance_history_readonly.py",
+      "replacement": "def test_g8_classifies_failures_without_exporting_raw_details():\n    failure = {\n        \"status\": \"GIT_TESTS_FAILED\",\n        \"blockers\": [\"check_failed:pytest\", \"PRIVATE-BLOCKER-86\"],\n        \"checks\": [\n            {\"status\": \"FAIL\", \"type\": \"pytest\", \"output\": \"E   AssertionError: PRIVATE-DETAIL\"},\n            {\"status\": \"PASS\", \"type\": \"py_compile\", \"output\": \"NameError: PRIVATE-OTHER\"},\n            {\"status\": \"FAIL\", \"type\": \"PRIVATE-CHECK\"},\n        ],\n    }\n    paths = [\"tools/mirror_sync/PRIVATE-PATH.py\"]\n    scope = {\"valid\": True, \"enabled\": True, \"production_allowed\": False, \"adopted_job_ids\": []}\n    result = audit._failure_evidence(dict(failure, production_touched=False), paths, (), scope)\n    assert result[\"classification\"] == \"TEST_FAILURE\"\n    assert result[\"failed_checks\"] == [\"other\", \"pytest\"]\n    assert result[\"exception_types\"] == [\"AssertionError\"]\n    assert result[\"blocker_codes\"] == [\"CHECK_FAILED\"]\n    assert result[\"automation_boundary\"] == \"RESULT_COMPLETED_AT_INVALID\"\n    assert result[\"group_hint\"] and \"PRIVATE-\" not in json.dumps(result)\n    changed = audit._failure_evidence(failure, [\"OTHER\"], (), None)\n    assert result[\"group_hint\"] != changed[\"group_hint\"]\n    unknown = audit._failure_evidence({\"status\": \"PRIVATE-STATE\", \"blockers\": None}, [], (), None)\n    assert unknown[\"status\"] == \"OTHER\" and unknown[\"group_hint\"] is None\n    assert \"PRIVATE-\" not in json.dumps(unknown)\n\n\ndef test_g8_prior_repairs_are_candidates_only(tmp_path, monkeypatch):\n    results = tmp_path / \"results\"\n    results.mkdir()\n    monkeypatch.setattr(audit, \"RESULTS_DIR\", results)\n    incident, source, repair = \"LOCAL-INCIDENT\", \"LOCAL-SOURCE\", \"LOCAL-REPAIR\"\n    learned = SimpleNamespace(learned_from_incident=incident, evidence={\n        \"source_job_id\": source, \"repair_job_id\": repair})\n    wrong = SimpleNamespace(learned_from_incident=\"OTHER\", evidence=learned.evidence)\n    lesson = {\"source_job_id\": source, \"problem_signature\": \"SIG-A\", \"certified_repair_job_id\": repair}\n    def read(history=(), caps=(), lessons=()):\n        return audit._prior_evidence(incident, source, \"SIG-A\", history, caps, lessons)\n    assert read([], [wrong])[\"candidate_count\"] == 0\n    one = read([], [learned], [lesson])\n    assert one[\"sources\"] == [\"LESSON\", \"REGISTRY\"] and one[\"candidate_count\"] == 1\n    assert one[\"published_terminal\"] is False\n    assert one[\"candidate_fingerprint\"] == audit._fingerprint(repair)\n    history = [{\"job_id\": \"LOCAL-OLD\", \"terminal_state\": \"REJECTED\"}]\n    assert read(history)[\"sources\"] == [\"REJECTED\"]\n    pending = tmp_path / \"pending\"\n    pending.mkdir()\n    job = planner.deterministic_repair_job_id(incident, 1)\n    _write(pending, job + \".json\", {\"job_id\": job})\n    found = read(history, [learned], [lesson])\n    assert found[\"candidate_count\"] == 3 and \"PENDING\" in found[\"sources\"]\n    assert \"candidate_fingerprint\" not in found\n    assert \"LOCAL-\" not in json.dumps([found, one]) and job not in json.dumps(found)\n    assert not list(results.iterdir())\n\n\n",
+      "source_sha256": "9c60636ef54c90964f3ce7ec21d9e3ff4e74840e94cb26def997b8c6129b4ffd",
+      "type": "insert_before"
+    },
+    {
+      "anchor": "    assert batch[1][\"source_terminal_available\"] is False\n",
+      "path": "backend/tests/test_worker_maintenance_history_readonly.py",
+      "replacement": "    assert batch[0][\"diagnosis\"][\"status\"] == \"FAILED\"\n    assert batch[0][\"prior_repair_evidence\"][\"candidate_count\"] == 0\n    assert \"diagnosis\" not in batch[1] and \"prior_repair_evidence\" not in batch[1]\n",
+      "source_sha256": "a2ff2ec8d6d022a373e11dc1977c5f5eaebcf21c1cb7e4af969beedb96a8f2a6",
+      "type": "insert_before"
+    }
+  ],
+  "authorization_ref": "GO-WK-KNOWLEDGE-LOOP-G8-CAUSES12-R1",
+  "checks": [
+    {
+      "paths": [
+        "tools/mirror_sync/worker_maintenance_history_readonly.py",
+        "backend/tests/test_worker_maintenance_history_readonly.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_worker_maintenance_history_readonly.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-5FFA9052E15674501054050C",
+  "mode": "MUTATION",
+  "objective": "G8. Ampliar el lector canónico de mantenimiento y sus pruebas para clasificar por evidencia los 12 fallos originales de G7, buscar reparaciones históricas y en curso y bloquear duplicación y atribuciones ambiguas. Reutilizar la taxonomía del Worker, Repair Planner, Execution Bridge, registro y resultados verificados. Devolver solo códigos y huellas. Desarrollo, sin escrituras SQL, cambios de estado de incidentes, reparaciones automáticas ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_REPAIR_KNOWLEDGE_LOOP",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_REPAIR_KNOWLEDGE_LOOP"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
