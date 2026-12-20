@@ -1,0 +1,64 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "register_pytest_certification_suite(\n    PytestCertificationSuite(\n        bounded_context=\"WORKER_SELF_HEALING\",",
+      "path": "backend/modules/worker_ingress/semantic_capabilities.py",
+      "replacement": "register_pytest_certification_suite(\n    PytestCertificationSuite(\n        bounded_context=\"JARVIS\",\n        paths=(\n            \"backend/tests/test_p0_jarvis_worker_autonomous_continuity.py\",\n            \"backend/tests/test_jarvis_conciliacion_comercial.py\",\n        ),\n        isolation=\"HERMETIC_READONLY\",\n    )\n)\nregister_pytest_certification_suite(\n    PytestCertificationSuite(\n        bounded_context=\"WORKER_SELF_HEALING\",",
+      "source_sha256": "62c2b5f9b87ff2701824ac7d21af17629edee1b43c7b2b7c9b380c803d8ff953",
+      "type": "replace_text"
+    },
+    {
+      "content": "\"\"\"Validate the fixed suite without triggering any live dispatch.\"\"\"\nimport sys\nfrom pathlib import Path\n\nROOT = Path(__file__).resolve().parents[2]\nfor base in (ROOT, ROOT / \"backend\", ROOT / \"tools\" / \"mirror_sync\"):\n    if str(base) not in sys.path:\n        sys.path.insert(0, str(base))\n\nfrom modules.worker_ingress import semantic_capabilities as caps\n\n\ndef test_jarvis_suite_is_fixed_and_hermetic():\n    suite = caps.pytest_certification_suites()[\"JARVIS\"]\n    assert suite.isolation == \"HERMETIC_READONLY\"\n    assert suite.requires_sql is False\n    assert tuple(suite.paths) == (\n        \"backend/tests/test_p0_jarvis_worker_autonomous_continuity.py\",\n        \"backend/tests/test_jarvis_conciliacion_comercial.py\",\n    )\n    assert all((ROOT / path).is_file() for path in suite.paths)\n",
+      "path": "backend/tests/test_jarvis_continuity_suite_registration.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-WORKER-JARVIS-CONTINUITY-SUITE-20261219",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/worker_ingress/semantic_capabilities.py",
+        "backend/tests/test_jarvis_continuity_suite_registration.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_jarvis_conciliacion_comercial.py",
+        "backend/tests/test_jarvis_continuity_suite_registration.py",
+        "backend/tests/test_p0_jarvis_worker_autonomous_continuity.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-796F59356693079465631713",
+  "mode": "MUTATION",
+  "objective": "V4.4: habilitar en el registro canónico la suite hermética READ_ONLY de JARVIS reutilizando pruebas de recuperación, sucesión autorizada, idempotencia y observación comercial. Sin cambiar despacho, permisos SQL, runtime de Producción ni declarar certificación funcional.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
