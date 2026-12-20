@@ -4193,7 +4193,10 @@ _CAPABILITY_METADATA["QA_STRESS_ISOLATED_LOAD_EXECUTE"] = {
 register_pytest_certification_suite(
     PytestCertificationSuite(
         bounded_context="BOS_QA_STRESS",
-        paths=("backend/tests/test_bos_qa_stress_g2_executor_enablement.py",),
+        paths=(
+            "backend/tests/test_bos_qa_stress_g2_executor_enablement.py",
+            "backend/tests/test_qa_stress_transactional_acid_m4.py",
+        ),
         isolation="HERMETIC_READONLY",
     )
 )
