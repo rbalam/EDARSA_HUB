@@ -18,6 +18,7 @@ WORKER_OPERATIONS_SQL_STATE_V1 = "worker_operations_sql_state_v1"
 WORKER_CONSOLE_ENTERPRISE_MENU_V1 = "worker_console_enterprise_menu_v1"
 COMERCIAL_KPI_CATALOG_STATE_V1 = "comercial_kpi_catalog_state_v1"
 COMERCIAL_KPI_INTRADAY_PARITY_V1 = "COMERCIAL_KPI_INTRADAY_PARITY_V1"
+COMERCIAL_KPI_COMPARATIVOS_V1 = "COMERCIAL_KPI_COMPARATIVOS_V1"
 RH_WHATSAPP_OTP_SCHEMA_METADATA_V1 = "RH_WHATSAPP_OTP_SCHEMA_METADATA_V1"
 COMPRAS_CANONICAL_SCHEMA_METADATA = "COMPRAS_CANONICAL_SCHEMA_METADATA"
 
@@ -38,6 +39,7 @@ _ALLOWED = {
     WORKER_CONSOLE_ENTERPRISE_MENU_V1,
     COMERCIAL_KPI_CATALOG_STATE_V1,
     COMERCIAL_KPI_INTRADAY_PARITY_V1,
+    COMERCIAL_KPI_COMPARATIVOS_V1,
 }
 
 
@@ -127,6 +129,37 @@ def build_readonly_audit_checks(profile: str) -> List[Dict[str, Any]]:
                 {"name": "rh_otp_defaults", "sql": "SELECT dc.name AS default_name,c.name AS column_name FROM sys.tables t JOIN sys.schemas s ON s.schema_id=t.schema_id JOIN sys.default_constraints dc ON dc.parent_object_id=t.object_id JOIN sys.columns c ON c.object_id=t.object_id AND c.column_id=dc.parent_column_id WHERE s.name='dbo' AND t.name='RH_WhatsApp_OTP_Challenges' ORDER BY dc.name"},
                 {"name": "rh_otp_triggers", "sql": "SELECT tr.name AS trigger_name,tr.is_disabled,tr.is_instead_of_trigger FROM sys.tables t JOIN sys.schemas s ON s.schema_id=t.schema_id JOIN sys.triggers tr ON tr.parent_id=t.object_id WHERE s.name='dbo' AND t.name='RH_WhatsApp_OTP_Challenges' ORDER BY tr.name"},
                 {"name": "rh_otp_permissions", "sql": "SELECT USER_NAME() AS database_user,HAS_PERMS_BY_NAME('dbo.RH_WhatsApp_OTP_Challenges','OBJECT','SELECT') AS can_select,dp.permission_name,dp.state_desc FROM sys.database_permissions dp WHERE dp.major_id=OBJECT_ID('dbo.RH_WhatsApp_OTP_Challenges','U') AND dp.class_desc='OBJECT_OR_COLUMN'"},
+            ],
+        }]
+    if name == COMERCIAL_KPI_COMPARATIVOS_V1:
+        return [{
+            "type": "sql_readonly_audit",
+            "source": "EDARSAHUB",
+            "max_rows": 100,
+            "queries": [
+                {"name": "comparativos_identity", "sql": "SELECT DB_NAME() AS database_name,SUSER_SNAME() AS login_name,USER_NAME() AS database_user"},
+                {"name": "comparativos_cortes", "sql": """WITH latest AS (
+ SELECT u.id,u.codigo,a.fecha_operacion,a.snapshot_timestamp,a.total_estimado_dia,a.ventas_abiertas,a.ventas_cerradas_dia,
+ COUNT_BIG(*) OVER(PARTITION BY u.id,a.fecha_operacion) AS copias,
+ ROW_NUMBER() OVER(PARTITION BY u.id ORDER BY a.fecha_operacion DESC,a.snapshot_timestamp DESC,a.fecha_ultima_actualizacion DESC) AS rn
+ FROM dbo.Unidades_Negocio u LEFT JOIN dbo.Comercial_Ventas_Dia_Abiertas_v2 a ON a.unidad_negocio_id=u.codigo WHERE u.activo=1
+), cortes AS (
+ SELECT l.*,v.periodo,v.dia FROM latest l CROSS APPLY (VALUES
+ ('actual',CAST(l.fecha_operacion AS date)),('anterior',DATEADD(day,-1,CAST(l.fecha_operacion AS date))),
+ ('interanual',DATEADD(year,-1,CAST(l.fecha_operacion AS date)))) v(periodo,dia) WHERE rn=1
+)
+SELECT c.codigo,c.fecha_operacion,c.snapshot_timestamp,c.copias,c.total_estimado_dia,c.ventas_abiertas,c.ventas_cerradas_dia,
+ c.periodo,c.dia,k.filas_base,k.cerrado,k.abierta,k.ventas_base,r.filas_runtime,r.ventas_runtime,
+ CASE WHEN c.copias=1 AND c.total_estimado_dia=c.ventas_abiertas+c.ventas_cerradas_dia AND c.periodo<>'actual'
+ AND k.filas_base=1 AND r.filas_runtime=1 AND k.cerrado=1 AND k.abierta=0 AND k.ventas_base=r.ventas_runtime
+ THEN CAST(100.0*(c.total_estimado_dia-r.ventas_runtime)/NULLIF(r.ventas_runtime,0) AS decimal(19,4)) END AS variacion_parcial_vs_cierre_pct
+FROM cortes c OUTER APPLY (
+ SELECT COUNT_BIG(*) filas_base,MAX(CAST(b.es_corte_cerrado AS int)) cerrado,MAX(CAST(b.es_venta_abierta AS int)) abierta,SUM(b.ventas_total) ventas_base
+ FROM dbo.Comercial_KPIs_Diarios_v2 b WHERE b.unidad_negocio_pk=c.id AND b.fecha_operacion=c.dia AND ISNULL(b.activo,1)=1 AND ISNULL(b.es_demo,0)=0
+) k OUTER APPLY (
+ SELECT COUNT_BIG(*) filas_runtime,SUM(d.ventas_total) ventas_runtime FROM dbo.vw_Comercial_KPIs_Diarios_v2_Runtime d
+ WHERE d.unidad_negocio_pk=c.id AND d.fecha_operacion=c.dia
+) r ORDER BY c.codigo,c.dia"""},
             ],
         }]
     if name == COMERCIAL_KPI_INTRADAY_PARITY_V1:

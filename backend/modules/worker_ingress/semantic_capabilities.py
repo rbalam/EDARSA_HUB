@@ -3406,6 +3406,7 @@ from tools.mirror_sync.readonly_audit_profiles import (
     CATALOGO_AMPLIADO_NESTOR_MENU_V1,
     COMERCIAL_KPI_CATALOG_STATE_V1,
     COMERCIAL_KPI_INTRADAY_PARITY_V1,
+    COMERCIAL_KPI_COMPARATIVOS_V1,
     build_readonly_audit_checks,
 )
 
@@ -3415,6 +3416,18 @@ register_sql_readonly_profile(
         description="Catalogo KPI completo, aliases, columnas, claves y huella Runtime; no acredita aislamiento del destino de escritura.",
         bounded_contexts=("COMERCIAL_ANALYTICS",),
         queries=tuple(build_readonly_audit_checks(COMERCIAL_KPI_CATALOG_STATE_V1)[0]["queries"]),
+    )
+)
+
+register_sql_readonly_profile(
+    SqlReadonlyProfile(
+        profile_code=COMERCIAL_KPI_COMPARATIVOS_V1,
+        description="Comparativo provisional del corte intradia contra cierres del dia anterior y aniversario calendario, con indicadores de precedencia Runtime.",
+        bounded_contexts=("COMERCIAL_ANALYTICS",),
+        source="EDARSAHUB",
+        login_policy="HRLectura",
+        read_only=True,
+        queries=tuple(build_readonly_audit_checks(COMERCIAL_KPI_COMPARATIVOS_V1)[0]["queries"]),
     )
 )
 
