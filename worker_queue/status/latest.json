@@ -4,25 +4,37 @@
   "branch": "Edarsahub_Desarrollo",
   "convergence_status": "SYNC",
   "development_sha": "247048bbf6dad405e0fd07b3d48dc94282170fb5",
-  "generated_at_utc": "2026-12-20T08:25:19Z",
+  "generated_at_utc": "2026-12-20T08:27:05Z",
   "history": {
-    "done_total_local": 4598,
+    "done_total_local": 4600,
     "pending_total_local": 0,
     "processing_total_local": 0,
     "rejected_total_local": 1609,
-    "results_total_local": 3250
+    "results_total_local": 3252
   },
   "intake_sla_breached": false,
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 3149,
+      "age_seconds": 82,
+      "job_id": "SEM-COMERCIAL_ANALYTICS-SQL_READONLY_PROFILE_AUDIT-204078D4B1F74C8FED33",
+      "reason": null,
+      "state": "RESULT_READY"
+    },
+    {
+      "age_seconds": 79,
+      "job_id": "SEM-COMERCIAL_ANALYTICS-SQL_READONLY_PROFILE_AUDIT-95359752F93E2EC1214F",
+      "reason": null,
+      "state": "RESULT_READY"
+    },
+    {
+      "age_seconds": 3255,
       "job_id": "SEM-REQUEST-22EB89BC0D13ED07536617C1",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2841,
+      "age_seconds": 2947,
       "job_id": "SEM-REQUEST-43A124EBC43F305BF126EFEC",
       "reason": null,
       "state": "RESULT_READY"
@@ -36,15 +48,15 @@
   "queue_done_local_recent": 0,
   "queue_pending": 0,
   "queue_rejected_recent": 0,
-  "queue_result_ready_recent": 2,
+  "queue_result_ready_recent": 4,
   "queue_running": 0,
   "remote_development_sha": "247048bbf6dad405e0fd07b3d48dc94282170fb5",
   "runtime": {
     "current_job_id": null,
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-20T08:25:05Z",
-    "last_receive_utc": "2026-12-20T08:25:00Z",
-    "last_terminal_utc": "2026-12-20T07:37:58Z",
+    "last_cycle_utc": "2026-12-20T08:26:44Z",
+    "last_receive_utc": "2026-12-20T08:26:39Z",
+    "last_terminal_utc": "2026-12-20T08:25:45Z",
     "pid": "90",
     "runtime_fingerprint": {
       "active_mcp_backend_tree_sha": "a845427b373c9d0a4364fcaffaf35b2aa42c356eb1f3b248a390450d7d3b7f53",
