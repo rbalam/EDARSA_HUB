@@ -1,0 +1,96 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "class JobLogger:",
+      "path": "backend/core/scheduler/job_logger.py",
+      "replacement": "def _preview_source():\n    import os\n    from urllib.parse import urlsplit\n    try:\n        url = urlsplit(os.getenv(\"APP_URL\", \"\"))\n        host = url.hostname or \"\"\n        if url.scheme == \"https\" and host.endswith(\".preview.emergentagent.com\") and not url.username:\n            return host\n    except ValueError:\n        pass\n    return None\n\n\ndef _event_payload(details):\n    data = dict(details or {})\n    data.pop(\"_scheduler_preview\", None)\n    source = _preview_source()\n    if source:\n        data[\"_scheduler_preview\"] = source\n    return json.dumps(data, ensure_ascii=False, default=str)\n\n\ndef _event_state(row):\n    if row[\"action_name\"] == \"SKIPPED\":\n        return \"skipped\"\n    value = str(row.get(\"result_state\") or \"\").lower()\n    if value in {\"warning\", \"warn\", \"partial\", \"parcial\", \"partial_success\", \"advertencia\"}:\n        return \"warning\"\n    if value in {\"failed\", \"error\", \"failure\", \"fallido\"} or row.get(\"ok\") == 0:\n        return \"failed\"\n    return \"success\" if row.get(\"ok\") == 1 else \"unknown\"\n\n\ndef preview_events(start, end, job=None, warnings=False, latest=False):\n    source = _preview_source()\n    if not source:\n        raise PermissionError(\"Preview unavailable\")\n    from core.sql_first.db import get_sql_connection\n    args = [start.astimezone(timezone.utc).replace(tzinfo=None),\n            end.astimezone(timezone.utc).replace(tzinfo=None), source]\n    sql = \"\"\"\n    WITH events AS (\n      SELECT JobName AS job_name, FechaAccion AS event_time, Accion AS action_name,\n             Exito AS ok, JSON_VALUE(j.payload, '$.status') AS result_state,\n             TRY_CONVERT(int, JSON_VALUE(j.payload, '$.failed_count')) AS failed_count,\n             ROW_NUMBER() OVER(PARTITION BY JobName ORDER BY FechaAccion DESC, RunID DESC) AS rn\n      FROM dbo.Scheduler_BitacoraJobs\n      CROSS APPLY (SELECT CASE WHEN ISJSON(DetallesJSON)=1 THEN DetallesJSON ELSE '{}' END AS payload) j\n      WHERE FechaAccion >= %s AND FechaAccion < %s AND Accion IN ('FINISH','SKIPPED')\n      AND JSON_VALUE(j.payload, '$._scheduler_preview') = %s\n    \"\"\"\n    if job:\n        sql += \" AND JobName = %s\"\n        args.append(job)\n    sql += \") SELECT TOP 501 * FROM events WHERE 1=1\"\n    if latest:\n        sql += \" AND rn=1\"\n    if warnings:\n        sql += \" AND LOWER(result_state) IN ('warning','warn','parcial','partial','partial_success','advertencia')\"\n    sql += \" ORDER BY event_time DESC, job_name, rn\"\n    conn = get_sql_connection()\n    try:\n        with conn.cursor(as_dict=True) as cur:\n            cur.execute(sql, tuple(args))\n            return [dict(job_name=r[\"job_name\"], status=_event_state(r),\n                         at_utc=r[\"event_time\"].replace(tzinfo=timezone.utc).isoformat(),\n                         failed_count=r.get(\"failed_count\")) for r in cur.fetchall()]\n    finally:\n        conn.close()\n\n\ndef preview_health(now):\n    from .config import get_scheduler_config\n    if not _preview_source():\n        return {\"status\": \"NO_VERIFIED_PREVIEW\"}\n    jobs = get_scheduler_config().jobs\n    events = preview_events(now - timedelta(days=7), now, latest=True)\n    by_job = {e[\"job_name\"]: e for e in events}\n    alerts = []\n    for name, cfg in jobs.items():\n        if not cfg.enabled or name == \"jarvis_worker_continuity_watchdog\":\n            continue\n        event = by_job.get(name)\n        if not event:\n            alerts.append({\"job_name\": name, \"reason\": \"no_verified_history\"})\n            continue\n        age = (now - datetime.fromisoformat(event[\"at_utc\"])).total_seconds()\n        if event[\"status\"] != \"success\":\n            alerts.append(dict(event, reason=event[\"status\"]))\n        if not cfg.cron_expression and age > cfg.interval_seconds + cfg.timeout_seconds + cfg.misfire_grace_time:\n            alerts.append(dict(event, reason=\"overdue\"))\n    return {\"status\": \"attention\" if alerts or len(events) > 500 else \"ok\",\n            \"alerts\": alerts, \"at_utc\": now.isoformat(), \"truncated\": len(events) > 500}\n\n\nclass JobLogger:",
+      "source_sha256": "af5aa73d6c4bf27ebe4981000efc611d6d81989b31899bd27adf8ed2ae9fdd07",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "json.dumps(detalles or {}, ensure_ascii=False, default=str)",
+      "path": "backend/core/scheduler/job_logger.py",
+      "replacement": "_event_payload(detalles)",
+      "source_sha256": "23cd0aa9635d8aa0ec0311d844389858bb12d1a10abbe0526df6b9df8e02fe1b",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "@router.get(\"/logs\")",
+      "path": "backend/core/scheduler/routes.py",
+      "replacement": "@router.get(\"/logs/preview-history\")\nasync def preview_history(\n    start: datetime, end: datetime, job_name: Optional[str] = Query(None, max_length=128),\n    warnings_only: bool = False, current_user: dict = Depends(require_permission(\"SCHEDULER_VER\"))\n):\n    import asyncio\n    from .job_logger import preview_events, _preview_source\n    if not _preview_source():\n        raise HTTPException(403, \"Se requiere Preview verificable\")\n    if not start.tzinfo or not end.tzinfo or not timedelta(0) < end - start <= timedelta(days=7):\n        raise HTTPException(422, \"Indica zona horaria y un intervalo positivo de hasta siete días\")\n    try:\n        rows = await asyncio.to_thread(preview_events, start, end, job_name, warnings_only)\n    except Exception:\n        raise HTTPException(503, \"Historial no disponible\") from None\n    return {\"items\": rows[:500], \"truncated\": len(rows) > 500, \"verified_preview_only\": True}\n\n\n@router.get(\"/logs\")",
+      "source_sha256": "7e70b0167d7e7b8b257b345b1b6959823d2fe602434399e4abad524490ec31cc",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "            cycle_report = {",
+      "path": "tools/mirror_sync/worker_autonomous_continuity.py",
+      "replacement": "            if trigger_source == _WATCHDOG_TRIGGER:\n                try:\n                    from core.scheduler.job_logger import preview_health\n                    state[\"scheduler_health\"] = preview_health(now_dt)\n                except Exception:\n                    state[\"scheduler_health\"] = {\"status\": \"unavailable\", \"at_utc\": ts}\n            cycle_report = {",
+      "source_sha256": "c9606659a565d18808fa3862f099403b9b5cd68595ef0fafab719d9b177b268d",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "                \"continuity_windows\": state[\"continuity_windows\"],",
+      "path": "tools/mirror_sync/worker_autonomous_continuity.py",
+      "replacement": "                \"continuity_windows\": state[\"continuity_windows\"],\n                \"scheduler_health\": state.get(\"scheduler_health\"),",
+      "source_sha256": "acf798934a78f21f46772074db36d19e4b0e683d4ea49e6802a62ac9b55686cc",
+      "type": "replace_text"
+    },
+    {
+      "content": "from datetime import datetime, timezone, timedelta\nfrom types import SimpleNamespace\nimport json\nimport pytest\nfrom core.scheduler import job_logger as log\nfrom core.scheduler import config\n\n\ndef test_preview_scope(monkeypatch):\n    monkeypatch.setenv(\"APP_URL\", \"https://example.org\")\n    assert \"_scheduler_preview\" not in json.loads(log._event_payload({\"_scheduler_preview\":\"fake\"}))\n    with pytest.raises(PermissionError):\n        log.preview_events(None, None)\n    monkeypatch.setenv(\"APP_URL\", \"https://unit.preview.emergentagent.com\")\n    assert json.loads(log._event_payload({}))[\"_scheduler_preview\"] == \"unit.preview.emergentagent.com\"\n\n\ndef test_scheduler_health(monkeypatch):\n    monkeypatch.setenv(\"APP_URL\", \"https://unit.preview.emergentagent.com\")\n    now = datetime.now(timezone.utc)\n    cfg = SimpleNamespace(enabled=True, cron_expression=None, interval_seconds=300, timeout_seconds=30, misfire_grace_time=60)\n    monkeypatch.setattr(config, \"get_scheduler_config\", lambda: SimpleNamespace(jobs={\"x\":cfg,\"y\":cfg}))\n    row = {\"job_name\":\"x\",\"status\":\"warning\",\"at_utc\":(now-timedelta(hours=1)).isoformat()}\n    monkeypatch.setattr(log, \"preview_events\", lambda *a, **kw: [row])\n    assert {a[\"reason\"] for a in log.preview_health(now)[\"alerts\"]} == {\"warning\",\"overdue\",\"no_verified_history\"}\n    assert log._event_state(dict(action_name=\"FINISH\", result_state=\"PARCIAL\", ok=False)) == \"warning\"\n    assert log._event_state(dict(action_name=\"SKIPPED\", ok=True)) == \"skipped\"\n    assert log._event_state(dict(action_name=\"FINISH\", ok=False)) == \"failed\"\n",
+      "path": "backend/tests/test_scheduler_jarvis_health.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-SCHEDULER-JARVIS-M3-M4-R1",
+  "checks": [
+    {
+      "paths": [
+        "backend/core/scheduler/job_logger.py",
+        "backend/core/scheduler/routes.py",
+        "tools/mirror_sync/worker_autonomous_continuity.py",
+        "backend/tests/test_scheduler_jarvis_health.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_scheduler_jarvis_health.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-B18CD81EEF10DA8F723E2D86",
+  "mode": "MUTATION",
+  "objective": "M3 M4 solo Desarrollo. Filtros históricos por rango y advertencias en bitácora canónica, normalización y monitoreo en ciclo JARVIS existente de fallos, retrasos y omisiones. Solo Preview verificable, excluir registros sin origen comprobable, sin DML adicional, reejecuciones, notificaciones externas o Producción. Pruebas aisladas.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SCHEDULER",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "SCHEDULER"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
