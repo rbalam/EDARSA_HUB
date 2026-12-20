@@ -1,0 +1,63 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "        \"backend/database/migrations/20261130_001_comercial_kpi_catalog_v1_rollback.sql\",",
+      "path": "backend/modules/worker_ingress/semantic_capabilities.py",
+      "replacement": "        \"backend/database/migrations/20261130_001_comercial_kpi_catalog_v1_rollback.sql\",\n        \"backend/database/migrations/20261219_002_comercial_runtime_intradia.sql\",\n        \"backend/database/migrations/20261219_002_comercial_runtime_intradia_rollback.sql\",",
+      "source_sha256": "8f4797ae9092cd926acda819b97f9ef6891fd03b8992b443b978151dec73255a",
+      "type": "replace_text"
+    },
+    {
+      "content": "\"\"\"R6 grants exact repository paths, never SQL execution.\"\"\"\nimport sys\nfrom pathlib import Path\n\nimport pytest\n\nROOT = Path(__file__).resolve().parents[2]\nfor path in (ROOT, ROOT / \"backend\", ROOT / \"tools\" / \"mirror_sync\"):\n    if str(path) not in sys.path:\n        sys.path.insert(0, str(path))\n\nfrom modules.worker_ingress import semantic_capabilities as caps\n\n\n@pytest.mark.parametrize(\"path\", [\"backend/database/migrations/20261219_002_comercial_runtime_intradia.sql\",\"backend/database/migrations/20261219_002_comercial_runtime_intradia_rollback.sql\"])\ndef test_exact_commercial_migration_paths(path):\n    assert caps._dev_validate_path(path, context=\"COMERCIAL_ANALYTICS\") == path\n    for domain in (\"JARVIS\", \"COMERCIAL_POS\", None):\n        with pytest.raises(caps.SemanticCapabilityError):\n            caps._dev_validate_path(path, context=domain)\n    for invalid in (path + \".bak\", path.replace(\"002_\", \"003_\"), path.replace(\"migrations/\", \"migrations/../\")):\n        with pytest.raises(caps.SemanticCapabilityError):\n            caps._dev_validate_path(invalid, context=\"COMERCIAL_ANALYTICS\")\n",
+      "path": "backend/tests/test_comercial_r6_runtime_path_ownership.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-CONTROL-PLANE-COMERCIAL-R6-PATHS-20261219",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/worker_ingress/semantic_capabilities.py",
+        "backend/tests/test_comercial_r6_runtime_path_ownership.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_comercial_kpi_comparativos_r5.py",
+        "backend/tests/test_comercial_r6_runtime_path_ownership.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-D9086F010D28F1428D1BC73B",
+  "mode": "MUTATION",
+  "objective": "Autorizar en Desarrollo únicamente la preparación de archivos para COMERCIAL_ANALYTICS en backend/database/migrations/20261219_002_comercial_runtime_intradia.sql y backend/database/migrations/20261219_002_comercial_runtime_intradia_rollback.sql. Sin ejecución SQL, permisos de base, cambios de roles, despliegue ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
