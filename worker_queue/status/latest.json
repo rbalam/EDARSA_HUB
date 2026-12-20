@@ -4,7 +4,7 @@
   "branch": "Edarsahub_Desarrollo",
   "convergence_status": "SYNC",
   "development_sha": "40a4b0bd958e78f476a5d9751bf325c1ac04b6d9",
-  "generated_at_utc": "2026-12-20T00:51:07Z",
+  "generated_at_utc": "2026-12-20T00:52:34Z",
   "history": {
     "done_total_local": 4549,
     "pending_total_local": 0,
@@ -16,7 +16,7 @@
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 1297,
+      "age_seconds": 1384,
       "job_id": "SEM-REQUEST-7707A57B900FD11AC85EFC2B",
       "reasons": [
         "REQUESTER_RBAC_DENIED:REQUESTER_RBAC_LOOKUP_FAILED"
@@ -25,97 +25,97 @@
       "summary_es": "El worker recibio la orden de ChatGPT, pero la rechazo porque el contrato determinista no es valido. Consulta 'reasons' para conocer el motivo exacto."
     },
     {
-      "age_seconds": 1142,
+      "age_seconds": 1229,
       "job_id": "SEM-REQUEST-1184BE1165AE64627AC4A3DA",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1888,
+      "age_seconds": 1976,
       "job_id": "SEM-REQUEST-18E1F5386DE0F14C4F6A752B",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1170,
+      "age_seconds": 1257,
       "job_id": "SEM-REQUEST-3CC54E868C102846342D191B",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2068,
+      "age_seconds": 2155,
       "job_id": "SEM-REQUEST-524F03F1CE22DD0F84AB85BF",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 410,
+      "age_seconds": 498,
       "job_id": "SEM-REQUEST-570330E7C7C49ECEF7B74EA0",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1443,
+      "age_seconds": 1531,
       "job_id": "SEM-REQUEST-5FFA9052E15674501054050C",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2870,
+      "age_seconds": 2957,
       "job_id": "SEM-REQUEST-6B1BE92715F3CB2438CEFFD4",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 380,
+      "age_seconds": 468,
       "job_id": "SEM-REQUEST-747C679F580C4E2242EEF004",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 3317,
+      "age_seconds": 3404,
       "job_id": "SEM-REQUEST-8368EAA68C4B7E5183B52C88",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 3363,
+      "age_seconds": 3451,
       "job_id": "SEM-REQUEST-86579D9D6AE4471815FE7453",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2188,
+      "age_seconds": 2275,
       "job_id": "SEM-REQUEST-A0B29981541401311C649159",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1499,
+      "age_seconds": 1587,
       "job_id": "SEM-REQUEST-AA472FAE9F262665E41681DB",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 853,
+      "age_seconds": 941,
       "job_id": "SEM-REQUEST-AB01274B24C626368B476D81",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 3050,
+      "age_seconds": 3137,
       "job_id": "SEM-REQUEST-B0D8CE927EE0F74BBF994DF1",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 724,
+      "age_seconds": 812,
       "job_id": "SEM-REQUEST-B791280F8991932711F26A85",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1085,
+      "age_seconds": 1172,
       "job_id": "SEM-WORKER_REPAIR_KNOWLEDGE_LOOP-WORKER_RESULT_DETAIL_READ-BEB8A0844933CC418202",
       "reason": null,
       "state": "RESULT_READY"
@@ -135,8 +135,8 @@
   "runtime": {
     "current_job_id": null,
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-20T00:50:59Z",
-    "last_receive_utc": "2026-12-20T00:50:54Z",
+    "last_cycle_utc": "2026-12-20T00:52:14Z",
+    "last_receive_utc": "2026-12-20T00:52:09Z",
     "last_terminal_utc": "2026-12-20T00:44:46Z",
     "pid": "593597",
     "runtime_fingerprint": {
