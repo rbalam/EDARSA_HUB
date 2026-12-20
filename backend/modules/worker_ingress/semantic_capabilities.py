@@ -869,6 +869,7 @@ _DEV_CONTEXT_PATH_OWNERSHIP: dict[str, frozenset[str]] = {
     }),
     "SQL_CONNECTIONS_8OF10": frozenset({
         "backend/core/pool.py",
+        "backend/tools/edarsahub_sql_runner.py",
     }),
     "COMUNICACIONES_CFDI": frozenset({
         "backend/routes/portal_proveedores.py",
