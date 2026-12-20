@@ -1,0 +1,141 @@
+{
+  "base_sha": "4be0c7b2b7392bed2fe963e24c864759b629fabc",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-20T03:59:00Z",
+  "execution_base_sha": "4be0c7b2b7392bed2fe963e24c864759b629fabc",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-A1A39B15CF7FB73D5EE1D68D",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-20T03:59:11Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "backend.modules.qa_stress",
+            "connections": [],
+            "file_sha256": "a0e2036150e4c3e639ce3251127bed08272d6fb2f42c69edd985291252daa69d",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "argparse",
+              "concurrent.futures",
+              "datetime",
+              "hashlib",
+              "json",
+              "math",
+              "os",
+              "re",
+              "resource",
+              "statistics",
+              "sys",
+              "time",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "edarsahub_qa",
+              "isolated_lab_sql_readonly_verified",
+              "verify_production_isolation"
+            ],
+            "path": "backend/modules/qa_stress/isolated_load_executor.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "a0e2036150e4c3e639ce3251127bed08272d6fb2f42c69edd985291252daa69d",
+            "size_bytes": 28082,
+            "symbols": [
+              "IsolatedLoadError",
+              "_contains_prod_token",
+              "_execute_synthetic_operation",
+              "_percentile",
+              "_rss_mb",
+              "_run_recovery_probe",
+              "_utc_now",
+              "_validate_budgets",
+              "_validate_scenarios",
+              "execute_isolated_load_scenario",
+              "generate_synthetic_tenants",
+              "main",
+              "verify_production_isolation"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "tools",
+            "connections": [],
+            "file_sha256": "fe772e207ec9437cee938abe88caa834703699df6502d47327e0d863db0c4cb4",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "typing"
+            ],
+            "integrations": [
+              "sap"
+            ],
+            "matched_terms": [
+              "hrlectura"
+            ],
+            "path": "tools/mirror_sync/readonly_audit_profiles.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "fe772e207ec9437cee938abe88caa834703699df6502d47327e0d863db0c4cb4",
+            "size_bytes": 62449,
+            "symbols": [
+              "build_readonly_audit_checks",
+              "is_allowed_readonly_audit_profile"
+            ],
+            "tables_referenced": [
+              "Comercial_KPIs_Diarios_v2",
+              "Comercial_Metricas_Canonicas",
+              "Comercial_Metricas_Sinonimos",
+              "Comercial_SyncLog_v2",
+              "Comercial_Ventas_Dia_Abiertas_v2",
+              "Finanzas_Presupuestos",
+              "RH_WhatsApp_OTP_Challenges",
+              "Servidores_ConexionEstado",
+              "Servidores_Conexiones",
+              "Sistema_Empresas",
+              "Sistema_EmpresasServidores",
+              "Sistema_HorariosServicioUnidad",
+              "Sistema_Modulos",
+              "Sistema_ModulosMenus",
+              "Sistema_Sucursales",
+              "Sistema_VersionesSistemas",
+              "Unidades_Negocio",
+              "Usuario_Acciones",
+              "Usuario_Modulos",
+              "Usuario_PermisosRolModulo",
+              "vw_Comercial_KPIs_Diarios_v2_Runtime"
+            ]
+          }
+        ],
+        "head_sha": "4be0c7b2b7392bed2fe963e24c864759b629fabc",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 2,
+          "scanned_files": 2,
+          "skipped_sensitive": 0
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-20T03:59:00Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
