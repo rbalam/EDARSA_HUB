@@ -1,0 +1,165 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "    return {\n        **_execution_context(result, status, checks),",
+      "path": "tools/mirror_sync/worker_maintenance_history_readonly.py",
+      "replacement": "    if status == \"BLOCKED\" and \"PROCESSING_STALE_AFTER_SINGLE_REQUEUE\" in labels:\n        # A missing snapshot is not proof of lost ownership or a missing heartbeat.\n        count = result.get(\"_worker_stale_requeue_count\")\n        details = {\n            \"requeue_count_evidence\": (\"ONE\" if type(count) is int and count == 1 else\n                                       \"ABSENT\" if count is None else \"INCONSISTENT\"),\n            \"slot_recovery_recorded\": isinstance(result.get(\"slot_recovery\"), dict),\n            \"timing_evidence\": \"UNAVAILABLE\",\n        }\n        from tools.mirror_sync import worker_control_plane as control\n        start = control._parse_canonical_utc(result.get(\"started_at_utc\"))\n        end = control._parse_canonical_utc(result.get(\"completed_at_utc\"))\n        if start and end:\n            details[\"timing_evidence\"] = \"ORDERED\" if end >= start else \"INCONSISTENT\"\n            if end >= start:\n                details[\"elapsed_seconds\"] = int((end - start).total_seconds())\n    else:\n        details = {}\n    return {\n        **details,\n        **_execution_context(result, status, checks, include_trace_gap=True),",
+      "source_sha256": "2f507ba7082abbba1b334afc88bed3ebf9346e2a61ef860a2d33b0077f7c4a79",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "def _execution_context(result, status, checks):",
+      "path": "tools/mirror_sync/worker_maintenance_history_readonly.py",
+      "replacement": "def _execution_context(result, status, checks, *, include_trace_gap=False):",
+      "source_sha256": "e6235caa37187f1489d736e4f25637ed1f4b92d078d68a02d19adc232a450da6",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "            if trace.get(\"trace_scope\") == \"CURRENT_TEST_ONLY\":",
+      "path": "tools/mirror_sync/worker_maintenance_history_readonly.py",
+      "replacement": "            if include_trace_gap or trace.get(\"trace_scope\") == \"CURRENT_TEST_ONLY\":",
+      "source_sha256": "88252470a90d6605db3543cd6b597511850666e5f19df9247109c24f08301d0b",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "def _recent_published_scopes():",
+      "path": "tools/mirror_sync/worker_maintenance_history_readonly.py",
+      "replacement": "def _recent_published_scopes(reverse=None):",
+      "source_sha256": "49678ef0595ac09b040a203b8b64057dc6b30df1a920efad88e9d7fb15787c04",
+      "type": "replace_text"
+    },
+    {
+      "anchor": "        paths = row.get(\"files_changed\")\n        completed = control._parse_canonical_utc(row.get(\"completed_at_utc\"))",
+      "path": "tools/mirror_sync/worker_maintenance_history_readonly.py",
+      "replacement": "        if reverse is not None and row.get(\"job_id\") == job_id and row.get(\"production_touched\") is False:\n            incident, source = row.get(\"incident_id\"), row.get(\"source_job_id\")\n            if (isinstance(incident, str) and incident and isinstance(source, str)\n                    and SAFE_JOB_ID.fullmatch(source) and source != job_id):\n                pair = (_fingerprint(incident), _fingerprint(source))\n                if pair in reverse:\n                    reverse[pair].add(_fingerprint(job_id))\n",
+      "source_sha256": "99bfc0f6381450e3ff4af374c542ce1a4ceffd0bc928029fcf9a761eb9109145",
+      "type": "insert_before"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "def _history_links(pairs, candidates, source_refs, repair_references, learned) -> list[dict]:",
+      "path": "tools/mirror_sync/worker_maintenance_history_readonly.py",
+      "replacement": "def _explicit_successor(reason):\n    prefix = \"SUPERSEDED_BY_CERTIFIED_SUCCESSOR:\"\n    if isinstance(reason, str) and reason.startswith(prefix):\n        job = reason[len(prefix):]\n        if SAFE_JOB_ID.fullmatch(job):\n            return job\n    return None\n\n\ndef _published_chain(original, source, incident, repair, successor, source_refs, repair_refs, successor_refs):\n    \"\"\"Read-only projection. Require the entire chain, including explicit reverse links.\"\"\"\n    from tools.mirror_sync import worker_control_plane as control\n\n    if (not isinstance(repair, str) or not SAFE_JOB_ID.fullmatch(repair) or not successor\n            or original.get(\"job_id\") != source or original.get(\"incident_id\", incident) != incident\n            or original.get(\"production_touched\") is not False\n            or original.get(\"certification\") != \"NOT_CERTIFIED\"\n            or \"FAIL\" not in (original.get(\"quality_gate\"), original.get(\"tests\"))):\n        return {}\n    origin, fix, follow = map(_fingerprint, (source, repair, successor))\n    if (len({origin, fix, follow}) != 3\n            or source_refs.get(origin) != 1 or repair_refs.get(fix) != 1 or successor_refs.get(follow) != 1\n            or source_refs.get(fix) or source_refs.get(follow) or repair_refs.get(follow)\n            or successor_refs.get(fix) or repair_refs.get(origin) or successor_refs.get(origin)):\n        return {}\n    repaired = _safe_terminal_payload(repair)\n    later = _safe_terminal_payload(successor)\n    for job, row in ((repair, repaired), (successor, later)):\n        if (not row or row.get(\"job_id\") != job or row.get(\"source_job_id\") != source\n                or row.get(\"incident_id\") != incident or row.get(\"production_touched\") is not False\n                or row.get(\"quality_gate\") != \"PASS\" or row.get(\"tests\") != \"PASS\"\n                or row.get(\"status\") != \"INTEGRATED\" or row.get(\"certification\") != \"CERTIFIED\"\n                or row.get(\"blockers\") != [] or row.get(\"percent_complete\") != 100\n                or not _published_repair_verified(row)):\n            return {}\n    if (later.get(\"repair_job_id\") != repair\n            or repaired.get(\"repair_job_id\", repair) != repair\n            or repaired.get(\"successor_job_id\", successor) != successor\n            or not control.automatic_repair_result_is_certified_successor(later)):\n        return {}\n    times = [control._parse_canonical_utc(r.get(\"completed_at_utc\")) for r in (original, repaired, later)]\n    if not all(times) or not times[0] < times[1] < times[2]:\n        return {}\n    return {\"gap\": \"NONE\", \"repair_job_fingerprint\": fix, \"successor_job_fingerprint\": follow,\n            \"repair_terminal_certified\": True, \"successor_terminal_certified\": True}\n\n\ndef _history_links(pairs, candidates, source_refs, repair_references, learned, successor_refs=None) -> list[dict]:",
+      "source_sha256": "c372e591aeb6b4ddd623c98808c0ad799f7a17ae84b08fc01a8a14cada527ed9",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    links = []\n    recent_scopes = None",
+      "path": "tools/mirror_sync/worker_maintenance_history_readonly.py",
+      "replacement": "    links = []\n    recent_scopes = None\n    reverse = {pair: set() for pair in pairs}",
+      "source_sha256": "2af07a5466cd7b9ac14098abe308507aa7f7fdd8d7ad640ca349854ffe1b7280",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "            item[\"gap\"] = \"CONFLICTING_LINKS\"",
+      "path": "tools/mirror_sync/worker_maintenance_history_readonly.py",
+      "replacement": "            item[\"gap\"] = \"CONFLICTING_LINKS\"\n            if item[\"source_failure_verified\"] and state == \"SUPERSEDED\" and successor_refs:\n                item.update(_published_chain(original, source, incident_id, repair, _explicit_successor(reason),\n                                             source_refs, repair_references, successor_refs))",
+      "source_sha256": "6b51ff8b03e4c52bc88f1bf4aaaf5779f1fac8b9c21102dd56626021409fba4a",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "                        recent_scopes = _recent_published_scopes()",
+      "path": "tools/mirror_sync/worker_maintenance_history_readonly.py",
+      "replacement": "                        recent_scopes = _recent_published_scopes(reverse)",
+      "source_sha256": "f84127c6a3d6c1499ed9ff604c7c635884dc29640ca736c4e25ff176b66bbc59",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    _mark_shared_candidates(links)\n    return links",
+      "path": "tools/mirror_sync/worker_maintenance_history_readonly.py",
+      "replacement": "    # Reuse the one bounded read. An explicit reverse reference is a lead, never a certificate.\n    if not scanned and any(x.get(\"source_failure_verified\") and x.get(\"gap\") == \"NO_EXPLICIT_LINK\"\n                           for x in links):\n        recent_scopes = _recent_published_scopes(reverse)\n        scanned = True\n    if scanned:\n        for item in links:\n            if not item.get(\"source_failure_verified\"):\n                continue\n            if recent_scopes is None:\n                item[\"reverse_search\"] = \"UNAVAILABLE\"\n                continue\n            hits = reverse[(item[\"incident_fingerprint\"], item[\"source_job_fingerprint\"])]\n            item[\"reverse_search\"] = \"BOUNDED_WINDOW_ONLY\"\n            item[\"reverse_count_in_window\"] = len(hits)\n            if len(hits) == 1:\n                item[\"reverse_candidate_fingerprint\"] = next(iter(hits))\n    _mark_shared_candidates(links)\n    return links",
+      "source_sha256": "926c99de8a634d1b15823e446ae3d2c50b125433301afb6bf209f90e3851a02c",
+      "type": "replace_text"
+    },
+    {
+      "anchor": "    candidates = {incident: [] for incident, _ in pairs or ()}",
+      "path": "tools/mirror_sync/worker_maintenance_history_readonly.py",
+      "replacement": "    successor_refs = Counter()\n",
+      "source_sha256": "8dfbb9c9ebc3ee3f9b2b53e6105e1fe3996f59d65b571d9476cf7cbe9e782b1e",
+      "type": "insert_before"
+    },
+    {
+      "anchor": "        if isinstance(incident_id, str) and incident_id and _fingerprint(incident_id) in candidates:",
+      "path": "tools/mirror_sync/worker_maintenance_history_readonly.py",
+      "replacement": "        if pairs:\n            # Count references across the index, including incidents outside the requested sample.\n            for name in {_explicit_successor(row.get(\"superseded_reason\")) for row in (payload, incident)}:\n                if name:\n                    successor_refs[_fingerprint(name)] += 1\n",
+      "source_sha256": "5436b3e7223c5fc70e19aa595e58247ec39ad5fff74113f11198b4c67bd3850d",
+      "type": "insert_before"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "            _history_links(pairs, candidates, source_refs, repair_references, learned_capabilities) if pairs else None",
+      "path": "tools/mirror_sync/worker_maintenance_history_readonly.py",
+      "replacement": "            _history_links(pairs, candidates, source_refs, repair_references, learned_capabilities, successor_refs) if pairs else None",
+      "source_sha256": "005bc0a166677569a4f1401bc85068e74ff3e65b90068153ce2aadb6834dd86b",
+      "type": "replace_text"
+    },
+    {
+      "anchor": "def test_only_cross_checked_current_worker_symbols_are_returned(tmp_path, monkeypatch):",
+      "path": "backend/tests/test_worker_maintenance_history_readonly.py",
+      "replacement": "def test_g11_same_incident_pair_needs_both_publications_and_exclusive_references(tmp_path, monkeypatch):\n    from tools.mirror_sync import worker_control_plane as control\n\n    src, fix, follow, inc = \"PRIVATE-SOURCE\", \"PRIVATE-FIX\", \"PRIVATE-FOLLOW\", \"PRIVATE-INCIDENT\"\n    fp = audit._fingerprint\n    pair = (fp(inc), fp(src))\n    reason = \"SUPERSEDED_BY_CERTIFIED_SUCCESSOR:\" + follow\n    monkeypatch.setattr(audit, \"RESULTS_DIR\", tmp_path / \"results\")\n    monkeypatch.setattr(audit, \"verified_knowledge_lessons\", lambda *args: [])\n    monkeypatch.setattr(audit, \"_prior_evidence\", lambda *args: {})\n    monkeypatch.setattr(audit, \"_failure_evidence\", lambda *args: {})\n    original = dict(job_id=src, status=\"FAILED\", production_touched=False,\n                    quality_gate=\"FAIL\", tests=\"FAIL\", certification=\"NOT_CERTIFIED\",\n                    completed_at_utc=\"2026-12-18T08:00:00Z\")\n    published = dict(job_id=fix, source_job_id=src, incident_id=inc, status=\"INTEGRATED\",\n                     certification=\"CERTIFIED\", work_completion=\"COMPLETE\", tests=\"PASS\",\n                     quality_gate=\"PASS\", production_touched=False, blockers=[], percent_complete=100,\n                     reconciliation_status=\"RECONCILED_CERTIFIED\", published_certification_verified=True,\n                     attestation_sha256=\"a\" * 64, published_result_sha256=\"b\" * 64,\n                     completed_at_utc=\"2026-12-18T09:00:00Z\", git_sync_status=\"CERTIFIED_GIT_SYNC\",\n                     development_sha=\"c\" * 40, files_changed=[\"one\"])\n    after = dict(published, job_id=follow, repair_job_id=fix, completed_at_utc=\"2026-12-18T10:00:00Z\",\n                 attestation_sha256=\"d\" * 64, published_result_sha256=\"e\" * 64, development_sha=\"f\" * 40)\n    rows = {src: original, fix: published, follow: after}\n    monkeypatch.setattr(audit, \"_safe_terminal_payload\", rows.get)\n\n    def project(label=reason, fix_count=1, next_count=1):\n        candidate = (src, fix, label, \"SUPERSEDED\", True, (inc, [\"one\"], None, None))\n        item, = audit._history_links([pair], {fp(inc): [candidate]}, {fp(src): 1},\n                                     {fp(fix): fix_count}, (), {fp(follow): next_count})\n        assert \"PRIVATE-\" not in json.dumps(item)\n        return item\n\n    result = project()\n    assert result[\"gap\"] == \"NONE\" and result[\"source_failure_verified\"]\n    assert result[\"repair_terminal_certified\"] and result[\"successor_terminal_certified\"]\n    assert result[\"repair_job_fingerprint\"] == fp(fix) and result[\"successor_job_fingerprint\"] == fp(follow)\n    assert audit._explicit_successor(\"SUPERSEDED_BY_CERTIFIED_SUCCESSOR:../bad\") is None\n    for invalid in (project(fix_count=2), project(next_count=2), project(\"CERTIFIED_SUCCESSOR_RESULT\"),\n                    project(\"SUPERSEDED_BY_CANDIDATE_SUCCESSOR:\" + follow),\n                    project(\"SUPERSEDED_BY_CERTIFIED_SUCCESSOR:\" + fix)):\n        assert invalid[\"gap\"] == \"CONFLICTING_LINKS\"\n        assert not invalid[\"repair_terminal_certified\"] and not invalid[\"successor_terminal_certified\"]\n    for key, change in (\n        (src, {\"quality_gate\": \"PASS\", \"tests\": \"PASS\"}),\n        (fix, {\"job_id\": src}), (fix, {\"source_job_id\": \"OTHER\"}), (fix, {\"incident_id\": \"OTHER\"}),\n        (fix, {\"published_certification_verified\": False}), (fix, {\"production_touched\": True}),\n        (follow, {\"repair_job_id\": \"OTHER\"}), (follow, {\"blockers\": [\"FAILED\"]}),\n        (follow, {\"completed_at_utc\": published[\"completed_at_utc\"]}),\n        (follow, {\"tests\": \"FAIL\"}), (follow, {\"certification\": \"NOT_CERTIFIED\"}),\n        (follow, {\"production_touched\": None}), (follow, {\"percent_complete\": 99})\n    ):\n        before = rows[key]\n        rows[key] = dict(before, **change)\n        failed = project()\n        assert failed[\"gap\"] == \"CONFLICTING_LINKS\"\n        assert not failed[\"repair_terminal_certified\"] and not failed[\"successor_terminal_certified\"]\n        rows[key] = before\n    monkeypatch.setattr(control, \"automatic_repair_result_is_certified_successor\", lambda row: False)\n    assert project()[\"gap\"] == \"CONFLICTING_LINKS\"\n\n\ndef test_g11_only_bounded_labels_for_unresolved_test_and_requeue():\n    trace = \"E   KeyError: 'PRIVATE-FIELD'\\nFAILED tests/test_foreign.py::test_private\\n\"\n    result = audit._failure_evidence({\"status\": \"GIT_TESTS_FAILED\", \"checks\": [\n        {\"status\": \"FAIL\", \"type\": \"pytest\", \"output\": trace}]}, [], (), None)\n    assert result[\"trace_scope\"] == \"OUTSIDE_WORKER_TEST_CONTRACT\"\n    assert result[\"pytest_binding\"] == \"UNRESOLVED\" and \"PRIVATE\" not in json.dumps(result)\n    failed = {\"status\": \"BLOCKED\", \"blockers\": [\"PROCESSING_STALE_AFTER_SINGLE_REQUEUE\"]}\n    missing = audit._failure_evidence(failed, [], (), None)\n    assert missing[\"requeue_count_evidence\"] == \"ABSENT\" and \"elapsed_seconds\" not in missing\n    assert missing[\"timing_evidence\"] == \"UNAVAILABLE\" and not missing[\"slot_recovery_recorded\"]\n    failed.update(_worker_stale_requeue_count=1, slot_recovery={\"owner\": \"PRIVATE\"},\n                  started_at_utc=\"2026-12-18T10:00:00Z\", completed_at_utc=\"2026-12-18T10:05:00Z\")\n    details = audit._failure_evidence(failed, [], (), None)\n    assert details[\"elapsed_seconds\"] == 300 and details[\"requeue_count_evidence\"] == \"ONE\"\n    assert details[\"slot_recovery_recorded\"] and \"PRIVATE\" not in json.dumps(details)\n    failed.update(_worker_stale_requeue_count=True, completed_at_utc=\"2026-12-18T09:05:00Z\")\n    inconsistent = audit._failure_evidence(failed, [], (), None)\n    assert inconsistent[\"requeue_count_evidence\"] == inconsistent[\"timing_evidence\"] == \"INCONSISTENT\"\n    assert \"elapsed_seconds\" not in inconsistent\n\n\n",
+      "source_sha256": "c5d94b09532a61b03a472a9f0f26fc16295e11012a0f987290d9f0f2e4c02b85",
+      "type": "insert_before"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    scopes = audit._recent_published_scopes()\n    assert len(scopes) == 2",
+      "path": "backend/tests/test_worker_maintenance_history_readonly.py",
+      "replacement": "    scopes = audit._recent_published_scopes()\n    assert len(scopes) == 2\n    pair = (audit._fingerprint(\"PRIVATE-I\"), audit._fingerprint(\"PRIVATE-S\"))\n    reverse = {pair: set()}\n    docs[\"PRIVATE-ONE\"] = dict(row, job_id=\"PRIVATE-ONE\", incident_id=\"PRIVATE-I\", source_job_id=\"PRIVATE-S\")\n    docs[\"PRIVATE-PARTIAL\"].update(job_id=\"PRIVATE-PARTIAL\", incident_id=\"OTHER\", source_job_id=\"PRIVATE-S\")\n    assert len(audit._recent_published_scopes(reverse)) == 2\n    assert reverse[pair] == {audit._fingerprint(\"PRIVATE-ONE\")}\n    assert \"PRIVATE\" not in str(reverse)",
+      "source_sha256": "1ea1590b0ea312ff6531f8c59d23ff47a413d2ea81214724f9fdb3bc94676242",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-WK-KNOWLEDGE-LOOP-G11-CHAIN12-R1",
+  "checks": [
+    {
+      "paths": [
+        "tools/mirror_sync/worker_maintenance_history_readonly.py",
+        "backend/tests/test_worker_maintenance_history_readonly.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_worker_maintenance_history_readonly.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-C0002B95545CFDBB5FA6F224",
+  "mode": "MUTATION",
+  "objective": "G11. Corregir la exclusión entre reparación y sucesor en el informe de los doce incidentes de G7 R3. Exigir fuentes explícitas, únicas, publicadas y ordenadas para cada vínculo. Buscar referencias inversas solo como indicios y distinguir brechas de traza pytest y de reingreso a cola. Probar rechazos y cadena íntegra. Únicamente Desarrollo. No reejecutar trabajos, cambiar estados históricos, publicar identificadores, acceder a SQL ni tocar Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_REPAIR_KNOWLEDGE_LOOP",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_REPAIR_KNOWLEDGE_LOOP"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
