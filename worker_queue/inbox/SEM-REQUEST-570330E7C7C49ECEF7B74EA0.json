@@ -1,0 +1,62 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "_DEV_CONTEXT_PATH_OWNERSHIP: dict[str, frozenset[str]] = {",
+      "path": "backend/modules/worker_ingress/semantic_capabilities.py",
+      "replacement": "_DEV_CONTEXT_PATH_OWNERSHIP: dict[str, frozenset[str]] = {\n    \"SCHEDULER\": frozenset({\n        \"backend/core/scheduler/job_logger.py\",\n        \"backend/core/scheduler/routes.py\",\n    }),",
+      "source_sha256": "d8e7dcb3d4904fe411c1b28fbc7258800549066fbca596854599d6296d03f04f",
+      "type": "replace_text"
+    },
+    {
+      "content": "import pytest\nfrom modules.worker_ingress import semantic_capabilities as caps\n\n\ndef test_scheduler_ownership_exact():\n    allowed = {\"backend/core/scheduler/job_logger.py\", \"backend/core/scheduler/routes.py\"}\n    assert caps._dev_context_owned_paths(\"SCHEDULER\") == allowed\n    for path in allowed:\n        assert caps._dev_validate_path(path, context=\"SCHEDULER\") == path\n        with pytest.raises(caps.SemanticCapabilityError):\n            caps._dev_validate_path(path, context=\"UNKNOWN_DOMAIN\")\n    for path in (\"backend/core/scheduler/config.py\", \"backend/core/scheduler/scheduler_manager.py\"):\n        with pytest.raises(caps.SemanticCapabilityError):\n            caps._dev_validate_path(path, context=\"SCHEDULER\")\n",
+      "path": "backend/tests/test_scheduler_worker_ownership.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-SCHEDULER-BACKEND-OWNERSHIP-R1",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/worker_ingress/semantic_capabilities.py",
+        "backend/tests/test_scheduler_worker_ownership.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_scheduler_worker_ownership.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-570330E7C7C49ECEF7B74EA0",
+  "mode": "MUTATION",
+  "objective": "M1 Desarrollo: registrar en _DEV_CONTEXT_PATH_OWNERSHIP para SCHEDULER exclusivamente backend/core/scheduler/job_logger.py y backend/core/scheduler/routes.py, sin permisos globales ni cambios de validadores. Probar denegación fuera de alcance y mantener consentimiento por cambio. Sin Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
