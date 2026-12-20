@@ -4,7 +4,7 @@
   "branch": "Edarsahub_Desarrollo",
   "convergence_status": "SYNC",
   "development_sha": "247048bbf6dad405e0fd07b3d48dc94282170fb5",
-  "generated_at_utc": "2026-12-20T07:34:04Z",
+  "generated_at_utc": "2026-12-20T07:35:47Z",
   "history": {
     "done_total_local": 4597,
     "pending_total_local": 0,
@@ -16,7 +16,7 @@
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 74,
+      "age_seconds": 177,
       "job_id": "SEM-REQUEST-22EB89BC0D13ED07536617C1",
       "reason": null,
       "state": "RESULT_READY"
@@ -36,12 +36,12 @@
   "runtime": {
     "current_job_id": null,
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-20T07:33:54Z",
-    "last_receive_utc": "2026-12-20T07:33:49Z",
+    "last_cycle_utc": "2026-12-20T07:35:30Z",
+    "last_receive_utc": "2026-12-20T07:35:25Z",
     "last_terminal_utc": "2026-12-20T07:32:50Z",
     "pid": "2581432",
     "runtime_fingerprint": {
-      "active_mcp_backend_tree_sha": "a880da8278ab64de1c221e4bd804de3d92f21cbff916ccaa09892392377f59c9",
+      "active_mcp_backend_tree_sha": "a845427b373c9d0a4364fcaffaf35b2aa42c356eb1f3b248a390450d7d3b7f53",
       "active_worker_code_tree_sha": "3797e974566118b7cd9448f672dfdb89d75f7089",
       "actual_generation": "20261117-universal-job-worker-lifecycle-v4",
       "branch": "Edarsahub_Desarrollo",
@@ -49,18 +49,32 @@
       "expected_generation": "20261117-universal-job-worker-lifecycle-v4",
       "generation_aligned": true,
       "mcp_backend_process_identity": {
-        "backend": null,
-        "mcp": null,
+        "backend": {
+          "alive": true,
+          "attested_starttime_ticks": 52320000,
+          "cmdline_match": true,
+          "cwd_canonical": true,
+          "live_starttime_ticks": 52320000,
+          "pid": 2583733
+        },
+        "mcp": {
+          "alive": true,
+          "attested_starttime_ticks": 52322262,
+          "cmdline_match": true,
+          "cwd_canonical": true,
+          "live_starttime_ticks": 52322262,
+          "pid": 2585173
+        },
         "production_touched": false,
-        "reason": "RUNTIME_ATTESTATION_TREE_MISMATCH",
+        "reason": null,
         "schema": "edarsahub.mcp-backend-process-verification.v1",
-        "status": "STALE_BACKEND_MCP_RUNTIME",
+        "status": "VERIFIED_LIVE_PROCESS_IDENTITY",
         "unauthorized_local_dependencies": [],
-        "verified": false,
+        "verified": true,
         "workspace_clean_for_identity_paths": true
       },
-      "mcp_backend_runtime_verified": false,
-      "mcp_backend_tree_aligned": false,
+      "mcp_backend_runtime_verified": true,
+      "mcp_backend_tree_aligned": true,
       "mcp_backend_tree_sha": "a845427b373c9d0a4364fcaffaf35b2aa42c356eb1f3b248a390450d7d3b7f53",
       "production_touched": false,
       "required_capabilities": [
