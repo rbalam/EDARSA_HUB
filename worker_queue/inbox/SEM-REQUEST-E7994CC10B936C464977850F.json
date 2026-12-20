@@ -1,0 +1,96 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "COMERCIAL_KPI_INTRADAY_PARITY_V1 = \"COMERCIAL_KPI_INTRADAY_PARITY_V1\"",
+      "path": "tools/mirror_sync/readonly_audit_profiles.py",
+      "replacement": "COMERCIAL_KPI_INTRADAY_PARITY_V1 = \"COMERCIAL_KPI_INTRADAY_PARITY_V1\"\nCOMERCIAL_KPI_COMPARATIVOS_V1 = \"COMERCIAL_KPI_COMPARATIVOS_V1\"",
+      "source_sha256": "a5fdf6f66908802c1b8aeaee2a5cb1e54018cd3fabac421c84e35ba7e79dd077",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    COMERCIAL_KPI_INTRADAY_PARITY_V1,",
+      "path": "tools/mirror_sync/readonly_audit_profiles.py",
+      "replacement": "    COMERCIAL_KPI_INTRADAY_PARITY_V1,\n    COMERCIAL_KPI_COMPARATIVOS_V1,",
+      "source_sha256": "1728e55d7b5c9ec14948de2b34bf601b6937101f8652eba22df559fd925c1e6b",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    COMERCIAL_KPI_INTRADAY_PARITY_V1,",
+      "path": "backend/modules/worker_ingress/semantic_capabilities.py",
+      "replacement": "    COMERCIAL_KPI_INTRADAY_PARITY_V1,\n    COMERCIAL_KPI_COMPARATIVOS_V1,",
+      "source_sha256": "b818b935d1750f9241c5f9bde616bdb1756eb1c9eb1eb613f0c1d41111774375",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    if name == COMERCIAL_KPI_INTRADAY_PARITY_V1:",
+      "path": "tools/mirror_sync/readonly_audit_profiles.py",
+      "replacement": "    if name == COMERCIAL_KPI_COMPARATIVOS_V1:\n        return [{\n            \"type\": \"sql_readonly_audit\",\n            \"source\": \"EDARSAHUB\",\n            \"max_rows\": 100,\n            \"queries\": [\n                {\"name\": \"comparativos_identity\", \"sql\": \"SELECT DB_NAME() AS database_name,SUSER_SNAME() AS login_name,USER_NAME() AS database_user\"},\n                {\"name\": \"comparativos_cortes\", \"sql\": \"\"\"WITH latest AS (\n SELECT u.id,u.codigo,a.fecha_operacion,a.snapshot_timestamp,a.total_estimado_dia,a.ventas_abiertas,a.ventas_cerradas_dia,\n COUNT_BIG(*) OVER(PARTITION BY u.id,a.fecha_operacion) AS copias,\n ROW_NUMBER() OVER(PARTITION BY u.id ORDER BY a.fecha_operacion DESC,a.snapshot_timestamp DESC,a.fecha_ultima_actualizacion DESC) AS rn\n FROM dbo.Unidades_Negocio u LEFT JOIN dbo.Comercial_Ventas_Dia_Abiertas_v2 a ON a.unidad_negocio_id=u.codigo WHERE u.activo=1\n), cortes AS (\n SELECT l.*,v.periodo,v.dia FROM latest l CROSS APPLY (VALUES\n ('actual',CAST(l.fecha_operacion AS date)),('anterior',DATEADD(day,-1,CAST(l.fecha_operacion AS date))),\n ('interanual',DATEADD(year,-1,CAST(l.fecha_operacion AS date)))) v(periodo,dia) WHERE rn=1\n)\nSELECT c.codigo,c.fecha_operacion,c.snapshot_timestamp,c.copias,c.total_estimado_dia,c.ventas_abiertas,c.ventas_cerradas_dia,\n c.periodo,c.dia,k.filas_base,k.cerrado,k.abierta,k.ventas_base,r.filas_runtime,r.ventas_runtime,\n CASE WHEN c.copias=1 AND c.total_estimado_dia=c.ventas_abiertas+c.ventas_cerradas_dia AND c.periodo<>'actual'\n AND k.filas_base=1 AND r.filas_runtime=1 AND k.cerrado=1 AND k.abierta=0 AND k.ventas_base=r.ventas_runtime\n THEN CAST(100.0*(c.total_estimado_dia-r.ventas_runtime)/NULLIF(r.ventas_runtime,0) AS decimal(19,4)) END AS variacion_parcial_vs_cierre_pct\nFROM cortes c OUTER APPLY (\n SELECT COUNT_BIG(*) filas_base,MAX(CAST(b.es_corte_cerrado AS int)) cerrado,MAX(CAST(b.es_venta_abierta AS int)) abierta,SUM(b.ventas_total) ventas_base\n FROM dbo.Comercial_KPIs_Diarios_v2 b WHERE b.unidad_negocio_pk=c.id AND b.fecha_operacion=c.dia AND ISNULL(b.activo,1)=1 AND ISNULL(b.es_demo,0)=0\n) k OUTER APPLY (\n SELECT COUNT_BIG(*) filas_runtime,SUM(d.ventas_total) ventas_runtime FROM dbo.vw_Comercial_KPIs_Diarios_v2_Runtime d\n WHERE d.unidad_negocio_pk=c.id AND d.fecha_operacion=c.dia\n) r ORDER BY c.codigo,c.dia\"\"\"},\n            ],\n        }]\n    if name == COMERCIAL_KPI_INTRADAY_PARITY_V1:",
+      "source_sha256": "f95055c9e9daf0bd5269e017273540d24c15c8eec28dcab59ef2e37ac03e2acd",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "register_sql_readonly_profile(\n    SqlReadonlyProfile(\n        profile_code=COMERCIAL_KPI_INTRADAY_PARITY_V1,",
+      "path": "backend/modules/worker_ingress/semantic_capabilities.py",
+      "replacement": "register_sql_readonly_profile(\n    SqlReadonlyProfile(\n        profile_code=COMERCIAL_KPI_COMPARATIVOS_V1,\n        description=\"Comparativo provisional del corte intradia contra cierres del dia anterior y aniversario calendario, con indicadores de precedencia Runtime.\",\n        bounded_contexts=(\"COMERCIAL_ANALYTICS\",),\n        source=\"EDARSAHUB\",\n        login_policy=\"HRLectura\",\n        read_only=True,\n        queries=tuple(build_readonly_audit_checks(COMERCIAL_KPI_COMPARATIVOS_V1)[0][\"queries\"]),\n    )\n)\n\nregister_sql_readonly_profile(\n    SqlReadonlyProfile(\n        profile_code=COMERCIAL_KPI_INTRADAY_PARITY_V1,",
+      "source_sha256": "5c5fb4f0fe67e80723a4b97a67a5ad4389aa6414a00944444b31102505994c46",
+      "type": "replace_text"
+    },
+    {
+      "content": "\"\"\"Contract tests for MB02: COMERCIAL_KPI_INTRADAY_PARITY_V1 sealed SQL READ_ONLY profile & fail-closed handoff verifier.\"\"\"\nfrom __future__ import annotations\n\nimport json\nimport re\nimport sys\nfrom pathlib import Path\nimport pytest\n\nREPO_ROOT = Path(__file__).resolve().parents[2]\nBACKEND_ROOT = REPO_ROOT / \"backend\"\nfor p in (REPO_ROOT, BACKEND_ROOT, REPO_ROOT / \"tools\" / \"mirror_sync\"):\n    if str(p) not in sys.path:\n        sys.path.insert(0, str(p))\n\nfrom tools.mirror_sync import readonly_audit_profiles as profiles\nfrom modules.worker_ingress import semantic_capabilities as caps\n\n\ndef test_comparativos_sellados():\n    code = \"COMERCIAL_KPI_COMPARATIVOS_V1\"\n    profile = caps.sql_readonly_profiles()[code]\n    checks = profiles.build_readonly_audit_checks(code)\n    assert profile.login_policy == \"HRLectura\" and profile.read_only\n    assert tuple(profile.bounded_contexts) == (\"COMERCIAL_ANALYTICS\",)\n    assert profile.queries == tuple(caps._validate_readonly_sql_query(q) for q in checks[0][\"queries\"])\n    sql = profile.queries[1][\"sql\"].lower()\n    for token in (\"dateadd(day,-1\", \"dateadd(year,-1\", \"nullif(r.ventas_runtime,0)\",\n                  \"c.copias=1\", \"k.filas_base=1\", \"r.filas_runtime=1\", \"k.cerrado=1\",\n                  \"k.abierta=0\", \"k.ventas_base=r.ventas_runtime\", \"variacion_parcial_vs_cierre_pct\"):\n        assert token in sql\n",
+      "path": "backend/tests/test_comercial_kpi_comparativos_r5.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-COMERCIAL-R5-CORTES-RUNTIME-20261219",
+  "checks": [
+    {
+      "paths": [
+        "tools/mirror_sync/readonly_audit_profiles.py",
+        "backend/modules/worker_ingress/semantic_capabilities.py",
+        "backend/tests/test_comercial_kpi_comparativos_r5.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_comercial_kpi_comparativos_r5.py",
+        "backend/tests/test_comercial_kpi_intraday_parity_profile_contract.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-E7994CC10B936C464977850F",
+  "mode": "MUTATION",
+  "objective": "Registrar perfil sellado HRLectura para verificar precedencia Runtime y comparar corte parcial vs cierre anterior y aniversario calendario en Desarrollo. Sin alterar vista, datos ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMERCIAL_ANALYTICS",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "COMERCIAL_ANALYTICS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
