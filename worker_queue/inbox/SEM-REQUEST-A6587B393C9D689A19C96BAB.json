@@ -1,0 +1,64 @@
+{
+  "actions": [
+    {
+      "content": "\"\"\"Run off the event loop after authentication. No database access here.\"\"\"\nimport json\nfrom io import BytesIO\nfrom uuid import UUID\nfrom PIL import Image, ImageOps\nfrom .contract import validate_report\n\n\ndef sanitize_image(raw):\n    try:\n        with Image.open(BytesIO(raw), formats=[\"JPEG\", \"PNG\"]) as src:\n            if src.width * src.height > 12000000 or getattr(src, \"is_animated\", False):\n                raise ValueError(\"Dimensiones o animación no admitidas\")\n            src.load()\n            image = ImageOps.exif_transpose(src).convert(\"RGBA\")\n            clean = Image.new(\"RGB\", image.size, \"white\")\n            clean.paste(image, mask=image.getchannel(\"A\"))\n            out = BytesIO()\n            clean.save(out, format=\"JPEG\", quality=88)\n            return out.getvalue()\n    except (OSError, SyntaxError, Image.DecompressionBombError) as exc:\n        raise ValueError(\"Captura no válida\") from exc\n\n\ndef receive(*, report, images, request_id, trusted_scope, permitted, persist_once):\n    \"\"\"Caller must atomically deduplicate by trusted scope and request ID.\"\"\"\n    if permitted is not True:\n        raise PermissionError(\"Sin acceso\")\n    if not isinstance(report, str) or len(report.encode(\"utf-8\")) > 16384:\n        raise ValueError(\"Reporte inválido\")\n    if not isinstance(request_id, str) or len(request_id) != 36 or UUID(request_id).version != 4:\n        raise ValueError(\"Identificador inválido\")\n    item = validate_report(json.loads(report), trusted_scope=trusted_scope,\n                           permitted=permitted, images=images, sanitize_image=sanitize_image)\n    receipt = persist_once(str(UUID(request_id)), item)\n    if not receipt:\n        raise RuntimeError(\"Registro sin confirmar\")\n    return {\"id\": str(receipt)}\n",
+      "path": "backend/modules/reporte_fallos/intake.py",
+      "type": "write_file"
+    },
+    {
+      "content": "import json\nfrom io import BytesIO\nfrom uuid import uuid4\nfrom pathlib import Path\nimport sys\nimport pytest\nfrom PIL import Image, PngImagePlugin\n\nsys.path.insert(0, str(Path(__file__).resolve().parents[1]))\ntry:\n    from modules.reporte_fallos.intake import receive\nfinally:\n    sys.path.pop(0)\n\n\ndef params():\n    return dict(report=json.dumps(dict(action=\"abrir\", actual=\"error\", expected=\"lista\",\n                                       blocked=False, events=[dict(kind=\"js\", ageMs=8)])),\n                request_id=str(uuid4()), trusted_scope=dict(user_id=1, empresa_id=2, sucursal_id=3),\n                permitted=True, images=[])\n\n\ndef test_private_image():\n    raw = BytesIO()\n    tags = PngImagePlugin.PngInfo()\n    tags.add_text(\"Comment\", \"private-test-value\")\n    Image.new(\"RGB\", (8, 8)).save(raw, format=\"PNG\", pnginfo=tags)\n    args = params()\n    args[\"images\"] = [raw.getvalue()]\n    saved = {}\n    def persist(key, data):\n        saved[key] = data\n        return 41\n    assert receive(**args, persist_once=persist) == {\"id\": \"41\"}\n    image = saved[args[\"request_id\"]][\"images\"][0]\n    assert b\"private-test-value\" not in image\n    assert Image.open(BytesIO(image)).format == \"JPEG\"\n\n\n@pytest.mark.parametrize(\"patch\", [dict(images=[b\"fake\"]), dict(request_id=\"bad\"),\n    dict(permitted=False), dict(trusted_scope={}), dict(report=\"x\"*16385)])\ndef test_invalid_never_persisted(patch):\n    args = params()\n    args.update(patch)\n    with pytest.raises((ValueError, PermissionError)):\n        receive(**args, persist_once=lambda *_: pytest.fail(\"Unexpected write\"))\n\n\ndef test_missing_receipt():\n    with pytest.raises(RuntimeError):\n        receive(**params(), persist_once=lambda *_: None)\n",
+      "path": "backend/tests/test_reporte_fallos_intake.py",
+      "type": "write_file"
+    },
+    {
+      "content": "// Bind to the authenticated client and a server-approved relative route.\nexport function createReportSender(api, route) {\n  if (typeof route !== 'string' || !/^\\/[a-z0-9_-]+(?:\\/[a-z0-9_-]+)*$/i.test(route)) throw new Error('Ruta inválida');\n  let busy = false;\n  return async (payload, files) => {\n    if (busy) throw new Error('Envío en curso');\n    const body = new FormData();\n    body.append('report', JSON.stringify(payload));\n    body.append('request_id', globalThis.crypto.randomUUID());\n    files.forEach((file, i) => body.append('images', file, 'captura-' + (i+1)));\n    try {\n      busy = true;\n      const {data} = await api.post(route, body, {headers: {'Content-Type': 'multipart/form-data'}});\n      if (!data?.id) throw new Error('Sin folio confirmado');\n      return {id: data.id};\n    } finally {\n      busy = false;\n    }\n  };\n}\n",
+      "path": "frontend/src/components/reporteFallos/envio.js",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-REPORTE-FALLOS-UAT-INTAKE-R2",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/reporte_fallos/intake.py",
+        "backend/tests/test_reporte_fallos_intake.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_reporte_fallos_intake.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-A6587B393C9D689A19C96BAB",
+  "mode": "MUTATION",
+  "objective": "Preparar M1 M2 R2 Desarrollo. Recepción aislada y transporte con cliente canónico, saneamiento PNG JPEG, pruebas sintéticas. Sin activar rutas ni acceder a SQL ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "REPORTE_FALLOS",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "REPORTE_FALLOS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
