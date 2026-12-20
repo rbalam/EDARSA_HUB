@@ -1,0 +1,47 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 20,
+        "paths": [
+          "backend/tests/test_qa_runner_identity_r6.py",
+          "backend/core/sql_first/connection_factory.py"
+        ],
+        "search_terms": [
+          "test_wrong_session_fails_before_batch",
+          "test_no_evidence_fails_closed",
+          "test_precheck_and_batch_use_same_cursor",
+          "get_edarsahub_pymssql_connection",
+          "get_edarsahub_sql_config"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-F64DA95057E82D2F6383B3EA",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-JARVIS-SQLCONNECTIONS-E62C0E44FB104676 JARVIS->SQL_CONNECTIONS_8OF10] Auditar tras la integración 2053bf81b39f las pruebas de rechazo de identidad de sesión SQL de R6 y el contrato de la conexión usada. Devolver evidencia de repositorio para revisión, sin abrir conexiones, sin certificar aislamiento ni ejecutar migraciones.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SQL_CONNECTIONS_8OF10",
+    "conflict_domains": [
+      "SQL_CONNECTIONS_8OF10"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
