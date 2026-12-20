@@ -915,6 +915,33 @@ def test_scoped_semantic_owner_claim_does_not_redispatch_or_close(tmp_path, monk
         if k not in {"has_executor", "executor_status"}:
             assert saved[k] == v
     assert wch.load_handoff(other["handoff_id"], state_root=tmp_path) == other
+    # Domain delivery can preserve the identical owner after a fresh unsatisfied assessment.
+    retained = dict(rec, assigned_executor=saved["assigned_executor"], assigned_capability=cap,
+                    semantic_validation=dict(rec["semantic_validation"], capability_used=cap))
+    wch.save_handoff(retained, state_root=tmp_path)
+    assert claim()["status"] == "ASSIGNED_PENDING_TARGET_DELIVERY"
+    assert claim()["status"] == "EXISTS"
+    old_cap = "WORKER_RESULT_SEMANTIC_EXTRACT"
+    prior = dict(resolution_job_id="JOB-OLD", previous_capability=old_cap,
+                 exception_code="HANDOFF_SEMANTIC_CRITERIA_UNMET",
+                 evidence_link=dict(resolution_job_id="JOB-OLD", acceptance_criteria_verified=False,
+                                    production_touched=False))
+    changed = dict(retained, assigned_capability=old_cap, prior_insufficient_resolutions=[prior])
+    for altered in (dict(assigned_executor="other"), dict(assigned_capability="UNRELATED"),
+                    dict(prior_insufficient_resolutions=[]), dict(semantic_validation=rec["semantic_validation"]),
+                    dict(prior_insufficient_resolutions=[dict(prior, resolution_job_id=jid)]),
+                    dict(prior_insufficient_resolutions=[dict(prior, evidence_link={})])):
+        wch.save_handoff({**changed, **altered}, state_root=tmp_path)
+        with pytest.raises(wch.HandoffConflictError, match="HANDOFF_OWNER_CONFLICT"):
+            claim()
+    wch.save_handoff(changed, state_root=tmp_path)
+    assert claim()["status"] == "ASSIGNED_PENDING_TARGET_DELIVERY"
+    result = wch.load_handoff(hid, state_root=tmp_path)
+    assert result["has_executor"] and result["assigned_capability"] == cap
+    assert result["resolution_job_id"] == jid and result["assigned_executor"] == saved["assigned_executor"]
+    assert result["semantic_validation"] == changed["semantic_validation"] and not result["dependency_satisfied"]
+    assert result["prior_insufficient_resolutions"] == [prior] and result["requires_human_intervention"]
+    assert wch.load_handoff(other["handoff_id"], state_root=tmp_path) == other
 
 
 @pytest.mark.parametrize("target", ["JARVIS", "WORKER_CONTROL_PLANE"])

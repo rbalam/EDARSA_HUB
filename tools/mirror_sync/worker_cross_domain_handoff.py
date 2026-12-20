@@ -2322,8 +2322,25 @@ def _validate_semantic_owner_request(
     already = (rec.get("has_executor") is True and rec.get("assigned_capability") == cap
                and rec.get("assigned_executor") == f"universal-worker-v4:{tgt}:SEMANTIC_RESOLUTION_OWNER"
                and rec.get("executor_status") == "ASSIGNED_PENDING_TARGET_DELIVERY")
-    if not already and (rec.get("has_executor") is not False or rec.get("assigned_executor")
-                        or rec.get("assigned_capability") or rec.get("executor_status") != "SEMANTIC_BLOCKER"):
+    # An unsatisfied assessment clears has_executor while leaving the canonical assignment on record.
+    # Permit only the identical target owner on a newly verified resolution, never a different owner.
+    same_owner = rec.get("assigned_executor") == f"universal-worker-v4:{tgt}:SEMANTIC_RESOLUTION_OWNER"
+    old_cap = rec.get("assigned_capability")
+    previous = rec.get("prior_insufficient_resolutions")
+    prior = previous[-1] if isinstance(previous, list) and previous else None
+    old_evidence = prior.get("evidence_link") if isinstance(prior, Mapping) else None
+    reassigned = (
+        isinstance(old_evidence, Mapping) and isinstance(old_cap, str) and old_cap in SAFE_REUSABLE_READONLY_CAPABILITIES
+        and old_cap != "READ_ONLY_CANARY" and old_cap == prior.get("previous_capability")
+        and prior.get("exception_code") == "HANDOFF_SEMANTIC_CRITERIA_UNMET"
+        and prior.get("resolution_job_id") and prior.get("resolution_job_id") != jid
+        and old_evidence.get("resolution_job_id") == prior["resolution_job_id"]
+        and old_evidence.get("acceptance_criteria_verified") is False
+        and old_evidence.get("production_touched") is False
+    )
+    retained = (same_owner and sem.get("capability_used") == cap and (old_cap == cap or reassigned))
+    if not already and (rec.get("has_executor") is not False or rec.get("executor_status") != "SEMANTIC_BLOCKER"
+                        or ((rec.get("assigned_executor") or old_cap) and not retained)):
         raise HandoffConflictError("HANDOFF_OWNER_CONFLICT")
     return {"owner_request": True, "existing_handoff": rec, "duplicate": already,
             "pending_update": not already, "actor_email": email, "handoff_id": hid,
