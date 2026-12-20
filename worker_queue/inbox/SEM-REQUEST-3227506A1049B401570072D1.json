@@ -1,0 +1,47 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 45,
+        "paths": [
+          "backend/modules/worker_ingress/semantic_capabilities.py",
+          "tools/mirror_sync/readonly_audit_profiles.py"
+        ],
+        "search_terms": [
+          "_DEV_CONTEXT_PATH_OWNERSHIP",
+          "20261219_002_comercial_runtime_intradia",
+          "COMERCIAL_ANALYTICS",
+          "sql_runtime_principal_permissions_v1",
+          "SQL_MIGRATION_DEVELOPMENT"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-3227506A1049B401570072D1",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-COMERCIALANALY-WORKERCONTROLP-02210ACC6935C2FA COMERCIAL_ANALYTICS->WORKER_CONTROL_PLANE] Resolver PREPARED_CHANGE_PATH_FORBIDDEN de R6 para COMERCIAL_ANALYTICS exclusivamente en backend/database/migrations/20261219_002_comercial_runtime_intradia.sql y backend/database/migrations/20261219_002_comercial_runtime_intradia_rollback.sql. Acreditar ruta gobernada y aislamiento SQL Desarrollo antes de solicitar consentimiento separado. Sin modificar permisos, SQL ni Producción. Reutilizar R5, no repetir conciliación.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
