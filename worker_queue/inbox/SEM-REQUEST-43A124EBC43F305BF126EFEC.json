@@ -1,0 +1,36 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "job_id": "SEM-REQUEST-DF6FA55A5F56DFE7B76E59FE"
+      },
+      "type": "worker_result_detail_read"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-43A124EBC43F305BF126EFEC",
+  "mode": "READ_ONLY",
+  "objective": "Control Plane. Cotejar por primera vez el resultado publicado G12 y sus doce pares anonimizados para HO-WORKERREPAIRKN-WORKERCONTROLP-1BECCDA0EAB1640D. Solo leer la constancia terminal existente. Preservar el expediente, criterios, historial y ejecutor. Sin ejecutar otra auditoría de mantenimiento, sin repetir G11, sin acceso operativo, sin cambios ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
