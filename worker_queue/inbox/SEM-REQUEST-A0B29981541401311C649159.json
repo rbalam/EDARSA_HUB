@@ -1,0 +1,121 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "def _safe_result_summary(repair_job_id: object) -> dict | None:",
+      "path": "tools/mirror_sync/worker_maintenance_history_readonly.py",
+      "replacement": "def _safe_terminal_payload(repair_job_id: object) -> dict | None:",
+      "source_sha256": "7baad5c095f46a1e3cf333c70546deb0777e0bc8a9b507db8f1c48bfd1cbe16f",
+      "type": "replace_text"
+    },
+    {
+      "anchor": "    percent = payload.get(\"percent_complete\")\n",
+      "path": "tools/mirror_sync/worker_maintenance_history_readonly.py",
+      "replacement": "    return payload\n\n\ndef _safe_result_summary(repair_job_id: object) -> dict | None:\n    payload = _safe_terminal_payload(repair_job_id)\n    if payload is None:\n        return None\n",
+      "source_sha256": "e6fb7d81137b53951c18008195569db209ad65bd2e28e43fb1abe7847dd55d50",
+      "type": "insert_before"
+    },
+    {
+      "anchor": "        \"status\": _bounded_code(payload.get(\"status\")),",
+      "path": "tools/mirror_sync/worker_maintenance_history_readonly.py",
+      "replacement": "        \"publication_verified\": _published_repair_verified(payload),\n",
+      "source_sha256": "68bab23af0f9a4a583604c92e950a34da3f135fc5da7890a962bd1e82fbf3069",
+      "type": "insert_before"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "            or not _terminal_repair_certified(repaired)\n            or repaired.get(\"work_completion\") != \"COMPLETE\"\n            or repaired.get(\"reconciliation_status\") != \"RECONCILED_CERTIFIED\"\n            or repaired.get(\"published_certification_verified\") is not True\n            or not all(isinstance(repaired.get(k), str) and re.fullmatch(r\"[0-9a-f]{64}\", repaired[k]) for k in (\n                \"attestation_sha256\", \"published_result_sha256\",\n            ))",
+      "path": "tools/mirror_sync/worker_maintenance_history_readonly.py",
+      "replacement": "            or not _published_repair_verified(repaired)",
+      "source_sha256": "59ef6b3d8d9105ce699376e241db394fdc46b55d88bb90dc7b3054cb29ff2cda",
+      "type": "replace_text"
+    },
+    {
+      "anchor": "def verified_knowledge_lessons(state_root:",
+      "path": "tools/mirror_sync/worker_maintenance_history_readonly.py",
+      "replacement": "def _published_repair_verified(repaired: dict) -> bool:\n    \"\"\"Apply the Knowledge Loop publication requirements to both reports and lessons.\"\"\"\n    return (\n        _terminal_repair_certified(repaired)\n        and repaired.get(\"work_completion\") == \"COMPLETE\"\n        and repaired.get(\"reconciliation_status\") == \"RECONCILED_CERTIFIED\"\n        and repaired.get(\"published_certification_verified\") is True\n        and all(isinstance(repaired.get(k), str) and re.fullmatch(r\"[0-9a-f]{64}\", repaired[k]) for k in (\n            \"attestation_sha256\", \"published_result_sha256\",\n        ))\n    )\n\n\n",
+      "source_sha256": "171f05d98b1c7030e0da7dad7f655eeea18fedddbb62bb6886f9bfccbff19a84",
+      "type": "insert_before"
+    },
+    {
+      "anchor": "def collect(source_job_id: str | None = None) -> dict:",
+      "path": "tools/mirror_sync/worker_maintenance_history_readonly.py",
+      "replacement": "def _history_pairs(job_id: str) -> list[tuple[str, str]] | None:\n    \"\"\"Read the original pairs only from a complete certified maintenance report.\"\"\"\n    result = _safe_terminal_payload(job_id)\n    if not result or (\n        result.get(\"status\") != \"READ_ONLY_COMPLETE\"\n        or result.get(\"certification\") != \"CERTIFIED_READ_ONLY\"\n        or result.get(\"quality_gate\") != \"PASS\" or result.get(\"tests\") != \"PASS\"\n        or result.get(\"percent_complete\") != 100 or result.get(\"production_touched\") is not False\n        or result.get(\"files_changed\") != [] or result.get(\"blockers\") != []\n    ):\n        return None\n    checks = result.get(\"checks\")\n    if not isinstance(checks, list):\n        return None\n    reports = [\n        c.get(\"maintenance_history_evidence\") for c in checks\n        if isinstance(c, dict) and c.get(\"type\") == \"worker_maintenance_history_readonly\"\n        and c.get(\"status\") == \"PASS\"\n    ]\n    if len(reports) != 1 or not isinstance(reports[0], dict):\n        return None\n    history = reports[0]\n    sample = history.get(\"pending_sample\")\n    if (\n        history.get(\"schema\") != \"edarsahub.worker-maintenance-history-readonly.v1\"\n        or history.get(\"status\") != \"PASS\" or history.get(\"production_allowed\") is not False\n        or not isinstance(sample, list) or not 1 <= len(sample) <= 50\n        or type(history.get(\"pending_total\")) is not int or len(sample) != history[\"pending_total\"]\n    ):\n        return None\n    pairs = []\n    for item in sample:\n        if not isinstance(item, dict) or item.get(\"state\") not in (\"REPAIR_REQUIRED\", \"REJECTED\"):\n            return None\n        key = item.get(\"incident_fingerprint\"), item.get(\"source_job_fingerprint\")\n        if not all(isinstance(v, str) and re.fullmatch(r\"[0-9a-f]{20}\", v) for v in key):\n            return None\n        pairs.append(key)\n    if len({i for i, _ in pairs}) != len(pairs) or len({s for _, s in pairs}) != len(pairs):\n        return None\n    return pairs\n\n\ndef _history_links(pairs, candidates, source_refs, repair_references) -> list[dict]:\n    \"\"\"Report distinct evidence for direct repairs and supersessions. Never close incidents.\"\"\"\n    links = []\n    for incident_fp, source_fp in pairs:\n        item = {\"incident_fingerprint\": incident_fp, \"source_job_fingerprint\": source_fp,\n                \"repair_terminal_certified\": False, \"successor_terminal_certified\": False}\n        links.append(item)\n        rows = candidates[incident_fp]\n        if not rows:\n            item[\"gap\"] = \"INCIDENT_NOT_INDEXED\"\n            continue\n        if len(rows) != 1 or source_refs[source_fp] > 1:\n            item[\"gap\"] = \"AMBIGUOUS_REFERENCE\"\n            continue\n        source, repair, reason, state, consistent = rows[0]\n        if (not consistent or not isinstance(source, str) or not SAFE_JOB_ID.fullmatch(source)\n                or _fingerprint(source) != source_fp or source_refs[source_fp] != 1):\n            item[\"gap\"] = \"UNVERIFIED_BINDING\"\n            continue\n        item[\"state\"] = state\n        original = _safe_result_summary(source)\n        item[\"source_terminal_available\"] = original is not None\n        item[\"source_failure_verified\"] = bool(\n            original and original[\"production_touched\"] is False\n            and original[\"certification\"] == \"NOT_CERTIFIED\"\n            and (original[\"quality_gate\"] == \"FAIL\" or original[\"tests\"] == \"FAIL\")\n        )\n        if repair and (reason or state == \"SUPERSEDED\"):\n            item[\"gap\"] = \"CONFLICTING_LINKS\"\n        elif repair:\n            if (not isinstance(repair, str) or not SAFE_JOB_ID.fullmatch(repair)\n                    or _fingerprint(repair) == source_fp or repair_references[_fingerprint(repair)] != 1):\n                item[\"gap\"] = \"AMBIGUOUS_REPAIR\"\n                continue\n            item[\"repair_job_fingerprint\"] = _fingerprint(repair)\n            terminal = _safe_result_summary(repair)\n            item[\"repair_terminal_certified\"] = bool(terminal and terminal[\"publication_verified\"] and terminal[\"percent_complete\"] == 100)\n            item[\"gap\"] = \"SUCCESSOR_NOT_BOUND\" if item[\"repair_terminal_certified\"] else \"REPAIR_UNVERIFIED\"\n        elif state == \"SUPERSEDED\" and reason:\n            link = _superseded_linkage(reason) or {}\n            successor = link.get(\"successor_job_fingerprint\")\n            terminal = link.get(\"successor_result\")\n            if successor and successor != source_fp:\n                item[\"successor_job_fingerprint\"] = successor\n                item[\"successor_terminal_certified\"] = bool(terminal and terminal[\"publication_verified\"] and terminal[\"percent_complete\"] == 100)\n            item[\"gap\"] = \"REPAIR_NOT_BOUND\" if item[\"successor_terminal_certified\"] else \"SUCCESSOR_UNVERIFIED\"\n        else:\n            item[\"gap\"] = \"NO_EXPLICIT_LINK\"\n    return links\n\n\n",
+      "source_sha256": "eb454d70171fb44462a824c86a13b94c00d2bafa7326503bd03780254d63caa1",
+      "type": "insert_before"
+    },
+    {
+      "anchor": "    pending: list[dict] = []",
+      "path": "tools/mirror_sync/worker_maintenance_history_readonly.py",
+      "replacement": "    pairs = _history_pairs(source_job_id) if source_job_id else None\n    candidates = {incident: [] for incident, _ in pairs or ()}\n",
+      "source_sha256": "ab55de747f79e101fc73d87167a84b0e25c2d7bd5ec061d3f723aa389f18f77d",
+      "type": "insert_before"
+    },
+    {
+      "anchor": "        raw_attempts = payload.get(\"attempts\", incident.get(\"attempts\", 0))",
+      "path": "tools/mirror_sync/worker_maintenance_history_readonly.py",
+      "replacement": "        if isinstance(incident_id, str) and incident_id and _fingerprint(incident_id) in candidates:\n            reason = payload.get(\"superseded_reason\") or incident.get(\"superseded_reason\")\n            consistent = (\n                payload.get(\"production_touched\") is False\n                and incident.get(\"production_touched\", False) is False\n                and all(payload[k] == incident[k] for k in (\n                    \"incident_id\", \"source_job_id\", \"repair_job_id\", \"state\", \"superseded_reason\"\n                ) if k in payload and k in incident)\n            )\n            candidates[_fingerprint(incident_id)].append((source_id, repair_id, reason, state, consistent))\n",
+      "source_sha256": "48c69eb6801496739c1f50f6d3e650e9574d85892de352e4fd747e9892e7376d",
+      "type": "insert_before"
+    },
+    {
+      "anchor": "        \"pending_sample\": pending[:50],",
+      "path": "tools/mirror_sync/worker_maintenance_history_readonly.py",
+      "replacement": "        \"history_reconciliation\": (\n            _history_links(pairs, candidates, source_refs, repair_references) if pairs else None\n        ),\n",
+      "source_sha256": "10448fbd8fb4f627eaec0e789b4ab3c0501d061e253f5ba37a964a4699b4cdd4",
+      "type": "insert_before"
+    },
+    {
+      "anchor": "def test_g6_history_rejects_invalid_canonical_result(tmp_path, monkeypatch):",
+      "path": "backend/tests/test_worker_maintenance_history_readonly.py",
+      "replacement": "def test_g7_reconcile_certified_sample(tmp_path, monkeypatch):\n    _mock_synthetic_canonical_result(monkeypatch)\n    incidents, results = tmp_path / \"incidents\", tmp_path / \"results\"\n    incidents.mkdir()\n    results.mkdir()\n    monkeypatch.setattr(maintenance, \"INCIDENT_DIR\", incidents)\n    monkeypatch.setattr(audit, \"RESULTS_DIR\", results)\n    monkeypatch.setattr(planner, \"registered_capabilities\", lambda: ())\n    monkeypatch.setattr(registry, \"iter_learned_capabilities\", lambda: ())\n    for index in range(12):\n        _write(incidents, f\"{index:02}.json\", {\n            \"incident_id\": f\"PRIVATE-INC-{index}\", \"source_job_id\": f\"PRIVATE-SRC-{index}\",\n            \"production_touched\": False, \"state\": \"REPAIR_REQUIRED\",\n            \"problem_signature\": \"SHARED-PATTERN\",\n        })\n    history = audit.collect()\n    job = \"PRIVATE-HISTORY\"\n    envelope = {\n        \"job_id\": job, \"status\": \"READ_ONLY_COMPLETE\", \"certification\": \"CERTIFIED_READ_ONLY\",\n        \"production_touched\": False, \"quality_gate\": \"PASS\", \"tests\": \"PASS\",\n        \"percent_complete\": 100, \"files_changed\": [], \"blockers\": [],\n        \"checks\": [{\"type\": \"worker_maintenance_history_readonly\", \"status\": \"PASS\",\n                    \"maintenance_history_evidence\": history}],\n    }\n    _write(results, job + \".json\", envelope)\n\n    def update(index, **changes):\n        name = f\"{index:02}.json\"\n        row = json.loads((incidents / name).read_text(encoding=\"utf-8\"))\n        _write(incidents, name, dict(row, **changes))\n\n    def terminal(key, **changes):\n        row = dict(job_id=key, status=\"INTEGRATED\", certification=\"CERTIFIED\",\n                   production_touched=False, quality_gate=\"PASS\", tests=\"PASS\", percent_complete=100,\n                   published_certification_verified=True, reconciliation_status=\"RECONCILED_CERTIFIED\",\n                   attestation_sha256=\"a\" * 64, published_result_sha256=\"b\" * 64,\n                   work_completion=\"COMPLETE\")\n        _write(results, key + \".json\", dict(row, **changes))\n\n    _write(results, \"PRIVATE-SRC-0.json\", {\n        \"job_id\": \"PRIVATE-SRC-0\", \"status\": \"FAILED\", \"certification\": \"NOT_CERTIFIED\",\n        \"production_touched\": False, \"quality_gate\": \"FAIL\", \"tests\": \"FAIL\",\n    })\n    terminal(\"PRIVATE-REPAIR\")\n    terminal(\"PRIVATE-NEXT\")\n    update(0, state=\"CERTIFIED\", repair_job_id=\"PRIVATE-REPAIR\")\n    update(1, state=\"SUPERSEDED\", superseded_reason=\"SUPERSEDED_BY_CERTIFIED_SUCCESSOR:PRIVATE-NEXT\")\n    update(2, state=\"SUPERSEDED\", superseded_reason=\"SUPERSEDED_BY_CERTIFIED_INCIDENT:PRIVATE-INC-0\")\n    update(3, source_job_id=\"PRIVATE-DIFFERENT\")\n    update(4, repair_job_id=\"PRIVATE-UNAVAILABLE\")\n    update(5, production_touched=True, repair_job_id=\"PRIVATE-FORBIDDEN\")\n    update(6, state=\"CERTIFIED\", repair_job_id=\"PRIVATE-SHARED\")\n    update(7, state=\"CERTIFIED\", repair_job_id=\"PRIVATE-SHARED\")\n    update(8, source_job_id=\"PRIVATE-SRC-9\")\n    (incidents / \"10.json\").unlink()\n    report = audit.collect(job)\n    batch = report[\"history_reconciliation\"]\n    assert \"PRIVATE-\" not in json.dumps(report)\n    assert len(batch) == 12\n    assert batch[0][\"source_failure_verified\"] is True\n    assert batch[1][\"source_terminal_available\"] is False\n    assert batch[0][\"repair_terminal_certified\"] is True and not batch[0][\"successor_terminal_certified\"]\n    assert batch[1][\"successor_terminal_certified\"] is True and not batch[1][\"repair_terminal_certified\"]\n    assert [item[\"gap\"] for item in batch[2:]] == [\n        \"SUCCESSOR_UNVERIFIED\", \"UNVERIFIED_BINDING\", \"REPAIR_UNVERIFIED\", \"UNVERIFIED_BINDING\",\n        \"AMBIGUOUS_REPAIR\", \"AMBIGUOUS_REPAIR\", \"UNVERIFIED_BINDING\", \"AMBIGUOUS_REFERENCE\",\n        \"INCIDENT_NOT_INDEXED\", \"NO_EXPLICIT_LINK\",\n    ]\n    assert not any(row[\"repair_terminal_certified\"] or row[\"successor_terminal_certified\"] for row in batch[2:])\n    assert report[\"certification\"] == \"EVIDENCE_ONLY_NOT_G4_CERTIFIED\"\n    assert audit.collect()[\"history_reconciliation\"] is None\n\n    _write(incidents, \"extra.json\", {\n        \"incident_id\": \"PRIVATE-INC-0\", \"source_job_id\": \"PRIVATE-OTHER\",\n        \"production_touched\": False, \"state\": \"REPAIR_REQUIRED\",\n    })\n    assert audit.collect(job)[\"history_reconciliation\"][0][\"gap\"] == \"AMBIGUOUS_REFERENCE\"\n    (incidents / \"extra.json\").unlink()\n\n    for change in ({\"published_certification_verified\": False}, {\"attestation_sha256\": None},\n                   {\"reconciliation_status\": \"CERTIFIED_DIRECT\"}, {\"tests\": \"FAIL\"}, {\"production_touched\": None}, {\"percent_complete\": 95},\n                   {\"status\": \"SUBMITTED\"}, {\"job_id\": \"OTHER\"}, {\"certification\": \"NOT_CERTIFIED\"}):\n        terminal(\"PRIVATE-REPAIR\", **change)\n        terminal(\"PRIVATE-NEXT\", **change)\n        batch = audit.collect(job)[\"history_reconciliation\"]\n        assert not batch[0][\"repair_terminal_certified\"] and not batch[1][\"successor_terminal_certified\"]\n\n    for change in ({\"pending_total\": 13}, {\"pending_sample\": history[\"pending_sample\"][:1] * 12},\n                   {\"pending_sample\": [dict(history[\"pending_sample\"][0], incident_fingerprint=\"unsafe\")],\n                    \"pending_total\": 1}):\n        envelope[\"checks\"][0][\"maintenance_history_evidence\"] = dict(history, **change)\n        _write(results, job + \".json\", envelope)\n        assert audit.collect(job)[\"history_reconciliation\"] is None\n    envelope[\"checks\"][0][\"maintenance_history_evidence\"] = history\n    _write(results, job + \".json\", dict(envelope, certification=\"NOT_CERTIFIED\"))\n    assert audit.collect(job)[\"history_reconciliation\"] is None\n\n\n",
+      "source_sha256": "4f4cca3d6fb283824e8aaeaec1583f9c71ef740dd94cea5f9fc8ce0b84fb3c4c",
+      "type": "insert_before"
+    }
+  ],
+  "authorization_ref": "GO-WK-KNOWLEDGE-LOOP-G7-RECONCILE12-R3",
+  "checks": [
+    {
+      "paths": [
+        "tools/mirror_sync/worker_maintenance_history_readonly.py",
+        "backend/tests/test_worker_maintenance_history_readonly.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_worker_maintenance_history_readonly.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-A0B29981541401311C649159",
+  "mode": "MUTATION",
+  "objective": "Reconciliar en Desarrollo las 12 huellas del historial de Knowledge Loop. Reutilizar lectores y certificación canónicos, distinguir coincidencias históricas y vínculos únicos verificables con reparación y sucesor certificados. Probar ausencias, colisiones y privacidad. Sin escribir en SQL, operar reparaciones ni tocar Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_REPAIR_KNOWLEDGE_LOOP",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_REPAIR_KNOWLEDGE_LOOP"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
