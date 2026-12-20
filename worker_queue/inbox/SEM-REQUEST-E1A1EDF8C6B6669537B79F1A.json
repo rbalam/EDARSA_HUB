@@ -1,0 +1,175 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "    if lock_dir.exists():\n        previous = _read_json(lock_dir / \"owner.json\")\n        created = float(previous.get(\"created_epoch\") or 0)\n        previous_pid = int(previous.get(\"owner_pid\") or 0)\n        previous_pid_alive = _pid_alive(previous_pid)\n        previous_boot_id = str(previous.get(\"owner_boot_id\") or \"\").strip() or None\n        previous_start_ticks = previous.get(\"owner_proc_starttime_ticks\")\n        live_proc = _proc_start_info(previous_pid) if previous_pid_alive else {}\n        age = (\n            max(0.0, time.time() - created)\n            if created\n            else float(\"inf\")\n        )",
+      "path": "tools/mirror_sync/git_divergence_guard.py",
+      "replacement": "    if lock_dir.exists():\n        try:\n            snapshot = lock_dir.stat()\n        except FileNotFoundError as exc:\n            raise GitGuardError(\"GIT_LOCK_BUSY\", {\"reason\": \"LOCK_CHANGED\"}) from exc\n        previous = _read_json(lock_dir / \"owner.json\")\n        created = float(previous.get(\"created_epoch\") or 0)\n        previous_pid = int(previous.get(\"owner_pid\") or 0)\n        previous_pid_alive = _pid_alive(previous_pid)\n        previous_boot_id = str(previous.get(\"owner_boot_id\") or \"\").strip() or None\n        previous_start_ticks = previous.get(\"owner_proc_starttime_ticks\")\n        live_proc = _proc_start_info(previous_pid) if previous_pid_alive else {}\n        # mkdir precedes publication of owner.json. Missing metadata is not evidence of expiry.\n        age = max(0.0, time.time() - (created if created > 0 else snapshot.st_mtime))",
+      "source_sha256": "5cb93dcfc853273b3122ba74d34333c4a0e271c486949848e296affc4a2f39c9",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "        os.replace(lock_dir, preserved)",
+      "path": "tools/mirror_sync/git_divergence_guard.py",
+      "replacement": "        # Serialize stale recovery on the original directory, without creating a second lock.\n        import fcntl\n        try:\n            fd = os.open(lock_dir, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)\n            try:\n                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)\n                live = lock_dir.stat()\n                if (not os.path.samestat(snapshot, os.fstat(fd))\n                        or not os.path.samestat(snapshot, live)\n                        or snapshot.st_mtime_ns != live.st_mtime_ns\n                        or _read_json(lock_dir / \"owner.json\") != previous):\n                    raise GitGuardError(\"GIT_LOCK_BUSY\", {\"reason\": \"LOCK_CHANGED\"})\n                os.replace(lock_dir, preserved)\n            finally:\n                os.close(fd)\n        except (BlockingIOError, FileNotFoundError) as exc:\n            raise GitGuardError(\"GIT_LOCK_BUSY\", {\"reason\": \"LOCK_CHANGED\"}) from exc",
+      "source_sha256": "86f05b1f5cd780cc809e3303a43374d568f3418a2fe829b98e885eddf945642f",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "from worker_slot_runtime import SlotRuntimeError",
+      "path": "tools/mirror_sync/universal_job_dispatcher.py",
+      "replacement": "from contextvars import ContextVar\nfrom worker_slot_runtime import SlotRuntimeError\n\n_ACTIVE_SLOT = ContextVar(\"dispatcher_active_slot\", default=None)",
+      "source_sha256": "e3c327a71065eb6dc8670e43d31554c1390e1089aa11252d6bfd8805b6cbd769",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "def heartbeat_active_slot() -> bool:\n    \"\"\"Refresh canonical ownership while a long validation is running.\"\"\"\n    current_job_path = RUNTIME / \"current_job_id\"\n\n    try:\n        current_job_id = current_job_path.read_text(\n            encoding=\"utf-8\"\n        ).strip()\n    except OSError:\n        return False\n\n    if not current_job_id:\n        return False\n\n    for slot_id in (\"readonly-1\", \"mutation-1\"):\n        try:\n            slot = load_slot(slot_id)\n        except SlotRuntimeError:\n            continue\n\n        if not isinstance(slot, dict):\n            continue\n\n        if str(slot.get(\"job_id\") or \"\").strip() != current_job_id:\n            continue\n\n        if str(slot.get(\"state\") or \"\").strip() not in {\n            \"CLAIMED\",\n            \"RUNNING\",\n            \"TERMINALIZING\",\n        }:\n            continue\n\n        heartbeat_slot(\n            slot_id,\n            execution_pid=os.getpid(),\n        )\n        return True\n\n    return False",
+      "path": "tools/mirror_sync/universal_job_dispatcher.py",
+      "replacement": "def _acquire_initial_writer(job_id: str, result: dict[str, Any]) -> dict[str, Any]:\n    \"\"\"Only wait for initial acquisition. No worktree, mutation or replay has started.\"\"\"\n    limit = max(1, min(MAX_CONCURRENCY_REPLAY_ATTEMPTS, 4))\n    for attempt in range(1, limit + 1):\n        result[\"writer_acquire_attempts\"] = attempt\n        try:\n            return acquire_writer_lock(ROOT, job_id=job_id, owner=\"universal-worker\", owner_pid=os.getpid())\n        except GitGuardError as exc:\n            if (exc.code != \"GIT_LOCK_BUSY\" or attempt == limit\n                    or exc.evidence.get(\"reason\") not in (None, \"LOCK_CHANGED\")):\n                raise\n            time.sleep(0.5 * attempt)\n    raise AssertionError(\"UNREACHABLE_WRITER_ACQUIRE\")\n\n\ndef _owned_slot(claim: dict[str, Any]) -> bool:\n    slot = load_slot(claim[\"slot_id\"])\n    if slot is None:\n        raise SlotRuntimeError(\"SLOT_NOT_FOUND\")\n    return (\n        slot.get(\"state\") in {\"CLAIMED\", \"RUNNING\", \"TERMINALIZING\"}\n        and slot.get(\"worker_pid\") == slot.get(\"execution_pid\") == os.getpid()\n        and all(slot.get(k) == claim[k] for k in (\"slot_id\", \"job_id\", \"claimed_at_utc\"))\n    )\n\n\ndef heartbeat_active_slot() -> bool:\n    \"\"\"Refresh only this execution's slot, independent of the legacy projection.\"\"\"\n    claim = _ACTIVE_SLOT.get()\n    if claim is None:\n        return False\n    with LOCK_FILE.open(\"a+\") as lock:\n        fcntl.flock(lock.fileno(), fcntl.LOCK_EX)\n        try:\n            if not _owned_slot(claim):\n                return False\n            heartbeat_slot(claim[\"slot_id\"], execution_pid=os.getpid())\n        except SlotRuntimeError:\n            return False\n    return True\n\n\ndef _finish_owned_slot(claim: dict[str, Any]) -> None:\n    with LOCK_FILE.open(\"a+\") as lock:\n        fcntl.flock(lock.fileno(), fcntl.LOCK_EX)\n        if not _owned_slot(claim):\n            raise SlotRuntimeError(\"SLOT_OWNERSHIP_MISMATCH\")\n        slot_id = claim[\"slot_id\"]\n        update_slot_state(slot_id, \"TERMINALIZING\", execution_pid=os.getpid())\n        release_slot(slot_id)",
+      "source_sha256": "3dfcca996146d18f8ef4d9bab6bfd4936ca805ec3099f0bfb6e2a3e8f2292849",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    slot_id: str | None = None",
+      "path": "tools/mirror_sync/universal_job_dispatcher.py",
+      "replacement": "    slot_token = None",
+      "source_sha256": "224899fff90a93a7e0b6914278d63fbb1c0927379c282e79253c42be5e161cab",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "        result[\"slot_recovery\"] = reclaim_stale_slot(\n            slot_id,\n            heartbeat_stale_seconds=90,\n        )\n        create_slot(\n            slot_id=slot_id,\n            slot_class=slot_class,\n            job_id=job_id,\n            mode=mode,\n            project_id=scheduling.project_id,\n            bounded_context=scheduling.bounded_context,\n            resource_claims=list(scheduling.resource_claims),\n            conflict_domains=list(scheduling.conflict_domains),\n            worker_pid=os.getpid(),\n            execution_pid=os.getpid(),\n            legacy_defaults=scheduling.legacy_defaults,\n        )\n        update_slot_state(slot_id, \"RUNNING\", execution_pid=os.getpid())",
+      "path": "tools/mirror_sync/universal_job_dispatcher.py",
+      "replacement": "        with LOCK_FILE.open(\"a+\") as lock:\n            fcntl.flock(lock.fileno(), fcntl.LOCK_EX)\n            result[\"slot_recovery\"] = reclaim_stale_slot(\n                slot_id,\n                heartbeat_stale_seconds=90,\n            )\n            claim = create_slot(\n                slot_id=slot_id,\n                slot_class=slot_class,\n                job_id=job_id,\n                mode=mode,\n                project_id=scheduling.project_id,\n                bounded_context=scheduling.bounded_context,\n                resource_claims=list(scheduling.resource_claims),\n                conflict_domains=list(scheduling.conflict_domains),\n                worker_pid=os.getpid(),\n                execution_pid=os.getpid(),\n                legacy_defaults=scheduling.legacy_defaults,\n            )\n            slot_token = _ACTIVE_SLOT.set(claim)\n            update_slot_state(slot_id, \"RUNNING\", execution_pid=os.getpid())",
+      "source_sha256": "eb6c894baa6e2ff09ca2335c23ecbadf8c520a5ae12484e1ba5c95e044b79597",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "                git_writer_lock = acquire_writer_lock(ROOT, job_id=job_id, owner=\"universal-worker\", owner_pid=os.getpid())",
+      "path": "tools/mirror_sync/universal_job_dispatcher.py",
+      "replacement": "                git_writer_lock = _acquire_initial_writer(job_id, result)",
+      "source_sha256": "72351e4a86d2ff66357f1b5f5ed6a8fc27de17adb7e8d9039ae3a82daf1c1b85",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "        if slot_id is not None:\n            try:\n                update_slot_state(slot_id, \"TERMINALIZING\", execution_pid=os.getpid())\n                release_slot(slot_id)",
+      "path": "tools/mirror_sync/universal_job_dispatcher.py",
+      "replacement": "        if slot_token is not None:\n            _ACTIVE_SLOT.reset(slot_token)\n            try:\n                _finish_owned_slot(claim)",
+      "source_sha256": "e760fff31ea7eefcc293e9027d6f745323704f7a1b7e90e688695f8744f3101c",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "from tools.mirror_sync.worker_slot_runtime import (\n    load_slot,",
+      "path": "tools/mirror_sync/worker_control_plane.py",
+      "replacement": "from tools.mirror_sync.worker_slot_runtime import (\n    GATE4B1_EFFECTIVE_SLOT_IDS,\n    load_slot,",
+      "source_sha256": "a0a04105d5fc52def1ba5d6b223224916a58eb95d957206170f60c7f109aa11d",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    try:\n        slot = load_slot(\"mutation-1\")\n    except Exception as exc:\n        evidence[\"slot_error\"] = type(exc).__name__\n        slot = None\n\n    if (\n        isinstance(slot, dict)\n        and str(slot.get(\"job_id\") or \"\").strip() == job_id\n    ):\n        try:\n            live_slot = slot_is_live(\n                slot,\n                heartbeat_stale_seconds=heartbeat_stale_seconds,\n            )\n        except Exception as exc:\n            evidence[\"slot_error\"] = type(exc).__name__\n            live_slot = False\n\n        if live_slot:\n            evidence[\"active\"] = True\n            evidence[\"sources\"].append(\n                {\n                    \"kind\": \"slot\",\n                    \"slot_id\": slot.get(\"slot_id\"),\n                    \"state\": slot.get(\"state\"),\n                }\n            )",
+      "path": "tools/mirror_sync/worker_control_plane.py",
+      "replacement": "    for slot_id in GATE4B1_EFFECTIVE_SLOT_IDS:\n        try:\n            slot = load_slot(slot_id)\n            if not isinstance(slot, dict) or str(slot.get(\"job_id\") or \"\").strip() != job_id:\n                continue\n            if slot_is_live(slot, heartbeat_stale_seconds=heartbeat_stale_seconds):\n                evidence[\"active\"] = True\n                evidence[\"sources\"].append(\n                    {\"kind\": \"slot\", \"slot_id\": slot_id, \"state\": slot.get(\"state\")}\n                )\n        except Exception as exc:\n            evidence[\"slot_error\"] = type(exc).__name__\n",
+      "source_sha256": "e38d7f607ad753e974163f0c9d43304b613f038320b2084ba14c8374a82cd84f",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    return {\n        \"status\": status, \"classification\": failure[\"failure_class\"], \"category\": failure[\"category\"],\n        \"blocker_codes\": labels[:5], \"failed_checks\": sorted(failed), \"exception_types\": sorted(errors)[:5],\n        \"automation_boundary\": boundary, \"capability_matches\": len(matches),\n        \"group_hint\": (_fingerprint(json.dumps([status, key, scope], sort_keys=True))\n                       if scope and (blockers or matches) and len(matches) <= 1 else None),\n    }",
+      "path": "tools/mirror_sync/worker_maintenance_history_readonly.py",
+      "replacement": "    return {\n        **_execution_context(result, status, checks),\n        \"status\": status, \"classification\": failure[\"failure_class\"], \"category\": failure[\"category\"],\n        \"blocker_codes\": labels[:5], \"failed_checks\": sorted(failed), \"exception_types\": sorted(errors)[:5],\n        \"automation_boundary\": boundary, \"capability_matches\": len(matches),\n        \"group_hint\": (_fingerprint(json.dumps([status, key, scope], sort_keys=True))\n                       if scope and (blockers or matches) and len(matches) <= 1 else None),\n    }\n\n\ndef _reported_keyerror(checks):\n    \"\"\"Match just one pytest failure to a closed contract field. Never export test output.\"\"\"\n    failed = [x.get(\"output\") for x in checks if isinstance(x, dict)\n              and x.get(\"status\") == \"FAIL\" and x.get(\"type\") == \"pytest\"]\n    if len(failed) != 1 or not isinstance(failed[0], str):\n        return {}\n    output = failed[0][-12000:]\n    lines = re.findall(r\"(?m)^(?:E +)?KeyError: (.*)$\", output)\n    if not lines:\n        return {}\n    hint = {\"pytest_binding\": \"UNRESOLVED\"}\n    if len(lines) != 1 or len(output) >= 12000 or len(re.findall(r\"(?m)^FAILED \", output)) != 1:\n        return hint\n    match = re.fullmatch(r\"'([a-z][a-z0-9_]{0,63})'\", lines[0])\n    fields = {\n        \"schema\", \"ok\", \"status\", \"certification\", \"quality_gate\", \"blockers\", \"tests\",\n        \"production_touched\", \"production_allowed\", \"percent_complete\", \"files_changed\", \"job_id\",\n        \"source_job_id\", \"repair_job_id\", \"mode\", \"slot_id\", \"slot_class\", \"state\", \"owner_pid\",\n        \"checks\", \"result\", \"error_code\", \"capability\", \"capability_code\", \"incident_id\",\n        \"evidence\", \"summary\", \"paths\", \"details\", \"data\", \"code\", \"reason\", \"success\",\n    }\n    if not match or match[1] not in fields:\n        return hint\n    field = match[1]\n    frame = re.findall(r\"(?m)^(?:backend/)?tests/(test_[a-zA-Z0-9_]{1,160}\\.py):([1-9][0-9]{0,5}): KeyError$\", output)\n    node = re.findall(r\"(?m)^FAILED (?:backend/)?tests/(test_[a-zA-Z0-9_]{1,160}\\.py)::\"\n                      r\"(?:[A-Za-z_]\\w*::)?(test_[a-zA-Z0-9_]{1,180})(?:\\[[^\\n]*\\])?(?: - .*)?$\", output)\n    if len(frame) != 1 or len(node) != 1 or frame[0][0] != node[0][0]:\n        return hint\n    hint.update({\"pytest_binding\": \"SINGLE_TRACE_ONLY\", \"reported_contract_field\": field})\n    # A traceback is a diagnostic clue, never a certification or a repair instruction.\n    return hint\n\n\ndef _execution_context(result, status, checks):\n    context = {}\n    slot = result.get(\"slot_class\")\n    if slot in (\"READ_ONLY\", \"MUTATION\"):\n        context[\"slot_class\"] = slot\n    if status == \"GIT_TESTS_FAILED\" and isinstance(checks, list):\n        context.update(_reported_keyerror(checks))\n    if status != \"GIT_LOCK_BUSY\":\n        return context\n    evidence = result.get(\"git_guard_error\")\n    if not isinstance(evidence, dict):\n        return context\n    owner = evidence.get(\"lock_owner\")\n    reason = evidence.get(\"reason\")\n    if reason in (\"LOCK_OWNERSHIP_MISMATCH\", \"LOCK_DIRECTORY_MISSING\",\n                  \"LOCAL_AHEAD_RECOVERY_REQUIRES_OWNED_WRITER_LOCK\", \"FAST_FORWARD_REQUIRES_OWNED_WRITER_LOCK\"):\n        context[\"writer_conflict\"] = \"OWNERSHIP_LOST\"\n    elif reason == \"LOCK_CHANGED\":\n        context[\"writer_conflict\"] = \"LOCK_CHANGED\"\n    elif isinstance(owner, dict) and not reason:\n        live = evidence.get(\"owner_pid_alive\")\n        context[\"writer_conflict\"] = \"LIVE_WRITER\" if live is True else \"OWNER_UNCONFIRMED\"\n        role = owner.get(\"owner\")\n        if role in (\"universal-worker\", \"worker-control-plane\"):\n            context[\"writer_role\"] = role\n    elif set(evidence) == {\"lock_dir\"}:\n        context[\"writer_conflict\"] = \"DIRECTORY_EXISTS\"\n    return context",
+      "source_sha256": "c38221a9d77ac75aaa72f9c2a71110a8f6fc7c49a487d46f0e12746d1ed07433",
+      "type": "replace_text"
+    },
+    {
+      "anchor": "def test_writer_lock_persists_boot_id_and_proc_start_metadata(tmp_path: Path):",
+      "path": "backend/tests/test_worker_git_concurrency_wk14.py",
+      "replacement": "@pytest.mark.parametrize(\"metadata\", [None, \"{\"])\ndef test_fresh_incomplete_writer_is_never_reclaimed(tmp_path, monkeypatch, metadata):\n    monkeypatch.setattr(gdg, \"_git_dir\", lambda _: tmp_path)\n    lock = tmp_path / \"universal-worker-queue\" / gdg.LOCK_NAME\n    lock.mkdir(parents=True)\n    if metadata:\n        (lock / \"owner.json\").write_text(metadata, encoding=\"utf-8\")\n    before = lock.stat().st_ino\n    with pytest.raises(gdg.GitGuardError) as failure:\n        gdg.acquire_writer_lock(tmp_path, job_id=\"NEW\", owner=\"test\")\n    assert failure.value.code == \"GIT_LOCK_BUSY\"\n    assert lock.stat().st_ino == before\n    assert not list(lock.parent.glob(\"*.stale.*\"))\n\n\ndef test_unknown_writer_requires_expired_ttl(tmp_path, monkeypatch):\n    monkeypatch.setattr(gdg, \"_git_dir\", lambda _: tmp_path)\n    lock = tmp_path / \"universal-worker-queue\" / gdg.LOCK_NAME\n    lock.mkdir(parents=True)\n    old = time.time() - gdg.DEFAULT_LOCK_TTL_SECONDS - 120\n    os.utime(lock, (old, old))\n    token = gdg.acquire_writer_lock(tmp_path, job_id=\"NEW\", owner=\"test\")\n    try:\n        assert token[\"stale_lock_recovered\"][\"recovery_reason\"] == \"TTL_EXPIRED_OWNER_UNKNOWN\"\n    finally:\n        gdg.release_writer_lock(tmp_path, token)\n\n\ndef test_changed_owner_prevents_stale_recovery(tmp_path, monkeypatch):\n    monkeypatch.setattr(gdg, \"_git_dir\", lambda _: tmp_path)\n    lock = tmp_path / \"universal-worker-queue\" / gdg.LOCK_NAME\n    lock.mkdir(parents=True)\n    old = time.time() - gdg.DEFAULT_LOCK_TTL_SECONDS - 120\n    os.utime(lock, (old, old))\n    reads = iter([{}, {\"owner_pid\": os.getpid()}])\n    monkeypatch.setattr(gdg, \"_read_json\", lambda _: next(reads))\n    with pytest.raises(gdg.GitGuardError) as failure:\n        gdg.acquire_writer_lock(tmp_path, job_id=\"NEW\", owner=\"test\")\n    assert failure.value.code == \"GIT_LOCK_BUSY\"\n    assert failure.value.evidence[\"reason\"] == \"LOCK_CHANGED\"\n    assert lock.is_dir()\n\n\n",
+      "source_sha256": "8999af44362da110fec75c0e0bb5837b23bb7fa2921e793460ace16e66f1bb72",
+      "type": "insert_before"
+    },
+    {
+      "anchor": "def test_dispatcher_prefers_runtime_virtualenv():",
+      "path": "backend/tests/test_universal_job_dispatcher_python_runtime.py",
+      "replacement": "def test_initial_writer_wait_is_bounded_and_does_not_retry_lost_ownership(monkeypatch):\n    import pytest\n    module = load_dispatcher()\n    sleeps = []\n    monkeypatch.setattr(module, \"MAX_CONCURRENCY_REPLAY_ATTEMPTS\", 3)\n    monkeypatch.setattr(module, \"time\", SimpleNamespace(sleep=sleeps.append))\n    busy = module.GitGuardError(\"GIT_LOCK_BUSY\", {\"lock_dir\": \"test\"})\n    token = {\"job_id\": \"SAME-JOB\"}\n    queue = [busy, token]\n\n    def attempt(root, *, job_id, **kwargs):\n        assert job_id == \"SAME-JOB\"\n        outcome = queue.pop(0)\n        if isinstance(outcome, Exception):\n            raise outcome\n        return outcome\n\n    monkeypatch.setattr(module, \"acquire_writer_lock\", attempt)\n    result = {}\n    assert module._acquire_initial_writer(\"SAME-JOB\", result) is token\n    assert result[\"writer_acquire_attempts\"] == 2 and sleeps == [0.5]\n    queue.extend([busy] * 3)\n    with pytest.raises(module.GitGuardError) as error:\n        module._acquire_initial_writer(\"SAME-JOB\", result)\n    assert error.value is busy and result[\"writer_acquire_attempts\"] == 3\n    assert sleeps == [0.5, 0.5, 1.0]\n    for fault in (module.GitGuardError(\"GIT_DIVERGENCE_BLOCKED\"),\n                  module.GitGuardError(\"GIT_LOCK_BUSY\", {\"reason\": \"LOCK_OWNERSHIP_MISMATCH\"})):\n        queue.append(fault)\n        with pytest.raises(module.GitGuardError) as error:\n            module._acquire_initial_writer(\"SAME-JOB\", result)\n        assert error.value is fault and result[\"writer_acquire_attempts\"] == 1\n    assert sleeps == [0.5, 0.5, 1.0]\n\n\ndef test_only_owned_slot_is_refreshed_or_released(tmp_path, monkeypatch):\n    import pytest\n    module = load_dispatcher()\n    monkeypatch.setattr(module, \"LOCK_FILE\", tmp_path / \"dispatcher.lock\")\n    calls = []\n    claim = dict(slot_id=\"readonly-1\", job_id=\"CURRENT\", state=\"RUNNING\",\n                 worker_pid=os.getpid(), execution_pid=os.getpid(), claimed_at_utc=\"first\")\n    current = dict(claim)\n    monkeypatch.setattr(module, \"load_slot\", lambda slot_id: current)\n    monkeypatch.setattr(module, \"heartbeat_slot\", lambda slot_id, **kw: calls.append((\"refresh\", slot_id)))\n    monkeypatch.setattr(module, \"update_slot_state\", lambda slot_id, state, **kw: calls.append((state, slot_id)))\n    monkeypatch.setattr(module, \"release_slot\", lambda slot_id: calls.append((\"release\", slot_id)))\n    assert not module.heartbeat_active_slot()\n    token = module._ACTIVE_SLOT.set(claim)\n    try:\n        for changed in (dict(job_id=\"OTHER\"), dict(worker_pid=1 + os.getpid()),\n                        dict(execution_pid=1 + os.getpid()), dict(claimed_at_utc=\"later\")):\n            current = dict(claim, **changed)\n            assert not module.heartbeat_active_slot()\n            with pytest.raises(module.SlotRuntimeError, match=\"SLOT_OWNERSHIP_MISMATCH\"):\n                module._finish_owned_slot(claim)\n        assert not calls\n        current = dict(claim)\n        assert module.heartbeat_active_slot()\n        module._finish_owned_slot(claim)\n        assert calls == [(\"refresh\", \"readonly-1\"), (\"TERMINALIZING\", \"readonly-1\"),\n                         (\"release\", \"readonly-1\")]\n    finally:\n        module._ACTIVE_SLOT.reset(token)\n\n\n",
+      "source_sha256": "7b5e363a855f53ae604e438d56e00b08999eea31d6a64feb804821856bca2e7b",
+      "type": "insert_before"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "def test_orphan_claims_are_quarantined_not_deleted():\n    text = CONTROL.read_text(encoding=\"utf-8\")\n    assert \"AGENT_GUARD_ORPHAN_QUARANTINED\" in text\n    assert \"shutil.move\" in text\n    assert \"pid_alive\" in text\n    assert \"CLAIM_GRACE\" in text\n    assert \"unlink(\" not in text",
+      "path": "backend/tests/test_worker_control_plane_contract.py",
+      "replacement": "def test_orphan_claims_are_quarantined_not_deleted():\n    from inspect import getsource\n    from tools.mirror_sync import worker_control_plane as plane\n\n    # The separate stale tmp-file cleanup is allowed to unlink empty runtime files.\n    text = getsource(plane.reconcile_agent_guard_orphans)\n    assert \"AGENT_GUARD_ORPHAN_QUARANTINED\" in text\n    assert \"shutil.move\" in text\n    assert \"pid_alive\" in text\n    assert \"CLAIM_GRACE\" in text\n    assert \"unlink(\" not in text\n\n\ndef test_quarantine_preserves_claim_bytes_and_leaves_active_claims_in_place(tmp_path, monkeypatch):\n    import json\n    import os\n    from tools.mirror_sync import worker_control_plane as plane\n\n    for name in (\"GIT\", \"AGENT_GUARD\", \"AGENT_QUARANTINE\", \"RUNTIME\"):\n        directory = tmp_path / name\n        directory.mkdir()\n        monkeypatch.setattr(plane, name, directory)\n    events = []\n    monkeypatch.setattr(plane, \"audit\", lambda event, **fields: events.append(event))\n    monkeypatch.setattr(plane, \"epoch\", lambda: 10000)\n    monkeypatch.setattr(plane, \"CLAIM_GRACE\", 90)\n    monkeypatch.setattr(plane, \"pid_alive\", lambda pid: pid == 1234)\n    claims = plane.AGENT_GUARD / \"claims\"\n    claims.mkdir()\n    saved = {}\n    for case, pid, stamp, state in (\n        (\"orphan\", 4321, 9000, \"ACTIVE\"), (\"live\", 1234, 9000, \"ACTIVE\"),\n        (\"recent\", 4321, 9999, \"ACTIVE\"), (\"released\", 4321, 9000, \"RELEASED\"),\n    ):\n        path = claims / (\"worker-\" + case + \".json\")\n        saved[case] = json.dumps({\"pid\": pid, \"status\": state, \"case\": case}).encode()\n        path.write_bytes(saved[case])\n        os.utime(path, (stamp, stamp))\n    empty = plane.RUNTIME / \"tmp-empty\"\n    keep = plane.RUNTIME / \"tmp-nonempty\"\n    empty.touch()\n    keep.write_bytes(b\"keep\")\n    for item in (empty, keep):\n        os.utime(item, (1, 1))\n    result = plane.reconcile_agent_guard_orphans()\n    assert result[\"quarantined\"] == result[\"live\"] == result[\"recent\"] == 1\n    assert events.count(\"AGENT_GUARD_ORPHAN_QUARANTINED\") == 1\n    assert not (claims / \"worker-orphan.json\").exists()\n    moved = list(plane.AGENT_QUARANTINE.glob(\"*/claims/worker-orphan.json\"))\n    assert len(moved) == 1 and moved[0].read_bytes() == saved[\"orphan\"]\n    for case in (\"live\", \"recent\", \"released\"):\n        assert (claims / (\"worker-\" + case + \".json\")).read_bytes() == saved[case]\n    assert not empty.exists() and keep.read_bytes() == b\"keep\"\n    assert plane.reconcile_agent_guard_orphans()[\"quarantined\"] == 0\n    assert moved[0].read_bytes() == saved[\"orphan\"]\n\n\ndef test_stale_processing_preserves_each_live_slot_and_requeues_only_once(tmp_path, monkeypatch):\n    import json\n    import os\n    from tools.mirror_sync import worker_control_plane as plane\n\n    for key in (\"RUNTIME\", \"STATE\", \"PENDING\", \"PROCESSING\", \"REJECTED\", \"RESULTS\"):\n        location = tmp_path / key\n        location.mkdir()\n        monkeypatch.setattr(plane, key, location)\n    monkeypatch.setattr(plane, \"audit\", lambda *args, **kw: None)\n    monkeypatch.setattr(plane, \"PROCESSING_GRACE\", 120)\n    monkeypatch.setattr(plane, \"OPERATIONAL_PROCESSING_GRACE\", 120)\n    monkeypatch.setattr(plane, \"epoch\", lambda: 1000)\n    slots = {}\n    monkeypatch.setattr(plane, \"load_slot\", slots.get)\n    monkeypatch.setattr(plane, \"slot_is_live\",\n                        lambda slot, heartbeat_stale_seconds: slot[\"age\"] <= heartbeat_stale_seconds)\n    for slot_id, mode in ((\"readonly-1\", \"READ_ONLY\"), (\"mutation-1\", \"MUTATION\")):\n        job_id = \"JOB-\" + mode\n        path = plane.PROCESSING / (job_id + \".json\")\n        path.write_text(json.dumps({\"job\": {\"job_id\": job_id, \"mode\": mode}}), encoding=\"utf-8\")\n        os.utime(path, (1, 1))\n        slots[slot_id] = dict(slot_id=slot_id, job_id=job_id, state=\"RUNNING\", age=20)\n        assert not plane.active_execution_ownership(\"OTHER\", heartbeat_stale_seconds=120)[\"active\"]\n        assert plane.requeue_stale_processing() == 0\n        assert path.exists() and not (plane.PENDING / path.name).exists()\n        slots[slot_id][\"age\"] = 121\n        assert plane.requeue_stale_processing() == 1\n        pending = plane.PENDING / path.name\n        assert json.loads(pending.read_text())[\"_worker_stale_requeue_count\"] == 1\n        assert plane.requeue_stale_processing() == 0\n        assert not (plane.RESULTS / path.name).exists()",
+      "source_sha256": "3235ac5a5d2f377e11af7da8f0302301a809aef10724ded5663d4994b5d1c357",
+      "type": "replace_text"
+    },
+    {
+      "anchor": "def test_g8_classifies_failures_without_exporting_raw_details():",
+      "path": "backend/tests/test_worker_maintenance_history_readonly.py",
+      "replacement": "def test_failure_context_distinguishes_live_writers_and_ownership_loss():\n    original = {\"slot_class\": \"MUTATION\", \"git_guard_error\": {\n        \"owner_pid_alive\": True, \"lock_owner\": {\"owner\": \"worker-control-plane\", \"job_id\": \"PRIVATE\"}}}\n    result = audit._execution_context(original, \"GIT_LOCK_BUSY\", None)\n    assert result == {\"slot_class\": \"MUTATION\", \"writer_conflict\": \"LIVE_WRITER\",\n                      \"writer_role\": \"worker-control-plane\"}\n    original[\"git_guard_error\"] = {\"reason\": \"LOCK_OWNERSHIP_MISMATCH\", \"current\": \"PRIVATE\"}\n    assert audit._execution_context(original, \"GIT_LOCK_BUSY\", None)[\"writer_conflict\"] == \"OWNERSHIP_LOST\"\n    original[\"git_guard_error\"] = {\"lock_dir\": \"PRIVATE\"}\n    assert audit._execution_context(original, \"GIT_LOCK_BUSY\", None)[\"writer_conflict\"] == \"DIRECTORY_EXISTS\"\n    assert audit._execution_context({\"slot_class\": \"PRIVATE\"}, \"BLOCKED\", None) == {}\n\n\ndef test_keyerror_context_rejects_free_text_ambiguous_and_truncated_traces():\n    trace = (\"E   KeyError: 'status'\\nbackend/tests/test_private.py:91: KeyError\\n\"\n             \"FAILED backend/tests/test_private.py::test_case[PRIVATE] - KeyError: 'status'\\n\")\n    def diagnose(output):\n        return audit._execution_context({}, \"GIT_TESTS_FAILED\",\n                                        [{\"type\": \"pytest\", \"status\": \"FAIL\", \"output\": output}])\n    assert diagnose(trace) == {\"pytest_binding\": \"SINGLE_TRACE_ONLY\", \"reported_contract_field\": \"status\"}\n    for text in (trace * 2, trace.replace(\"'status'\", \"'private'\"),\n                 trace.replace(\"test_private\", \"test_other\", 1), \"x\" * 12000 + \"\\n\" + trace):\n        assert diagnose(text) == {\"pytest_binding\": \"UNRESOLVED\"}\n    assert diagnose(\"No traceback\") == {}\n\n\n",
+      "source_sha256": "deabb37f18a0ee552b7e55282c62e5c995a39c76f8673b138c2747d239f0f0fe",
+      "type": "insert_before"
+    }
+  ],
+  "authorization_ref": "GO-WK-KNOWLEDGE-LOOP-G9-LOCK-SLOTS-R1",
+  "checks": [
+    {
+      "paths": [
+        "tools/mirror_sync/git_divergence_guard.py",
+        "tools/mirror_sync/universal_job_dispatcher.py",
+        "tools/mirror_sync/worker_control_plane.py",
+        "tools/mirror_sync/worker_maintenance_history_readonly.py",
+        "backend/tests/test_worker_git_concurrency_wk14.py",
+        "backend/tests/test_universal_job_dispatcher_python_runtime.py",
+        "backend/tests/test_worker_control_plane_contract.py",
+        "backend/tests/test_worker_maintenance_history_readonly.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_universal_job_dispatcher_python_runtime.py",
+        "backend/tests/test_worker_control_plane_contract.py",
+        "backend/tests/test_worker_git_concurrency_wk14.py",
+        "backend/tests/test_worker_maintenance_history_readonly.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-E1A1EDF8C6B6669537B79F1A",
+  "mode": "MUTATION",
+  "objective": "G9. Corregir en Desarrollo la contención inicial del escritor Git y el seguimiento de ejecuciones largas de Knowledge Loop. Proteger el candado en creación, esperar de forma acotada solo antes de escribir, validar propiedad y actividad de las ranuras existentes y precisar la evidencia de bloqueo y KeyError sin revelar texto libre. Incluir regresión y conservar el criterio de certificación individual. Sin repetir trabajos, cambiar RBAC, operar SQL o tocar Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_REPAIR_KNOWLEDGE_LOOP",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_REPAIR_KNOWLEDGE_LOOP"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
