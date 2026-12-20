@@ -678,6 +678,89 @@ def test_keyerror_context_rejects_free_text_ambiguous_and_truncated_traces():
     assert diagnose("No traceback") == {}
 
 
+def test_g11_same_incident_pair_needs_both_publications_and_exclusive_references(tmp_path, monkeypatch):
+    from tools.mirror_sync import worker_control_plane as control
+
+    src, fix, follow, inc = "PRIVATE-SOURCE", "PRIVATE-FIX", "PRIVATE-FOLLOW", "PRIVATE-INCIDENT"
+    fp = audit._fingerprint
+    pair = (fp(inc), fp(src))
+    reason = "SUPERSEDED_BY_CERTIFIED_SUCCESSOR:" + follow
+    monkeypatch.setattr(audit, "RESULTS_DIR", tmp_path / "results")
+    monkeypatch.setattr(audit, "verified_knowledge_lessons", lambda *args: [])
+    monkeypatch.setattr(audit, "_prior_evidence", lambda *args: {})
+    monkeypatch.setattr(audit, "_failure_evidence", lambda *args: {})
+    original = dict(job_id=src, status="FAILED", production_touched=False,
+                    quality_gate="FAIL", tests="FAIL", certification="NOT_CERTIFIED",
+                    completed_at_utc="2026-12-18T08:00:00Z")
+    published = dict(job_id=fix, source_job_id=src, incident_id=inc, status="INTEGRATED",
+                     certification="CERTIFIED", work_completion="COMPLETE", tests="PASS",
+                     quality_gate="PASS", production_touched=False, blockers=[], percent_complete=100,
+                     reconciliation_status="RECONCILED_CERTIFIED", published_certification_verified=True,
+                     attestation_sha256="a" * 64, published_result_sha256="b" * 64,
+                     completed_at_utc="2026-12-18T09:00:00Z", git_sync_status="CERTIFIED_GIT_SYNC",
+                     development_sha="c" * 40, files_changed=["one"])
+    after = dict(published, job_id=follow, repair_job_id=fix, completed_at_utc="2026-12-18T10:00:00Z",
+                 attestation_sha256="d" * 64, published_result_sha256="e" * 64, development_sha="f" * 40)
+    rows = {src: original, fix: published, follow: after}
+    monkeypatch.setattr(audit, "_safe_terminal_payload", rows.get)
+
+    def project(label=reason, fix_count=1, next_count=1):
+        candidate = (src, fix, label, "SUPERSEDED", True, (inc, ["one"], None, None))
+        item, = audit._history_links([pair], {fp(inc): [candidate]}, {fp(src): 1},
+                                     {fp(fix): fix_count}, (), {fp(follow): next_count})
+        assert "PRIVATE-" not in json.dumps(item)
+        return item
+
+    result = project()
+    assert result["gap"] == "NONE" and result["source_failure_verified"]
+    assert result["repair_terminal_certified"] and result["successor_terminal_certified"]
+    assert result["repair_job_fingerprint"] == fp(fix) and result["successor_job_fingerprint"] == fp(follow)
+    assert audit._explicit_successor("SUPERSEDED_BY_CERTIFIED_SUCCESSOR:../bad") is None
+    for invalid in (project(fix_count=2), project(next_count=2), project("CERTIFIED_SUCCESSOR_RESULT"),
+                    project("SUPERSEDED_BY_CANDIDATE_SUCCESSOR:" + follow),
+                    project("SUPERSEDED_BY_CERTIFIED_SUCCESSOR:" + fix)):
+        assert invalid["gap"] == "CONFLICTING_LINKS"
+        assert not invalid["repair_terminal_certified"] and not invalid["successor_terminal_certified"]
+    for key, change in (
+        (src, {"quality_gate": "PASS", "tests": "PASS"}),
+        (fix, {"job_id": src}), (fix, {"source_job_id": "OTHER"}), (fix, {"incident_id": "OTHER"}),
+        (fix, {"published_certification_verified": False}), (fix, {"production_touched": True}),
+        (follow, {"repair_job_id": "OTHER"}), (follow, {"blockers": ["FAILED"]}),
+        (follow, {"completed_at_utc": published["completed_at_utc"]}),
+        (follow, {"tests": "FAIL"}), (follow, {"certification": "NOT_CERTIFIED"}),
+        (follow, {"production_touched": None}), (follow, {"percent_complete": 99})
+    ):
+        before = rows[key]
+        rows[key] = dict(before, **change)
+        failed = project()
+        assert failed["gap"] == "CONFLICTING_LINKS"
+        assert not failed["repair_terminal_certified"] and not failed["successor_terminal_certified"]
+        rows[key] = before
+    monkeypatch.setattr(control, "automatic_repair_result_is_certified_successor", lambda row: False)
+    assert project()["gap"] == "CONFLICTING_LINKS"
+
+
+def test_g11_only_bounded_labels_for_unresolved_test_and_requeue():
+    trace = "E   KeyError: 'PRIVATE-FIELD'\nFAILED tests/test_foreign.py::test_private\n"
+    result = audit._failure_evidence({"status": "GIT_TESTS_FAILED", "checks": [
+        {"status": "FAIL", "type": "pytest", "output": trace}]}, [], (), None)
+    assert result["trace_scope"] == "OUTSIDE_WORKER_TEST_CONTRACT"
+    assert result["pytest_binding"] == "UNRESOLVED" and "PRIVATE" not in json.dumps(result)
+    failed = {"status": "BLOCKED", "blockers": ["PROCESSING_STALE_AFTER_SINGLE_REQUEUE"]}
+    missing = audit._failure_evidence(failed, [], (), None)
+    assert missing["requeue_count_evidence"] == "ABSENT" and "elapsed_seconds" not in missing
+    assert missing["timing_evidence"] == "UNAVAILABLE" and not missing["slot_recovery_recorded"]
+    failed.update(_worker_stale_requeue_count=1, slot_recovery={"owner": "PRIVATE"},
+                  started_at_utc="2026-12-18T10:00:00Z", completed_at_utc="2026-12-18T10:05:00Z")
+    details = audit._failure_evidence(failed, [], (), None)
+    assert details["elapsed_seconds"] == 300 and details["requeue_count_evidence"] == "ONE"
+    assert details["slot_recovery_recorded"] and "PRIVATE" not in json.dumps(details)
+    failed.update(_worker_stale_requeue_count=True, completed_at_utc="2026-12-18T09:05:00Z")
+    inconsistent = audit._failure_evidence(failed, [], (), None)
+    assert inconsistent["requeue_count_evidence"] == inconsistent["timing_evidence"] == "INCONSISTENT"
+    assert "elapsed_seconds" not in inconsistent
+
+
 def test_only_cross_checked_current_worker_symbols_are_returned(tmp_path, monkeypatch):
     monkeypatch.setattr(audit, "ROOT", tmp_path)
     folder = tmp_path / "backend" / "tests"
@@ -740,6 +823,13 @@ def test_legacy_hint_never_promotes_shared_or_partial_scope(tmp_path, monkeypatc
     monkeypatch.setattr(audit, "_safe_terminal_payload", docs.get)
     scopes = audit._recent_published_scopes()
     assert len(scopes) == 2
+    pair = (audit._fingerprint("PRIVATE-I"), audit._fingerprint("PRIVATE-S"))
+    reverse = {pair: set()}
+    docs["PRIVATE-ONE"] = dict(row, job_id="PRIVATE-ONE", incident_id="PRIVATE-I", source_job_id="PRIVATE-S")
+    docs["PRIVATE-PARTIAL"].update(job_id="PRIVATE-PARTIAL", incident_id="OTHER", source_job_id="PRIVATE-S")
+    assert len(audit._recent_published_scopes(reverse)) == 2
+    assert reverse[pair] == {audit._fingerprint("PRIVATE-ONE")}
+    assert "PRIVATE" not in str(reverse)
     original = {"completed_at_utc": "2026-12-18T12:00:00Z"}
     single = audit._legacy_scope_hint(original, ["one", "two"], scopes)
     assert single["scope_hits_in_window"] == 1 and single["scope_candidate_fingerprint"]

@@ -750,8 +750,27 @@ def _failure_evidence(result, paths, learned, automation):
     if automation is not None:
         from tools.mirror_sync.worker_control_plane import automatic_repair_result_is_eligible
         _, boundary = automatic_repair_result_is_eligible(result, automation)
+    if status == "BLOCKED" and "PROCESSING_STALE_AFTER_SINGLE_REQUEUE" in labels:
+        # A missing snapshot is not proof of lost ownership or a missing heartbeat.
+        count = result.get("_worker_stale_requeue_count")
+        details = {
+            "requeue_count_evidence": ("ONE" if type(count) is int and count == 1 else
+                                       "ABSENT" if count is None else "INCONSISTENT"),
+            "slot_recovery_recorded": isinstance(result.get("slot_recovery"), dict),
+            "timing_evidence": "UNAVAILABLE",
+        }
+        from tools.mirror_sync import worker_control_plane as control
+        start = control._parse_canonical_utc(result.get("started_at_utc"))
+        end = control._parse_canonical_utc(result.get("completed_at_utc"))
+        if start and end:
+            details["timing_evidence"] = "ORDERED" if end >= start else "INCONSISTENT"
+            if end >= start:
+                details["elapsed_seconds"] = int((end - start).total_seconds())
+    else:
+        details = {}
     return {
-        **_execution_context(result, status, checks),
+        **details,
+        **_execution_context(result, status, checks, include_trace_gap=True),
         "status": status, "classification": failure["failure_class"], "category": failure["category"],
         "blocker_codes": labels[:5], "failed_checks": sorted(failed), "exception_types": sorted(errors)[:5],
         "automation_boundary": boundary, "capability_matches": len(matches),
@@ -837,7 +856,7 @@ def _current_worker_test(checks):
             "test_symbol": tests[0].name, "test_line": line}
 
 
-def _execution_context(result, status, checks):
+def _execution_context(result, status, checks, *, include_trace_gap=False):
     context = {}
     slot = result.get("slot_class")
     if slot in ("READ_ONLY", "MUTATION"):
@@ -846,7 +865,7 @@ def _execution_context(result, status, checks):
         context.update(_reported_keyerror(checks))
         if context.get("pytest_binding") == "UNRESOLVED":
             trace = _current_worker_test(checks)
-            if trace.get("trace_scope") == "CURRENT_TEST_ONLY":
+            if include_trace_gap or trace.get("trace_scope") == "CURRENT_TEST_ONLY":
                 context.update(trace)
     if status != "GIT_LOCK_BUSY":
         return context
@@ -914,7 +933,7 @@ def _prior_evidence(incident_id, source, signature, archive, learned, lessons):
     return evidence
 
 
-def _recent_published_scopes():
+def _recent_published_scopes(reverse=None):
     """Bounded diagnostic window. Never infer a link from an overlapping change."""
     from itertools import islice
     from tools.mirror_sync import worker_control_plane as control
@@ -947,6 +966,13 @@ def _recent_published_scopes():
         if (not row or not _published_repair_verified(row) or row.get("percent_complete") != 100
                 or row.get("blockers") != [] or not control.automatic_repair_result_is_certified_successor(row)):
             continue
+        if reverse is not None and row.get("job_id") == job_id and row.get("production_touched") is False:
+            incident, source = row.get("incident_id"), row.get("source_job_id")
+            if (isinstance(incident, str) and incident and isinstance(source, str)
+                    and SAFE_JOB_ID.fullmatch(source) and source != job_id):
+                pair = (_fingerprint(incident), _fingerprint(source))
+                if pair in reverse:
+                    reverse[pair].add(_fingerprint(job_id))
         paths = row.get("files_changed")
         completed = control._parse_canonical_utc(row.get("completed_at_utc"))
         if completed and isinstance(paths, list) and paths and all(isinstance(p, str) and p for p in paths):
@@ -982,7 +1008,54 @@ def _mark_shared_candidates(links):
                 item["gap"] = "SHARED_SUCCESSOR_REQUIRES_INDIVIDUAL_EVIDENCE"
 
 
-def _history_links(pairs, candidates, source_refs, repair_references, learned) -> list[dict]:
+def _explicit_successor(reason):
+    prefix = "SUPERSEDED_BY_CERTIFIED_SUCCESSOR:"
+    if isinstance(reason, str) and reason.startswith(prefix):
+        job = reason[len(prefix):]
+        if SAFE_JOB_ID.fullmatch(job):
+            return job
+    return None
+
+
+def _published_chain(original, source, incident, repair, successor, source_refs, repair_refs, successor_refs):
+    """Read-only projection. Require the entire chain, including explicit reverse links."""
+    from tools.mirror_sync import worker_control_plane as control
+
+    if (not isinstance(repair, str) or not SAFE_JOB_ID.fullmatch(repair) or not successor
+            or original.get("job_id") != source or original.get("incident_id", incident) != incident
+            or original.get("production_touched") is not False
+            or original.get("certification") != "NOT_CERTIFIED"
+            or "FAIL" not in (original.get("quality_gate"), original.get("tests"))):
+        return {}
+    origin, fix, follow = map(_fingerprint, (source, repair, successor))
+    if (len({origin, fix, follow}) != 3
+            or source_refs.get(origin) != 1 or repair_refs.get(fix) != 1 or successor_refs.get(follow) != 1
+            or source_refs.get(fix) or source_refs.get(follow) or repair_refs.get(follow)
+            or successor_refs.get(fix) or repair_refs.get(origin) or successor_refs.get(origin)):
+        return {}
+    repaired = _safe_terminal_payload(repair)
+    later = _safe_terminal_payload(successor)
+    for job, row in ((repair, repaired), (successor, later)):
+        if (not row or row.get("job_id") != job or row.get("source_job_id") != source
+                or row.get("incident_id") != incident or row.get("production_touched") is not False
+                or row.get("quality_gate") != "PASS" or row.get("tests") != "PASS"
+                or row.get("status") != "INTEGRATED" or row.get("certification") != "CERTIFIED"
+                or row.get("blockers") != [] or row.get("percent_complete") != 100
+                or not _published_repair_verified(row)):
+            return {}
+    if (later.get("repair_job_id") != repair
+            or repaired.get("repair_job_id", repair) != repair
+            or repaired.get("successor_job_id", successor) != successor
+            or not control.automatic_repair_result_is_certified_successor(later)):
+        return {}
+    times = [control._parse_canonical_utc(r.get("completed_at_utc")) for r in (original, repaired, later)]
+    if not all(times) or not times[0] < times[1] < times[2]:
+        return {}
+    return {"gap": "NONE", "repair_job_fingerprint": fix, "successor_job_fingerprint": follow,
+            "repair_terminal_certified": True, "successor_terminal_certified": True}
+
+
+def _history_links(pairs, candidates, source_refs, repair_references, learned, successor_refs=None) -> list[dict]:
     """Report distinct evidence for direct repairs and supersessions. Never close incidents."""
     from tools.mirror_sync import worker_control_plane as control
 
@@ -996,6 +1069,7 @@ def _history_links(pairs, candidates, source_refs, repair_references, learned) -
     lessons = verified_knowledge_lessons(root) if not (root / "maintenance").is_symlink() else []
     links = []
     recent_scopes = None
+    reverse = {pair: set() for pair in pairs}
     scanned = False
     for incident_fp, source_fp in pairs:
         item = {"incident_fingerprint": incident_fp, "source_job_fingerprint": source_fp,
@@ -1029,6 +1103,9 @@ def _history_links(pairs, candidates, source_refs, repair_references, learned) -
             )
         if repair and (reason or state == "SUPERSEDED"):
             item["gap"] = "CONFLICTING_LINKS"
+            if item["source_failure_verified"] and state == "SUPERSEDED" and successor_refs:
+                item.update(_published_chain(original, source, incident_id, repair, _explicit_successor(reason),
+                                             source_refs, repair_references, successor_refs))
         elif repair:
             if (not isinstance(repair, str) or not SAFE_JOB_ID.fullmatch(repair)
                     or _fingerprint(repair) == source_fp or repair_references[_fingerprint(repair)] != 1):
@@ -1048,7 +1125,7 @@ def _history_links(pairs, candidates, source_refs, repair_references, learned) -
                         item["selected_candidate_published"] = link.get("candidate_published") is True
                 elif link.get("reason_class") in ("HEAD_ONLY", "LEGACY_NO_REFERENCE"):
                     if not scanned:
-                        recent_scopes = _recent_published_scopes()
+                        recent_scopes = _recent_published_scopes(reverse)
                         scanned = True
                     item.update(_legacy_scope_hint(original, paths, recent_scopes))
             successor = link.get("successor_job_fingerprint")
@@ -1059,6 +1136,23 @@ def _history_links(pairs, candidates, source_refs, repair_references, learned) -
             item["gap"] = "REPAIR_NOT_BOUND" if item["successor_terminal_certified"] else "SUCCESSOR_UNVERIFIED"
         else:
             item["gap"] = "NO_EXPLICIT_LINK"
+    # Reuse the one bounded read. An explicit reverse reference is a lead, never a certificate.
+    if not scanned and any(x.get("source_failure_verified") and x.get("gap") == "NO_EXPLICIT_LINK"
+                           for x in links):
+        recent_scopes = _recent_published_scopes(reverse)
+        scanned = True
+    if scanned:
+        for item in links:
+            if not item.get("source_failure_verified"):
+                continue
+            if recent_scopes is None:
+                item["reverse_search"] = "UNAVAILABLE"
+                continue
+            hits = reverse[(item["incident_fingerprint"], item["source_job_fingerprint"])]
+            item["reverse_search"] = "BOUNDED_WINDOW_ONLY"
+            item["reverse_count_in_window"] = len(hits)
+            if len(hits) == 1:
+                item["reverse_candidate_fingerprint"] = next(iter(hits))
     _mark_shared_candidates(links)
     return links
 
@@ -1089,6 +1183,7 @@ def collect(source_job_id: str | None = None) -> dict:
     repair_references: Counter[str] = Counter()
     source_refs: Counter[str] = Counter()
     pairs = _history_pairs(source_job_id) if source_job_id else None
+    successor_refs = Counter()
     candidates = {incident: [] for incident, _ in pairs or ()}
     pending: list[dict] = []
     production_flags = 0
@@ -1123,6 +1218,11 @@ def collect(source_job_id: str | None = None) -> dict:
             missing["repair_job_id"] += 1
         else:
             repair_references[_fingerprint(repair_id)] += 1
+        if pairs:
+            # Count references across the index, including incidents outside the requested sample.
+            for name in {_explicit_successor(row.get("superseded_reason")) for row in (payload, incident)}:
+                if name:
+                    successor_refs[_fingerprint(name)] += 1
         if isinstance(incident_id, str) and incident_id and _fingerprint(incident_id) in candidates:
             reason = payload.get("superseded_reason") or incident.get("superseded_reason")
             consistent = (
@@ -1177,7 +1277,7 @@ def collect(source_job_id: str | None = None) -> dict:
         )[:50],
         "pending_total": len(pending),
         "history_reconciliation": (
-            _history_links(pairs, candidates, source_refs, repair_references, learned_capabilities) if pairs else None
+            _history_links(pairs, candidates, source_refs, repair_references, learned_capabilities, successor_refs) if pairs else None
         ),
         "pending_sample": pending[:50],
         "production_touched_records": production_flags,
