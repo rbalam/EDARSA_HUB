@@ -1,0 +1,141 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "export const formatSafeConnectionError =",
+      "path": "frontend/src/pages/servidoresUtils.js",
+      "replacement": "export const apiCompanyOptions = (companies, assignments) => {\n  const assigned = new Set(assignments.map(item => String(item.empresa_id)));\n  return companies.map(company => {\n    const isAssigned = assigned.has(String(company.id));\n    const units = (Array.isArray(company.unidades_negocio) ? company.unidades_negocio : [])\n      .map(unit => unit.nombre || unit.codigo).filter(Boolean);\n    const name = company.nombre || company.codigo || String(company.id);\n    const code = company.codigo && company.codigo !== name ? ' (' + company.codigo + ')' : '';\n    const detail = units.length ? ' · ' + units.join(', ') : ' · Sin unidad vinculada en el catálogo';\n    return { id: company.id, isAssigned, label: name + code + (isAssigned ? ' · Ya asignada' : '') + detail };\n  });\n};\n\nexport const formatSafeConnectionError =",
+      "source_sha256": "0a55ff519c813eecd1335dbdf4617597ef01269a701970aa9599bf735b306fc9",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "  if (status === 403) {\n    if (detailText",
+      "path": "frontend/src/pages/servidoresUtils.js",
+      "replacement": "  if (status === 403) {\n    if (rawDetail?.error === 'PERMISO_DENEGADO') {\n      const permission = rawDetail.permiso_requerido;\n      if (['SERVIDORES_EJECUTAR', 'SERVIDORES_VER', 'SERVIDORES_EDITAR'].includes(permission)) {\n        return 'El sistema denegó el permiso ' + permission + '. Revisa los permisos efectivos de tu sesión.';\n      }\n    }\n    if (detailText",
+      "source_sha256": "84f08559a16693d65b2ffe40c760797471bad2110c148c5e86102aaae0e71ea9",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "  formatSafeConnectionError,",
+      "path": "frontend/src/pages/Servidores.js",
+      "replacement": "  formatSafeConnectionError,\n  apiCompanyOptions,",
+      "source_sha256": "dfa609a2f3e235e2253cc8e6e9f47b0825a882efc5f4b006f5f2a9fa9346c1cf",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "        nombre: emp.nombre || emp.codigo || String(emp.id)",
+      "path": "frontend/src/pages/Servidores.js",
+      "replacement": "        unidades_negocio: emp.unidades_negocio,\n        nombre: emp.nombre || emp.codigo || String(emp.id)",
+      "source_sha256": "acc40e5e85b2643a2b921c1ea48647f0bda695b11920eae0f8d82025b771e204",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "<SelectValue placeholder=\"Seleccionar unidad...\" />",
+      "path": "frontend/src/pages/Servidores.js",
+      "replacement": "<SelectValue placeholder=\"Seleccionar empresa...\" />",
+      "source_sha256": "d3548a94fbc711ce6c6c7cea7a947d0b7078ba90d0dd08ba7406e901553c32ae",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "                            {apiOperationalUnits\n                              .filter(unit => !apiAssignments.some(\n                                assignment => String(assignment.empresa_id) === String(unit.id)\n                              ))\n                              .map(unit => (\n                                <SelectItem key={unit.id} value={String(unit.id)}>\n                                  {unit.nombre || unit.codigo || unit.id}\n                                </SelectItem>\n                              ))}",
+      "path": "frontend/src/pages/Servidores.js",
+      "replacement": "                            {apiCompanyOptions(apiOperationalUnits, apiAssignments).map(option => (\n                              <SelectItem key={option.id} value={String(option.id)} disabled={option.isAssigned}>\n                                {option.label}\n                              </SelectItem>\n                            ))}",
+      "source_sha256": "c92888afe96c8fd016df03e66844141aee599acabf8de7550c0a0e4f31656de4",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    if (!editingApi?.id || !selectedApiUnitId) return;",
+      "path": "frontend/src/pages/Servidores.js",
+      "replacement": "    if (!editingApi?.id || !selectedApiUnitId) return;\n    if (apiAssignments.some(item => String(item.empresa_id) === selectedApiUnitId)) return;",
+      "source_sha256": "c74b9e075d81f40a6a771bafc9f4a2d0a6d35a41fd47deedaa16636bddc83e00",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "Unidad asignada",
+      "path": "frontend/src/pages/Servidores.js",
+      "replacement": "Empresa asignada",
+      "source_sha256": "393576e1ee752162ef7e88ee625273545eae861fa17e5a94530eb0b0fbb6fe20",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "Unidad desasignada",
+      "path": "frontend/src/pages/Servidores.js",
+      "replacement": "Empresa desasignada",
+      "source_sha256": "d7d978ea1d1b11be8296badae2adc5988109cd521abb0bd58d1255ceff9b167d",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "No se pudo asignar la unidad",
+      "path": "frontend/src/pages/Servidores.js",
+      "replacement": "No se pudo asignar la empresa",
+      "source_sha256": "7128d2bfa2bd9bd2d83b2ea656f3744a7b6c785b79957541d3cc2957407fcde5",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "const errorMsg = formatSafeConnectionError(error, 'No se pudo ejecutar la consulta de prueba.');",
+      "path": "frontend/src/pages/Servidores.js",
+      "replacement": "const errorMsg = 'Probar consulta · ' + formatSafeConnectionError(error, 'No se pudo ejecutar la consulta de prueba.');",
+      "source_sha256": "5e8293bbf8f5986ed505d1bfd26210f6f41de43f5432673eada84f58140915f4",
+      "type": "replace_text"
+    },
+    {
+      "content": "from pathlib import Path\nimport subprocess\n\n\ndef test_company_options_and_permission_message():\n    pages = Path(__file__).resolve().parents[2] / \"frontend/src/pages\"\n    source = (pages / \"servidoresUtils.js\").read_text(encoding=\"utf-8\")\n    view = (pages / \"Servidores.js\").read_text(encoding=\"utf-8\")\n    assert \"disabled={option.isAssigned}\" in view\n    assert \"apiCompanyOptions(apiOperationalUnits, apiAssignments)\" in view\n    checks = \"\"\"\nimport assert from \"node:assert/strict\";\nconst rows = apiCompanyOptions([{id:6,nombre:\"DOGHAUS\"},{id:7,nombre:\"Otra\",unidades_negocio:[{nombre:\"Local\"}]}],[{empresa_id:\"6\"}]);\nassert.equal(rows.length,2);\nassert.equal(rows[0].isAssigned,true);\nassert.match(rows[0].label,/DOGHAUS · Ya asignada · Sin unidad/);\nassert.equal(rows[1].isAssigned,false);\nassert.match(rows[1].label,/Local/);\nassert.equal(apiCompanyOptions([{id:6}],[])[0].isAssigned,false);\nconst denial = permission => formatSafeConnectionError({response:{status:403,data:{detail:{error:\"PERMISO_DENEGADO\",permiso_requerido:permission,mensaje:\"private\"}}}});\nassert.match(denial(\"SERVIDORES_EJECUTAR\"),/SERVIDORES_EJECUTAR/);\nassert.doesNotMatch(denial(\"other\"),/private|other/);\n\"\"\"\n    subprocess.run([\"node\", \"--input-type=module\"], input=source + checks,\n                   text=True, check=True, timeout=20)\n",
+      "path": "backend/tests/test_api_company_selector_and_query_denial.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-DOGHAUS-PREVIEW-EMPRESA-TESTQUERY-20261221-R1",
+  "checks": [
+    {
+      "paths": [
+        "backend/tests/test_api_company_selector_and_query_denial.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_api_company_selector_and_query_denial.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-8F9778BC23EC26890C1767CD",
+  "mode": "MUTATION",
+  "objective": "Mostrar empresas ya asignadas y sus unidades del catálogo en Editar API, impedir doble asignación y distinguir permisos denegados en Probar consulta. Solo Desarrollo sin SQL, cambios RBAC, 8018 ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
