@@ -627,6 +627,7 @@ def _proyeccion_por_turnos(fecha, operaciones):
         if codigo in historia and dia.weekday() == fecha.weekday() and fila["ventas"] is not None:
             historia[codigo].append((dia.isoformat(), Decimal(str(fila["ventas"]))))
     detalle = {}
+    acumulado = Decimal(0)
     suma = Decimal(0)
     for codigo, actual in operaciones.items():
         try:
@@ -635,19 +636,26 @@ def _proyeccion_por_turnos(fecha, operaciones):
         except (RuntimeError, ValueError, KeyError):
             pendiente = None
         muestras = historia[codigo][:3]
+        meta_corte = None
         importe = None
         if pendiente is not None and (muestras or pendiente == 0):
             promedio = mean(v for _, v in muestras) if muestras else Decimal(0)
             importe = (Decimal(str(actual["ventas"])) + max(Decimal(0), promedio)
                        * Decimal(str(pendiente))).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
             suma += importe
+            if muestras:
+                meta_corte = (max(Decimal(0), promedio) * (Decimal(1) - Decimal(str(pendiente)))).quantize(
+                    Decimal("0.01"), rounding=ROUND_HALF_UP)
+                acumulado += meta_corte
         detalle[codigo] = {
+            "proyeccion_al_corte": float(meta_corte) if meta_corte is not None else None,
             "actual": actual, "proyeccion_total": float(importe) if importe is not None else None,
             "fraccion_pendiente": pendiente, "fechas_referencia": [d for d, _ in muestras],
         }
     completa = bool(detalle) and all(x["proyeccion_total"] is not None for x in detalle.values())
     n = min((len(x["fechas_referencia"]) for x in detalle.values()), default=0)
     return {
+        "proyeccion_al_corte": float(acumulado) if completa and n else None,
         "ventas_reales": round(sum(x["ventas"] for x in operaciones.values()), 2),
         "proyeccion_total": float(suma) if completa else None,
         "metodo": "VENTAS_MAS_PROMEDIO_EQUIVALENTE_PRORRATEADO_POR_TURNOS",

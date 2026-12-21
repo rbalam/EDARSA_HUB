@@ -455,8 +455,8 @@ const UnidadCard = ({ unidad, onClick, esMultiMes = false, modoVentasDia = false
           )}
           {hasValidData && (
             <div className="flex justify-between items-center">
-              <span className="text-xs text-zinc-500">Proyección</span>
-              <span className="font-semibold text-orange-600">{unidad.en_conciliacion ? 'En conciliación' : formatCurrency(unidad.proyeccion)}</span>
+              <span className="text-xs text-zinc-500">{modoVentasDia ? 'Proyección al corte' : 'Proyección'}</span>
+              <span className="font-semibold text-orange-600">{unidad.en_conciliacion ? 'En conciliación' : modoVentasDia ? (unidad.proyeccion_al_corte == null ? 'Sin base disponible' : formatCurrency(unidad.proyeccion_al_corte)) : formatCurrency(unidad.proyeccion)}</span>
             </div>
           )}
 
@@ -701,14 +701,14 @@ const DetalleUnidad = ({ unidad, onClose, mes, anio, modoVentasDia = false, temp
                 <CardContent className="p-3 text-center">
                   <div className="flex items-center justify-center gap-2 mb-1">
                     <Target className="h-4 w-4 text-orange-600" />
-                    <span className="text-xs text-zinc-600">{modoVentasDia ? 'Proyección del día' : 'Proyección'}</span>
+                    <span className="text-xs text-zinc-600">{modoVentasDia ? 'Proyección al corte' : 'Proyección'}</span>
                   </div>
-                  <p className="text-xl font-bold text-orange-600">{unidad.en_conciliacion ? 'En conciliación' : formatCurrency(unidad.proyeccion)}</p>
-                  <p className="text-xs text-zinc-500">{unidad.en_conciliacion ? 'Corte pendiente de validar' : modoVentasDia ? 'Estimador canónico' : 'Mes completo'}</p>
-                  <div className="flex justify-center gap-2 mt-1">
+                  <p className="text-xl font-bold text-orange-600">{unidad.en_conciliacion ? 'En conciliación' : modoVentasDia ? (unidad.proyeccion_al_corte == null ? 'Sin base disponible' : formatCurrency(unidad.proyeccion_al_corte)) : formatCurrency(unidad.proyeccion)}</p>
+                  <p className="text-xs text-zinc-500">{unidad.en_conciliacion ? 'Corte pendiente de validar' : modoVentasDia ? 'Promedio histórico por tiempo de servicio' : 'Mes completo'}</p>
+                  {!modoVentasDia && <div className="flex justify-center gap-2 mt-1">
                     <span className="text-xs">{modoVentasDia ? 'vs Día Ant:' : 'vs Mes:'} <VariacionBadge valor={unidad.var_proy_vs_mes ?? unidad.var_vs_mes_ant ?? null} /></span>
                     <span className="text-xs">{modoVentasDia ? 'vs Año Ant:' : 'vs Año:'} <VariacionBadge valor={unidad.var_proy_vs_año ?? unidad.var_vs_año_ant ?? null} /></span>
-                  </div>
+                  </div>}
                 </CardContent>
               </Card>
             </div>
@@ -1942,7 +1942,7 @@ export default function TableroEjecutivo() {
                     </p>
 
                     <p className="text-2xl font-bold text-orange-400">
-                      {data.totales.en_conciliacion ? 'En conciliación' : formatCurrency(projection.value)}
+                      {data.totales.en_conciliacion ? 'En conciliación' : projection.value == null ? '—' : formatCurrency(projection.value)}
                     </p>
 
                     <p className="text-xs text-zinc-400 mt-1">

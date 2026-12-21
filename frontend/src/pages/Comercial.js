@@ -1015,9 +1015,9 @@ function DashboardVentas({ servers, unidadesNegocio, selectedUnidad, setSelected
                     <p className="text-2xl font-bold text-green-600">{formatCurrency(kpis.ventas_periodo, periodo === 'dia' ? 2 : 0)}</p>
                     {periodo === 'dia' && kpis.proyeccion_dia && (
                       <p className="text-sm font-medium" data-testid="proyeccion-comercial-dia">
-                        Proyección del día{' '}
-                        {kpis.proyeccion_dia.estado === 'VIGENTE' && kpis.proyeccion_dia.importe != null
-                          ? formatCurrency(kpis.proyeccion_dia.importe, 2)
+                        Proyección al corte{' '}
+                        {kpis.proyeccion_dia.estado === 'VIGENTE' && kpis.proyeccion_dia.al_corte != null
+                          ? formatCurrency(kpis.proyeccion_dia.al_corte, 2)
                           : ({ EN_CONCILIACION: 'En conciliación', SIN_BASE: 'Sin base disponible' }[kpis.proyeccion_dia.estado] || 'No disponible')}
                         {kpis.proyeccion_dia.corte_local && (
                           <span className="block text-xs text-zinc-500">Corte local {kpis.proyeccion_dia.corte_local.replace('T', ' ').slice(0, 16)}</span>

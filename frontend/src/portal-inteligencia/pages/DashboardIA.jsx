@@ -88,7 +88,7 @@ export default function DashboardIA({ unidadSeleccionada, onNavigate, periodo = 
       paxPromedio: Number(kpis.pax_promedio || 0),
       ventasDia: {
         estado: result.ventas_dia_actual?.estado,
-        proyeccion: result.ventas_dia_actual?.proyeccion?.proyeccion_total,
+        proyeccion: result.ventas_dia_actual?.proyeccion?.proyeccion_al_corte,
         ventas: Number(kpisDia.ventas_totales || 0),
         propinas: Number(kpisDia.propinas_total || 0),
         cheques: Number(kpisDia.cheques_total || 0),
@@ -223,7 +223,7 @@ export default function DashboardIA({ unidadSeleccionada, onNavigate, periodo = 
           <div><p className="text-slate-500">Propinas</p><p className="text-xl font-bold text-white">{money2(data.ventasDia?.propinas)}</p></div>
           <div><p className="text-slate-500">Cheques</p><p className="text-xl font-bold text-white">{Number(data.ventasDia?.cheques || 0).toLocaleString()}</p></div>
           <div><p className="text-slate-500">PAX</p><p className="text-xl font-bold text-white">{Number(data.ventasDia?.pax || 0).toLocaleString()}</p></div>
-          <div><p className="text-slate-500">Proyección del día</p><p className="text-xl font-bold text-white">{data.ventasDia?.proyeccion == null ? 'Sin base disponible' : money2(data.ventasDia.proyeccion)}</p></div>
+          <div><p className="text-slate-500">Proyección al corte</p><p className="text-xl font-bold text-white">{data.ventasDia?.proyeccion == null ? 'Sin base disponible' : money2(data.ventasDia.proyeccion)}</p></div>
         </div>
         )}
       </div>

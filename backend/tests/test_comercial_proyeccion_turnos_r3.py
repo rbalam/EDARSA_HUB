@@ -26,6 +26,15 @@ def test_consolidado_y_unidad_sobre_promedio(monkeypatch):
     monkeypatch.setattr(ventana, "get_operational_datetime_range_for_fecha_operacion",
                         lambda u,d: (None,None,dict(turnos=[turno(10,20)])))
     r = rutas._proyeccion_por_turnos(d, ventas)
+    assert r["proyeccion_al_corte"] == 173650.05
+    assert all(u["proyeccion_al_corte"] == 34730.01 for u in r["por_unidad"].values())
+    monkeypatch.setattr(ventana, "get_mexico_now", lambda: datetime(2026,12,21,14))
+    assert rutas._proyeccion_por_turnos(d, ventas)["por_unidad"]["A"]["proyeccion_al_corte"] == 27784.0
+    originales = filas[:]
+    filas[:] = [f for f in filas if f["unidad_negocio_id"] != "A"]
+    assert rutas._proyeccion_por_turnos(d, ventas)["proyeccion_al_corte"] is None
+    filas[:] = originales
+    monkeypatch.setattr(ventana, "get_mexico_now", lambda: datetime(2026,12,21,15))
     assert r["por_unidad"]["A"]["proyeccion_total"] == 110990.01
     assert sum(Decimal(str(x["proyeccion_total"])) for x in r["por_unidad"].values()) == Decimal(str(r["proyeccion_total"]))
     assert r["proyeccion_total"] == 394626.05

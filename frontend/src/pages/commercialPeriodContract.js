@@ -120,7 +120,7 @@ export const resolverPresentacionProyeccion = (data, esMultiMes = false) => {
     || data?.proyeccion_semantica
     || null;
 
-  if (projection) {
+  if (projection && !data?.periodo?.modo_ventas_dia) {
     return {
       enabled: Boolean(projection.enabled),
       status: projection.status || 'NOT_APPLICABLE',
@@ -140,17 +140,15 @@ export const resolverPresentacionProyeccion = (data, esMultiMes = false) => {
   const hasBackendProjection = backendProjection !== null && backendProjection !== undefined;
 
   if (isCurrentOperation) {
-    if (hasBackendProjection) {
+    if (Number.isFinite(data?.totales?.proyeccion_al_corte)) {
       return {
         enabled: true,
         status: 'IN_PROGRESS',
-        title: data?.periodo?.etiquetas?.titulo_proyeccion || 'Proyección del día',
-        subtitle: data?.totales?.proyeccion_confianza
-          ? `Estimador canónico (${data.totales.proyeccion_confianza})`
-          : 'Estimador canónico por días equivalentes',
-        value: backendProjection,
-        comparisonValue: data?.totales?.var_proy_vs_año ?? data?.totales?.var_proy_vs_mes ?? null,
-        comparisonLabel: data?.totales?.var_proy_vs_año != null ? 'vs Día Año Ant.' : 'vs Día Ant.',
+        title: 'Proyección al corte',
+        subtitle: 'Promedio histórico por tiempo de servicio',
+        value: data.totales.proyeccion_al_corte,
+        comparisonValue: null,
+        comparisonLabel: null,
       };
     }
 
@@ -245,7 +243,7 @@ export const proyeccionComercialHoy = (contrato, codigo, fecha, kpis) => {
     return { estado: 'EN_CONCILIACION' };
   }
   if (!Number.isFinite(unidad.proyeccion_total)) return { estado: 'SIN_BASE' };
-  return { estado: 'VIGENTE', importe: unidad.proyeccion_total, corte_local: proy.corte_local };
+  return { estado: 'VIGENTE', al_corte: unidad.proyeccion_al_corte ?? null, importe: unidad.proyeccion_total, corte_local: proy.corte_local };
 };
 
 export const aplicarContratoPeriodo = (responseData, contratoGeneral, contratosUnidad = {}) => {
@@ -260,6 +258,7 @@ export const aplicarContratoPeriodo = (responseData, contratoGeneral, contratosU
   const coincide = coincideCorteDiario;
   const pendiente = base => ({
     ...base, en_conciliacion: true, proyeccion: null, proyeccion_detalle: [],
+      proyeccion_al_corte: null,
     proyeccion_metodo: null, proyeccion_confianza: null,
     var_vs_mes_ant: null, var_vs_año_ant: null, var_pax_mes: null, var_pax_año: null,
     var_cheques_mes: null, var_cheques_año: null, var_proy_vs_mes: null, var_proy_vs_año: null,
@@ -301,6 +300,7 @@ export const aplicarContratoPeriodo = (responseData, contratoGeneral, contratosU
       ...(responseData.totales || {}),
       ...promediosDelPeriodo(responseData.totales, contrato.actual || {}),
       proyeccion: proyeccion.proyeccion_total ?? responseData.totales?.proyeccion ?? null,
+      proyeccion_al_corte: proyeccion.proyeccion_al_corte ?? null,
       var_vs_mes_ant: inmediato.var_ventas ?? responseData.totales?.var_vs_mes_ant ?? null,
       var_vs_año_ant: anual.var_ventas ?? responseData.totales?.var_vs_año_ant ?? null,
       var_pax_mes: inmediato.var_pax ?? responseData.totales?.var_pax_mes ?? null,
@@ -347,6 +347,7 @@ export const aplicarContratoPeriodo = (responseData, contratoGeneral, contratosU
       ...unidad,
       ...promediosDelPeriodo(unidad, contratoUnidad.actual || {}),
       proyeccion: proyUnidad.proyeccion_total ?? unidad.proyeccion ?? null,
+      proyeccion_al_corte: parte?.proyeccion_al_corte ?? null,
       var_vs_mes_ant: compInmediato.var_ventas ?? unidad.var_vs_mes_ant ?? null,
       var_vs_año_ant: compAnual.var_ventas ?? unidad.var_vs_año_ant ?? null,
       var_pax_mes: compInmediato.var_pax ?? unidad.var_pax_mes ?? null,
