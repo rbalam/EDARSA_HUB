@@ -1,0 +1,98 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "COMERCIAL_SR_OPEN_TRACE_V1 = \"COMERCIAL_SR_OPEN_TRACE_V1\"",
+      "path": "tools/mirror_sync/readonly_audit_profiles.py",
+      "replacement": "COMERCIAL_SR_OPEN_TRACE_V1 = \"COMERCIAL_SR_OPEN_TRACE_V1\"\nCOMERCIAL_SR_TICKET_TRACE_V1 = \"COMERCIAL_SR_TICKET_TRACE_V1\"",
+      "source_sha256": "8d5f20c229156340df4d74201ff483d7736c9f963b292703452f22722ff6db5a",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    COMERCIAL_SR_OPEN_TRACE_V1,\n",
+      "path": "tools/mirror_sync/readonly_audit_profiles.py",
+      "replacement": "    COMERCIAL_SR_TICKET_TRACE_V1,\n    COMERCIAL_SR_OPEN_TRACE_V1,\n",
+      "source_sha256": "b6bf0e6334a4e51169492db69335bb9f27fdaa3fb050efbe45a09a5409bf4fea",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    COMERCIAL_SR_OPEN_TRACE_V1,\n",
+      "path": "backend/modules/worker_ingress/semantic_capabilities.py",
+      "replacement": "    COMERCIAL_SR_TICKET_TRACE_V1,\n    COMERCIAL_SR_OPEN_TRACE_V1,\n",
+      "source_sha256": "8fa99d5be55c35a7bbb4c536a6814aaa2aaa8dfd3c20223357df64ea5ac4710a",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    if name == COMERCIAL_SR_OPEN_TRACE_V1:",
+      "path": "tools/mirror_sync/readonly_audit_profiles.py",
+      "replacement": "    if name == COMERCIAL_SR_TICKET_TRACE_V1:\n        return [{\n            \"type\": \"sql_readonly_audit\", \"source\": \"EDARSAHUB\", \"max_rows\": 100,\n            \"queries\": [\n                {\"name\": \"sr_ticket_identity\", \"sql\": \"SELECT DB_NAME() AS db_name,SUSER_SNAME() AS login_name,USER_NAME() AS db_user\"},\n                {\"name\": \"sr_ticket_dates\", \"sql\": \"\"\"WITH jornadas AS (\n SELECT u.codigo, a.fecha_operacion dia, a.snapshot_timestamp marca,\n a.tickets_cerrados_dia n, a.ventas_cerradas_dia monto,\n ROW_NUMBER() OVER(PARTITION BY u.id ORDER BY a.fecha_operacion DESC,a.snapshot_timestamp DESC,a.id DESC) rn\n FROM dbo.Unidades_Negocio u JOIN dbo.Comercial_Ventas_Dia_Abiertas_v2 a ON a.unidad_negocio_id=u.codigo\n WHERE u.activo=1 AND UPPER(u.system_type) LIKE '%SOFT%' AND a.tickets_cerrados_dia>0\n), tickets AS (\n SELECT j.codigo,j.dia,j.marca,j.n,j.monto,d.id_transaccion,d.numero_ticket,\n MIN(d.ticket_fecha) apertura,MAX(d.ticket_fecha) ultima_apertura,\n MIN(d.ticket_fecha_cierre) cierre,MAX(d.ticket_fecha_cierre) ultimo_cierre,\n MIN(d.fecha_hora) primera_marca_detalle,MAX(d.fecha_hora) ultima_marca_detalle,\n MIN(d.ticket_total) total_min,MAX(d.ticket_total) total_max,SUM(d.importe_neto) neto_lineas,\n COUNT(d.numero_ticket) lineas\n FROM jornadas j LEFT JOIN dbo.Comercial_Inteligencia_VentasDetalleProducto d\n ON d.unidad_negocio_id=j.codigo AND d.fecha_operacion=j.dia AND ISNULL(d.activo,1)=1\n AND d.es_kpi_valido=1 AND ISNULL(d.cancelado_origen,0)=0\n WHERE j.rn<=7\n GROUP BY j.codigo,j.dia,j.marca,j.n,j.monto,d.id_transaccion,d.numero_ticket\n)\nSELECT TOP (100) t.*,hist.otras_jornadas,COUNT(*) OVER() AS total_rows\nFROM tickets t OUTER APPLY (\n SELECT COUNT(DISTINCT f.fecha_operacion) otras_jornadas FROM dbo.Comercial_Inteligencia_VentasDetalleProducto f\n WHERE f.unidad_negocio_id=t.codigo AND f.id_transaccion=t.id_transaccion AND f.numero_ticket=t.numero_ticket\n AND f.fecha_operacion>=DATEADD(day,-7,t.dia) AND f.fecha_operacion<t.dia\n AND ISNULL(f.activo,1)=1 AND f.es_kpi_valido=1 AND ISNULL(f.cancelado_origen,0)=0\n) hist ORDER BY t.dia DESC,t.n,t.codigo,t.numero_ticket,t.id_transaccion\"\"\"},\n                {\"name\": \"sr_ticket_date_fields\", \"sql\": \"SELECT name FROM sys.columns WHERE object_id=OBJECT_ID('dbo.Comercial_Inteligencia_VentasDetalleProducto') AND (name LIKE '%fecha%' OR name LIKE '%hora%' OR name LIKE '%corte%' OR name LIKE '%turno%' OR name LIKE '%comanda%') ORDER BY name\"},\n            ],\n        }]\n    if name == COMERCIAL_SR_OPEN_TRACE_V1:",
+      "source_sha256": "77a5847f2a5af78c4adde334baab51e7c0f172a44a79226d05090cf123e608cf",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "register_sql_readonly_profile(\n    SqlReadonlyProfile(\n        profile_code=COMERCIAL_SR_OPEN_TRACE_V1,",
+      "path": "backend/modules/worker_ingress/semantic_capabilities.py",
+      "replacement": "register_sql_readonly_profile(\n    SqlReadonlyProfile(\n        profile_code=COMERCIAL_SR_TICKET_TRACE_V1,\n        description=\"SoftRestaurant por folio en siete jornadas con ventas cerradas. Las marcas del detalle no acreditan comanda ni corte.\",\n        bounded_contexts=(\"COMERCIAL_ANALYTICS\",),\n        source=\"EDARSAHUB\", login_policy=\"HRLectura\", read_only=True,\n        queries=tuple(build_readonly_audit_checks(COMERCIAL_SR_TICKET_TRACE_V1)[0][\"queries\"]),\n    )\n)\n\nregister_sql_readonly_profile(\n    SqlReadonlyProfile(\n        profile_code=COMERCIAL_SR_OPEN_TRACE_V1,",
+      "source_sha256": "6b754aa2fbc4dad5885ad8245eb16dfc85961039e2dd7ba3b9c695e466dc2c4a",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "def test_sr_open_trace_is_readonly_bounded_and_aggregate_only():",
+      "path": "backend/tests/test_comercial_kpi_intraday_parity_profile_contract.py",
+      "replacement": "def test_sr_ticket_trace_readonly():\n    code = profiles.COMERCIAL_SR_TICKET_TRACE_V1\n    profile = caps.sql_readonly_profiles()[code]\n    assert profile.login_policy == \"HRLectura\" and profile.read_only\n    assert profile.source == \"EDARSAHUB\" and profile.bounded_contexts == (\"COMERCIAL_ANALYTICS\",)\n    assert profiles.is_allowed_readonly_audit_profile(code)\n    job = caps._sql_readonly_profile_audit_builder({\"bounded_context\": \"COMERCIAL_ANALYTICS\", \"constraints\": {\"profile_code\": code}})\n    assert job[\"actions\"] == [] and job[\"checks\"][0][\"queries\"] == list(profile.queries)\n    sql = profile.queries[1][\"sql\"]\n    assert len(sql) <= 4000 and \"TOP (100)\" in sql and \"j.rn<=7\" in sql\n    assert \"MAX(d.ticket_total)\" in sql and \"SUM(d.ticket_total)\" not in sql\n    assert \"ticket_fecha_cierre\" in sql and \"cancelado_origen\" in sql\n\n\ndef test_sr_open_trace_is_readonly_bounded_and_aggregate_only():",
+      "source_sha256": "8cd313ad6b3ffcc8b3b41cee036ac1b5d0497feddd2b895fa7cdc4685d177dbd",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-COMERCIAL-ESTELAR-4800-TRACE-V1",
+  "checks": [
+    {
+      "paths": [
+        "tools/mirror_sync/readonly_audit_profiles.py",
+        "backend/modules/worker_ingress/semantic_capabilities.py",
+        "backend/tests/test_comercial_kpi_intraday_parity_profile_contract.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_comercial_kpi_intraday_parity_profile_contract.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-0EE67C20D80F083503253967",
+  "mode": "MUTATION",
+  "objective": "Trazabilidad individual de cheques SoftRestaurant con HRLectura en Desarrollo sin LIVE ni cambios comerciales",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMERCIAL_ANALYTICS",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "COMERCIAL_ANALYTICS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
