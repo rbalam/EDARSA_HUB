@@ -1,0 +1,1123 @@
+{
+  "base_sha": "5643c895ab02004c824b8b269942ded1d3c47d8d",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-21T17:01:00Z",
+  "execution_base_sha": "5643c895ab02004c824b8b269942ded1d3c47d8d",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-4D804768F206831233F1DA07",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-21T17:01:20Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "backend.modules.comercial_v2",
+            "connections": [],
+            "file_sha256": "6358b6227cfffb680c785ed5def1e8ddb09d087e1ebf5e6717394dd4237a9cd0",
+            "helpers": [],
+            "imports": [],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "tempcheques"
+            ],
+            "path": "backend/modules/comercial_v2/README.md",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "6358b6227cfffb680c785ed5def1e8ddb09d087e1ebf5e6717394dd4237a9cd0",
+            "size_bytes": 3706,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.comercial_v2",
+            "connections": [],
+            "file_sha256": "34c47de3bb4b5f3f71f9008bfd8574daa85314bacc6315dc5029e81843f7f66c",
+            "helpers": [],
+            "imports": [
+              "core.corporate_filters.service",
+              "core.unidades_service",
+              "datetime",
+              "decimal",
+              "hashlib",
+              "schemas",
+              "typing"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "tempcheques"
+            ],
+            "path": "backend/modules/comercial_v2/mappers.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "34c47de3bb4b5f3f71f9008bfd8574daa85314bacc6315dc5029e81843f7f66c",
+            "size_bytes": 12258,
+            "symbols": [
+              "calcular_hash_origen",
+              "calcular_hash_origen_mpro",
+              "calcular_hash_ventas_abiertas",
+              "map_mpro_ventas_abiertas",
+              "map_mpro_ventas_cerradas",
+              "map_softrestaurant_ventas_abiertas",
+              "map_softrestaurant_ventas_cerradas",
+              "safe_decimal",
+              "safe_int"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.comercial_v2",
+            "connections": [],
+            "file_sha256": "110bdb92baba697b8081f51fe2f913a3769fd5d0751c9de9c0f40c691e6442ba",
+            "helpers": [],
+            "imports": [
+              "core.config.edarsahub_config",
+              "core.corporate_filters.service",
+              "core.db",
+              "core.server_registry",
+              "core.text_normalizer",
+              "core.unidades_service",
+              "core.utils.operational_window",
+              "datetime",
+              "decimal",
+              "logging",
+              "os",
+              "pytz",
+              "schemas",
+              "traceback",
+              "typing",
+              "uuid"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "detalle_abiertas_json",
+              "upsert_ventas_dia_abiertas"
+            ],
+            "path": "backend/modules/comercial_v2/repository_comercial_edarsahub.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "110bdb92baba697b8081f51fe2f913a3769fd5d0751c9de9c0f40c691e6442ba",
+            "size_bytes": 28435,
+            "symbols": [
+              "_execute_query",
+              "_get_edarsahub_config",
+              "_nvarchar_literal",
+              "_ventas_dia_supports_detalle_json",
+              "get_kpis_diarios_v2",
+              "get_last_sync_log",
+              "get_stats_by_unidad_v2",
+              "get_stats_kpis_diarios_v2",
+              "get_sucursales_mpro",
+              "get_unidades_negocio_config",
+              "insert_sync_log",
+              "upsert_kpi_diario",
+              "upsert_ventas_dia_abiertas"
+            ],
+            "tables_referenced": [
+              "Comercial_KPIs_Diarios_v2",
+              "Comercial_Ventas_Dia_Abiertas_v2",
+              "Servidores_Conexiones",
+              "Unidades_Negocio"
+            ]
+          },
+          {
+            "candidate_ownership": "backend.modules.comercial_v2",
+            "connections": [
+              "get_sql_connection",
+              "sql_first"
+            ],
+            "file_sha256": "984fd8bd86b59da57f3c08838ddfa8367dcd32b87155fd63b5088323d6359885",
+            "helpers": [
+              "get_sql_connection"
+            ],
+            "imports": [
+              "core.corporate_filters.service",
+              "core.db",
+              "core.kpis_canonicos.service",
+              "core.sql_first.db",
+              "core.unidades_service",
+              "core.utils.operational_window",
+              "datetime",
+              "decimal",
+              "json",
+              "logging",
+              "modules.comercial_v2.ticket_contract",
+              "os",
+              "typing",
+              "uuid"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "detalle_abiertas_json",
+              "folio_origen",
+              "tempcheques"
+            ],
+            "path": "backend/modules/comercial_v2/repository_readonly.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "984fd8bd86b59da57f3c08838ddfa8367dcd32b87155fd63b5088323d6359885",
+            "size_bytes": 41130,
+            "symbols": [
+              "_execute_readonly_query",
+              "_overlay_softrestaurant_intraday_from_detail_json",
+              "_range_requires_current_day_exclusion",
+              "_resolver_unidades_abiertas",
+              "_sql_quote",
+              "_unidad_filter_abiertas",
+              "_unidad_filter_runtime",
+              "check_v2_health",
+              "get_comparativos_diarios",
+              "get_kpis_diarios",
+              "get_kpis_diarios_agregados",
+              "get_kpis_mensuales",
+              "get_kpis_por_unidad",
+              "get_last_sync_by_unidad",
+              "get_sync_status",
+              "get_ultimas_fechas_operacion_abiertas",
+              "get_unidades_disponibles",
+              "get_ventas_dia_abiertas"
+            ],
+            "tables_referenced": [
+              "Comercial_KPIs_Diarios_v2",
+              "Comercial_Ventas_Dia_Abiertas_v2",
+              "vw_Comercial_KPIs_Diarios_v2_Runtime"
+            ]
+          },
+          {
+            "candidate_ownership": "backend.modules.comercial_v2",
+            "connections": [],
+            "file_sha256": "e7d13ab0b3806d9f702fbad1c45fd322cf9fff3f99e462f88686c0cdbe28b036",
+            "helpers": [],
+            "imports": [
+              "core.corporate_filters.service",
+              "core.unidades_service",
+              "datetime",
+              "decimal",
+              "enum",
+              "pydantic",
+              "typing"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "detalle_abiertas_json",
+              "tempcheques"
+            ],
+            "path": "backend/modules/comercial_v2/schemas.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "e7d13ab0b3806d9f702fbad1c45fd322cf9fff3f99e462f88686c0cdbe28b036",
+            "size_bytes": 7050,
+            "symbols": [
+              "Config",
+              "ConnectionStatus",
+              "FuenteOriginal",
+              "KPIsDiariosInput",
+              "KPIsDiariosV2",
+              "SistemaOrigen",
+              "SyncLogV2",
+              "SyncResult",
+              "SyncRunType",
+              "SyncStatus",
+              "UnidadNegocioConfig",
+              "VentasDiaAbiertasInput",
+              "VentasDiaAbiertasV2"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.comercial_v2",
+            "connections": [
+              "sql_first"
+            ],
+            "file_sha256": "40c44e823b60010c8d2d6233babd1422739e31e1cc4d5f9e4ecedf235b3c69b8",
+            "helpers": [],
+            "imports": [
+              "collections",
+              "core.connections.pos_runtime_resolver",
+              "core.server_registry",
+              "core.sql_first.connection_factory",
+              "core.unidades_service",
+              "datetime",
+              "decimal",
+              "logging",
+              "mappers",
+              "mpro_closed_api",
+              "repository_comercial_edarsahub",
+              "schemas",
+              "sys",
+              "time",
+              "typing",
+              "uuid"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "tempcheques",
+              "upsert_ventas_dia_abiertas"
+            ],
+            "path": "backend/modules/comercial_v2/sync_comercial_edarsahub.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "40c44e823b60010c8d2d6233babd1422739e31e1cc4d5f9e4ecedf235b3c69b8",
+            "size_bytes": 36609,
+            "symbols": [
+              "_agrupar_ventas_cerradas_por_fecha_operacion",
+              "_get_config_canonica_por_codigo",
+              "_get_config_value",
+              "_is_metric_key_for_operational_group",
+              "_is_number_for_operational_group",
+              "_normalizar_distinct_key",
+              "_normalizar_fecha_hora_value",
+              "_normalizar_fecha_operacion_value",
+              "_recalcular_derivados_ventas_cerradas",
+              "_resolver_unidad_negocio_pk_from_config",
+              "_resolver_unidad_negocio_pk_obligatoria",
+              "_row_to_dict",
+              "_sync_codigos_unidades_activas",
+              "_validar_payload_kpi_unidad_pk",
+              "build_softrestaurant_ventas_cerradas_query",
+              "execute_query_on_server",
+              "get_server_connection_config",
+              "sync_mpro_ventas_cerradas",
+              "sync_softrestaurant_ventas_cerradas",
+              "sync_todas_unidades_ventas_cerradas",
+              "sync_unidad_ventas_cerradas",
+              "test_sync_una_unidad_mpro",
+              "test_sync_una_unidad_softrestaurant"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.comercial_v2",
+            "connections": [],
+            "file_sha256": "4831535d746e21629708572b4b7da650678a1ab8660ecd2076c2bcdb7f4c7f83",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "datetime",
+              "decimal",
+              "json",
+              "modules.comercial_v2.ticket_contract",
+              "typing"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "detalle_abiertas_json",
+              "folio_origen",
+              "tempcheques"
+            ],
+            "path": "backend/modules/comercial_v2/ticket_snapshot.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "4831535d746e21629708572b4b7da650678a1ab8660ecd2076c2bcdb7f4c7f83",
+            "size_bytes": 56720,
+            "symbols": [
+              "_json_default",
+              "_number",
+              "serialize_open_detail_rows"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.comercial_analytics",
+            "connections": [],
+            "file_sha256": "993fce1a46094fa4a89033a6e4bbb127fe5d441420c6dc3b37d9ff93cd42f0e3",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "core.utils.operational_window",
+              "datetime",
+              "modules.comercial_v2.repository_readonly",
+              "operational_service",
+              "typing"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "soft_previous_date_after_cut_open_only",
+              "tempcheques"
+            ],
+            "path": "backend/modules/comercial_analytics/repository_operational.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "993fce1a46094fa4a89033a6e4bbb127fe5d441420c6dc3b37d9ff93cd42f0e3",
+            "size_bytes": 14723,
+            "symbols": [
+              "OperationalDateResolutionError",
+              "_apply_current_display_policy",
+              "_normalize_date",
+              "_required",
+              "_snapshot_rows",
+              "_zero_closed_portion",
+              "build_current_operation",
+              "resolve_current_operational_context",
+              "resolve_current_operational_date"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.comercial_analytics",
+            "connections": [],
+            "file_sha256": "8cb0cd071d57c72ac096a46e9894f000f8df44b77bec4fa1139ad3d44d1c3276",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "core.db",
+              "core.server_registry",
+              "datetime",
+              "modules.comercial.ticket_service",
+              "modules.comercial_v2.ticket_contract",
+              "ticket_identity",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "detalle_abiertas_json"
+            ],
+            "path": "backend/modules/comercial_analytics/repository_tickets.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "8cb0cd071d57c72ac096a46e9894f000f8df44b77bec4fa1139ad3d44d1c3276",
+            "size_bytes": 35547,
+            "symbols": [
+              "_date_string",
+              "_ensure_unit_allowed",
+              "_execute",
+              "_execute_readonly_query_params",
+              "_fallback_ticket_from_comercial",
+              "_latest_snapshot_operation_date",
+              "_list_current_day_with_comercial_merge",
+              "_normalize_allowed_units",
+              "_required",
+              "get_ticket_detail",
+              "list_discounts",
+              "list_tickets",
+              "summarize_current_day_tickets"
+            ],
+            "tables_referenced": [
+              "Comercial_Ventas_Dia_Abiertas_v2"
+            ]
+          },
+          {
+            "candidate_ownership": "backend.core.scheduler",
+            "connections": [
+              "get_sql_connection",
+              "sql_first"
+            ],
+            "file_sha256": "1d7a1d91153d695139691a943a96c16ac302f1d13197dbe58f9dee896b6c8c71",
+            "helpers": [
+              "get_sql_connection"
+            ],
+            "imports": [
+              "asyncio",
+              "core.empresa_resolver",
+              "core.secret_manager",
+              "core.sql_first.db",
+              "core.unidades_service",
+              "core.utils.operational_window",
+              "datetime",
+              "decimal",
+              "logging",
+              "modules.comercial_v2.repository_comercial_edarsahub",
+              "modules.comercial_v2.schemas",
+              "modules.comercial_v2.sync_comercial_edarsahub",
+              "modules.comercial_v2.ticket_snapshot",
+              "modules.integrations_runtime.sync_ledger",
+              "os",
+              "pytz",
+              "requests",
+              "typing",
+              "uuid",
+              "zoneinfo"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "detalle_abiertas_json",
+              "folio_origen",
+              "tempcheques",
+              "upsert_ventas_dia_abiertas"
+            ],
+            "path": "backend/core/scheduler/jobs/sync_comercial_abiertas_v2_job.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "1d7a1d91153d695139691a943a96c16ac302f1d13197dbe58f9dee896b6c8c71",
+            "size_bytes": 84261,
+            "symbols": [
+              "_acquire_sync_lock_sync",
+              "_coerce_mx_datetime",
+              "_execute_query_via_api_local",
+              "_get_api_local_config",
+              "_get_existing_ventas_dia",
+              "_get_unidades_from_edarsahub",
+              "_merge_mpro_summary_detail_rows",
+              "_prefer_real_mpro_detail_rows",
+              "_release_sync_lock_sync",
+              "_summarize_mpro_ticket_rows",
+              "execute_sync_comercial_abiertas_v2",
+              "is_real",
+              "run_sync_comercial_abiertas_v2_manual",
+              "select_mpro_closed_sales",
+              "totals"
+            ],
+            "tables_referenced": [
+              "Comercial_Ventas_Dia_Abiertas_v2",
+              "Servidores_Conexiones",
+              "Sync_Control_Ejecuciones",
+              "Unidades_Negocio"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "b16f152e8e0bf1c51538f0266858444264f5548e1a62a9f04a16fb528d7c8269",
+            "helpers": [],
+            "imports": [
+              "modules.comercial"
+            ],
+            "integrations": [
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "folio_origen"
+            ],
+            "path": "backend/tests/test_comercial_day_ticket_atomic_identity_r47.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "b16f152e8e0bf1c51538f0266858444264f5548e1a62a9f04a16fb528d7c8269",
+            "size_bytes": 3231,
+            "symbols": [
+              "test_soft_snapshot_display_folio_prefers_numcheque_when_nonzero",
+              "test_soft_snapshot_keeps_zero_numcheque_accounts_atomic",
+              "test_soft_snapshot_preserves_closed_and_adds_open_while_active"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "8e776f56f84c6e906942b0312e048dd529a81e7203c8e004b3311104643c27ab",
+            "helpers": [],
+            "imports": [
+              "datetime",
+              "modules.comercial_analytics.repository_operational",
+              "pathlib"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "soft_previous_date_after_cut_open_only"
+            ],
+            "path": "backend/tests/test_comercial_operacion_en_curso_repository.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "8e776f56f84c6e906942b0312e048dd529a81e7203c8e004b3311104643c27ab",
+            "size_bytes": 12819,
+            "symbols": [
+              "reader",
+              "resolver",
+              "test_closed_and_open_values_remain_separate",
+              "test_current_date_operation_keeps_open_and_closed_portions",
+              "test_current_operation_preserves_comercial_drilldown_metadata",
+              "test_each_unit_preserves_its_operational_date_and_values",
+              "test_executive_current_day_uses_certified_comercial_sales_detail",
+              "test_missing_current_snapshot_returns_zero",
+              "test_previous_mpro_before_first_turn_does_not_replay_closed_sales",
+              "test_previous_softrestaurant_after_cut_keeps_only_open_remainder",
+              "test_previous_softrestaurant_without_cut_remains_current_operation",
+              "test_rows_from_other_dates_are_not_used",
+              "test_unresolved_unit_does_not_fallback"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "da76e51f7aef9e10d8bda3b59c3cc33e8a7056b38dd5f2d5e9af9c74bbc172c3",
+            "helpers": [],
+            "imports": [
+              "modules.comercial"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "folio_origen"
+            ],
+            "path": "backend/tests/test_comercial_ticket_detail_parity_20261013.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "da76e51f7aef9e10d8bda3b59c3cc33e8a7056b38dd5f2d5e9af9c74bbc172c3",
+            "size_bytes": 2005,
+            "symbols": [
+              "test_mpro_closed_snapshot_uses_origin_folio_for_atomic_identity",
+              "test_mpro_snapshot_sale_does_not_subtract_tip",
+              "test_softrestaurant_snapshot_sale_keeps_pos_total_and_separates_tip"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "2a26086068da62bb526abe96882ac2c092534b44c345d08cef4a4beb8952ce46",
+            "helpers": [],
+            "imports": [
+              "pathlib"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "detalle_abiertas_json"
+            ],
+            "path": "backend/tests/test_comercial_ticket_drilldown_contract.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "2a26086068da62bb526abe96882ac2c092534b44c345d08cef4a4beb8952ce46",
+            "size_bytes": 4770,
+            "symbols": [
+              "test_mesa_vendedor_parity_open_and_closed_both_engines",
+              "test_open_detail_reuses_existing_daily_sync",
+              "test_ticket_route_and_ui_contract",
+              "test_ticket_service_is_no_live_and_migration_is_additive"
+            ],
+            "tables_referenced": [
+              "Comercial_Ventas_Dia_Abiertas_v2"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "70b9dc14bdb4f4072c1b873212a0d9ad52867dcf7f1943a2f8b5aa1eadda8b11",
+            "helpers": [],
+            "imports": [
+              "pathlib"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "tempcheques"
+            ],
+            "path": "backend/tests/test_comercial_ticket_mesa_contract.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "70b9dc14bdb4f4072c1b873212a0d9ad52867dcf7f1943a2f8b5aa1eadda8b11",
+            "size_bytes": 1529,
+            "symbols": [
+              "test_closed_ticket_persists_and_reads_mesa_without_live_pos",
+              "test_mpro_uses_comanda_referencia_as_mesa",
+              "test_softrestaurant_open_uses_tempcheques_mesa",
+              "test_ticket_headers_render_mesa"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "4fbaa3f00b61ce372cb681b327eb2a423324457fdfd482495219626d3d29fe55",
+            "helpers": [],
+            "imports": [
+              "pathlib"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "folio_origen"
+            ],
+            "path": "backend/tests/test_comercial_ticket_numcheque_date_contract.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "4fbaa3f00b61ce372cb681b327eb2a423324457fdfd482495219626d3d29fe55",
+            "size_bytes": 1375,
+            "symbols": [
+              "test_snapshot_merge_preserves_internal_identity_for_zero_numcheque",
+              "test_softrestaurant_visible_folio_uses_numcheque",
+              "test_ticket_date_is_trimmed_to_seconds"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "1349af165ead0f24cd10c6dab308b4c2ecffb26bfb858f66ba10c469223f6c2d",
+            "helpers": [],
+            "imports": [
+              "ast",
+              "pathlib"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "upsert_ventas_dia_abiertas"
+            ],
+            "path": "backend/tests/test_comercial_v2_overlay_propinas_contract.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "1349af165ead0f24cd10c6dab308b4c2ecffb26bfb858f66ba10c469223f6c2d",
+            "size_bytes": 4948,
+            "symbols": [
+              "_function_source",
+              "test_migracion_amplia_una_sola_tabla_y_actualiza_runtime",
+              "test_modelo_overlay_no_es_tabla_duplicada_y_separa_propinas",
+              "test_mpro_usa_estados_reales_y_propina_por_folio",
+              "test_repository_persiste_propinas_y_no_duplica_resolvedor",
+              "test_softrestaurant_excluye_propinas_de_ventas"
+            ],
+            "tables_referenced": [
+              "Comercial_Ventas_Dia_Abiertas_v2"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "a64e9cd3d30a336d178eae65d15097197d5c60fcfdff4af3f078b2dfa2892c1e",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "ast",
+              "pathlib"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "upsert_ventas_dia_abiertas"
+            ],
+            "path": "backend/tests/test_comercial_v2_repository_no_stale_zero.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "a64e9cd3d30a336d178eae65d15097197d5c60fcfdff4af3f078b2dfa2892c1e",
+            "size_bytes": 1678,
+            "symbols": [
+              "test_confirmed_zero_continues_to_update",
+              "test_different_operational_date_still_updates",
+              "test_repository_does_not_preserve_positive_value_over_confirmed_zero",
+              "test_repository_keeps_business_invariants",
+              "upsert_source"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [
+              "pyodbc",
+              "sql_first"
+            ],
+            "file_sha256": "0c1604ace7b3a287fede52f56945a6b402c23dd328f23237a927d65afcfffbb8",
+            "helpers": [],
+            "imports": [
+              "ast",
+              "pathlib",
+              "re"
+            ],
+            "integrations": [
+              "mpro"
+            ],
+            "matched_terms": [
+              "tempcheques",
+              "upsert_ventas_dia_abiertas"
+            ],
+            "path": "backend/tests/test_comercial_v2_unidad_identity_v1_contract.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "0c1604ace7b3a287fede52f56945a6b402c23dd328f23237a927d65afcfffbb8",
+            "size_bytes": 7383,
+            "symbols": [
+              "_function_block",
+              "test_job_abiertas_transporta_pk_y_codigo",
+              "test_kpi_comercial_resuelve_codigo_fail_closed",
+              "test_no_uuid_unidad_hardcodeado_en_flujos_corregidos",
+              "test_queries_comerciales_usan_fecha_sql_112",
+              "test_resolver_pk_no_acepta_aliases_legacy",
+              "test_sync_comercial_delega_driver_y_topologia_al_factory",
+              "test_sync_comercial_no_reimplementa_topologia_sql",
+              "test_sync_comercial_resuelve_por_pk_y_server",
+              "test_sync_comercial_usa_factory_sql_externo_canonico",
+              "test_sync_comercial_usa_pos_runtime_resolver",
+              "test_ventas_abiertas_escribe_codigo_legacy",
+              "test_ventas_dia_soft_excluye_propina_y_usa_date112"
+            ],
+            "tables_referenced": [
+              "Comercial_Ventas_Dia_Abiertas_v2"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "27f23eea9e5485abdde7840b3c13973a41060c02a71bef391b8893bd8d00cd92",
+            "helpers": [],
+            "imports": [
+              "decimal",
+              "pathlib",
+              "scripts.poblar_ventas_detalle_producto_canonico"
+            ],
+            "integrations": [
+              "mpro"
+            ],
+            "matched_terms": [
+              "folio_origen"
+            ],
+            "path": "backend/tests/test_iscam_header_folio_parent_r92.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "27f23eea9e5485abdde7840b3c13973a41060c02a71bef391b8893bd8d00cd92",
+            "size_bytes": 4255,
+            "symbols": [
+              "_row",
+              "test_missing_or_short_detail_is_completed_by_same_header_folio",
+              "test_small_residual_is_adjusted_exactly_to_header",
+              "test_soft_detail_population_is_header_folio_first",
+              "test_validation_uses_exact_header_ticket_population_after_adjustment",
+              "test_zero_header_accepts_negative_advance_application",
+              "test_zero_header_accepts_real_franqicia_spelling"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "fdb5c5dadc627f8b5a6a485cdf4493db01b39c0b53005987925860853ab0a1c6",
+            "helpers": [],
+            "imports": [
+              "decimal",
+              "pytest",
+              "scripts.poblar_ventas_detalle_producto_canonico"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "folio_origen"
+            ],
+            "path": "backend/tests/test_iscam_soft_microprice_zero_r32b.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "fdb5c5dadc627f8b5a6a485cdf4493db01b39c0b53005987925860853ab0a1c6",
+            "size_bytes": 1251,
+            "symbols": [
+              "row",
+              "test_microprice_zero_header_is_reconciled",
+              "test_regular_zero_header_still_fails_closed"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "8cc341a27852766af2e32fbba8ad8bbda5591539d54478986f651fbed8811107",
+            "helpers": [],
+            "imports": [
+              "decimal",
+              "pytest",
+              "scripts.poblar_ventas_detalle_producto_canonico"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "folio_origen"
+            ],
+            "path": "backend/tests/test_iscam_soft_zero_compensated_rounding_r23.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "8cc341a27852766af2e32fbba8ad8bbda5591539d54478986f651fbed8811107",
+            "size_bytes": 2094,
+            "symbols": [
+              "_row",
+              "test_zero_header_accepts_compensated_rounding_residual",
+              "test_zero_header_large_compensated_difference_still_fails_closed",
+              "test_zero_header_single_negative_residual_still_fails_closed"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "57b00253796e3baa31d304b2dbfce89d47d65fccfaa14497a87be4bc706fd825",
+            "helpers": [],
+            "imports": [
+              "pathlib"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "tempcheques"
+            ],
+            "path": "backend/tests/test_mpro_closed_api_isolation_contract.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "57b00253796e3baa31d304b2dbfce89d47d65fccfaa14497a87be4bc706fd825",
+            "size_bytes": 2369,
+            "symbols": [
+              "_text",
+              "test_closed_sales_has_no_central2020_fallback",
+              "test_closed_sales_uses_canonical_local_api_role",
+              "test_incremental_mpro_closed_sync_uses_local_api_helper",
+              "test_mpro_units_share_final_header_authority_and_select_only",
+              "test_protected_job_still_declares_local_api_contract",
+              "test_softrestaurant_closed_path_remains_present"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "5ae290ed104ddf54518436ec3cec9637e38d1e1b13dcf695694af488a1f6b1fe",
+            "helpers": [],
+            "imports": [
+              "datetime",
+              "importlib",
+              "pathlib",
+              "sys",
+              "types"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "upsert_ventas_dia_abiertas"
+            ],
+            "path": "backend/tests/test_mpro_fecha_operacion_contract.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "5ae290ed104ddf54518436ec3cec9637e38d1e1b13dcf695694af488a1f6b1fe",
+            "size_bytes": 4589,
+            "symbols": [
+              "_config",
+              "_unexpected_repository_call",
+              "fecha_operativa_simulada",
+              "operational_window_no_debe_usarse",
+              "test_mpro_vn_fecha_es_fecha_comercial_y_no_debe_desplazarse",
+              "test_softrestaurant_usa_fecha_calendario_de_turnos_apertura"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "ca383c4ef1129183cc9f592595fe70c35597d72cc75efb34156bce2a1d7d313c",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "core.db",
+              "datetime",
+              "modules.comercial_analytics",
+              "modules.comercial_v2",
+              "modules.comercial_v2.periodos",
+              "os",
+              "pytest",
+              "unittest.mock"
+            ],
+            "integrations": [
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "detalle_abiertas_json"
+            ],
+            "path": "backend/tests/test_p0_perf_comercial_kpis_presupuestos.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "ca383c4ef1129183cc9f592595fe70c35597d72cc75efb34156bce2a1d7d313c",
+            "size_bytes": 7980,
+            "symbols": [
+              "_fake_default_reader",
+              "_fake_exec",
+              "_fake_query",
+              "_spy",
+              "test_analytics_and_periodos_routes_offload_to_threadpool",
+              "test_build_current_operation_batches_same_date_with_default_reader",
+              "test_construir_contrato_periodo_consolidado_single_sql_roundtrip",
+              "test_get_ventas_dia_abiertas_uses_sql_openjson_by_default",
+              "test_presupuestos_repository_uses_pooled_query_helper"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "ffd492f658e7bb2940459dbbf95da63c09da181505048164ad6c3c4cc5dfa2f1",
+            "helpers": [],
+            "imports": [
+              "decimal",
+              "pytest",
+              "scripts.poblar_ventas_detalle_producto_canonico"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "folio_origen"
+            ],
+            "path": "backend/tests/test_resync_ticket_blocker_force_r26.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "ffd492f658e7bb2940459dbbf95da63c09da181505048164ad6c3c4cc5dfa2f1",
+            "size_bytes": 2091,
+            "symbols": [
+              "_row",
+              "test_explicit_authorization_closes_only_the_requested_ticket_to_header",
+              "test_force_is_scoped_to_exact_ticket_key",
+              "test_unexplained_zero_header_exposes_auditable_ticket_blocker"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "690e3c12b1793c21e9156b58e0e756c888f54c1b45732a722b4e9ae562bc586c",
+            "helpers": [],
+            "imports": [
+              "inspect",
+              "modules.comercial"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "folio_origen"
+            ],
+            "path": "backend/tests/test_softrestaurant_engine_uniformity_20261013.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "690e3c12b1793c21e9156b58e0e756c888f54c1b45732a722b4e9ae562bc586c",
+            "size_bytes": 3203,
+            "symbols": [
+              "_hist",
+              "_snap",
+              "test_mpro_behavior_remains_separate",
+              "test_softrestaurant_mixed_keeps_closed_and_adds_open",
+              "test_softrestaurant_rule_has_no_unit_specific_branching",
+              "test_softrestaurant_same_folio_is_not_duplicated"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "da4031a901b80b8b93d1a9946efd1a1e55a2a1efa9de54685176ce4c548def21",
+            "helpers": [],
+            "imports": [
+              "json",
+              "modules.comercial_v2.repository_readonly"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "detalle_abiertas_json",
+              "folio_origen"
+            ],
+            "path": "backend/tests/test_softrestaurant_intraday_overlay_contract.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "da4031a901b80b8b93d1a9946efd1a1e55a2a1efa9de54685176ce4c548def21",
+            "size_bytes": 2574,
+            "symbols": [
+              "test_non_softrestaurant_is_untouched",
+              "test_softrestaurant_open_detail_keeps_pos_total_and_separates_tip",
+              "test_softrestaurant_open_detail_restores_legacy_closed_pos_total"
+            ],
+            "tables_referenced": []
+          }
+        ],
+        "head_sha": "5643c895ab02004c824b8b269942ded1d3c47d8d",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 28,
+          "scanned_files": 1071,
+          "skipped_sensitive": 70
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-21T17:00:56Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
