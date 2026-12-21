@@ -1,0 +1,65 @@
+{
+  "base_sha": "f1272d2455c127dc43c33456fb1e71f8c144c383",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_RESULT_DETAIL_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-21T17:11:43Z",
+  "execution_base_sha": "f1272d2455c127dc43c33456fb1e71f8c144c383",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-COMERCIAL_ANALYTICS-WORKER_RESULT_DETAIL_READ-017FFFD02CC8A45CF6A5",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-21T17:12:39Z",
+  "quality_gate": "PASS",
+  "result_detail_evidence": {
+    "checks": [
+      {
+        "blockers": [
+          "check_failed:sql_readonly_audit"
+        ],
+        "certification": "NOT_CERTIFIED",
+        "evidence_availability": {
+          "autonomous_engineering_evidence": "NOT_APPLICABLE",
+          "maintenance_history_evidence": "NOT_APPLICABLE",
+          "qa_stress_evidence": "NOT_APPLICABLE",
+          "repository_contract_evidence": "NOT_APPLICABLE",
+          "sql_readonly_evidence": "REJECTED_UNSAFE_OR_OVERSIZED",
+          "worker_result_semantic_evidence": "NOT_APPLICABLE"
+        },
+        "evidence_status": "REJECTED_UNSAFE_OR_OVERSIZED",
+        "evidence_truncated": false,
+        "failed_checks": [
+          {
+            "assertion_lines": [
+              "{\"error\": \"OperationalError:(8124, b'Multiple columns are specified in an aggregated expression containing an outer reference. If an expression being aggregated contains an outer reference, then that outer reference must be the only column referenced in the expression.DB-Lib error message 20018, severity 16:\\\\nGeneral SQL Server error: Check messages from the SQL Server\\\\n')\", \"status\": \"FAIL\"}"
+            ],
+            "output": "{\"error\": \"OperationalError:(8124, b'Multiple columns are specified in an aggregated expression containing an outer reference. If an expression being aggregated contains an outer reference, then that outer reference must be the only column referenced in the expression.DB-Lib error message 20018, severity 16:\\\\nGeneral SQL Server error: Check messages from the SQL Server\\\\n')\", \"status\": \"FAIL\"}",
+            "returncode": 2,
+            "status": "FAIL",
+            "type": "sql_readonly_audit"
+          }
+        ],
+        "files_changed": [],
+        "percent_complete": 0,
+        "production_touched": false,
+        "quality_gate": "FAIL",
+        "result_status": "BLOCKED",
+        "source_completed_at_utc": "2026-12-21T17:10:09Z",
+        "source_job_id": "SEM-REQUEST-9B5CD594039D5B86163B557B",
+        "source_terminal": true,
+        "tests": "FAIL"
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-21T17:11:43Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
