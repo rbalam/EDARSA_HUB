@@ -32,6 +32,7 @@ from core.corporate_filters.service import CorporateFilterService
 from core.sql_first.db import get_sql_connection
 from core.kpis_canonicos.service import KPIsCanonicosService
 from core.rbac import require_explicit_permission_dual
+from core.security import get_current_user_dual_dependency
 _edarsa_cfg = get_edarsahub_sql_config()
 
 
@@ -1027,6 +1028,80 @@ def _real_horario(unidad_db, fecha_inicio, fecha_fin):
 
 
 @router.get("/dashboard")
+async def dashboard_operativo_portal(
+    unidad: Optional[str] = Query(None, description="Unidad de negocio (130MID, CIENFUEGOS, etc.)"),
+    periodo: Optional[str] = Query(None, description="Periodo: dia | semana | mes | anio/año"),
+    fecha_inicio: Optional[str] = Query(None, description="Fecha inicio (YYYY-MM-DD)"),
+    fecha_fin: Optional[str] = Query(None, description="Fecha fin (YYYY-MM-DD)"),
+    current_user: dict = Depends(get_current_user_dual_dependency()),
+):
+    from modules.comercial_v2.periodos_routes import (
+        _require_unidades_permitidas, _scope_unidades, get_unidades_permitidas_v2,
+    )
+
+    permitidas = _require_unidades_permitidas(await get_unidades_permitidas_v2(current_user))
+    seleccion = unidad if unidad and unidad.lower() != "todas" else None
+    alcance = _scope_unidades(permitidas, seleccion)
+    resultado = await get_dashboard_data(unidad, periodo, fecha_inicio, fecha_fin)
+    return await asyncio.to_thread(_aplicar_operacion_portal, resultado, alcance, bool(seleccion))
+
+
+def _kpis_operacion_portal(datos):
+    ventas = round(float(datos["ventas"]), 2)
+    pax, cheques = int(datos["pax"]), int(datos["cheques"])
+    return {
+        "ventas_totales": ventas, "pax_total": pax, "cheques_total": cheques,
+        "propinas_total": round(float(datos["propinas"]), 2),
+        "ticket_promedio": round(ventas / pax, 2) if pax else None,
+        "pax_promedio": round(ventas / pax, 2) if pax else None,
+        "cheque_promedio": round(ventas / cheques, 2) if cheques else None,
+    }
+
+
+def _aplicar_operacion_portal(resultado, alcance, individual):
+    from modules.comercial_v2.periodos_routes import _actual_operativo, _proyeccion_por_turnos
+    from modules.comercial_analytics.repository_operational import resolve_current_operational_date
+
+    filtros = resultado["filtros"]
+    desde = date.fromisoformat(filtros["fecha_inicio"])
+    hasta = date.fromisoformat(filtros["fecha_fin"])
+    codigos = sorted({UnidadesService.resolver_codigo(u) or u for u in alcance})
+    if not codigos:
+        raise HTTPException(status_code=403, detail="Sin unidades autorizadas")
+    fechas = {resolve_current_operational_date(u) for u in codigos}
+    if not any(desde <= d <= hasta for d in fechas):
+        return resultado
+    operaciones = {}
+    fecha = min(fechas)
+    actual = _actual_operativo(fecha, codigos, operaciones) if len(fechas) == 1 else None
+    if actual is None:
+        resultado["ventas_dia_actual"] = {"estado": "EN_CONCILIACION", "kpis": None, "ventas_por_unidad": []}
+        resultado["total_incluyendo_dia_actual"] = {"estado": "EN_CONCILIACION", "kpis": None}
+        return resultado
+    actual["propinas"] = round(sum(float(v["propinas"]) for v in operaciones.values()), 2)
+    diario = _kpis_operacion_portal(actual)
+    por_unidad = [
+        {"unidad_codigo": codigo, "unidad_nombre": UnidadesService.get_nombre(codigo) or codigo,
+         **_kpis_operacion_portal(datos)}
+        for codigo, datos in operaciones.items()
+    ] if not individual else []
+    resultado["ventas_dia_actual"] = {
+        "estado": "VIGENTE", "fecha_operacion": fecha.isoformat(),
+        "fuente": "Comercial_Ventas_Dia_Abiertas_v2", "kpis": diario,
+        "ventas_por_unidad": _ventas_por_unidad_desde_resumen({"por_unidad": por_unidad}),
+        "proyeccion": _proyeccion_por_turnos(fecha, operaciones),
+    }
+    cerrado = resultado["kpis"]
+    combinado = _kpis_operacion_portal({
+        clave: cerrado[campo] + diario[campo] for clave, campo in (
+            ("ventas", "ventas_totales"), ("pax", "pax_total"),
+            ("cheques", "cheques_total"), ("propinas", "propinas_total"),
+        )
+    })
+    resultado["total_incluyendo_dia_actual"] = {"kpis": combinado}
+    return resultado
+
+
 async def get_dashboard_data(
     unidad: Optional[str] = Query(None, description="Unidad de negocio (130MID, CIENFUEGOS, etc.)"),
     periodo: Optional[str] = Query(None, description="Periodo: dia | semana | mes | anio/año"),
