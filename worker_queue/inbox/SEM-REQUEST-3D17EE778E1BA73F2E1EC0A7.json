@@ -1,0 +1,144 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "        if basis[\"authorized_operations\"] != [ADMINISTRATIVE_SUPERSEDE_OPERATION]:",
+      "path": "tools/mirror_sync/worker_lifecycle_recovery.py",
+      "replacement": "        qa_scope = isinstance(administrative_scope, Mapping) and administrative_scope.get(\"operation\") == \"LAB_QA_DBA_ACCREDITATION\"\n        if basis[\"authorized_operations\"] != ([\"LAB_QA_DBA_ACCREDITATION\"] if qa_scope else [ADMINISTRATIVE_SUPERSEDE_OPERATION]):",
+      "source_sha256": "0ac14bb861d53bc7a0cba04fb7bb3c8d54084dff43de11a153be914428a81c68",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    \"\"\"Use the handoff's pure canonical normalizer without authorizing or reading state.\"\"\"",
+      "path": "tools/mirror_sync/worker_lifecycle_recovery.py",
+      "replacement": "    \"\"\"Normalize the exact operation before computing the consent digest.\"\"\"\n    if isinstance(scope, Mapping) and scope.get(\"operation\") == \"LAB_QA_DBA_ACCREDITATION\":\n        from modules.agent_harness.qa_dba_binding import normalize\n        return normalize(scope)",
+      "source_sha256": "2ef738c13293c937e9d9f2bf89b0b312b4594eaa12d55ec1b642410f95c19977",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "        {ADMINISTRATIVE_SUPERSEDE_OPERATION} if is_administrative else",
+      "path": "tools/mirror_sync/worker_lifecycle_recovery.py",
+      "replacement": "        {ADMINISTRATIVE_SUPERSEDE_OPERATION, \"LAB_QA_DBA_ACCREDITATION\"} if is_administrative else",
+      "source_sha256": "c95b108e648b6d7272c4245bad47853006c76593ad961f58f51dbb729d4fd89d",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "        from tools.mirror_sync import worker_cross_domain_handoff as hm\n        try:\n            administrative_scope = hm.validate_administrative_handoff_scope(\n                administrative_scope, domain=domain, current_user=current_user, state_root=state_root,\n            )\n        except hm.HandoffError as exc:\n            raise GateAuthorizationError(str(exc)) from exc",
+      "path": "tools/mirror_sync/worker_lifecycle_recovery.py",
+      "replacement": "        if clean_ops == [\"LAB_QA_DBA_ACCREDITATION\"]:\n            from modules.agent_harness import qa_dba_binding as qa\n            qa.require(domain == qa.DOMAIN and gate_id == qa.GATE and auth_id == \"GO-\" + qa.GATE)\n            qa.require(actor[\"role_code\"] == \"SUPERADMIN\" and actor[\"auth_source\"] == \"SQL_CANONICAL_RBAC\")\n            administrative_scope = qa.normalize(administrative_scope)\n        else:\n            from tools.mirror_sync import worker_cross_domain_handoff as hm\n            try:\n                administrative_scope = hm.validate_administrative_handoff_scope(\n                    administrative_scope, domain=domain, current_user=current_user, state_root=state_root,\n                )\n            except hm.HandoffError as exc:\n                raise GateAuthorizationError(str(exc)) from exc",
+      "source_sha256": "26121572aec1ab7508d123169367d4a44ce1769d4c11b9ca00422d15fa24352f",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "            _atomic_write_json(path, payload)\n            cv = pf.get(\"consent_verified\")",
+      "path": "tools/mirror_sync/worker_lifecycle_recovery.py",
+      "replacement": "            if is_administrative and pf[\"authorized_operations\"] == [\"LAB_QA_DBA_ACCREDITATION\"]:\n                from modules.agent_harness.qa_dba_binding import issue\n                issue(payload)\n            _atomic_write_json(path, payload)\n            cv = pf.get(\"consent_verified\")",
+      "source_sha256": "312ca8ea493982078081b8e10009128e5c5dfa7f7f3c00f4d2a169f8ca085a56",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "\"administrative_operations\": [\"CROSS_DOMAIN_HANDOFF_SUPERSEDE\"]",
+      "path": "backend/modules/worker_ingress/semantic_capabilities.py",
+      "replacement": "\"administrative_operations\": [\"CROSS_DOMAIN_HANDOFF_SUPERSEDE\", \"LAB_QA_DBA_ACCREDITATION\"]",
+      "source_sha256": "f48353d4432a38913b737546ebb8802887e934d3b1618b7111a86993a7768e2e",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    return dict(_SQL_LAB_METADATA_PROFILES)",
+      "path": "backend/modules/worker_ingress/semantic_capabilities.py",
+      "replacement": "    from dataclasses import replace\n    from modules.agent_harness import qa_dba_binding as qa\n    profiles = dict(_SQL_LAB_METADATA_PROFILES)\n    if qa.PROFILE in profiles:\n        profiles[qa.PROFILE] = replace(profiles[qa.PROFILE], attestation=qa.resolve())\n    return profiles",
+      "source_sha256": "612a296688628876b3eb87bf2954ffcc837df2527606cf8d443b9eb8953e41a8",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "for p_code, prof in sorted(_SQL_LAB_METADATA_PROFILES.items())",
+      "path": "backend/modules/worker_ingress/semantic_capabilities.py",
+      "replacement": "for p_code, prof in sorted(sql_lab_metadata_profiles().items())",
+      "source_sha256": "80a28af431437542fc7e6767911dfdd0575a5f8e2f7daf25ca2236bd4887127a",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    profile = _SQL_LAB_METADATA_PROFILES.get(code)",
+      "path": "backend/modules/worker_ingress/semantic_capabilities.py",
+      "replacement": "    profile = sql_lab_metadata_profiles().get(code)",
+      "source_sha256": "4e7062d50bee5e13694814010f5191982db2afde77fd1b7997d275306f429426",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    if sid != attestation.server_id:",
+      "path": "backend/modules/agent_harness/sql_lab_metadata_policy.py",
+      "replacement": "        from modules.agent_harness.qa_dba_binding import resolve\n        bound = resolve(server=server)\n        if bound is None or bound != attestation:\n            raise LabMetadataPolicyError(\"LAB_QA_ENDPOINT_NOT_BOUND\")\n    if sid != attestation.server_id:",
+      "source_sha256": "ad8bcc735b523b045e101dde9309dfca50f844a1126d12c750329a1fc43b516a",
+      "type": "replace_text"
+    },
+    {
+      "content": "\"\"\"EDARSAHUB_QA metadata only. The canonical consent journal is the sole authority.\"\"\"\nfrom datetime import datetime, timezone, timedelta\nfrom ipaddress import IPv4Address, IPv4Network\nfrom pathlib import Path\nimport re\n\nfrom modules.agent_harness import sql_lab_metadata_policy as policy\nfrom tools.mirror_sync import worker_lifecycle_recovery as gates\n\nOP = \"LAB_QA_DBA_ACCREDITATION\"\nGATE = \"LAB-EDARSAHUB-QA-DBA\"\nDOMAIN = policy.DBA_AUTHORITY_DOMAIN\nPROFILE = \"LAB_EDARSAHUB_QA_SCHEMA_METADATA_V1\"\n\n\ndef require(ok):\n    if not ok:\n        raise gates.GateAuthorizationError(\"LAB_QA_DBA_SCOPE_INVALID\")\n\n\ndef normalize(s):\n    require(isinstance(s, dict) and set(s) == {\n        \"operation\", \"profile_code\", \"server_id\", \"expected_server_name\",\n        \"database\", \"login\", \"host\", \"port\", \"handoff_id\", \"isolation_confirmed\",\n    })\n    require(s[\"operation\"] == OP and s[\"profile_code\"] == PROFILE)\n    require(s[\"database\"] == \"EDARSAHUB_QA\" and s[\"login\"] == \"HRLectura\")\n    require(s[\"isolation_confirmed\"] is True)\n    require(all(type(v) is str for k, v in s.items() if k not in (\"port\", \"isolation_confirmed\")))\n    require(policy.UUID_RE.fullmatch(s[\"server_id\"]) and s[\"server_id\"] == s[\"server_id\"].lower())\n    require(re.fullmatch(r\"HO-[A-Z0-9-]{5,115}\", s[\"handoff_id\"]))\n    require(re.fullmatch(r\"[A-Za-z0-9_.\\\\-]{1,128}\", s[\"expected_server_name\"]))\n    require(type(s[\"port\"]) is int and 1 <= s[\"port\"] <= 65535 and s[\"port\"] not in (8017, 8018))\n    try:\n        addr = IPv4Address(s[\"host\"])\n    except ValueError as exc:\n        raise gates.GateAuthorizationError(\"LAB_QA_PRIVATE_ROUTE_REQUIRED\") from exc\n    require(any(addr in IPv4Network(net) for net in (\"10.0.0.0/8\", \"172.16.0.0/12\", \"192.168.0.0/16\")))\n    return dict(s)\n\n\ndef build(doc):\n    s = normalize(doc[\"administrative_scope\"])\n    require(doc[\"gate_id\"] == GATE and doc[\"authorization_id\"] == \"GO-\" + GATE)\n    require(doc[\"scope\"] == {\"domains\": [DOMAIN], \"allowed_paths\": []})\n    require(doc[\"authorized_operations\"] == [OP] and doc[\"mutation_authorized\"] is False)\n    require(doc[\"authorization_class\"] == gates.ADMINISTRATIVE_AUTHORIZATION_CLASS)\n    require(doc[\"administrative_mutation_authorized\"] is True and doc[\"revoked\"] is False)\n    require(doc[\"production_allowed\"] is False and doc[\"production_touched\"] is False)\n    require(doc[\"actor_roles\"] == [\"SUPERADMIN\"])\n    cv = doc[\"consent_evidence\"]\n    require(cv.get(\"dual_channel_verified\") is True and cv.get(\"approval_verified\") is True)\n    require(cv.get(\"consent_request_id\") and cv.get(\"approval_id\"))\n    fields = dict(attestation_id=GATE, authorization_ref=doc[\"authorization_id\"],\n                  server_id=s[\"server_id\"], system_family=\"EDARSAHUB_QA\",\n                  expected_server_name=s[\"expected_server_name\"], expected_database=s[\"database\"],\n                  expected_login=s[\"login\"], attested_by=doc[\"granted_by\"],\n                  issued_at_utc=doc[\"granted_at_utc\"], expires_at_utc=doc[\"expires_at_utc\"])\n    return policy.LabIsolationAttestation(\n        **fields, binding_sha256=policy.compute_lab_attestation_binding_sha256(**fields))\n\n\ndef issue(doc):\n    att = build(doc)\n    policy.verify_lab_isolation_attestation(att, expected_system_family=\"EDARSAHUB_QA\",\n                                          verify_authority=False)\n    doc[\"lab_attestation_binding_sha256\"] = att.binding_sha256\n\n\ndef resolve(state_root=None, server=None):\n    root = Path(state_root) if state_root is not None else policy._default_worker_state_root()\n    try:\n        doc = gates._read_json_safe(gates._authorization_dir(root) / (GATE + \".json\"))\n        if not doc:\n            return None\n        att = build(doc)\n        scope = doc[\"administrative_scope\"]\n        if server is not None:\n            require(server.get(\"host\") == scope[\"host\"] and str(server.get(\"port\")) == str(scope[\"port\"]))\n        now = datetime.now(timezone.utc)\n        granted = gates._parse_iso_utc_dt(doc[\"granted_at_utc\"])\n        expires = gates._parse_iso_utc_dt(doc[\"expires_at_utc\"])\n        ttl = doc[\"ttl_hours\"]\n        require(type(ttl) is int and 1 <= ttl <= 24 and granted <= now < expires\n                and expires - granted <= timedelta(hours=ttl))\n        digest = gates.compute_authorization_scope_digest(\n            domain=DOMAIN, gate_id=GATE, objective=doc[\"objective\"], authorized_operations=[OP],\n            allowed_paths=[], source_sha256={}, base_head_sha=doc[\"base_head_sha\"],\n            ttl_hours=ttl, verification_tests=doc[\"verification_tests\"], rollback_plan=doc[\"rollback_plan\"],\n            authorization_class=gates.ADMINISTRATIVE_AUTHORIZATION_CLASS, administrative_scope=scope)\n        require(digest == doc[\"scope_digest\"])\n        gates._verify_materialized_scoped_consent(\n            doc, actor={\"usuario_id\": doc[\"sql_usuario_id\"], \"email\": doc[\"granted_by\"]},\n            domain=DOMAIN, digest=digest, authorization_class=gates.ADMINISTRATIVE_AUTHORIZATION_CLASS,\n            scope_field=\"administrative_scope\", approved_scope=scope, state_root=root,\n            granted=granted, now=now, require_human_request=True)\n        return policy.verify_lab_isolation_attestation(att, expected_system_family=\"EDARSAHUB_QA\",\n                                                      state_root=root, now_utc=now)\n    except (KeyError, AttributeError, TypeError, ValueError, OSError, gates.GateAuthorizationError,\n            policy.LabMetadataPolicyError):\n        return None\n",
+      "path": "backend/modules/agent_harness/qa_dba_binding.py",
+      "type": "write_file"
+    },
+    {
+      "content": "from datetime import datetime, timezone, timedelta\nfrom unittest.mock import patch\n\nimport pytest\nfrom modules.agent_harness import qa_dba_binding as qa\nfrom modules.worker_ingress import semantic_capabilities as sem\n\n\ndef scope():\n    return dict(operation=qa.OP, profile_code=qa.PROFILE, server_id=\"11111111-2222-3333-4444-555555555555\",\n                expected_server_name=\"LAB-QA\", database=\"EDARSAHUB_QA\", login=\"HRLectura\",\n                host=\"10.0.0.12\", port=1433, handoff_id=\"HO-DBA-EXAMPLE\", isolation_confirmed=True)\n\n\ndef grant():\n    now = datetime.now(timezone.utc) - timedelta(seconds=5)\n    return dict(gate_id=qa.GATE, authorization_id=\"GO-\" + qa.GATE, scope=dict(domains=[qa.DOMAIN], allowed_paths=[]),\n                administrative_scope=scope(), authorized_operations=[qa.OP], mutation_authorized=False,\n                authorization_class=qa.gates.ADMINISTRATIVE_AUTHORIZATION_CLASS, administrative_mutation_authorized=True,\n                revoked=False, production_allowed=False, production_touched=False, actor_roles=[\"SUPERADMIN\"],\n                consent_evidence=dict(dual_channel_verified=True, approval_verified=True,\n                                      consent_request_id=\"CONSENT-TEST\", approval_id=\"APPROVAL-TEST\"),\n                granted_by=\"dba@example.invalid\", granted_at_utc=now.strftime(\"%Y-%m-%dT%H:%M:%SZ\"),\n                expires_at_utc=(now + timedelta(hours=1)).strftime(\"%Y-%m-%dT%H:%M:%SZ\"))\n\n\n@pytest.mark.parametrize(\"delta\", [\n    {\"port\": 8018}, {\"port\": 8017}, {\"login\": \"other\"}, {\"database\": \"EDARSAHUB\"},\n    {\"host\": \"127.0.0.1\"}, {\"host\": \"192.0.2.1\"}, {\"isolation_confirmed\": 1}, {\"unknown\": True},\n])\ndef test_reject_wrong_scope(delta):\n    with pytest.raises(qa.gates.GateAuthorizationError):\n        qa.normalize({**scope(), **delta})\n\n\n@pytest.mark.parametrize(\"delta\", [\n    {\"revoked\": True}, {\"production_allowed\": True}, {\"mutation_authorized\": True},\n    {\"actor_roles\": [\"OTHER\"]}, {\"consent_evidence\": {}}, {\"scope\": {\"domains\": [\"DOGHAUS\"]}},\n])\ndef test_deny_invalid_grant(delta):\n    with pytest.raises(qa.gates.GateAuthorizationError):\n        qa.issue({**grant(), **delta})\n\n\ndef test_binding_cannot_authorize_itself(tmp_path):\n    doc = grant()\n    qa.issue(doc)\n    assert doc[\"lab_attestation_binding_sha256\"] == qa.build(doc).binding_sha256\n    assert qa.resolve(tmp_path) is None\n    with patch.object(qa.gates, \"_read_json_safe\", return_value=doc):\n        assert qa.resolve(tmp_path, server={\"host\": \"10.0.0.13\", \"port\": 1433}) is None\n        assert qa.resolve(tmp_path) is None\n\n\ndef test_exact_signed_scope():\n    def digest(s):\n        return qa.gates.compute_authorization_scope_digest(\n            domain=qa.DOMAIN, gate_id=qa.GATE, objective=\"QA metadata only\", authorized_operations=[qa.OP],\n            allowed_paths=[], source_sha256={}, base_head_sha=\"a\"*40, ttl_hours=1,\n            verification_tests=[\"backend/tests/test_worker_qa_dba_binding.py\"], rollback_plan=\"revoke\",\n            authorization_class=qa.gates.ADMINISTRATIVE_AUTHORIZATION_CLASS, administrative_scope=s)\n    assert digest(scope()) != digest({**scope(), \"host\": \"10.0.0.13\"})\n    with patch.object(qa, \"resolve\", return_value=None):\n        assert sem.sql_lab_metadata_profiles()[qa.PROFILE].attestation is None\n\ndef test_resolution_rechecks_authority_and_revocation(tmp_path):\n    doc = grant()\n    doc.update(ttl_hours=1, sql_usuario_id=7, objective=\"QA metadata only\",\n               base_head_sha=\"a\"*40, verification_tests=[\"backend/tests/test_worker_qa_dba_binding.py\"],\n               rollback_plan=\"revoke\")\n    doc[\"scope_digest\"] = qa.gates.compute_authorization_scope_digest(\n        domain=qa.DOMAIN, gate_id=qa.GATE, objective=doc[\"objective\"], authorized_operations=[qa.OP],\n        allowed_paths=[], source_sha256={}, base_head_sha=doc[\"base_head_sha\"], ttl_hours=1,\n        verification_tests=doc[\"verification_tests\"], rollback_plan=\"revoke\",\n        authorization_class=doc[\"authorization_class\"], administrative_scope=scope())\n    qa.issue(doc)\n    with patch.object(qa.gates, \"_read_json_safe\", return_value=doc), \\\n         patch.object(qa.gates, \"_verify_materialized_scoped_consent\") as proof, \\\n         patch.object(qa.policy, \"verify_dba_accreditation_authority\") as authority:\n        assert qa.resolve(tmp_path, server=scope()) == qa.build(doc)\n        proof.assert_called_once()\n        authority.assert_called_once()\n        doc[\"administrative_scope\"][\"host\"] = \"10.0.0.13\"\n        assert qa.resolve(tmp_path) is None\n        doc[\"administrative_scope\"] = scope()\n        doc[\"revoked\"] = True\n        assert qa.resolve(tmp_path) is None\n",
+      "path": "backend/tests/test_worker_qa_dba_binding.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-CP-QA-DBA-CONSENT-BINDING-20261221-R1",
+  "checks": [
+    {
+      "paths": [
+        "tools/mirror_sync/worker_lifecycle_recovery.py",
+        "backend/modules/worker_ingress/semantic_capabilities.py",
+        "backend/modules/agent_harness/sql_lab_metadata_policy.py",
+        "backend/modules/agent_harness/qa_dba_binding.py",
+        "backend/tests/test_worker_qa_dba_binding.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_worker_edarsahub_qa_metadata.py",
+        "backend/tests/test_worker_lab_metadata_sealed_profile.py",
+        "backend/tests/test_worker_qa_dba_binding.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-3D17EE778E1BA73F2E1EC0A7",
+  "mode": "MUTATION",
+  "objective": "Implementar en Desarrollo emisión y vinculación revocable de acreditación DBA para metadatos EDARSAHUB_QA mediante consentimiento humano administrativo en SQL_CONNECTIONS_8OF10, sin autoaprobación, SQL real, 8018 ni Producción. Revalidar destino e identidad antes de conectar.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
