@@ -1,0 +1,65 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "                        \"FROM cuentas c OUTER APPLY ( \"\n                        \"SELECT MAX(CASE WHEN d.id_transaccion=c.origen AND d.fecha_hora=c.hora THEN 1 ELSE 0 END) AS exacto, \"\n                        \"MAX(1) AS posible \"\n                        \"FROM dbo.Comercial_Inteligencia_VentasDetalleProducto d \"\n                        \"WHERE d.unidad_negocio_id=c.unidad AND d.fecha_operacion>=DATEADD(day,-1,c.dia) \"\n                        \"AND d.fecha_operacion<DATEADD(day,3,c.dia) AND ISNULL(d.activo,1)=1 AND d.es_kpi_valido=1 \"\n                        \"AND ISNULL(d.cancelado_origen,0)=0 AND UPPER(d.sistema_origen) LIKE '%SOFT%' \"\n                        \"AND (d.id_transaccion=c.origen OR d.numero_ticket=c.origen OR (c.numero<>'0' AND d.numero_ticket=c.numero)) \"\n                        \") d \"",
+      "path": "tools/mirror_sync/readonly_audit_profiles.py",
+      "replacement": "                        \"FROM cuentas c OUTER APPLY ( \"\n                        \"SELECT TOP (1) CASE WHEN d.id_transaccion=c.origen AND d.fecha_hora=c.hora THEN 1 ELSE 0 END AS exacto, \"\n                        \"1 AS posible \"\n                        \"FROM dbo.Comercial_Inteligencia_VentasDetalleProducto d \"\n                        \"WHERE d.unidad_negocio_id=c.unidad AND d.fecha_operacion>=DATEADD(day,-1,c.dia) \"\n                        \"AND d.fecha_operacion<DATEADD(day,3,c.dia) AND ISNULL(d.activo,1)=1 AND d.es_kpi_valido=1 \"\n                        \"AND ISNULL(d.cancelado_origen,0)=0 AND UPPER(d.sistema_origen) LIKE '%SOFT%' \"\n                        \"AND (d.id_transaccion=c.origen OR d.numero_ticket=c.origen OR (c.numero<>'0' AND d.numero_ticket=c.numero)) \"\n                        \"ORDER BY exacto DESC) d \"",
+      "source_sha256": "7cec6935e73c515d7ee63ed6ef17dbace5ab49eb4a0bd85196ec3ef3bdabc711",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    assert \"d.unidad_negocio_id=c.unidad\" in sql and \"d.fecha_hora=c.hora\" in sql",
+      "path": "backend/tests/test_comercial_kpi_intraday_parity_profile_contract.py",
+      "replacement": "    assert \"d.unidad_negocio_id=c.unidad\" in sql and \"d.fecha_hora=c.hora\" in sql\n    # SQL Server 8124: un agregado correlacionado no puede mezclar ambos alcances.\n    match_sql = sql.split(\"FROM cuentas c OUTER APPLY (\", 1)[1].split(\") d \", 1)[0]\n    assert \"SELECT TOP (1) CASE WHEN d.id_transaccion=c.origen AND d.fecha_hora=c.hora\" in match_sql\n    assert \"ORDER BY exacto DESC\" in match_sql\n    assert not re.search(r\"\\b(?:MAX|MIN|SUM|COUNT|AVG)\\s*\\(\", match_sql, re.I)",
+      "source_sha256": "924e314fe86a6f24abf0b47500d65105fdda4de8fc9e4fcd5c0866a643f4735c",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-COMERCIAL-SR-ABIERTAS-TRAZABILIDAD-20261221-R2",
+  "checks": [
+    {
+      "paths": [
+        "tools/mirror_sync/readonly_audit_profiles.py",
+        "backend/tests/test_comercial_kpi_intraday_parity_profile_contract.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_comercial_kpi_intraday_parity_profile_contract.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-49DDB1BFB951EDE80AB76BD0",
+  "mode": "MUTATION",
+  "objective": "Corregir error 8124 de SQL Server al correlacionar folios del perfil COMERCIAL_SR_OPEN_TRACE_V1. Seleccionar una coincidencia priorizando identidad y hora sin agregar referencias exteriores. Añadir prueba de regresión. Solo Desarrollo, sin escrituras SQL, POS ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMERCIAL_ANALYTICS",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "COMERCIAL_ANALYTICS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
