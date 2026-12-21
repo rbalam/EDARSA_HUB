@@ -1,0 +1,155 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "    suma = Decimal(0)\n    for codigo, actual in operaciones.items():\n        try:\n            _, _, meta = get_operational_datetime_range_for_fecha_operacion(codigo, fecha)\n            pendiente = _fraccion_pendiente(fecha, meta[\"turnos\"], ahora)\n        except (RuntimeError, ValueError, KeyError):\n            pendiente = None\n        muestras = historia[codigo][:3]\n        importe = None\n        if pendiente is not None and (muestras or pendiente == 0):\n            promedio = mean(v for _, v in muestras) if muestras else Decimal(0)\n            importe = (Decimal(str(actual[\"ventas\"])) + max(Decimal(0), promedio)\n                       * Decimal(str(pendiente))).quantize(Decimal(\"0.01\"), rounding=ROUND_HALF_UP)\n            suma += importe\n        detalle[codigo] = {\n            \"actual\": actual, \"proyeccion_total\": float(importe) if importe is not None else None,\n            \"fraccion_pendiente\": pendiente, \"fechas_referencia\": [d for d, _ in muestras],\n        }\n    completa = bool(detalle) and all(x[\"proyeccion_total\"] is not None for x in detalle.values())\n    n = min((len(x[\"fechas_referencia\"]) for x in detalle.values()), default=0)\n    return {\n        \"ventas_reales\": round(sum(x[\"ventas\"] for x in operaciones.values()), 2),\n        \"proyeccion_total\": float(suma) if completa else None,\n        \"metodo\": \"VENTAS_MAS_PROMEDIO_EQUIVALENTE_PRORRATEADO_POR_TURNOS\",\n        \"muestras\": n, \"nivel_confianza\": (NivelConfianza.BAJA if completa and n else NivelConfianza.SIN_BASE).value,",
+      "path": "backend/modules/comercial_v2/periodos_routes.py",
+      "replacement": "    acumulado = Decimal(0)\n    suma = Decimal(0)\n    for codigo, actual in operaciones.items():\n        try:\n            _, _, meta = get_operational_datetime_range_for_fecha_operacion(codigo, fecha)\n            pendiente = _fraccion_pendiente(fecha, meta[\"turnos\"], ahora)\n        except (RuntimeError, ValueError, KeyError):\n            pendiente = None\n        muestras = historia[codigo][:3]\n        meta_corte = None\n        importe = None\n        if pendiente is not None and (muestras or pendiente == 0):\n            promedio = mean(v for _, v in muestras) if muestras else Decimal(0)\n            importe = (Decimal(str(actual[\"ventas\"])) + max(Decimal(0), promedio)\n                       * Decimal(str(pendiente))).quantize(Decimal(\"0.01\"), rounding=ROUND_HALF_UP)\n            suma += importe\n            if muestras:\n                meta_corte = (max(Decimal(0), promedio) * (Decimal(1) - Decimal(str(pendiente)))).quantize(\n                    Decimal(\"0.01\"), rounding=ROUND_HALF_UP)\n                acumulado += meta_corte\n        detalle[codigo] = {\n            \"proyeccion_al_corte\": float(meta_corte) if meta_corte is not None else None,\n            \"actual\": actual, \"proyeccion_total\": float(importe) if importe is not None else None,\n            \"fraccion_pendiente\": pendiente, \"fechas_referencia\": [d for d, _ in muestras],\n        }\n    completa = bool(detalle) and all(x[\"proyeccion_total\"] is not None for x in detalle.values())\n    n = min((len(x[\"fechas_referencia\"]) for x in detalle.values()), default=0)\n    return {\n        \"proyeccion_al_corte\": float(acumulado) if completa and n else None,\n        \"ventas_reales\": round(sum(x[\"ventas\"] for x in operaciones.values()), 2),\n        \"proyeccion_total\": float(suma) if completa else None,\n        \"metodo\": \"VENTAS_MAS_PROMEDIO_EQUIVALENTE_PRORRATEADO_POR_TURNOS\",\n        \"muestras\": n, \"nivel_confianza\": (NivelConfianza.BAJA if completa and n else NivelConfianza.SIN_BASE).value,",
+      "source_sha256": "30eedc34286bc77c7b8bae5c9d4ab83ab8aaea4590b3cbd15dc5c154933d6538",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    monkeypatch.setattr(ventana, \"get_operational_datetime_range_for_fecha_operacion\",\n                        lambda u,d: (None,None,dict(turnos=[turno(10,20)])))\n    r = rutas._proyeccion_por_turnos(d, ventas)\n    assert r[\"por_unidad\"][\"A\"][\"proyeccion_total\"] == 110990.01",
+      "path": "backend/tests/test_comercial_proyeccion_turnos_r3.py",
+      "replacement": "    monkeypatch.setattr(ventana, \"get_operational_datetime_range_for_fecha_operacion\",\n                        lambda u,d: (None,None,dict(turnos=[turno(10,20)])))\n    r = rutas._proyeccion_por_turnos(d, ventas)\n    assert r[\"proyeccion_al_corte\"] == 173650.05\n    assert all(u[\"proyeccion_al_corte\"] == 34730.01 for u in r[\"por_unidad\"].values())\n    monkeypatch.setattr(ventana, \"get_mexico_now\", lambda: datetime(2026,12,21,14))\n    assert rutas._proyeccion_por_turnos(d, ventas)[\"por_unidad\"][\"A\"][\"proyeccion_al_corte\"] == 27784.0\n    originales = filas[:]\n    filas[:] = [f for f in filas if f[\"unidad_negocio_id\"] != \"A\"]\n    assert rutas._proyeccion_por_turnos(d, ventas)[\"proyeccion_al_corte\"] is None\n    filas[:] = originales\n    monkeypatch.setattr(ventana, \"get_mexico_now\", lambda: datetime(2026,12,21,15))\n    assert r[\"por_unidad\"][\"A\"][\"proyeccion_total\"] == 110990.01",
+      "source_sha256": "0c7576991573f0fda5e4fa13cece1b32298699510634417597c661de854ae72e",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "export const resolverPresentacionProyeccion = (data, esMultiMes = false) => {\n  const projection = data?.projection_semantics\n    || data?.proyeccion_semantica\n    || null;\n\n  if (projection) {\n    return {\n      enabled: Boolean(projection.enabled),\n      status: projection.status || 'NOT_APPLICABLE',\n      title: projection.title || 'No aplica',\n      subtitle: projection.subtitle || null,\n      value: projection.value ?? null,\n      comparisonValue: projection.comparison_value ?? null,\n      comparisonLabel: projection.comparison_label || null,\n    };\n  }\n\n  const isCurrentOperation = Boolean(data?.periodo?.modo_ventas_dia);\n  const isHistorical = Boolean(data?.periodo?.modo_historico_explicito);\n  const isDateRange = Boolean(data?.periodo?.modo_rango_fechas);\n  const periodoCerrado = data?.periodo?.periodo_cerrado;\n  const backendProjection = data?.totales?.proyeccion;\n  const hasBackendProjection = backendProjection !== null && backendProjection !== undefined;\n\n  if (isCurrentOperation) {\n    if (hasBackendProjection) {\n      return {\n        enabled: true,\n        status: 'IN_PROGRESS',\n        title: data?.periodo?.etiquetas?.titulo_proyeccion || 'Proyección del día',\n        subtitle: data?.totales?.proyeccion_confianza\n          ? `Estimador canónico (${data.totales.proyeccion_confianza})`\n          : 'Estimador canónico por días equivalentes',\n        value: backendProjection,\n        comparisonValue: data?.totales?.var_proy_vs_año ?? data?.totales?.var_proy_vs_mes ?? null,\n        comparisonLabel: data?.totales?.var_proy_vs_año != null ? 'vs Día Año Ant.' : 'vs Día Ant.',",
+      "path": "frontend/src/pages/commercialPeriodContract.js",
+      "replacement": "export const resolverPresentacionProyeccion = (data, esMultiMes = false) => {\n  const projection = data?.projection_semantics\n    || data?.proyeccion_semantica\n    || null;\n\n  if (projection && !data?.periodo?.modo_ventas_dia) {\n    return {\n      enabled: Boolean(projection.enabled),\n      status: projection.status || 'NOT_APPLICABLE',\n      title: projection.title || 'No aplica',\n      subtitle: projection.subtitle || null,\n      value: projection.value ?? null,\n      comparisonValue: projection.comparison_value ?? null,\n      comparisonLabel: projection.comparison_label || null,\n    };\n  }\n\n  const isCurrentOperation = Boolean(data?.periodo?.modo_ventas_dia);\n  const isHistorical = Boolean(data?.periodo?.modo_historico_explicito);\n  const isDateRange = Boolean(data?.periodo?.modo_rango_fechas);\n  const periodoCerrado = data?.periodo?.periodo_cerrado;\n  const backendProjection = data?.totales?.proyeccion;\n  const hasBackendProjection = backendProjection !== null && backendProjection !== undefined;\n\n  if (isCurrentOperation) {\n    if (Number.isFinite(data?.totales?.proyeccion_al_corte)) {\n      return {\n        enabled: true,\n        status: 'IN_PROGRESS',\n        title: 'Proyección al corte',\n        subtitle: 'Promedio histórico por tiempo de servicio',\n        value: data.totales.proyeccion_al_corte,\n        comparisonValue: null,\n        comparisonLabel: null,",
+      "source_sha256": "57044fabda99e4298894beda0080566b3897bebddbdf557582c331bd3d50ebad",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "  return { estado: 'VIGENTE', importe: unidad.proyeccion_total, corte_local: proy.corte_local };",
+      "path": "frontend/src/pages/commercialPeriodContract.js",
+      "replacement": "  return { estado: 'VIGENTE', al_corte: unidad.proyeccion_al_corte ?? null, importe: unidad.proyeccion_total, corte_local: proy.corte_local };",
+      "source_sha256": "07ea2fdaab370b7d6e7af6e3dfd567eb3ae35697a33ec312a615ca55926e7b9d",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    ...base, en_conciliacion: true, proyeccion: null, proyeccion_detalle: [],",
+      "path": "frontend/src/pages/commercialPeriodContract.js",
+      "replacement": "    ...base, en_conciliacion: true, proyeccion: null, proyeccion_detalle: [],\n      proyeccion_al_corte: null,",
+      "source_sha256": "78e4dc89fa4fbaaa2e8f39c644989d5255b3cbbef197cc34eecc141b9b6e9530",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "      proyeccion: proyeccion.proyeccion_total ?? responseData.totales?.proyeccion ?? null,",
+      "path": "frontend/src/pages/commercialPeriodContract.js",
+      "replacement": "      proyeccion: proyeccion.proyeccion_total ?? responseData.totales?.proyeccion ?? null,\n      proyeccion_al_corte: proyeccion.proyeccion_al_corte ?? null,",
+      "source_sha256": "e20352b60af571d97eb8a9b0a9944d7dfcce3b424c599ca53cb0b6638ed28bfb",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "      proyeccion: proyUnidad.proyeccion_total ?? unidad.proyeccion ?? null,",
+      "path": "frontend/src/pages/commercialPeriodContract.js",
+      "replacement": "      proyeccion: proyUnidad.proyeccion_total ?? unidad.proyeccion ?? null,\n      proyeccion_al_corte: parte?.proyeccion_al_corte ?? null,",
+      "source_sha256": "041e8a1fe37cba70bf32fc93d3d6adf09c8115099779ba0118bfac9e1694a9e0",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "              <span className=\"text-xs text-zinc-500\">Proyección</span>\n              <span className=\"font-semibold text-orange-600\">{unidad.en_conciliacion ? 'En conciliación' : formatCurrency(unidad.proyeccion)}</span>",
+      "path": "frontend/src/pages/TableroEjecutivo.js",
+      "replacement": "              <span className=\"text-xs text-zinc-500\">{modoVentasDia ? 'Proyección al corte' : 'Proyección'}</span>\n              <span className=\"font-semibold text-orange-600\">{unidad.en_conciliacion ? 'En conciliación' : modoVentasDia ? (unidad.proyeccion_al_corte == null ? 'Sin base disponible' : formatCurrency(unidad.proyeccion_al_corte)) : formatCurrency(unidad.proyeccion)}</span>",
+      "source_sha256": "2f6138c91031411474e6da7359100a37ed1a7fe96c3291a9ecd29ea4e7063127",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "                    <span className=\"text-xs text-zinc-600\">{modoVentasDia ? 'Proyección del día' : 'Proyección'}</span>\n                  </div>\n                  <p className=\"text-xl font-bold text-orange-600\">{unidad.en_conciliacion ? 'En conciliación' : formatCurrency(unidad.proyeccion)}</p>\n                  <p className=\"text-xs text-zinc-500\">{unidad.en_conciliacion ? 'Corte pendiente de validar' : modoVentasDia ? 'Estimador canónico' : 'Mes completo'}</p>\n                  <div className=\"flex justify-center gap-2 mt-1\">\n                    <span className=\"text-xs\">{modoVentasDia ? 'vs Día Ant:' : 'vs Mes:'} <VariacionBadge valor={unidad.var_proy_vs_mes ?? unidad.var_vs_mes_ant ?? null} /></span>\n                    <span className=\"text-xs\">{modoVentasDia ? 'vs Año Ant:' : 'vs Año:'} <VariacionBadge valor={unidad.var_proy_vs_año ?? unidad.var_vs_año_ant ?? null} /></span>\n                  </div>",
+      "path": "frontend/src/pages/TableroEjecutivo.js",
+      "replacement": "                    <span className=\"text-xs text-zinc-600\">{modoVentasDia ? 'Proyección al corte' : 'Proyección'}</span>\n                  </div>\n                  <p className=\"text-xl font-bold text-orange-600\">{unidad.en_conciliacion ? 'En conciliación' : modoVentasDia ? (unidad.proyeccion_al_corte == null ? 'Sin base disponible' : formatCurrency(unidad.proyeccion_al_corte)) : formatCurrency(unidad.proyeccion)}</p>\n                  <p className=\"text-xs text-zinc-500\">{unidad.en_conciliacion ? 'Corte pendiente de validar' : modoVentasDia ? 'Promedio histórico por tiempo de servicio' : 'Mes completo'}</p>\n                  {!modoVentasDia && <div className=\"flex justify-center gap-2 mt-1\">\n                    <span className=\"text-xs\">{modoVentasDia ? 'vs Día Ant:' : 'vs Mes:'} <VariacionBadge valor={unidad.var_proy_vs_mes ?? unidad.var_vs_mes_ant ?? null} /></span>\n                    <span className=\"text-xs\">{modoVentasDia ? 'vs Año Ant:' : 'vs Año:'} <VariacionBadge valor={unidad.var_proy_vs_año ?? unidad.var_vs_año_ant ?? null} /></span>\n                  </div>}",
+      "source_sha256": "764321657c9b22f753476e017f70859c05a50cabafa3ea9847f52b0a43bcf359",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "                      {data.totales.en_conciliacion ? 'En conciliación' : formatCurrency(projection.value)}",
+      "path": "frontend/src/pages/TableroEjecutivo.js",
+      "replacement": "                      {data.totales.en_conciliacion ? 'En conciliación' : projection.value == null ? '—' : formatCurrency(projection.value)}",
+      "source_sha256": "0d83a7aab15aa4608db3164573f7a1b3a86853634a4a95366e3320a7b673973d",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "        proyeccion: result.ventas_dia_actual?.proyeccion?.proyeccion_total,",
+      "path": "frontend/src/portal-inteligencia/pages/DashboardIA.jsx",
+      "replacement": "        proyeccion: result.ventas_dia_actual?.proyeccion?.proyeccion_al_corte,",
+      "source_sha256": "c7c5f4e6a9a6d78a00197be4c5f834fe4df4b32c99cca23954f1d59e66fe5fda",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "          <div><p className=\"text-slate-500\">Proyección del día</p><p className=\"text-xl font-bold text-white\">{data.ventasDia?.proyeccion == null ? 'Sin base disponible' : money2(data.ventasDia.proyeccion)}</p></div>",
+      "path": "frontend/src/portal-inteligencia/pages/DashboardIA.jsx",
+      "replacement": "          <div><p className=\"text-slate-500\">Proyección al corte</p><p className=\"text-xl font-bold text-white\">{data.ventasDia?.proyeccion == null ? 'Sin base disponible' : money2(data.ventasDia.proyeccion)}</p></div>",
+      "source_sha256": "1bb41cb02715627c9974cccde06c256c2329ec332f7b530f9f72362cbf5597a5",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "                        Proyección del día{' '}\n                        {kpis.proyeccion_dia.estado === 'VIGENTE' && kpis.proyeccion_dia.importe != null\n                          ? formatCurrency(kpis.proyeccion_dia.importe, 2)\n                          : ({ EN_CONCILIACION: 'En conciliación', SIN_BASE: 'Sin base disponible' }[kpis.proyeccion_dia.estado] || 'No disponible')}",
+      "path": "frontend/src/pages/Comercial.js",
+      "replacement": "                        Proyección al corte{' '}\n                        {kpis.proyeccion_dia.estado === 'VIGENTE' && kpis.proyeccion_dia.al_corte != null\n                          ? formatCurrency(kpis.proyeccion_dia.al_corte, 2)\n                          : ({ EN_CONCILIACION: 'En conciliación', SIN_BASE: 'Sin base disponible' }[kpis.proyeccion_dia.estado] || 'No disponible')}",
+      "source_sha256": "8bc3800b805237f7795fd38979c488e19cc79b31f9d295a9cb60b15b157f4e37",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-COMERCIAL-P0-PROPORCIONAL-R6-20261221",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/comercial_v2/periodos_routes.py",
+        "backend/tests/test_comercial_proyeccion_turnos_r3.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_comercial_hoy_proyeccion_r5.py",
+        "backend/tests/test_comercial_proyeccion_turnos_r3.py",
+        "backend/tests/test_commercial_daily_cut_contract.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-E25DEB87F2B7E3E2F63FAFDC",
+  "mode": "MUTATION",
+  "objective": "P0 R6 Proyección proporcional al corte por turno, tres tableros en Desarrollo sin Producción",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMERCIAL_ANALYTICS",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "COMERCIAL_ANALYTICS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
