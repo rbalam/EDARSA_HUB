@@ -214,12 +214,7 @@ AUTOCONVERGENCE_STATE = RUNTIME / "autoconvergence_state.json"
 ACTIVE_MCP_BACKEND_TREE = RUNTIME / "active_mcp_backend_tree_sha"
 ACTIVE_MCP_BACKEND_RUNTIME = RUNTIME / "active_mcp_backend_runtime.json"
 PROC_ROOT = Path("/proc")
-MCP_BACKEND_IDENTITY_PATHS = (
-    "backend/modules/worker_ingress",
-    "backend/modules/worker_mcp",
-    # Shared runtime dependencies can be imported transitively by MCP/backend.
-    "tools/mirror_sync",
-)
+from tools.mirror_sync.worker_runtime_fingerprint import MCP_BACKEND_IDENTITY_PATHS
 MCP_BACKEND_TRANSITIVE_DEPENDENCY_PATHS = (
     "backend/server.py",
     "backend/core",

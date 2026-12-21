@@ -131,6 +131,37 @@ def test_mcp_backend_identity_tracks_shared_mirror_sync(monkeypatch):
     assert wcp._dirty_paths_overlap_prefixes({"tools/mirror_sync/worker_lifecycle_recovery.py"}, wcp.MCP_BACKEND_IDENTITY_PATHS)
 
 
+def test_preview_sales_identity_and_dirty_guards(monkeypatch):
+    from types import SimpleNamespace
+    from tools.mirror_sync import worker_control_plane as cp
+    from tools.mirror_sync import worker_runtime_fingerprint as fp
+
+    changed = set()
+    def revision(ref):
+        return ("a" if ref not in changed else "b") * 40
+
+    monkeypatch.setattr(cp, "run", lambda args, **kw: SimpleNamespace(
+        returncode=0, stdout=revision(args[-1])))
+    monkeypatch.setattr(fp, "_git", lambda *args: revision(args[-1]))
+    baseline = fp._compute_mcp_backend_tree_identity()
+    assert baseline and baseline == cp._compute_mcp_backend_tree_identity()
+    for path in (
+        "backend/modules/comercial_v2/periodos_routes.py",
+        "backend/modules/comercial_v2/repository_readonly.py",
+        "backend/modules/comercial_analytics/repository_operational.py",
+        "backend/modules/comercial_analytics/operational_service.py",
+        "backend/modules/inteligencia_comercial/routes.py",
+    ):
+        changed.add("HEAD:" + path)
+        current = fp._compute_mcp_backend_tree_identity()
+        assert current and current != baseline
+        assert current == cp._compute_mcp_backend_tree_identity()
+        assert cp._dirty_paths_overlap_prefixes({path}, cp.MCP_BACKEND_RUNTIME_DEPENDENCY_PATHS)
+        changed.clear()
+    changed.add("HEAD:docs/unrelated.md")
+    assert fp._compute_mcp_backend_tree_identity() == baseline
+
+
 def test_bounded_recovery_uses_canonical_report_signature(monkeypatch, tmp_path):
     from tools.mirror_sync import worker_control_plane as wcp
     from tools.mirror_sync import worker_runtime_fingerprint as fp

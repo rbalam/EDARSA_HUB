@@ -23,7 +23,14 @@ WORKER_SCRIPT = ROOT / "tools" / "mirror_sync" / "universal_job_worker.sh"
 ACTIVE_WORKER_TREE = RUNTIME / "active_worker_code_tree_sha"
 ACTIVE_MCP_BACKEND_TREE = RUNTIME / "active_mcp_backend_tree_sha"
 ACTIVE_MCP_BACKEND_RUNTIME = RUNTIME / "active_mcp_backend_runtime.json"
+# Preview loads these application modules in the backend process.
+# The controller and the read-only report must fingerprint the same sources.
 MCP_BACKEND_IDENTITY_PATHS = (
+    "backend/modules/comercial_v2/periodos_routes.py",
+    "backend/modules/comercial_v2/repository_readonly.py",
+    "backend/modules/comercial_analytics/repository_operational.py",
+    "backend/modules/comercial_analytics/operational_service.py",
+    "backend/modules/inteligencia_comercial/routes.py",
     "backend/modules/worker_ingress",
     "backend/modules/worker_mcp",
     "tools/mirror_sync",
