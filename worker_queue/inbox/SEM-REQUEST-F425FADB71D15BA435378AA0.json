@@ -1,0 +1,89 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "from core.rbac import require_explicit_permission_dual",
+      "path": "backend/modules/inteligencia_comercial/routes.py",
+      "replacement": "from core.rbac import require_explicit_permission_dual\nfrom core.security import get_current_user_dual_dependency",
+      "source_sha256": "1b84356ced2989cdbc0c288d45813a6e93a53b7b608a34a62192815d651bb017",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "@router.get(\"/dashboard\")\nasync def get_dashboard_data(\n    unidad: Optional[str] = Query(None, description=\"Unidad de negocio (130MID, CIENFUEGOS, etc.)\"),\n    periodo: Optional[str] = Query(None, description=\"Periodo: dia | semana | mes | anio/año\"),\n    fecha_inicio: Optional[str] = Query(None, description=\"Fecha inicio (YYYY-MM-DD)\"),\n    fecha_fin: Optional[str] = Query(None, description=\"Fecha fin (YYYY-MM-DD)\")\n):\n",
+      "path": "backend/modules/inteligencia_comercial/routes.py",
+      "replacement": "@router.get(\"/dashboard\")\nasync def dashboard_operativo_portal(\n    unidad: Optional[str] = Query(None, description=\"Unidad de negocio (130MID, CIENFUEGOS, etc.)\"),\n    periodo: Optional[str] = Query(None, description=\"Periodo: dia | semana | mes | anio/año\"),\n    fecha_inicio: Optional[str] = Query(None, description=\"Fecha inicio (YYYY-MM-DD)\"),\n    fecha_fin: Optional[str] = Query(None, description=\"Fecha fin (YYYY-MM-DD)\"),\n    current_user: dict = Depends(get_current_user_dual_dependency()),\n):\n    from modules.comercial_v2.periodos_routes import (\n        _require_unidades_permitidas, _scope_unidades, get_unidades_permitidas_v2,\n    )\n\n    permitidas = _require_unidades_permitidas(await get_unidades_permitidas_v2(current_user))\n    seleccion = unidad if unidad and unidad.lower() != \"todas\" else None\n    alcance = _scope_unidades(permitidas, seleccion)\n    resultado = await get_dashboard_data(unidad, periodo, fecha_inicio, fecha_fin)\n    return await asyncio.to_thread(_aplicar_operacion_portal, resultado, alcance, bool(seleccion))\n\n\ndef _kpis_operacion_portal(datos):\n    ventas = round(float(datos[\"ventas\"]), 2)\n    pax, cheques = int(datos[\"pax\"]), int(datos[\"cheques\"])\n    return {\n        \"ventas_totales\": ventas, \"pax_total\": pax, \"cheques_total\": cheques,\n        \"propinas_total\": round(float(datos[\"propinas\"]), 2),\n        \"ticket_promedio\": round(ventas / pax, 2) if pax else None,\n        \"pax_promedio\": round(ventas / pax, 2) if pax else None,\n        \"cheque_promedio\": round(ventas / cheques, 2) if cheques else None,\n    }\n\n\ndef _aplicar_operacion_portal(resultado, alcance, individual):\n    from modules.comercial_v2.periodos_routes import _actual_operativo, _proyeccion_por_turnos\n    from modules.comercial_analytics.repository_operational import resolve_current_operational_date\n\n    filtros = resultado[\"filtros\"]\n    desde = date.fromisoformat(filtros[\"fecha_inicio\"])\n    hasta = date.fromisoformat(filtros[\"fecha_fin\"])\n    codigos = sorted({UnidadesService.resolver_codigo(u) or u for u in alcance})\n    if not codigos:\n        raise HTTPException(status_code=403, detail=\"Sin unidades autorizadas\")\n    fechas = {resolve_current_operational_date(u) for u in codigos}\n    if not any(desde <= d <= hasta for d in fechas):\n        return resultado\n    operaciones = {}\n    fecha = min(fechas)\n    actual = _actual_operativo(fecha, codigos, operaciones) if len(fechas) == 1 else None\n    if actual is None:\n        resultado[\"ventas_dia_actual\"] = {\"estado\": \"EN_CONCILIACION\", \"kpis\": None, \"ventas_por_unidad\": []}\n        resultado[\"total_incluyendo_dia_actual\"] = {\"estado\": \"EN_CONCILIACION\", \"kpis\": None}\n        return resultado\n    actual[\"propinas\"] = round(sum(float(v[\"propinas\"]) for v in operaciones.values()), 2)\n    diario = _kpis_operacion_portal(actual)\n    por_unidad = [\n        {\"unidad_codigo\": codigo, \"unidad_nombre\": UnidadesService.get_nombre(codigo) or codigo,\n         **_kpis_operacion_portal(datos)}\n        for codigo, datos in operaciones.items()\n    ] if not individual else []\n    resultado[\"ventas_dia_actual\"] = {\n        \"estado\": \"VIGENTE\", \"fecha_operacion\": fecha.isoformat(),\n        \"fuente\": \"Comercial_Ventas_Dia_Abiertas_v2\", \"kpis\": diario,\n        \"ventas_por_unidad\": _ventas_por_unidad_desde_resumen({\"por_unidad\": por_unidad}),\n        \"proyeccion\": _proyeccion_por_turnos(fecha, operaciones),\n    }\n    cerrado = resultado[\"kpis\"]\n    combinado = _kpis_operacion_portal({\n        clave: cerrado[campo] + diario[campo] for clave, campo in (\n            (\"ventas\", \"ventas_totales\"), (\"pax\", \"pax_total\"),\n            (\"cheques\", \"cheques_total\"), (\"propinas\", \"propinas_total\"),\n        )\n    })\n    resultado[\"total_incluyendo_dia_actual\"] = {\"kpis\": combinado}\n    return resultado\n\n\nasync def get_dashboard_data(\n    unidad: Optional[str] = Query(None, description=\"Unidad de negocio (130MID, CIENFUEGOS, etc.)\"),\n    periodo: Optional[str] = Query(None, description=\"Periodo: dia | semana | mes | anio/año\"),\n    fecha_inicio: Optional[str] = Query(None, description=\"Fecha inicio (YYYY-MM-DD)\"),\n    fecha_fin: Optional[str] = Query(None, description=\"Fecha fin (YYYY-MM-DD)\")\n):\n",
+      "source_sha256": "f645c19b0008c5eb6aaa2e12524b15052d8a56faabb0c654ef716c9706dd919c",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "      ventasDia: {",
+      "path": "frontend/src/portal-inteligencia/pages/DashboardIA.jsx",
+      "replacement": "      ventasDia: {\n        estado: result.ventas_dia_actual?.estado,\n        proyeccion: result.ventas_dia_actual?.proyeccion?.proyeccion_total,",
+      "source_sha256": "7bef2e07d3034cce355c0e2caf2b73b33066b731838ccb08804e0421660c646e",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "        <div className=\"grid grid-cols-2 md:grid-cols-4 gap-4 text-sm\">\n          <div><p className=\"text-slate-500\">Ventas</p><p className=\"text-xl font-bold text-amber-400\">{money2(data.ventasDia?.ventas)}</p></div>\n          <div><p className=\"text-slate-500\">Propinas</p><p className=\"text-xl font-bold text-white\">{money2(data.ventasDia?.propinas)}</p></div>\n          <div><p className=\"text-slate-500\">Cheques</p><p className=\"text-xl font-bold text-white\">{Number(data.ventasDia?.cheques || 0).toLocaleString()}</p></div>\n          <div><p className=\"text-slate-500\">PAX</p><p className=\"text-xl font-bold text-white\">{Number(data.ventasDia?.pax || 0).toLocaleString()}</p></div>\n        </div>",
+      "path": "frontend/src/portal-inteligencia/pages/DashboardIA.jsx",
+      "replacement": "        {data.ventasDia?.estado === 'EN_CONCILIACION' ? (\n          <p role=\"status\">En conciliación. Falta validar el corte operativo.</p>\n        ) : (\n        <div className=\"grid grid-cols-2 md:grid-cols-5 gap-4 text-sm\">\n          <div><p className=\"text-slate-500\">Ventas</p><p className=\"text-xl font-bold text-amber-400\">{money2(data.ventasDia?.ventas)}</p></div>\n          <div><p className=\"text-slate-500\">Propinas</p><p className=\"text-xl font-bold text-white\">{money2(data.ventasDia?.propinas)}</p></div>\n          <div><p className=\"text-slate-500\">Cheques</p><p className=\"text-xl font-bold text-white\">{Number(data.ventasDia?.cheques || 0).toLocaleString()}</p></div>\n          <div><p className=\"text-slate-500\">PAX</p><p className=\"text-xl font-bold text-white\">{Number(data.ventasDia?.pax || 0).toLocaleString()}</p></div>\n          <div><p className=\"text-slate-500\">Proyección del día</p><p className=\"text-xl font-bold text-white\">{data.ventasDia?.proyeccion == null ? 'Sin base disponible' : money2(data.ventasDia.proyeccion)}</p></div>\n        </div>\n        )}",
+      "source_sha256": "dfd022f0d7a58a47ba0feb43724f580d70239f3c4f8de83b57a0042df7fb5633",
+      "type": "replace_text"
+    },
+    {
+      "content": "from datetime import date\nimport pytest\nfrom fastapi import HTTPException\nfrom modules.inteligencia_comercial import routes as portal\nfrom modules.comercial_v2 import periodos_routes as periodo\nfrom modules.comercial_analytics import repository_operational as repo\n\n\ndef test_alcance_vacio():\n    with pytest.raises(HTTPException) as exc:\n        portal._aplicar_operacion_portal(\n            {\"filtros\": {\"fecha_inicio\": \"2026-12-21\", \"fecha_fin\": \"2026-12-21\"}}, [], False)\n    assert exc.value.status_code == 403\n\n\n@pytest.mark.parametrize(\"caso\", [\"unidad\", \"grupo\", \"incompleto\", \"historico\"])\ndef test_operacion_portal(monkeypatch, caso):\n    fecha = date(2026, 12, 21)\n    monkeypatch.setattr(repo, \"resolve_current_operational_date\", lambda u: fecha)\n    monkeypatch.setattr(portal.UnidadesService, \"resolver_codigo\", staticmethod(str))\n    monkeypatch.setattr(portal.UnidadesService, \"get_nombre\", staticmethod(str))\n    codigos = [\"A\"] if caso == \"unidad\" else list(\"ABCDE\")\n\n    def corte(d, unidades, operaciones):\n        assert unidades == codigos and d == fecha\n        if caso == \"incompleto\":\n            return None\n        for u in unidades:\n            operaciones[u] = dict(ventas=120, pax=3, cheques=2, propinas=9)\n        return dict(ventas=120*len(unidades), pax=3*len(unidades), cheques=2*len(unidades))\n\n    monkeypatch.setattr(periodo, \"_actual_operativo\", corte)\n    monkeypatch.setattr(periodo, \"_proyeccion_por_turnos\",\n                        lambda d, ops: {\"proyeccion_total\": 150*len(ops)})\n    cerrado = dict(ventas_totales=80, pax_total=2, cheques_total=1, propinas_total=5)\n    base = {\"kpis\": cerrado, \"filtros\": {\"fecha_inicio\": \"2026-12-01\",\n            \"fecha_fin\": \"2026-12-20\" if caso == \"historico\" else fecha.isoformat()},\n            \"ventas_dia_actual\": {\"kpis\": {\"ventas_totales\": 10}}}\n    r = portal._aplicar_operacion_portal(base, codigos, caso == \"unidad\")\n    dia = r[\"ventas_dia_actual\"]\n    if caso == \"historico\":\n        assert dia[\"kpis\"][\"ventas_totales\"] == 10\n    elif caso == \"incompleto\":\n        assert dia[\"estado\"] == \"EN_CONCILIACION\" and dia[\"kpis\"] is None\n    else:\n        n = len(codigos)\n        assert dia[\"kpis\"][\"ventas_totales\"] == 120*n\n        assert dia[\"kpis\"][\"propinas_total\"] == 9*n\n        assert dia[\"proyeccion\"][\"proyeccion_total\"] == 150*n\n        assert len(dia[\"ventas_por_unidad\"]) == (0 if n == 1 else n)\n        assert r[\"total_incluyendo_dia_actual\"][\"kpis\"][\"ventas_totales\"] == 80+120*n\n        assert r[\"kpis\"][\"ventas_totales\"] == 80\n",
+      "path": "backend/tests/test_portal_operacion_r4.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-COMERCIAL-P0-INTELIGENCIA-R4-20261221",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/inteligencia_comercial/routes.py",
+        "backend/tests/test_portal_operacion_r4.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_comercial_intradia_neto_p0.py",
+        "backend/tests/test_comercial_proyeccion_turnos_r3.py",
+        "backend/tests/test_comercial_unidad_runtime_contract.py",
+        "backend/tests/test_portal_operacion_r4.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-F425FADB71D15BA435378AA0",
+  "mode": "MUTATION",
+  "objective": "P0 Comercial integrar operación sincronizada y proyección R3 en Inteligencia en Desarrollo",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMERCIAL_ANALYTICS",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "COMERCIAL_ANALYTICS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
