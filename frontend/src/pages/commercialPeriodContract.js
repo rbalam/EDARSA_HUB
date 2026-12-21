@@ -258,6 +258,7 @@ export const aplicarContratoPeriodo = (responseData, contratoGeneral, contratosU
     delete responseData._contrato_periodo;
     contrato = null;
   }
+  const porUnidad = esDia && contrato?.proyeccion?.por_unidad;
   const promediosDelPeriodo = (base, actual) => {
     if (esDia) return { en_conciliacion: false };
     const hasActual = _hasActualMetrics(actual);
@@ -317,12 +318,16 @@ export const aplicarContratoPeriodo = (responseData, contratoGeneral, contratosU
     const key = unidad.unidad_negocio_codigo || unidad.unidad_negocio_id || unidad.id || unidad.server_id;
     const contratoUnidad = contratosUnidad[key]?.data || contratosUnidad[key] || null;
     if (esDia && unidad.arrastre_pendiente) return pendiente(unidad);
-    if (!contratoUnidad) return unidad;
+    if (!contratoUnidad) return porUnidad ? pendiente(unidad) : unidad;
     if (esDia && !coincide(unidad, contratoUnidad, unidad.fecha_operacion || responseData.periodo.fecha_operacion)) return pendiente(unidad);
 
     const compInmediato = contratoUnidad.comparativos?.inmediato || {};
     const compAnual = contratoUnidad.comparativos?.anual || {};
-    const proyUnidad = contratoUnidad.proyeccion || {};
+    const parte = porUnidad && porUnidad[key];
+    if (porUnidad && (!parte || parte.proyeccion_total == null ||
+        !coincide(unidad, { actual: parte.actual, periodos: contrato.periodos },
+          unidad.fecha_operacion || responseData.periodo.fecha_operacion))) return pendiente(unidad);
+    const proyUnidad = parte ? { ...contrato.proyeccion, ...parte } : contratoUnidad.proyeccion || {};
 
     return {
       ...unidad,
@@ -348,6 +353,19 @@ export const aplicarContratoPeriodo = (responseData, contratoGeneral, contratosU
     };
   });
 
+  if (porUnidad) {
+    const filas = responseData.unidades;
+    const ids = new Set(filas.map(u => u.unidad_negocio_codigo || u.unidad_negocio_id || u.id || u.server_id));
+    if (ids.size !== filas.length || ids.size !== Object.keys(porUnidad).length ||
+        contrato.proyeccion.proyeccion_total == null ||
+        filas.some(u => u.en_conciliacion || u.proyeccion == null) ||
+        filas.reduce((s,u) => s + Math.round(u.proyeccion * 100), 0) !==
+          Math.round(contrato.proyeccion.proyeccion_total * 100)) {
+      responseData.totales = pendiente(responseData.totales);
+      delete responseData._contrato_periodo;
+      contrato = null;
+    }
+  }
   if (contrato) {
     responseData._contrato_periodo = contrato;
   }

@@ -583,7 +583,80 @@ def _consultar_resumen_comparativo_consolidado(
     return agregados, unidades_con_datos
 
 
-def _actual_operativo(fecha, unidades):
+def _fraccion_pendiente(fecha, turnos, ahora):
+    from datetime import datetime
+
+    tramos = []
+    for turno in turnos:
+        inicio = datetime.combine(fecha, turno["hora_inicio"])
+        if tramos and inicio < tramos[-1][0]:
+            inicio += timedelta(days=1)
+        fin = datetime.combine(inicio.date(), turno["hora_fin"])
+        if turno["cruza_medianoche"] and fin <= inicio:
+            fin += timedelta(days=1)
+        if fin <= inicio:
+            return None
+        if tramos and inicio <= tramos[-1][1]:
+            tramos[-1] = (tramos[-1][0], max(fin, tramos[-1][1]))
+        else:
+            tramos.append((inicio, fin))
+    duracion = sum((b-a).total_seconds() for a,b in tramos)
+    restante = sum(max(0, (b-max(a, ahora)).total_seconds()) for a,b in tramos)
+    return restante / duracion if duracion else None
+
+
+def _proyeccion_por_turnos(fecha, operaciones):
+    from decimal import Decimal, ROUND_HALF_UP
+    from core.utils.operational_window import (
+        get_mexico_now, get_operational_datetime_range_for_fecha_operacion,
+    )
+
+    ahora = get_mexico_now().replace(tzinfo=None, second=0, microsecond=0)
+    filtro = _unidades_runtime_where_sql(list(operaciones))
+    filas = _execute_readonly_query(f"""
+        SELECT unidad_negocio_id, fecha_operacion, SUM(ventas_total) AS ventas
+        FROM vw_Comercial_KPIs_Diarios_v2_Runtime
+        WHERE {filtro} AND fecha_operacion >= '{_fecha_sql(fecha - timedelta(days=35))}'
+          AND fecha_operacion < '{_fecha_sql(fecha)}'
+        GROUP BY unidad_negocio_id, fecha_operacion ORDER BY fecha_operacion DESC
+    """)
+    historia = {u: [] for u in operaciones}
+    for fila in filas:
+        codigo = str(fila["unidad_negocio_id"]).strip()
+        dia = date.fromisoformat(str(fila["fecha_operacion"])[:10])
+        if codigo in historia and dia.weekday() == fecha.weekday() and fila["ventas"] is not None:
+            historia[codigo].append((dia.isoformat(), Decimal(str(fila["ventas"]))))
+    detalle = {}
+    suma = Decimal(0)
+    for codigo, actual in operaciones.items():
+        try:
+            _, _, meta = get_operational_datetime_range_for_fecha_operacion(codigo, fecha)
+            pendiente = _fraccion_pendiente(fecha, meta["turnos"], ahora)
+        except (RuntimeError, ValueError, KeyError):
+            pendiente = None
+        muestras = historia[codigo][:3]
+        importe = None
+        if pendiente is not None and (muestras or pendiente == 0):
+            promedio = mean(v for _, v in muestras) if muestras else Decimal(0)
+            importe = (Decimal(str(actual["ventas"])) + max(Decimal(0), promedio)
+                       * Decimal(str(pendiente))).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+            suma += importe
+        detalle[codigo] = {
+            "actual": actual, "proyeccion_total": float(importe) if importe is not None else None,
+            "fraccion_pendiente": pendiente, "fechas_referencia": [d for d, _ in muestras],
+        }
+    completa = bool(detalle) and all(x["proyeccion_total"] is not None for x in detalle.values())
+    n = min((len(x["fechas_referencia"]) for x in detalle.values()), default=0)
+    return {
+        "ventas_reales": round(sum(x["ventas"] for x in operaciones.values()), 2),
+        "proyeccion_total": float(suma) if completa else None,
+        "metodo": "VENTAS_MAS_PROMEDIO_EQUIVALENTE_PRORRATEADO_POR_TURNOS",
+        "muestras": n, "nivel_confianza": (NivelConfianza.BAJA if completa and n else NivelConfianza.SIN_BASE).value,
+        "corte_local": ahora.isoformat(), "por_unidad": detalle,
+    }
+
+
+def _actual_operativo(fecha, unidades, operaciones=None):
     from modules.comercial_analytics.repository_operational import build_current_operation
 
     codigos = {UnidadesService.resolver_codigo(u) or u for u in unidades}
@@ -598,6 +671,8 @@ def _actual_operativo(fecha, unidades):
             or any(not f.get("current_display_policy") or f.get("arrastre_pendiente")
                    or f.get("stale") for f in filas)):
         return None
+    if operaciones is not None:
+        operaciones.update({f["unidad_negocio_id"]: f["operacion_estimada"] for f in filas})
     total = corte["totales"]["operacion_estimada"]
     ventas, pax, cheques = total["ventas"], total["pax"], total["cheques"]
     return {
@@ -699,13 +774,14 @@ def construir_contrato_periodo_interno(
         )
 
     operativo = None
+    operaciones = {}
     if modo is ModoPeriodo.VENTAS_DIA:
         if usar_consolidado and periodos.actual.inicio == periodos.actual.fin:
-            operativo = _actual_operativo(periodos.actual.fin, unidades)
+            operativo = _actual_operativo(periodos.actual.fin, unidades, operaciones)
             if operativo is not None:
                 actual = operativo
                 unidades_actuales = set(unidades)
-        proyeccion = _proyectar_dia(
+        proyeccion = _proyeccion_por_turnos(periodos.actual.fin, operaciones) if operaciones else _proyectar_dia(
             fecha_actual=periodos.actual.fin,
             ventas_actuales=actual["ventas"],
             unidades=unidades,
