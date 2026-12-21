@@ -1,0 +1,135 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "const formatCurrency = (num) => {",
+      "path": "frontend/src/pages/Comercial.js",
+      "replacement": "const formatCurrency = (num, decimales = 0) => {",
+      "source_sha256": "37066c18b916eb6819f3970505b437c1a5746da982523080a2116f3c2ec67f74",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    minimumFractionDigits: 0,\n    maximumFractionDigits: 0\n  }).format(num);\n};\n\nconst formatPercent",
+      "path": "frontend/src/pages/Comercial.js",
+      "replacement": "    minimumFractionDigits: decimales,\n    maximumFractionDigits: decimales\n  }).format(num);\n};\n\nconst formatPercent",
+      "source_sha256": "98051b3e89fe084b19111e5253cf11c5084fcac536a0c1f4f3dd8258cd805852",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "                    <p className=\"text-2xl font-bold text-green-600\">{formatCurrency(kpis.ventas_periodo)}</p>",
+      "path": "frontend/src/pages/Comercial.js",
+      "replacement": "                    <p className=\"text-2xl font-bold text-green-600\">{formatCurrency(kpis.ventas_periodo, periodo === 'dia' ? 2 : 0)}</p>\n                    {periodo === 'dia' && kpis.proyeccion_dia && (\n                      <p className=\"text-sm font-medium\" data-testid=\"proyeccion-comercial-dia\">\n                        Proyección del día{' '}\n                        {kpis.proyeccion_dia.estado === 'VIGENTE' && kpis.proyeccion_dia.importe != null\n                          ? formatCurrency(kpis.proyeccion_dia.importe, 2)\n                          : ({ EN_CONCILIACION: 'En conciliación', SIN_BASE: 'Sin base disponible' }[kpis.proyeccion_dia.estado] || 'No disponible')}\n                        {kpis.proyeccion_dia.corte_local && (\n                          <span className=\"block text-xs text-zinc-500\">Corte local {kpis.proyeccion_dia.corte_local.replace('T', ' ').slice(0, 16)}</span>\n                        )}\n                      </p>\n                    )}",
+      "source_sha256": "db30106a5d8fe26cd7d875a2e31ad8f85c59e605775fc2144d21b94fa1c10a3c",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "  const coincide = (base, c, fecha) => {\n    const corte = c.periodos?.fecha_corte_datos;\n    if (!fecha || !corte || String(fecha).slice(0, 10) !== String(corte).slice(0, 10)) return false;\n    return ['ventas', 'pax', 'cheques'].every(key => {\n      const a = base?.[key], b = c.actual?.[key];\n      if (![a, b].every(v => (typeof v === 'number' || (typeof v === 'string' && v.trim())) && Number.isFinite(Number(v)))) return false;\n      return key === 'ventas' ? Math.round(a * 100) === Math.round(b * 100) : Number(a) === Number(b);\n    });\n  };\n",
+      "path": "frontend/src/pages/commercialPeriodContract.js",
+      "replacement": "  const coincide = coincideCorteDiario;\n",
+      "source_sha256": "ea33d3448f042ba44b2ec5c42ef6f826c84bff80e4742955284f1a9a706c6255",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "export const aplicarContratoPeriodo = (responseData, contratoGeneral, contratosUnidad = {}) => {",
+      "path": "frontend/src/pages/commercialPeriodContract.js",
+      "replacement": "const coincideCorteDiario = (base, c, fecha) => {\n    const corte = c.periodos?.fecha_corte_datos;\n    if (!fecha || !corte || String(fecha).slice(0, 10) !== String(corte).slice(0, 10)) return false;\n    return ['ventas', 'pax', 'cheques'].every(key => {\n      const a = base?.[key], b = c.actual?.[key];\n      if (![a, b].every(v => (typeof v === 'number' || (typeof v === 'string' && v.trim())) && Number.isFinite(Number(v)))) return false;\n      return key === 'ventas' ? Math.round(a * 100) === Math.round(b * 100) : Number(a) === Number(b);\n    });\n  };\n\nexport const proyeccionComercialHoy = (contrato, codigo, fecha, kpis) => {\n  const proy = contrato?.proyeccion;\n  const unidad = proy?.por_unidad?.[codigo];\n  const base = { ventas: kpis.ventas_periodo, pax: kpis.pax_total, cheques: kpis.cheques_total };\n  if (!unidad || !coincideCorteDiario(base, contrato, fecha) ||\n      !coincideCorteDiario(base, { actual: unidad.actual, periodos: contrato.periodos }, fecha)) {\n    return { estado: 'EN_CONCILIACION' };\n  }\n  if (!Number.isFinite(unidad.proyeccion_total)) return { estado: 'SIN_BASE' };\n  return { estado: 'VIGENTE', importe: unidad.proyeccion_total, corte_local: proy.corte_local };\n};\n\nexport const aplicarContratoPeriodo = (responseData, contratoGeneral, contratosUnidad = {}) => {",
+      "source_sha256": "f3d1dff7ed0f813a47b0578e2e37d129c534441914b775eb3285acc8670b84e1",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "import React, { useState, useEffect, useMemo } from 'react';",
+      "path": "frontend/src/pages/Comercial.js",
+      "replacement": "import React, { useState, useEffect, useMemo } from 'react';\nimport { proyeccionComercialHoy } from './commercialPeriodContract';",
+      "source_sha256": "c0d9a15ce7db98884504afc8af8427bc5aeed326a2cbc7240288461d2e6d4c96",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "  const cargarDashboard = async () => {\n    if (!selectedServer || !selectedSucursal) {",
+      "path": "frontend/src/pages/Comercial.js",
+      "replacement": "  const secuenciaDashboard = React.useRef(0);\n  const cargarDashboard = async () => {\n    const solicitud = ++secuenciaDashboard.current;\n    if (!selectedServer || !selectedSucursal) {",
+      "source_sha256": "fa2fefb93d847f3ab486cdfc1f9f4ba5a42b29e0d7b0a4dc42baa96f13352b7d",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "      // Manejar source_status del backend\n      const { source_status, source_message, cache_used, last_successful_sync, kpis: kpisData, comparativo: compData, alertas: alertasData } = response.data;",
+      "path": "frontend/src/pages/Comercial.js",
+      "replacement": "      if (secuenciaDashboard.current !== solicitud) return;\n      // Manejar source_status del backend\n      const { source_status, source_message, cache_used, last_successful_sync, kpis: originales, comparativo: compData, alertas: alertasData } = response.data;\n      let kpisData = originales;\n      if (periodo === 'dia' && originales && source_status === 'SUCCESS') {\n        const codigo = unidadActual?.codigo || unidadActual?.unidad_negocio_codigo;\n        const fecha = response.data.fecha_inicio?.slice(0, 10);\n        let proyeccion = { estado: 'NO_DISPONIBLE' };\n        if (codigo && fecha) {\n          try {\n            const contrato = await api.get('/v2/comercial/periodos/contrato', {\n              params: { modo: 'ventas_dia', unidad_negocio_pk: codigo,\n                fecha_inicio: fecha, fecha_fin: fecha, fecha_corte_datos: fecha },\n              timeout: 30000,\n            });\n            proyeccion = proyeccionComercialHoy(contrato.data?.data, codigo, fecha, originales);\n          } catch (error) {\n            logger.warn('Proyección diaria no disponible', error.message);\n          }\n        }\n        if (secuenciaDashboard.current !== solicitud) return;\n        kpisData = { ...originales, proyeccion_dia: proyeccion };\n      }",
+      "source_sha256": "7d175d315533883cacfee98660bc2bb10465de710b8ef45f36e2b93a62dbb3eb",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "      logger.error('Error cargando dashboard:', error);\n      setSourceStatus('ERROR');",
+      "path": "frontend/src/pages/Comercial.js",
+      "replacement": "      if (secuenciaDashboard.current !== solicitud) return;\n      logger.error('Error cargando dashboard:', error);\n      setSourceStatus('ERROR');",
+      "source_sha256": "0d761ada14455d0cdbcfbfb9cb5d66413777bb57aa7c49024f98f5de69b58898",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "      setAlertas([]);\n    } finally {\n      setLoading(false);",
+      "path": "frontend/src/pages/Comercial.js",
+      "replacement": "      setAlertas([]);\n    } finally {\n      if (secuenciaDashboard.current === solicitud) setLoading(false);",
+      "source_sha256": "058265e7d9af76dbaec7901e09aab8399c0cb2e62e53f2bca3dd57830e9c1e62",
+      "type": "replace_text"
+    },
+    {
+      "content": "from pathlib import Path\nimport subprocess\n\n\ndef test_proyeccion_comercial_hoy():\n    module = Path(__file__).resolve().parents[2] / \"frontend/src/pages/commercialPeriodContract.js\"\n    script = \"\"\"\nimport assert from 'node:assert/strict';\nimport fs from 'node:fs';\nconst source = fs.readFileSync(process.argv[1]);\nconst {proyeccionComercialHoy: leer} = await import('data:text/javascript;base64,' + source.toString('base64'));\nconst fecha = '2026-12-21';\nconst actual = { ventas:80644.99, pax:88, cheques:28 };\nconst base = { ventas_periodo:80644.99, pax_total:88, cheques_total:28 };\nconst unidad = {actual, proyeccion_total:121628.85};\nconst c = {periodos:{fecha_corte_datos:fecha}, actual, proyeccion:{por_unidad:{A:unidad}, corte_local:fecha+'T16:30:00'}};\nassert.equal(leer(c,'A',fecha,base).importe,121628.85);\nfor (const cambio of [{ventas_periodo:80645},{pax_total:0},{cheques_total:null}])\n  assert.equal(leer(c,'A',fecha,{...base,...cambio}).estado,'EN_CONCILIACION');\nassert.equal(leer(c,'B',fecha,base).estado,'EN_CONCILIACION');\nassert.equal(leer(c,'A','2026-12-20',base).estado,'EN_CONCILIACION');\nunidad.proyeccion_total=null;\nassert.equal(leer(c,'A',fecha,base).estado,'SIN_BASE');\n\"\"\"\n    subprocess.run([\"node\", \"--input-type=module\", \"-e\", script, str(module)], check=True)\n",
+      "path": "backend/tests/test_comercial_hoy_proyeccion_r5.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-COMERCIAL-P0-PARIDAD-HOY-R5-20261221",
+  "checks": [
+    {
+      "paths": [
+        "backend/tests/test_comercial_hoy_proyeccion_r5.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_comercial_hoy_proyeccion_r5.py",
+        "backend/tests/test_comercial_proyeccion_turnos_r3.py",
+        "backend/tests/test_commercial_daily_cut_contract.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-82D40328E1AAF80AFF4BE6B0",
+  "mode": "MUTATION",
+  "objective": "Paridad de la proyección diaria de Comercial con R3 y R4 en Preview. Sin Producción",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMERCIAL_ANALYTICS",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "COMERCIAL_ANALYTICS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
