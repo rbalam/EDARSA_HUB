@@ -226,6 +226,28 @@ export const resolverPresentacionProyeccion = (data, esMultiMes = false) => {
   };
 };
 
+const coincideCorteDiario = (base, c, fecha) => {
+    const corte = c.periodos?.fecha_corte_datos;
+    if (!fecha || !corte || String(fecha).slice(0, 10) !== String(corte).slice(0, 10)) return false;
+    return ['ventas', 'pax', 'cheques'].every(key => {
+      const a = base?.[key], b = c.actual?.[key];
+      if (![a, b].every(v => (typeof v === 'number' || (typeof v === 'string' && v.trim())) && Number.isFinite(Number(v)))) return false;
+      return key === 'ventas' ? Math.round(a * 100) === Math.round(b * 100) : Number(a) === Number(b);
+    });
+  };
+
+export const proyeccionComercialHoy = (contrato, codigo, fecha, kpis) => {
+  const proy = contrato?.proyeccion;
+  const unidad = proy?.por_unidad?.[codigo];
+  const base = { ventas: kpis.ventas_periodo, pax: kpis.pax_total, cheques: kpis.cheques_total };
+  if (!unidad || !coincideCorteDiario(base, contrato, fecha) ||
+      !coincideCorteDiario(base, { actual: unidad.actual, periodos: contrato.periodos }, fecha)) {
+    return { estado: 'EN_CONCILIACION' };
+  }
+  if (!Number.isFinite(unidad.proyeccion_total)) return { estado: 'SIN_BASE' };
+  return { estado: 'VIGENTE', importe: unidad.proyeccion_total, corte_local: proy.corte_local };
+};
+
 export const aplicarContratoPeriodo = (responseData, contratoGeneral, contratosUnidad = {}) => {
   let contrato = contratoGeneral?.data || contratoGeneral || null;
   if (!responseData) return responseData;
@@ -235,15 +257,7 @@ export const aplicarContratoPeriodo = (responseData, contratoGeneral, contratosU
   // El tablero ya calculó ambos promedios con las ventas y los conteos
   // de la operación vigente. El contrato diferido puede traer otro corte.
   const esDia = responseData.periodo?.modo_ventas_dia === true;
-  const coincide = (base, c, fecha) => {
-    const corte = c.periodos?.fecha_corte_datos;
-    if (!fecha || !corte || String(fecha).slice(0, 10) !== String(corte).slice(0, 10)) return false;
-    return ['ventas', 'pax', 'cheques'].every(key => {
-      const a = base?.[key], b = c.actual?.[key];
-      if (![a, b].every(v => (typeof v === 'number' || (typeof v === 'string' && v.trim())) && Number.isFinite(Number(v)))) return false;
-      return key === 'ventas' ? Math.round(a * 100) === Math.round(b * 100) : Number(a) === Number(b);
-    });
-  };
+  const coincide = coincideCorteDiario;
   const pendiente = base => ({
     ...base, en_conciliacion: true, proyeccion: null, proyeccion_detalle: [],
     proyeccion_metodo: null, proyeccion_confianza: null,

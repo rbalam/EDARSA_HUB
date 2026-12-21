@@ -21,6 +21,7 @@
  * ╚════════════════════════════════════════════════════════════════════════════╝
  */
 import React, { useState, useEffect, useMemo } from 'react';
+import { proyeccionComercialHoy } from './commercialPeriodContract';
 // AUDITORIA-TABLEROS-KPIS-FILTROS-01: Migrado de axios directo a api centralizado
 import api from '../lib/api';
 import logger from '../services/logger';
@@ -148,13 +149,13 @@ const formatNumber = (num) => {
   return new Intl.NumberFormat('es-MX', { minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(num);
 };
 
-const formatCurrency = (num) => {
+const formatCurrency = (num, decimales = 0) => {
   if (num === null || num === undefined) return '-';
   return new Intl.NumberFormat('es-MX', { 
     style: 'currency', 
     currency: 'MXN',
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0
+    minimumFractionDigits: decimales,
+    maximumFractionDigits: decimales
   }).format(num);
 };
 
@@ -621,7 +622,9 @@ function DashboardVentas({ servers, unidadesNegocio, selectedUnidad, setSelected
   // Detectar si hay multiselección de meses (para deshabilitar "vs mes")
   const esMultiMes = selectedMeses.length > 1;
 
+  const secuenciaDashboard = React.useRef(0);
   const cargarDashboard = async () => {
+    const solicitud = ++secuenciaDashboard.current;
     if (!selectedServer || !selectedSucursal) {
       toast.error('Selecciona unidad de negocio');
       return;
@@ -658,8 +661,29 @@ function DashboardVentas({ servers, unidadesNegocio, selectedUnidad, setSelected
         }
       });
       
+      if (secuenciaDashboard.current !== solicitud) return;
       // Manejar source_status del backend
-      const { source_status, source_message, cache_used, last_successful_sync, kpis: kpisData, comparativo: compData, alertas: alertasData } = response.data;
+      const { source_status, source_message, cache_used, last_successful_sync, kpis: originales, comparativo: compData, alertas: alertasData } = response.data;
+      let kpisData = originales;
+      if (periodo === 'dia' && originales && source_status === 'SUCCESS') {
+        const codigo = unidadActual?.codigo || unidadActual?.unidad_negocio_codigo;
+        const fecha = response.data.fecha_inicio?.slice(0, 10);
+        let proyeccion = { estado: 'NO_DISPONIBLE' };
+        if (codigo && fecha) {
+          try {
+            const contrato = await api.get('/v2/comercial/periodos/contrato', {
+              params: { modo: 'ventas_dia', unidad_negocio_pk: codigo,
+                fecha_inicio: fecha, fecha_fin: fecha, fecha_corte_datos: fecha },
+              timeout: 30000,
+            });
+            proyeccion = proyeccionComercialHoy(contrato.data?.data, codigo, fecha, originales);
+          } catch (error) {
+            logger.warn('Proyección diaria no disponible', error.message);
+          }
+        }
+        if (secuenciaDashboard.current !== solicitud) return;
+        kpisData = { ...originales, proyeccion_dia: proyeccion };
+      }
       
       setDetallePeriodo({ inicio: response.data.fecha_inicio, fin: response.data.fecha_fin });
       setSourceStatus(source_status || 'SUCCESS');
@@ -682,6 +706,7 @@ function DashboardVentas({ servers, unidadesNegocio, selectedUnidad, setSelected
         setAlertas(alertasData || []);
       }
     } catch (error) {
+      if (secuenciaDashboard.current !== solicitud) return;
       logger.error('Error cargando dashboard:', error);
       setSourceStatus('ERROR');
       setSourceMessage(error.message || 'Error de conexión');
@@ -690,7 +715,7 @@ function DashboardVentas({ servers, unidadesNegocio, selectedUnidad, setSelected
       setComparativo(null);
       setAlertas([]);
     } finally {
-      setLoading(false);
+      if (secuenciaDashboard.current === solicitud) setLoading(false);
     }
   };
 
@@ -987,7 +1012,18 @@ function DashboardVentas({ servers, unidadesNegocio, selectedUnidad, setSelected
                 <div className="flex items-center justify-between">
                   <div>
                     <p className="text-xs text-zinc-500">Ventas del Período</p>
-                    <p className="text-2xl font-bold text-green-600">{formatCurrency(kpis.ventas_periodo)}</p>
+                    <p className="text-2xl font-bold text-green-600">{formatCurrency(kpis.ventas_periodo, periodo === 'dia' ? 2 : 0)}</p>
+                    {periodo === 'dia' && kpis.proyeccion_dia && (
+                      <p className="text-sm font-medium" data-testid="proyeccion-comercial-dia">
+                        Proyección del día{' '}
+                        {kpis.proyeccion_dia.estado === 'VIGENTE' && kpis.proyeccion_dia.importe != null
+                          ? formatCurrency(kpis.proyeccion_dia.importe, 2)
+                          : ({ EN_CONCILIACION: 'En conciliación', SIN_BASE: 'Sin base disponible' }[kpis.proyeccion_dia.estado] || 'No disponible')}
+                        {kpis.proyeccion_dia.corte_local && (
+                          <span className="block text-xs text-zinc-500">Corte local {kpis.proyeccion_dia.corte_local.replace('T', ' ').slice(0, 16)}</span>
+                        )}
+                      </p>
+                    )}
                   </div>
                   <DollarSign className="h-8 w-8 text-green-200" />
                 </div>
