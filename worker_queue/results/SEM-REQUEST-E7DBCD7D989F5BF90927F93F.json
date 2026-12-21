@@ -1,0 +1,180 @@
+{
+  "base_sha": "45c72a3f23b68d8c4f80ec394dc5ef8c14f6dcad",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-21T15:14:06Z",
+  "execution_base_sha": "45c72a3f23b68d8c4f80ec394dc5ef8c14f6dcad",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-E7DBCD7D989F5BF90927F93F",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-21T15:15:31Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "backend",
+            "connections": [
+              "sql_first"
+            ],
+            "file_sha256": "263cf2ed6a344b244c312d53f9d27a5cbe68f228fe29c055572f76166cd76872",
+            "helpers": [],
+            "imports": [
+              "datetime",
+              "json",
+              "modules.inteligencia_comercial.conciliacion_jarvis",
+              "pathlib",
+              "tempfile",
+              "tools.mirror_sync",
+              "types",
+              "unittest",
+              "unittest.mock"
+            ],
+            "integrations": [
+              "mpro"
+            ],
+            "matched_terms": [
+              "alerta",
+              "commercial_detail",
+              "conciliacion_jarvis",
+              "escalados_ahora",
+              "pax",
+              "runtime",
+              "validar_intradia"
+            ],
+            "path": "backend/tests/test_jarvis_conciliacion_comercial.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "263cf2ed6a344b244c312d53f9d27a5cbe68f228fe29c055572f76166cd76872",
+            "size_bytes": 10203,
+            "symbols": [
+              "IntradiaTest",
+              "TestConciliacion",
+              "fila",
+              "lectura",
+              "test_alcance_por_parametro_y_contrato_web",
+              "test_ambiente_intervalo_y_falla_sql",
+              "test_ciclo_conserva_asignaciones_y_detalle_independientes",
+              "test_cinco_unidades",
+              "test_concurrencia_no_pisa_resultado_ni_repite_alerta",
+              "test_dos_unidades_y_relectura",
+              "test_fechas_y_duplicados",
+              "test_resolucion_parcial_reinicio_y_fuera_de_ventana",
+              "test_sin_evidencia_o_ceros_no_cierran",
+              "test_traza_omitida_no_confirma_persistencia"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "b9628ea249c153bc7e9f33163181bf9a61a883a1b4c0798c074d173f12b7f9c3",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "concurrent.futures",
+              "core.scheduler",
+              "core.scheduler.config",
+              "datetime",
+              "hashlib",
+              "json",
+              "modules.worker_console",
+              "modules.worker_ingress",
+              "os",
+              "pathlib",
+              "pytest",
+              "subprocess",
+              "sys",
+              "threading",
+              "tools.mirror_sync",
+              "types",
+              "unittest.mock"
+            ],
+            "integrations": [
+              "mpro"
+            ],
+            "matched_terms": [
+              "runtime",
+              "snapshot"
+            ],
+            "path": "backend/tests/test_p0_jarvis_worker_autonomous_continuity.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler",
+              "scheduler_manager"
+            ],
+            "sha256": "b9628ea249c153bc7e9f33163181bf9a61a883a1b4c0798c074d173f12b7f9c3",
+            "size_bytes": 56020,
+            "symbols": [
+              "_canonical_superadmin_resolver",
+              "_init_mini_repo",
+              "_jarvis_v1_request",
+              "_pub",
+              "_resolve_live_queue_root",
+              "_submit",
+              "_worker",
+              "claim",
+              "git",
+              "never",
+              "observe",
+              "publish",
+              "register",
+              "test_automatic_authorized_successor_activation_and_fail_closed_guards",
+              "test_canonical_scheduler_control_plane_and_centro_control_visibility",
+              "test_concurrent_continuity_cycles_are_lock_serialized_and_corrupt_free",
+              "test_independent_continuity_endurance_24h_and_72h",
+              "test_jarvis_conservative_boundary_and_missing_history",
+              "test_jarvis_native_attribution_checks_domain_job_and_evidence",
+              "test_jarvis_passive_notice_receipt_does_not_execute_or_certify",
+              "test_jarvis_retains_72h_beyond_raw_limit_without_double_counting",
+              "test_jarvis_v1_denies_revoked_dispatch_identity",
+              "test_jarvis_v1_does_not_infer_permission_from_text_or_audit",
+              "test_jarvis_v1_empty_window_does_not_prove_work",
+              "test_jarvis_v1_generic_pass_cannot_count_as_domain_return",
+              "test_jarvis_v1_native_binding_and_reentry",
+              "test_jarvis_v1_reuses_control_plane_report_without_resubmission",
+              "test_jarvis_v1_signed_package_signature_and_exact_count",
+              "test_jarvis_watchdog_keeps_utc_slots_across_backend_restarts",
+              "test_native_assignment_watchdog_is_bound_and_read_only",
+              "test_pc01_verification_test_path_allows_legitimate_tests_without_expanding_write_permissions",
+              "test_persistent_recovery_restart_disconnection_and_idempotency",
+              "test_readonly_prepared_change_inspection_handoff_is_compatible_and_does_not_stall",
+              "test_scoped_semantic_owner_claim_does_not_redispatch_or_close",
+              "test_self_correction_integrates_planner_bridge_registry_and_knowledge_loop",
+              "test_target_jarvis_handoffs_recovered_and_verified_in_live_state",
+              "unavailable"
+            ],
+            "tables_referenced": []
+          }
+        ],
+        "head_sha": "45c72a3f23b68d8c4f80ec394dc5ef8c14f6dcad",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 2,
+          "scanned_files": 2,
+          "skipped_sensitive": 0
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-21T15:14:06Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
