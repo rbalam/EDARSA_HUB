@@ -89,6 +89,11 @@ def test_sr_open_trace_is_readonly_bounded_and_aggregate_only():
     assert "$.folio_origen" in sql and "$.fecha_hora" in sql
     assert "GROUP BY unidad,dia,marca,origen" in sql
     assert "d.unidad_negocio_id=c.unidad" in sql and "d.fecha_hora=c.hora" in sql
+    # SQL Server 8124: un agregado correlacionado no puede mezclar ambos alcances.
+    match_sql = sql.split("FROM cuentas c OUTER APPLY (", 1)[1].split(") d ", 1)[0]
+    assert "SELECT TOP (1) CASE WHEN d.id_transaccion=c.origen AND d.fecha_hora=c.hora" in match_sql
+    assert "ORDER BY exacto DESC" in match_sql
+    assert not re.search(r"\b(?:MAX|MIN|SUM|COUNT|AVG)\s*\(", match_sql, re.I)
     assert "SIN_COINCIDENCIA" in sql and "AMBIGUA" in sql and "SOLO_REFERENCIA" in sql
     assert "ISJSON" in sql and "DATEADD(day,-1,c.dia)" in sql and "DATEADD(day,3,c.dia)" in sql
     assert "d.es_kpi_valido=1" in sql and "d.cancelado_origen" in sql
