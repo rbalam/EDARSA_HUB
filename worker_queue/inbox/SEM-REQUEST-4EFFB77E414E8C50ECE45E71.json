@@ -1,0 +1,129 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "def _actual_operativo(fecha, unidades):",
+      "path": "backend/modules/comercial_v2/periodos_routes.py",
+      "replacement": "def _fraccion_pendiente(fecha, turnos, ahora):\n    from datetime import datetime\n\n    tramos = []\n    for turno in turnos:\n        inicio = datetime.combine(fecha, turno[\"hora_inicio\"])\n        if tramos and inicio < tramos[-1][0]:\n            inicio += timedelta(days=1)\n        fin = datetime.combine(inicio.date(), turno[\"hora_fin\"])\n        if turno[\"cruza_medianoche\"] and fin <= inicio:\n            fin += timedelta(days=1)\n        if fin <= inicio:\n            return None\n        if tramos and inicio <= tramos[-1][1]:\n            tramos[-1] = (tramos[-1][0], max(fin, tramos[-1][1]))\n        else:\n            tramos.append((inicio, fin))\n    duracion = sum((b-a).total_seconds() for a,b in tramos)\n    restante = sum(max(0, (b-max(a, ahora)).total_seconds()) for a,b in tramos)\n    return restante / duracion if duracion else None\n\n\ndef _proyeccion_por_turnos(fecha, operaciones):\n    from decimal import Decimal, ROUND_HALF_UP\n    from core.utils.operational_window import (\n        get_mexico_now, get_operational_datetime_range_for_fecha_operacion,\n    )\n\n    ahora = get_mexico_now().replace(tzinfo=None, second=0, microsecond=0)\n    filtro = _unidades_runtime_where_sql(list(operaciones))\n    filas = _execute_readonly_query(f\"\"\"\n        SELECT unidad_negocio_id, fecha_operacion, SUM(ventas_total) AS ventas\n        FROM vw_Comercial_KPIs_Diarios_v2_Runtime\n        WHERE {filtro} AND fecha_operacion >= '{_fecha_sql(fecha - timedelta(days=35))}'\n          AND fecha_operacion < '{_fecha_sql(fecha)}'\n        GROUP BY unidad_negocio_id, fecha_operacion ORDER BY fecha_operacion DESC\n    \"\"\")\n    historia = {u: [] for u in operaciones}\n    for fila in filas:\n        codigo = str(fila[\"unidad_negocio_id\"]).strip()\n        dia = date.fromisoformat(str(fila[\"fecha_operacion\"])[:10])\n        if codigo in historia and dia.weekday() == fecha.weekday() and fila[\"ventas\"] is not None:\n            historia[codigo].append((dia.isoformat(), Decimal(str(fila[\"ventas\"]))))\n    detalle = {}\n    suma = Decimal(0)\n    for codigo, actual in operaciones.items():\n        try:\n            _, _, meta = get_operational_datetime_range_for_fecha_operacion(codigo, fecha)\n            pendiente = _fraccion_pendiente(fecha, meta[\"turnos\"], ahora)\n        except (RuntimeError, ValueError, KeyError):\n            pendiente = None\n        muestras = historia[codigo][:3]\n        importe = None\n        if pendiente is not None and (muestras or pendiente == 0):\n            promedio = mean(v for _, v in muestras) if muestras else Decimal(0)\n            importe = (Decimal(str(actual[\"ventas\"])) + max(Decimal(0), promedio)\n                       * Decimal(str(pendiente))).quantize(Decimal(\"0.01\"), rounding=ROUND_HALF_UP)\n            suma += importe\n        detalle[codigo] = {\n            \"actual\": actual, \"proyeccion_total\": float(importe) if importe is not None else None,\n            \"fraccion_pendiente\": pendiente, \"fechas_referencia\": [d for d, _ in muestras],\n        }\n    completa = bool(detalle) and all(x[\"proyeccion_total\"] is not None for x in detalle.values())\n    n = min((len(x[\"fechas_referencia\"]) for x in detalle.values()), default=0)\n    return {\n        \"ventas_reales\": round(sum(x[\"ventas\"] for x in operaciones.values()), 2),\n        \"proyeccion_total\": float(suma) if completa else None,\n        \"metodo\": \"VENTAS_MAS_PROMEDIO_EQUIVALENTE_PRORRATEADO_POR_TURNOS\",\n        \"muestras\": n, \"nivel_confianza\": (NivelConfianza.BAJA if completa and n else NivelConfianza.SIN_BASE).value,\n        \"corte_local\": ahora.isoformat(), \"por_unidad\": detalle,\n    }\n\n\ndef _actual_operativo(fecha, unidades, operaciones=None):",
+      "source_sha256": "39edebe49f16b1eb612196c683db40fa386940b0778469bc496f5fc2a949384a",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    total = corte[\"totales\"][\"operacion_estimada\"]",
+      "path": "backend/modules/comercial_v2/periodos_routes.py",
+      "replacement": "    if operaciones is not None:\n        operaciones.update({f[\"unidad_negocio_id\"]: f[\"operacion_estimada\"] for f in filas})\n    total = corte[\"totales\"][\"operacion_estimada\"]",
+      "source_sha256": "310eaf18cf476acbe720710507e227b99b46e19f4cc5056f9e869bfb8658ed46",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    operativo = None\n    if modo",
+      "path": "backend/modules/comercial_v2/periodos_routes.py",
+      "replacement": "    operativo = None\n    operaciones = {}\n    if modo",
+      "source_sha256": "4456625abf4ebc12674a3e680c9daa1e457dbff425bf12c893208c8e92a4a6e6",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "operativo = _actual_operativo(periodos.actual.fin, unidades)",
+      "path": "backend/modules/comercial_v2/periodos_routes.py",
+      "replacement": "operativo = _actual_operativo(periodos.actual.fin, unidades, operaciones)",
+      "source_sha256": "726b2cf1b890d79d201a61750423987ab6338f250abaf04424e8f688ed2ec8a3",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "        proyeccion = _proyectar_dia(",
+      "path": "backend/modules/comercial_v2/periodos_routes.py",
+      "replacement": "        proyeccion = _proyeccion_por_turnos(periodos.actual.fin, operaciones) if operaciones else _proyectar_dia(",
+      "source_sha256": "5081a878c99e3a0a65cc9f06c767cd696d3328d3865b920d67abf24f1b7cbf51",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "  const promediosDelPeriodo = (base, actual) => {",
+      "path": "frontend/src/pages/commercialPeriodContract.js",
+      "replacement": "  const porUnidad = esDia && contrato?.proyeccion?.por_unidad;\n  const promediosDelPeriodo = (base, actual) => {",
+      "source_sha256": "6e8866707105fc24bafd402fba271acd59445358fb67a5707bd44522cfa6738d",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    const proyUnidad = contratoUnidad.proyeccion || {};",
+      "path": "frontend/src/pages/commercialPeriodContract.js",
+      "replacement": "    const parte = porUnidad && porUnidad[key];\n    if (porUnidad && (!parte || parte.proyeccion_total == null ||\n        !coincide(unidad, { actual: parte.actual, periodos: contrato.periodos },\n          unidad.fecha_operacion || responseData.periodo.fecha_operacion))) return pendiente(unidad);\n    const proyUnidad = parte ? { ...contrato.proyeccion, ...parte } : contratoUnidad.proyeccion || {};",
+      "source_sha256": "fba683859e23e81dc33b0594df0404490911c876f13bb8e0b9d05823b56060f0",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "  if (contrato) {\n    responseData._contrato_periodo = contrato;",
+      "path": "frontend/src/pages/commercialPeriodContract.js",
+      "replacement": "  if (porUnidad) {\n    const filas = responseData.unidades;\n    const ids = new Set(filas.map(u => u.unidad_negocio_codigo || u.unidad_negocio_id || u.id || u.server_id));\n    if (ids.size !== filas.length || ids.size !== Object.keys(porUnidad).length ||\n        contrato.proyeccion.proyeccion_total == null ||\n        filas.some(u => u.en_conciliacion || u.proyeccion == null) ||\n        filas.reduce((s,u) => s + Math.round(u.proyeccion * 100), 0) !==\n          Math.round(contrato.proyeccion.proyeccion_total * 100)) {\n      responseData.totales = pendiente(responseData.totales);\n      delete responseData._contrato_periodo;\n      contrato = null;\n    }\n  }\n  if (contrato) {\n    responseData._contrato_periodo = contrato;",
+      "source_sha256": "3f192c6418740ee55aae41dd95ff906332e26ea087fbd32005879417cebd2bca",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    if (!contratoUnidad) return unidad;",
+      "path": "frontend/src/pages/commercialPeriodContract.js",
+      "replacement": "    if (!contratoUnidad) return porUnidad ? pendiente(unidad) : unidad;",
+      "source_sha256": "64feec6198bc4e273023ea25b01c8abcbfd9aa4a9108991cdcdfa7d2efa86298",
+      "type": "replace_text"
+    },
+    {
+      "content": "from datetime import date, datetime, time\nfrom decimal import Decimal\nfrom core.utils import operational_window as ventana\nfrom modules.comercial_v2 import periodos_routes as rutas\n\n\ndef turno(a, b):\n    return dict(hora_inicio=time(a), hora_fin=time(b), cruza_medianoche=b<a)\n\n\ndef test_turno_nocturno_y_pausas():\n    d = date(2026,12,21)\n    assert rutas._fraccion_pendiente(d, [turno(20,4)], datetime(2026,12,22)) == .5\n    assert rutas._fraccion_pendiente(d, [turno(10,14), turno(16,20)], datetime(2026,12,21,15)) == .5\n    assert rutas._fraccion_pendiente(d, [turno(10,16), turno(14,20)], datetime(2026,12,21,15)) == .5\n    assert rutas._fraccion_pendiente(d, [], datetime(2026,12,21,15)) is None\n\n\ndef test_consolidado_y_unidad_sobre_promedio(monkeypatch):\n    d = date(2026,12,21)\n    ventas = {u: dict(ventas=v) for u,v in zip(\"ABCDE\", [76260,56296,43850,32720,11850])}\n    filas = [dict(unidad_negocio_id=u, fecha_operacion=date(2026,12,dia), ventas=69460.01)\n             for u in ventas for dia in (14,7)]\n    monkeypatch.setattr(rutas, \"_execute_readonly_query\", lambda q: filas)\n    monkeypatch.setattr(ventana, \"get_mexico_now\", lambda: datetime(2026,12,21,15))\n    monkeypatch.setattr(ventana, \"get_operational_datetime_range_for_fecha_operacion\",\n                        lambda u,d: (None,None,dict(turnos=[turno(10,20)])))\n    r = rutas._proyeccion_por_turnos(d, ventas)\n    assert r[\"por_unidad\"][\"A\"][\"proyeccion_total\"] == 110990.01\n    assert sum(Decimal(str(x[\"proyeccion_total\"])) for x in r[\"por_unidad\"].values()) == Decimal(str(r[\"proyeccion_total\"]))\n    assert r[\"proyeccion_total\"] == 394626.05\n    del filas[-2:]\n    assert rutas._proyeccion_por_turnos(d, ventas)[\"proyeccion_total\"] is None\n",
+      "path": "backend/tests/test_comercial_proyeccion_turnos_r3.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-COMERCIAL-P0-TURNOS-ADITIVO-R3-20261221",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/comercial_v2/periodos_routes.py",
+        "backend/tests/test_comercial_proyeccion_turnos_r3.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_comercial_corte_operativo_p0.py",
+        "backend/tests/test_comercial_intradia_neto_p0.py",
+        "backend/tests/test_comercial_proyeccion_turnos_r3.py",
+        "backend/tests/test_commercial_daily_cut_contract.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-4EFFB77E414E8C50ECE45E71",
+  "mode": "MUTATION",
+  "objective": "P0 Comercial R3 proyección diaria por unidad con promedio equivalente prorrateado por turnos pendientes, suma en centavos y validación de corte en Desarrollo sin Producción",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMERCIAL_ANALYTICS",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "COMERCIAL_ANALYTICS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
