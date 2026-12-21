@@ -1,0 +1,92 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "    return dict(estado=estado, diferencias=sorted(diferencias), pendientes=sorted(pendientes),\n                pares=len(pares))",
+      "path": "backend/modules/inteligencia_comercial/conciliacion_jarvis.py",
+      "replacement": "    verificados = pares - {tuple(p[:2]) for p in pendientes}\n    return dict(estado=estado, diferencias=sorted(diferencias), pendientes=sorted(pendientes),\n                pares=len(pares), verificados=[list(p) for p in sorted(verificados)],\n                cobertura_completa=bool(pares) and not pendientes)",
+      "source_sha256": "e33d045f7574de38c26afb55b211bcea0651923999edafaee7a795fafa9a6692",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    resultado['run_id'] = str(log['run_id'])\n    if parcial and resultado['estado'] == 'CONCILIADO':\n        resultado['estado'] = 'SIN_VERIFICAR'\n    return resultado",
+      "path": "backend/modules/inteligencia_comercial/conciliacion_jarvis.py",
+      "replacement": "    resultado['run_id'] = str(log['run_id']).strip()\n    sin_par = sorted({p[0] for p in trazas} - {p[0] for p in pares})\n    resultado['unidades_sin_par_abierto'] = sin_par\n    if parcial or sin_par:\n        resultado['cobertura_completa'] = False\n        if resultado['estado'] == 'CONCILIADO':\n            resultado['estado'] = 'SIN_VERIFICAR'\n    return resultado",
+      "source_sha256": "96fbb742bac7ef913e613c7f6237f246b6bb41f51868bcece18c8b223ff62721",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "        for base, otro in (('total','suma'), ('total','venta_runtime'),\n                            ('tickets','tickets_runtime'), ('pax','pax_runtime')):\n            if Decimal(str(row[base])) != Decimal(str(row[otro])):\n                diferencias.append([*par, otro])",
+      "path": "backend/modules/inteligencia_comercial/conciliacion_jarvis.py",
+      "replacement": "        distintas = [otro for base, otro in (\n            ('total', 'suma'), ('total', 'venta_runtime'),\n            ('tickets', 'tickets_runtime'), ('pax', 'pax_runtime'),\n        ) if Decimal(str(row[base])) != Decimal(str(row[otro]))]\n        diferencias.extend([*par, otro] for otro in distintas)\n        if not distintas and all(Decimal(str(row[k])) == 0 for k in campos):\n            pendientes.append([*par, 'SIN_ACTIVIDAD_VERIFICABLE'])",
+      "source_sha256": "fc59f62cccd4ff51a532fe241f42e70f012eaabe630b18c94b85d6e2263727c8",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "class IntradiaTest(unittest.TestCase):",
+      "path": "backend/tests/test_jarvis_conciliacion_comercial.py",
+      "replacement": "class IntradiaTest(unittest.TestCase):\n    def registro(self, state, stamp, rows, run=\"cierre\", intradia=None):\n        from modules.inteligencia_comercial.conciliacion_jarvis import validar_intradia\n        prior = state.get(\"commercial_detail\", {}).get(\"checked_at_utc\")\n        if intradia is None:\n            intradia = dict(validar_intradia({(r[\"unidad\"], r[\"dia\"]) for r in rows}, rows),\n                            run_id=run)\n        detail = lectura(run, [fila(\"A\", 1, 1), fila(\"B\", 1, 1)])\n        sample = (prior, dict(detail, checked_at_utc=stamp, intradia=intradia))\n        return cycle._record_commercial_detail(state, sample)\n\n    def historico(self):\n        # Importes agregados de la comparación SQL del 19 de diciembre.\n        return [dict(unidad=u, dia=DAY, edad=600, total=v, suma=v, tickets=t, pax=p,\n                     venta_runtime=vr, tickets_runtime=tr, pax_runtime=pr)\n                for u, v, t, p, vr, tr, pr in (\n                    (\"130MID\", \"180368.81\", 45, 124, \"198350.00\", 42, 121),\n                    (\"130QRO\", \"256401.00\", 46, 143, \"256401.00\", 46, 143),\n                    (\"CIENFUEGOS\", \"160901.32\", 44, 124, \"178250.00\", 46, 126),\n                    (\"ESTELAR\", \"202100.45\", 123, 368, \"202100.45\", 123, 368),\n                    (\"ORIGEN\", \"161034.30\", 66, 163, \"161034.29\", 66, 163),\n                )]\n\n    def test_escalar_siete_diferencias_sin_repetir(self):\n        state, rows = {}, self.historico()\n        with self.assertLogs(cycle.__name__, level=\"WARNING\") as logs:\n            first = self.registro(state, \"1\", rows)\n            self.assertEqual(first[\"estado_detalle\"], \"CONCILIADO\")\n            self.assertEqual(first[\"estado\"], \"ESCALAR\")\n            self.assertEqual(len(first[\"escalados_intradia_ahora\"]), 7)\n            self.assertIn([\"ORIGEN\", DAY, \"venta_runtime\"], first[\"intradia\"][\"activas\"])\n            state = json.loads(json.dumps(state))\n            stale = cycle._record_commercial_detail(state, (None, {}))\n            self.assertFalse(stale[\"actualizado\"])\n            self.assertEqual(stale[\"escalados_intradia_ahora\"], [])\n            self.assertEqual(self.registro(state, \"2\", rows)[\"escalados_intradia_ahora\"], [])\n        self.assertEqual(len(logs.output), 1)\n\n    def test_resolucion_exige_mismo_par_y_evidencia_vigente(self):\n        state, rows = {}, self.historico()\n        self.registro(state, \"1\", rows)\n        ok = [dict(r, venta_runtime=r[\"total\"], tickets_runtime=r[\"tickets\"],\n                   pax_runtime=r[\"pax\"]) for r in rows]\n        other = [dict(r, dia=\"2026-12-20\") for r in ok]\n        for i, partial in enumerate(([], other, [dict(r, edad=601) for r in ok],\n                                     [dict(r, pax=None) for r in ok]), 2):\n            check = self.registro(state, str(i), partial)\n            self.assertEqual(check[\"estado\"], \"ESCALAR\")\n            self.assertEqual(check[\"pendientes_intradia\"], 7)\n            self.assertFalse(check[\"cobertura_completa\"])\n        for i, info in enumerate(({\"estado\": \"SIN_VERIFICAR\", \"error_type\": \"ValueError\"},\n                                  dict(check[\"intradia\"], run_id=\"distinto\",\n                                       verificados=[[r[\"unidad\"], DAY] for r in ok])), 6):\n            self.assertEqual(self.registro(state, str(i), [], intradia=info)[\"pendientes_intradia\"], 7)\n        more = self.registro(state, \"8\", ok[:1])\n        self.assertEqual(len(more[\"resueltos_intradia_ahora\"]), 3)\n        self.assertEqual(more[\"pendientes_intradia\"], 4)\n        end = self.registro(state, \"9\", ok)\n        self.assertEqual(len(end[\"resueltos_intradia_ahora\"]), 4)\n        self.assertEqual(end[\"estado\"], \"CONCILIADO\")\n        self.assertEqual(self.registro(state, \"10\", ok)[\"resueltos_intradia_ahora\"], [])\n\n    def test_cobertura_parcial_no_certifica_ni_oculta_detalle(self):\n        from modules.inteligencia_comercial.conciliacion_jarvis import observar_intradia\n        units = [dict(unidad_negocio_id=u, estatus=\"SUCCESS\", detalle_producto_dias=[\n            dict(fecha_operacion=DAY, status=s)]) for u, s in (\n                (\"130QRO\", \"NO_PROBAR_ABIERTO_REAL\"), (\"130MID\", \"YA_CONCILIADO\"))]\n        raw = json.dumps(dict(metadata=dict(result_summary=dict(\n            detalles_unidades=units, unidades_procesadas=len(units)))))\n        replies = iter([[dict(trace=raw, run_id=\"cierre\", age_seconds=1)], [self.historico()[1]]])\n        sample = observar_intradia(lambda *_: next(replies), SYNC)\n        self.assertEqual(sample[\"unidades_sin_par_abierto\"], [\"130MID\"])\n        self.assertEqual(self.registro({}, \"1\", [], intradia=sample)[\"estado\"], \"SIN_VERIFICAR\")\n        rows = [fila(\"A\", 1), fila(\"B\", 2)]\n        detail = lectura(\"cierre\", rows, lectura(\"otro\", rows))\n        value = dict(detail, checked_at_utc=\"2\", intradia=sample)\n        self.assertEqual(cycle._record_commercial_detail({}, (None, value))[\"estado\"], \"ESCALAR\")\n\n    def test_observador_del_ciclo_y_cambio_de_cierre(self):\n        rows = self.historico()\n        units = [dict(unidad_negocio_id=r[\"unidad\"], estatus=\"SUCCESS\", detalle_producto_dias=[\n            dict(fecha_operacion=DAY, status=\"NO_PROBAR_ABIERTO_REAL\")]) for r in rows]\n        trace = json.dumps(dict(metadata=dict(result_summary=dict(\n            detalles_unidades=units, unidades_procesadas=len(units)))))\n        log = dict(trace=trace, run_id=\"uno\", age_seconds=1)\n        detalle = [fila(r[\"unidad\"], r[\"tickets\"], r[\"tickets\"]) for r in rows]\n        state = {}\n        config = SimpleNamespace(jobs={\n            SYNC.job_id: SYNC,\n            \"jarvis_worker_continuity_watchdog\": SimpleNamespace(enabled=True, interval_seconds=60),\n        })\n        with patch.object(cycle, \"load_continuity_state\", return_value=state), \\\n                patch(\"modules.scheduler_runtime.policy.runtime_environment\", return_value=\"PREVIEW\"), \\\n                patch(\"modules.scheduler_runtime.policy.runtime_role\", return_value=\"PREVIEW_WEB\"), \\\n                patch(\"core.scheduler.config.get_scheduler_config\", return_value=config), \\\n                patch(\"core.sql_first.db.fetch_all_dict_readonly\") as fetch:\n            fetch.side_effect = [[log], detalle, [log], rows,\n                                 [log], detalle, [dict(log, run_id=\"dos\")], rows]\n            for hour in (1, 2):\n                now = datetime(2026, 12, 20, hour, tzinfo=timezone.utc)\n                sample = cycle._observe_commercial_detail(None, now)\n                result = cycle._record_commercial_detail(state, sample)\n                self.assertEqual(result[\"estado\"], \"ESCALAR\")\n                self.assertEqual(result[\"pendientes_intradia\"], 7)\n                self.assertEqual(result[\"cobertura_completa\"], hour == 1)\n            self.assertEqual(result[\"intradia\"][\"estado\"], \"SIN_VERIFICAR\")\n            self.assertEqual(result[\"escalados_intradia_ahora\"], [])\n        blank = [dict(r, total=0, suma=0, tickets=0, pax=0, venta_runtime=0,\n                      tickets_runtime=0, pax_runtime=0) for r in rows]\n        self.assertEqual(self.registro(state, \"3\", blank)[\"pendientes_intradia\"], 7)\n",
+      "source_sha256": "263cf2ed6a344b244c312d53f9d27a5cbe68f228fe29c055572f76166cd76872",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "def _record_commercial_detail(state, sample):\n    \"\"\"Reject a stale concurrent observation. Keep incident state across other triggers.\"\"\"\n    previous = state.get(\"commercial_detail\") or {}\n    fresh = sample is not None and sample[0] == previous.get(\"checked_at_utc\")\n    if fresh:\n        state[\"commercial_detail\"] = sample[1]\n    current = state.get(\"commercial_detail\") or {}\n    if not current:\n        return {}\n    summary = {\n        \"estado\": current[\"estado\"], \"checked_at_utc\": current[\"checked_at_utc\"],\n        \"run_id\": current.get(\"run_id\"), \"cobertura_completa\": current[\"cobertura_completa\"],\n        \"pendientes\": len(current[\"pendientes\"]), \"actualizado\": fresh,\n        \"escalados_ahora\": current[\"escalados_ahora\"] if fresh else [],\n        \"resueltos\": current[\"resueltos\"] if fresh else [],\n    }\n    summary[\"intradia\"] = current.get(\"intradia\", {\"estado\": \"SIN_VERIFICAR\"})\n    if fresh and \"intradia\" in current and summary[\"intradia\"].get(\"estado\") != \"CONCILIADO\" and any(\n            summary[\"intradia\"].get(k) != (previous.get(\"intradia\") or {}).get(k)\n            for k in (\"estado\", \"diferencias\", \"pendientes\")):\n        import logging\n        logging.getLogger(__name__).warning(\"JARVIS COMERCIAL intradia %s\", summary[\"intradia\"])",
+      "path": "tools/mirror_sync/worker_autonomous_continuity.py",
+      "replacement": "def _commercial_open_metrics(intradia):\n    # R4 kept only the latest differences. Migrate without losing that evidence.\n    return {tuple(item) for item in intradia.get(\"activas\", intradia.get(\"diferencias\", []))}\n\n\ndef _record_commercial_detail(state, sample):\n    \"\"\"Reject a stale concurrent observation. Keep incident state across other triggers.\"\"\"\n    previous = state.get(\"commercial_detail\") or {}\n    fresh = sample is not None and sample[0] == previous.get(\"checked_at_utc\")\n    current = dict(sample[1] if fresh else previous)\n    if not current:\n        return {}\n    before = _commercial_open_metrics(previous.get(\"intradia\") or {})\n    active = before.copy()\n    intradia = dict(current.get(\"intradia\") or {\"estado\": \"SIN_VERIFICAR\"})\n    if fresh:\n        if (current.get(\"run_id\") and current[\"run_id\"] == intradia.get(\"run_id\")\n                and not intradia.get(\"error_type\")):\n            verified = {tuple(pair) for pair in intradia.get(\"verificados\", [])}\n            active = {key for key in before if key[:2] not in verified}\n            active.update(tuple(item) for item in intradia.get(\"diferencias\", []))\n        else:\n            intradia = {\"estado\": \"SIN_VERIFICAR\", \"cobertura_completa\": False,\n                        \"error_type\": intradia.get(\"error_type\", \"CIERRE_NO_COMPARABLE\")}\n    intradia[\"activas\"] = [list(key) for key in sorted(active)]\n    current[\"intradia\"] = intradia\n    current.setdefault(\"estado_detalle\", current[\"estado\"])\n    current.setdefault(\"cobertura_detalle\", current[\"cobertura_completa\"])\n    current[\"cobertura_completa\"] = bool(\n        current[\"cobertura_detalle\"] and intradia.get(\"cobertura_completa\")\n        and intradia.get(\"estado\") in {\"CONCILIADO\", \"DIFERENCIA\"}\n        and not intradia.get(\"pendientes\") and not intradia.get(\"unidades_sin_par_abierto\")\n        and all(list(k[:2]) in intradia.get(\"verificados\", []) for k in active)\n    )\n    current[\"estado\"] = current[\"estado_detalle\"]\n    if active or intradia.get(\"estado\") == \"DIFERENCIA\":\n        current[\"estado\"] = \"ESCALAR\"\n    elif current[\"estado\"] == \"CONCILIADO\" and not current[\"cobertura_completa\"]:\n        current[\"estado\"] = \"SIN_VERIFICAR\"\n    if fresh:\n        state[\"commercial_detail\"] = current\n    summary = {\n        \"estado\": current[\"estado\"], \"checked_at_utc\": current[\"checked_at_utc\"],\n        \"run_id\": current.get(\"run_id\"), \"cobertura_completa\": current[\"cobertura_completa\"],\n        \"estado_detalle\": current[\"estado_detalle\"], \"cobertura_detalle\": current[\"cobertura_detalle\"],\n        \"pendientes\": len(current[\"pendientes\"]), \"actualizado\": fresh,\n        \"escalados_ahora\": current[\"escalados_ahora\"] if fresh else [],\n        \"resueltos\": current[\"resueltos\"] if fresh else [],\n        \"intradia\": intradia, \"pendientes_intradia\": len(active),\n        \"escalados_intradia_ahora\": [list(k) for k in sorted(active - before)],\n        \"resueltos_intradia_ahora\": [list(k) for k in sorted(before - active)],\n    }\n    if summary[\"escalados_intradia_ahora\"]:\n        import logging\n        logging.getLogger(__name__).warning(\n            \"JARVIS COMERCIAL intradia ESCALAR nuevas=%s activas=%s\",\n            len(summary[\"escalados_intradia_ahora\"]), len(active),\n        )",
+      "source_sha256": "9ca4fcd2b4c3e3b9b3eece4d5ceffae1aded83b814861aa0e51f9f43b98237a5",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-JARVIS-CONCILIACION-COMERCIAL-20261219-R5",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/inteligencia_comercial/conciliacion_jarvis.py",
+        "backend/tests/test_jarvis_conciliacion_comercial.py",
+        "tools/mirror_sync/worker_autonomous_continuity.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_jarvis_conciliacion_comercial.py",
+        "backend/tests/test_p0_jarvis_worker_autonomous_continuity.py",
+        "backend/tests/test_sync_comercial_v2_detail_integration_contract.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-D84F53BA48512AFC3AEF335D",
+  "mode": "MUTATION",
+  "objective": "JARVIS R5 en Desarrollo. Elevar al resumen del ciclo la divergencia intradía del 19-dic por unidad, fecha y métrica, deduplicar avisos y conservar pendientes hasta verificar el mismo par con evidencia vigente. Regresión de cinco unidades y pruebas del ciclo. Sin alterar consultas, cifras, ventas, interfaz, Producción ni trabajos de Comercial.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "JARVIS",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "JARVIS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
