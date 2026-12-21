@@ -1,0 +1,153 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "def _history_links(pairs, candidates, source_refs, repair_references, learned, successor_refs=None) -> list[dict]:",
+      "path": "tools/mirror_sync/worker_maintenance_history_readonly.py",
+      "replacement": "def _exact_history_references(targets):\n    \"\"\"Find explicit reverse links beyond the latest 64 results. Never promote candidates.\"\"\"\n    from itertools import islice\n    from tools.mirror_sync import worker_control_plane as control\n\n    if not targets:\n        return\n    for item in targets.values():\n        item[\"result_index\"] = {\"coverage\": \"UNAVAILABLE\"}\n    if RESULTS_DIR.is_symlink() or RESULTS_DIR.parent.is_symlink() or not RESULTS_DIR.is_dir():\n        return\n    try:\n        files = list(islice(RESULTS_DIR.glob(\"*.json\"), MAX_FILES + 1))\n    except OSError:\n        return\n    if len(files) > MAX_FILES:\n        for item in targets.values():\n            item[\"result_index\"][\"coverage\"] = \"FILE_LIMIT\"\n        return\n\n    sources = {pair[1]: pair for pair in targets}\n    incidents = {pair[0]: pair for pair in targets}\n    counts = {pair: Counter() for pair in targets}\n    published = {pair: set() for pair in targets}\n    budget, checked, skipped, incomplete = 96 * MAX_BYTES, 0, 0, 0\n    for position, path in enumerate(sorted(files), 1):\n        job = path.stem\n        try:\n            if not SAFE_JOB_ID.fullmatch(job) or path.is_symlink() or not path.is_file():\n                skipped += 1\n                continue\n            size = path.stat().st_size\n            if size > MAX_BYTES or size > budget:\n                skipped += 1\n                continue\n            budget -= size\n            row = _safe_file(path, RESULTS_DIR)\n            if path.stat().st_size != size or row.get(\"job_id\") != job:\n                skipped += 1\n                continue\n            checked += 1\n            inc, src = row.get(\"incident_id\"), row.get(\"source_job_id\")\n            a = incidents.get(inc) if isinstance(inc, str) else None\n            b = sources.get(src) if isinstance(src, str) else None\n            if not (a or b) or job in sources:\n                continue\n            if (row.get(\"production_touched\") is not False or row.get(\"production_allowed\", False) is not False\n                    or row.get(\"target_branch\", control.DEV_BRANCH) != control.DEV_BRANCH):\n                counts[a or b][\"excluded\"] += 1\n                continue\n            if a != b:\n                for pair in (a, b):\n                    if pair:\n                        counts[pair][\"partial_or_conflicting\"] += 1\n                continue\n            counts[a][\"exact\"] += 1\n            if size > budget:\n                incomplete += 1\n                continue\n            budget -= size\n            result = _safe_terminal_payload(job)\n            if not result or result.get(\"job_id\") != job or result.get(\"incident_id\") != inc or result.get(\"source_job_id\") != src:\n                counts[a][\"unverified\"] += 1\n                continue\n            if (result.get(\"production_allowed\", False) is False and result.get(\"target_branch\", control.DEV_BRANCH) == control.DEV_BRANCH\n                    and _published_repair_verified(result) and result.get(\"percent_complete\") == 100 and result.get(\"blockers\") == []):\n                published[a].add(_fingerprint(job))\n                if result.get(\"repair_job_id\") not in (None, job) and control.automatic_repair_result_is_certified_successor(result):\n                    ref = result[\"repair_job_id\"]\n                    if isinstance(ref, str) and SAFE_JOB_ID.fullmatch(ref) and ref not in sources:\n                        counts[a][\"linked_followups\"] += 1\n        except (OSError, ValueError, RecursionError, TypeError, OverflowError):\n            if checked + skipped == position:\n                incomplete += 1\n            else:\n                skipped += 1\n\n    for pair, item in targets.items():\n        view = {\"coverage\": \"PARTIAL\" if skipped or incomplete else \"FILE_SNAPSHOT\", \"listed\": len(files),\n                \"checked\": checked, \"skipped\": skipped, \"validation_errors\": incomplete, \"exact\": counts[pair][\"exact\"],\n                \"published\": len(published[pair]), **counts[pair]}\n        if len(published[pair]) == 1:\n            view[\"candidate_fingerprint\"] = next(iter(published[pair]))\n        item[\"result_index\"] = view\n\n\ndef _history_links(pairs, candidates, source_refs, repair_references, learned, successor_refs=None) -> list[dict]:",
+      "source_sha256": "b37da1293bbdf52ce5fd1d1027426a91e53e35b62e7ece12112183e129ab9a76",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    recent_scopes = None",
+      "path": "tools/mirror_sync/worker_maintenance_history_readonly.py",
+      "replacement": "    exact_targets = {}\n    recent_scopes = None",
+      "source_sha256": "4a1107833285761af8ec26407fab7d578f55a9e8346e92ef1fb659a939a95807",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "            item[\"diagnosis\"] = _failure_evidence(original, paths, learned, automation)",
+      "path": "tools/mirror_sync/worker_maintenance_history_readonly.py",
+      "replacement": "            if not repair and not _explicit_successor(reason) and isinstance(incident_id, str) and incident_id:\n                exact_targets[(incident_id, source)] = item\n            item[\"diagnosis\"] = _failure_evidence(original, paths, learned, automation)",
+      "source_sha256": "fe1922629f34371cbcd68df0e930867a2259375fd60213ad5cc214d771049418",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    _mark_shared_candidates(links)",
+      "path": "tools/mirror_sync/worker_maintenance_history_readonly.py",
+      "replacement": "    _exact_history_references(exact_targets)\n    _mark_shared_candidates(links)",
+      "source_sha256": "e076ad3cc3ea46da868869d660767e9e95de9a6643ef74f9ce09fb9d9788613e",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "def _current_worker_test(checks):",
+      "path": "tools/mirror_sync/worker_maintenance_history_readonly.py",
+      "replacement": "def _current_worker_test(checks, *, archived_job=None):",
+      "source_sha256": "a1f6dd9e27616b4c0c88d0a065943f78d28619de03b9a27467ee0b8e6899408c",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    line = int(frames[0])",
+      "path": "tools/mirror_sync/worker_maintenance_history_readonly.py",
+      "replacement": "    if archived_job is not None:\n        # Look only for syntax in a proposed change to the very same test file, never run the patch.\n        actions = archived_job.get(\"actions\")\n        if not isinstance(actions, list) or len(actions) > 64:\n            return {\"trace_change\": \"ACTIONS_UNAVAILABLE\"}\n        matched = [a for a in actions if isinstance(a, dict)\n                   and a.get(\"path\") in (\"backend/tests/\" + filename, \"tests/\" + filename)]\n        if len(matched) != 1:\n            return {\"trace_change\": \"MULTIPLE_ACTIONS\" if matched else \"NO_DIRECT_PATH\"}\n        texts = [matched[0][k] for k in (\"content\", \"replacement\", \"new_text\", \"text\")\n                 if isinstance(matched[0].get(k), str)]\n        if len(texts) != 1 or len(texts[0]) > MAX_BYTES:\n            return {\"trace_change\": \"BODY_UNCONFIRMED\"}\n        symbol = re.search(r\"(?m)^[ \\t]*(?:async[ \\t]+)?def[ \\t]+\" + re.escape(name) + r\"[ \\t]*\\(\", texts[0])\n        return {\"trace_change\": \"DEFINITION_TEXT_IN_PROPOSAL\" if symbol else \"NO_DEFINITION_TEXT\"}\n    line = int(frames[0])",
+      "source_sha256": "3a551e4d87b442af425c882dd7897ca98997839e883ac6ed796ff2c18d7e4ce1",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    if original.get(\"status\") == \"BLOCKED\":",
+      "path": "tools/mirror_sync/worker_maintenance_history_readonly.py",
+      "replacement": "    if original.get(\"status\") == \"GIT_TESTS_FAILED\" and isinstance(original.get(\"checks\"), list):\n        hint = _current_worker_test(original[\"checks\"], archived_job=job)\n        if \"trace_change\" in hint:\n            info[\"trace_change\"] = hint[\"trace_change\"]\n    if original.get(\"status\") == \"BLOCKED\":",
+      "source_sha256": "21644224340d87d55988081833a5aa750596048bc81fec4dbc410889f17d051e",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    deferred = 0",
+      "path": "tools/mirror_sync/worker_maintenance_history_readonly.py",
+      "replacement": "    deferred = before_requeue = between_events = 0",
+      "source_sha256": "210eec4066a73fab24562817f1d1389b9a8857fc352cde334acdfad470ea778c",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "                    deferred += 1",
+      "path": "tools/mirror_sync/worker_maintenance_history_readonly.py",
+      "replacement": "                    deferred += 1\n                    if not events[\"STALE_PROCESSING_REQUEUED\"]:\n                        before_requeue += 1\n                    elif not events[\"STALE_PROCESSING_TERMINATED\"]:\n                        between_events += 1",
+      "source_sha256": "d04dd608b7771037085c47593f12458166af2566fdd38f6d8b030d1cb4a96c8d",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "        out[\"first_file_age_seconds\"] = start[0][1]",
+      "path": "tools/mirror_sync/worker_maintenance_history_readonly.py",
+      "replacement": "        out[\"deferrals_before_requeue_record\"] = before_requeue\n        out[\"deferrals_between_records\"] = between_events\n        out[\"first_file_age_seconds\"] = start[0][1]",
+      "source_sha256": "a2230d9a180a8dba4f7beeb5b970ec2d56e3724b311eb477a390038d8ba3846c",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "def test_g12_archive_and_processing_events_are_scoped_to_original(tmp_path, monkeypatch):",
+      "path": "backend/tests/test_worker_maintenance_history_readonly.py",
+      "replacement": "def test_exact_reverse_history_uses_both_keys_and_never_certifies(tmp_path, monkeypatch):\n    from tools.mirror_sync import worker_control_plane as control\n    _mock_synthetic_canonical_result(monkeypatch)\n    monkeypatch.setattr(audit, \"RESULTS_DIR\", tmp_path)\n    inc, src = \"PRIVATE-INC\", \"PRIVATE-SOURCE\"\n    def inspect():\n        item = {\"repair_terminal_certified\": False, \"successor_terminal_certified\": False}\n        audit._exact_history_references({(inc, src): item})\n        assert \"PRIVATE\" not in json.dumps(item)\n        assert not item[\"repair_terminal_certified\"] and not item[\"successor_terminal_certified\"]\n        return item[\"result_index\"]\n\n    def add(job, **changes):\n        row = dict(job_id=job, source_job_id=src, incident_id=inc, production_touched=False,\n                   status=\"INTEGRATED\", certification=\"CERTIFIED\", work_completion=\"COMPLETE\",\n                   quality_gate=\"PASS\", tests=\"PASS\", blockers=[], percent_complete=100,\n                   reconciliation_status=\"RECONCILED_CERTIFIED\", published_certification_verified=True,\n                   attestation_sha256=\"a\" * 64, published_result_sha256=\"b\" * 64)\n        _write(tmp_path, job + \".json\", {**row, **changes})\n\n    add(\"PRIVATE-OLDER\")\n    for n in range(68):\n        add(\"OTHER-\" + str(n), source_job_id=\"OTHER-SOURCE\", incident_id=\"OTHER-INC\")\n    add(src)\n    add(\"PRIVATE-ONE-SIDE\", incident_id=None)\n    add(\"PRIVATE-MIX\", source_job_id=\"OTHER\")\n    add(\"PRIVATE-BLOCKED\", production_touched=True)\n    add(\"PRIVATE-BRANCH\", target_branch=\"OTHER\")\n    add(\"PRIVATE-PENDING\", published_certification_verified=False)\n    result = inspect()\n    assert result[\"coverage\"] == \"FILE_SNAPSHOT\" and result[\"checked\"] == result[\"listed\"] == 75\n    assert result[\"partial_or_conflicting\"] == 2 and result[\"excluded\"] == 2\n    assert result[\"exact\"] == 2 and result[\"published\"] == 1\n    assert result[\"candidate_fingerprint\"] == audit._fingerprint(\"PRIVATE-OLDER\")\n    monkeypatch.setattr(control, \"automatic_repair_result_is_certified_successor\", lambda row: True)\n    add(\"PRIVATE-FOLLOW\", repair_job_id=\"PRIVATE-OLDER\")\n    result = inspect()\n    assert result[\"linked_followups\"] == 1 and result[\"published\"] == 2\n    assert \"candidate_fingerprint\" not in result\n    (tmp_path / \"PRIVATE-LINK.json\").symlink_to(tmp_path / \"PRIVATE-OLDER.json\")\n    (tmp_path / \"PRIVATE-BAD.json\").write_text(\"{\", encoding=\"utf-8\")\n    result = inspect()\n    assert result[\"coverage\"] == \"PARTIAL\" and result[\"skipped\"] == 2\n    assert result[\"listed\"] == result[\"checked\"] + result[\"skipped\"]\n    monkeypatch.setattr(audit, \"MAX_BYTES\", 32)\n    assert inspect()[\"coverage\"] == \"PARTIAL\" and inspect()[\"published\"] == 0\n    monkeypatch.setattr(audit, \"MAX_FILES\", 2)\n    assert inspect() == {\"coverage\": \"FILE_LIMIT\"}\n\n\ndef test_archived_test_reference_is_a_hint_only():\n    checks = [{\"type\": \"pytest\", \"status\": \"FAIL\", \"output\":\n               \"E    KeyError: 'private'\\nbackend/tests/test_worker_sample.py:6: KeyError\\n\"\n               \"FAILED backend/tests/test_worker_sample.py::test_example\\n\"}]\n    action = dict(path=\"backend/tests/test_worker_sample.py\", replacement=\"def test_example():\\n    pass\")\n    def hint(actions):\n        return audit._current_worker_test(checks, archived_job={\"actions\": actions})\n    assert hint([action]) == {\"trace_change\": \"DEFINITION_TEXT_IN_PROPOSAL\"}\n    assert hint([dict(action, replacement=\"def test_example_other(): pass\")]) == {\"trace_change\": \"NO_DEFINITION_TEXT\"}\n    assert hint([action, action]) == {\"trace_change\": \"MULTIPLE_ACTIONS\"}\n    assert hint([dict(action, path=\"tests/test_worker_other.py\")]) == {\"trace_change\": \"NO_DIRECT_PATH\"}\n    assert hint([dict(action, text=\"private\")]) == {\"trace_change\": \"BODY_UNCONFIRMED\"}\n    assert hint(None) == {\"trace_change\": \"ACTIONS_UNAVAILABLE\"}\n\n\ndef test_g12_archive_and_processing_events_are_scoped_to_original(tmp_path, monkeypatch):",
+      "source_sha256": "da11773e497276e7205cc59ec22761871dbd25b657bd198117633fe37b2f648d",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    assert inspect(0)[\"processing_audit\"] == \"UNAVAILABLE\"",
+      "path": "backend/tests/test_worker_maintenance_history_readonly.py",
+      "replacement": "    assert view[\"deferrals_before_requeue_record\"] == 0 and view[\"deferrals_between_records\"] == 1\n    write_events(deferred, deferred, first, last)\n    assert inspect()[\"deferrals_before_requeue_record\"] == 2 and inspect()[\"deferrals_between_records\"] == 0\n    assert inspect(0)[\"processing_audit\"] == \"UNAVAILABLE\"",
+      "source_sha256": "53567a936dc02eb786419e72c382c78e47e02f61a15d9e498f07225628ead412",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    assert batch[0][\"diagnosis\"][\"status\"] == \"FAILED\"",
+      "path": "backend/tests/test_worker_maintenance_history_readonly.py",
+      "replacement": "    update(0, repair_job_id=None)\n    projection = audit.collect(job)[\"history_reconciliation\"][0]\n    assert projection[\"result_index\"][\"coverage\"] == \"FILE_SNAPSHOT\"\n    assert projection[\"result_index\"][\"exact\"] == 0 and projection[\"gap\"] == \"NO_EXPLICIT_LINK\"\n    update(0, repair_job_id=\"PRIVATE-REPAIR\")\n    assert batch[0][\"diagnosis\"][\"status\"] == \"FAILED\"",
+      "source_sha256": "5bc53742b2255a2f32a2f0f7c2fd11e5935e8d4ca349b05d2f373b834eebf6b5",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-WK-KNOWLEDGE-LOOP-G13-EXACT-LINKS-R1",
+  "checks": [
+    {
+      "paths": [
+        "tools/mirror_sync/worker_maintenance_history_readonly.py",
+        "backend/tests/test_worker_maintenance_history_readonly.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_worker_maintenance_history_readonly.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-84146BE028FCC50F58982C4E",
+  "mode": "MUTATION",
+  "objective": "G13. Recuperar referencias exactas de reparación y sucesor fuera de la ventana reciente para los doce orígenes ya verificados. Distinguir cobertura, conflictos y publicación sin certificar vínculos inferidos. Contrastar la función de pytest con la propuesta archivada y separar los aplazamientos antes y después del reingreso. Solo lector de historial y pruebas en Desarrollo, sin identificadores crudos, SQL, Producción, cambios de estado ni reejecuciones.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_REPAIR_KNOWLEDGE_LOOP",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_REPAIR_KNOWLEDGE_LOOP"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
