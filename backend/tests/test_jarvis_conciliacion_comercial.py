@@ -169,6 +169,116 @@ class TestConciliacion(unittest.TestCase):
 
 
 class IntradiaTest(unittest.TestCase):
+    def registro(self, state, stamp, rows, run="cierre", intradia=None):
+        from modules.inteligencia_comercial.conciliacion_jarvis import validar_intradia
+        prior = state.get("commercial_detail", {}).get("checked_at_utc")
+        if intradia is None:
+            intradia = dict(validar_intradia({(r["unidad"], r["dia"]) for r in rows}, rows),
+                            run_id=run)
+        detail = lectura(run, [fila("A", 1, 1), fila("B", 1, 1)])
+        sample = (prior, dict(detail, checked_at_utc=stamp, intradia=intradia))
+        return cycle._record_commercial_detail(state, sample)
+
+    def historico(self):
+        # Importes agregados de la comparación SQL del 19 de diciembre.
+        return [dict(unidad=u, dia=DAY, edad=600, total=v, suma=v, tickets=t, pax=p,
+                     venta_runtime=vr, tickets_runtime=tr, pax_runtime=pr)
+                for u, v, t, p, vr, tr, pr in (
+                    ("130MID", "180368.81", 45, 124, "198350.00", 42, 121),
+                    ("130QRO", "256401.00", 46, 143, "256401.00", 46, 143),
+                    ("CIENFUEGOS", "160901.32", 44, 124, "178250.00", 46, 126),
+                    ("ESTELAR", "202100.45", 123, 368, "202100.45", 123, 368),
+                    ("ORIGEN", "161034.30", 66, 163, "161034.29", 66, 163),
+                )]
+
+    def test_escalar_siete_diferencias_sin_repetir(self):
+        state, rows = {}, self.historico()
+        with self.assertLogs(cycle.__name__, level="WARNING") as logs:
+            first = self.registro(state, "1", rows)
+            self.assertEqual(first["estado_detalle"], "CONCILIADO")
+            self.assertEqual(first["estado"], "ESCALAR")
+            self.assertEqual(len(first["escalados_intradia_ahora"]), 7)
+            self.assertIn(["ORIGEN", DAY, "venta_runtime"], first["intradia"]["activas"])
+            state = json.loads(json.dumps(state))
+            stale = cycle._record_commercial_detail(state, (None, {}))
+            self.assertFalse(stale["actualizado"])
+            self.assertEqual(stale["escalados_intradia_ahora"], [])
+            self.assertEqual(self.registro(state, "2", rows)["escalados_intradia_ahora"], [])
+        self.assertEqual(len(logs.output), 1)
+
+    def test_resolucion_exige_mismo_par_y_evidencia_vigente(self):
+        state, rows = {}, self.historico()
+        self.registro(state, "1", rows)
+        ok = [dict(r, venta_runtime=r["total"], tickets_runtime=r["tickets"],
+                   pax_runtime=r["pax"]) for r in rows]
+        other = [dict(r, dia="2026-12-20") for r in ok]
+        for i, partial in enumerate(([], other, [dict(r, edad=601) for r in ok],
+                                     [dict(r, pax=None) for r in ok]), 2):
+            check = self.registro(state, str(i), partial)
+            self.assertEqual(check["estado"], "ESCALAR")
+            self.assertEqual(check["pendientes_intradia"], 7)
+            self.assertFalse(check["cobertura_completa"])
+        for i, info in enumerate(({"estado": "SIN_VERIFICAR", "error_type": "ValueError"},
+                                  dict(check["intradia"], run_id="distinto",
+                                       verificados=[[r["unidad"], DAY] for r in ok])), 6):
+            self.assertEqual(self.registro(state, str(i), [], intradia=info)["pendientes_intradia"], 7)
+        more = self.registro(state, "8", ok[:1])
+        self.assertEqual(len(more["resueltos_intradia_ahora"]), 3)
+        self.assertEqual(more["pendientes_intradia"], 4)
+        end = self.registro(state, "9", ok)
+        self.assertEqual(len(end["resueltos_intradia_ahora"]), 4)
+        self.assertEqual(end["estado"], "CONCILIADO")
+        self.assertEqual(self.registro(state, "10", ok)["resueltos_intradia_ahora"], [])
+
+    def test_cobertura_parcial_no_certifica_ni_oculta_detalle(self):
+        from modules.inteligencia_comercial.conciliacion_jarvis import observar_intradia
+        units = [dict(unidad_negocio_id=u, estatus="SUCCESS", detalle_producto_dias=[
+            dict(fecha_operacion=DAY, status=s)]) for u, s in (
+                ("130QRO", "NO_PROBAR_ABIERTO_REAL"), ("130MID", "YA_CONCILIADO"))]
+        raw = json.dumps(dict(metadata=dict(result_summary=dict(
+            detalles_unidades=units, unidades_procesadas=len(units)))))
+        replies = iter([[dict(trace=raw, run_id="cierre", age_seconds=1)], [self.historico()[1]]])
+        sample = observar_intradia(lambda *_: next(replies), SYNC)
+        self.assertEqual(sample["unidades_sin_par_abierto"], ["130MID"])
+        self.assertEqual(self.registro({}, "1", [], intradia=sample)["estado"], "SIN_VERIFICAR")
+        rows = [fila("A", 1), fila("B", 2)]
+        detail = lectura("cierre", rows, lectura("otro", rows))
+        value = dict(detail, checked_at_utc="2", intradia=sample)
+        self.assertEqual(cycle._record_commercial_detail({}, (None, value))["estado"], "ESCALAR")
+
+    def test_observador_del_ciclo_y_cambio_de_cierre(self):
+        rows = self.historico()
+        units = [dict(unidad_negocio_id=r["unidad"], estatus="SUCCESS", detalle_producto_dias=[
+            dict(fecha_operacion=DAY, status="NO_PROBAR_ABIERTO_REAL")]) for r in rows]
+        trace = json.dumps(dict(metadata=dict(result_summary=dict(
+            detalles_unidades=units, unidades_procesadas=len(units)))))
+        log = dict(trace=trace, run_id="uno", age_seconds=1)
+        detalle = [fila(r["unidad"], r["tickets"], r["tickets"]) for r in rows]
+        state = {}
+        config = SimpleNamespace(jobs={
+            SYNC.job_id: SYNC,
+            "jarvis_worker_continuity_watchdog": SimpleNamespace(enabled=True, interval_seconds=60),
+        })
+        with patch.object(cycle, "load_continuity_state", return_value=state), \
+                patch("modules.scheduler_runtime.policy.runtime_environment", return_value="PREVIEW"), \
+                patch("modules.scheduler_runtime.policy.runtime_role", return_value="PREVIEW_WEB"), \
+                patch("core.scheduler.config.get_scheduler_config", return_value=config), \
+                patch("core.sql_first.db.fetch_all_dict_readonly") as fetch:
+            fetch.side_effect = [[log], detalle, [log], rows,
+                                 [log], detalle, [dict(log, run_id="dos")], rows]
+            for hour in (1, 2):
+                now = datetime(2026, 12, 20, hour, tzinfo=timezone.utc)
+                sample = cycle._observe_commercial_detail(None, now)
+                result = cycle._record_commercial_detail(state, sample)
+                self.assertEqual(result["estado"], "ESCALAR")
+                self.assertEqual(result["pendientes_intradia"], 7)
+                self.assertEqual(result["cobertura_completa"], hour == 1)
+            self.assertEqual(result["intradia"]["estado"], "SIN_VERIFICAR")
+            self.assertEqual(result["escalados_intradia_ahora"], [])
+        blank = [dict(r, total=0, suma=0, tickets=0, pax=0, venta_runtime=0,
+                      tickets_runtime=0, pax_runtime=0) for r in rows]
+        self.assertEqual(self.registro(state, "3", blank)["pendientes_intradia"], 7)
+
     def test_cinco_unidades(self):
         from modules.inteligencia_comercial.conciliacion_jarvis import validar_intradia
         rows = [dict(unidad=u, dia=DAY, edad=20, total=100, suma=100, tickets=2, pax=3,

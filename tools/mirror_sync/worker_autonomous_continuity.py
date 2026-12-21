@@ -831,28 +831,64 @@ def _observe_commercial_detail(qroot, now_dt):
     return previous.get("checked_at_utc"), dict(result, checked_at_utc=utc_now(now_dt))
 
 
+def _commercial_open_metrics(intradia):
+    # R4 kept only the latest differences. Migrate without losing that evidence.
+    return {tuple(item) for item in intradia.get("activas", intradia.get("diferencias", []))}
+
+
 def _record_commercial_detail(state, sample):
     """Reject a stale concurrent observation. Keep incident state across other triggers."""
     previous = state.get("commercial_detail") or {}
     fresh = sample is not None and sample[0] == previous.get("checked_at_utc")
-    if fresh:
-        state["commercial_detail"] = sample[1]
-    current = state.get("commercial_detail") or {}
+    current = dict(sample[1] if fresh else previous)
     if not current:
         return {}
+    before = _commercial_open_metrics(previous.get("intradia") or {})
+    active = before.copy()
+    intradia = dict(current.get("intradia") or {"estado": "SIN_VERIFICAR"})
+    if fresh:
+        if (current.get("run_id") and current["run_id"] == intradia.get("run_id")
+                and not intradia.get("error_type")):
+            verified = {tuple(pair) for pair in intradia.get("verificados", [])}
+            active = {key for key in before if key[:2] not in verified}
+            active.update(tuple(item) for item in intradia.get("diferencias", []))
+        else:
+            intradia = {"estado": "SIN_VERIFICAR", "cobertura_completa": False,
+                        "error_type": intradia.get("error_type", "CIERRE_NO_COMPARABLE")}
+    intradia["activas"] = [list(key) for key in sorted(active)]
+    current["intradia"] = intradia
+    current.setdefault("estado_detalle", current["estado"])
+    current.setdefault("cobertura_detalle", current["cobertura_completa"])
+    current["cobertura_completa"] = bool(
+        current["cobertura_detalle"] and intradia.get("cobertura_completa")
+        and intradia.get("estado") in {"CONCILIADO", "DIFERENCIA"}
+        and not intradia.get("pendientes") and not intradia.get("unidades_sin_par_abierto")
+        and all(list(k[:2]) in intradia.get("verificados", []) for k in active)
+    )
+    current["estado"] = current["estado_detalle"]
+    if active or intradia.get("estado") == "DIFERENCIA":
+        current["estado"] = "ESCALAR"
+    elif current["estado"] == "CONCILIADO" and not current["cobertura_completa"]:
+        current["estado"] = "SIN_VERIFICAR"
+    if fresh:
+        state["commercial_detail"] = current
     summary = {
         "estado": current["estado"], "checked_at_utc": current["checked_at_utc"],
         "run_id": current.get("run_id"), "cobertura_completa": current["cobertura_completa"],
+        "estado_detalle": current["estado_detalle"], "cobertura_detalle": current["cobertura_detalle"],
         "pendientes": len(current["pendientes"]), "actualizado": fresh,
         "escalados_ahora": current["escalados_ahora"] if fresh else [],
         "resueltos": current["resueltos"] if fresh else [],
+        "intradia": intradia, "pendientes_intradia": len(active),
+        "escalados_intradia_ahora": [list(k) for k in sorted(active - before)],
+        "resueltos_intradia_ahora": [list(k) for k in sorted(before - active)],
     }
-    summary["intradia"] = current.get("intradia", {"estado": "SIN_VERIFICAR"})
-    if fresh and "intradia" in current and summary["intradia"].get("estado") != "CONCILIADO" and any(
-            summary["intradia"].get(k) != (previous.get("intradia") or {}).get(k)
-            for k in ("estado", "diferencias", "pendientes")):
+    if summary["escalados_intradia_ahora"]:
         import logging
-        logging.getLogger(__name__).warning("JARVIS COMERCIAL intradia %s", summary["intradia"])
+        logging.getLogger(__name__).warning(
+            "JARVIS COMERCIAL intradia ESCALAR nuevas=%s activas=%s",
+            len(summary["escalados_intradia_ahora"]), len(active),
+        )
     if fresh and (summary["escalados_ahora"] or (
             not summary["cobertura_completa"] and previous.get("cobertura_completa") is not False)):
         import logging

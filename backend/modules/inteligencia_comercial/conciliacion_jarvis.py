@@ -152,15 +152,20 @@ def validar_intradia(pares, filas):
         if any(row[k] is None for k in campos):
             pendientes.append([*par, 'INCOMPLETO'])
             continue
-        for base, otro in (('total','suma'), ('total','venta_runtime'),
-                            ('tickets','tickets_runtime'), ('pax','pax_runtime')):
-            if Decimal(str(row[base])) != Decimal(str(row[otro])):
-                diferencias.append([*par, otro])
+        distintas = [otro for base, otro in (
+            ('total', 'suma'), ('total', 'venta_runtime'),
+            ('tickets', 'tickets_runtime'), ('pax', 'pax_runtime'),
+        ) if Decimal(str(row[base])) != Decimal(str(row[otro]))]
+        diferencias.extend([*par, otro] for otro in distintas)
+        if not distintas and all(Decimal(str(row[k])) == 0 for k in campos):
+            pendientes.append([*par, 'SIN_ACTIVIDAD_VERIFICABLE'])
     pendientes.extend([*p, 'AUSENTE'] for p in sorted(pares - vistos))
     estado = ('DIFERENCIA' if diferencias else 'SIN_VERIFICAR' if pendientes or not pares
               else 'CONCILIADO')
+    verificados = pares - {tuple(p[:2]) for p in pendientes}
     return dict(estado=estado, diferencias=sorted(diferencias), pendientes=sorted(pendientes),
-                pares=len(pares))
+                pares=len(pares), verificados=[list(p) for p in sorted(verificados)],
+                cobertura_completa=bool(pares) and not pendientes)
 
 
 def observar_intradia(fetch, sync):
@@ -171,7 +176,11 @@ def observar_intradia(fetch, sync):
     pares = {p for p, estado in trazas.items() if estado == _ABIERTO}
     filas = fetch(_INTRADIA, (json.dumps(sorted(pares)),)) if pares else []
     resultado = validar_intradia(pares, filas)
-    resultado['run_id'] = str(log['run_id'])
-    if parcial and resultado['estado'] == 'CONCILIADO':
-        resultado['estado'] = 'SIN_VERIFICAR'
+    resultado['run_id'] = str(log['run_id']).strip()
+    sin_par = sorted({p[0] for p in trazas} - {p[0] for p in pares})
+    resultado['unidades_sin_par_abierto'] = sin_par
+    if parcial or sin_par:
+        resultado['cobertura_completa'] = False
+        if resultado['estado'] == 'CONCILIADO':
+            resultado['estado'] = 'SIN_VERIFICAR'
     return resultado
