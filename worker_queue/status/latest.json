@@ -3,44 +3,50 @@
   "behind_count": 0,
   "branch": "Edarsahub_Desarrollo",
   "convergence_status": "SYNC",
-  "development_sha": "b7a54bf015cc982167655c86ffa3bb342109aeb2",
-  "generated_at_utc": "2026-12-21T23:13:24Z",
+  "development_sha": "5b5e2065b1d55999abd09340612624eb0176f754",
+  "generated_at_utc": "2026-12-21T23:14:59Z",
   "history": {
-    "done_total_local": 4635,
+    "done_total_local": 4636,
     "pending_total_local": 0,
     "processing_total_local": 0,
     "rejected_total_local": 1610,
-    "results_total_local": 3288
+    "results_total_local": 3289
   },
   "intake_sla_breached": false,
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 1500,
+      "age_seconds": 1595,
       "job_id": "SEM-REQUEST-252195EFFD9A2DEBAAD863A0",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 3111,
+      "age_seconds": 3205,
       "job_id": "SEM-REQUEST-7E7C2CB43598A5CB106CE3A4",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 771,
+      "age_seconds": 866,
       "job_id": "SEM-REQUEST-82D40328E1AAF80AFF4BE6B0",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2795,
+      "age_seconds": 65,
+      "job_id": "SEM-REQUEST-E25DEB87F2B7E3E2F63FAFDC",
+      "reason": null,
+      "state": "RESULT_READY"
+    },
+    {
+      "age_seconds": 2890,
       "job_id": "SEM-REQUEST-F425FADB71D15BA435378AA0",
       "reason": null,
       "state": "RESULT_READY"
     }
   ],
-  "local_development_sha": "b7a54bf015cc982167655c86ffa3bb342109aeb2",
+  "local_development_sha": "5b5e2065b1d55999abd09340612624eb0176f754",
   "oldest_pending_age_seconds": 0,
   "production_touched": false,
   "queue_blocked": 0,
@@ -48,40 +54,40 @@
   "queue_done_local_recent": 0,
   "queue_pending": 0,
   "queue_rejected_recent": 0,
-  "queue_result_ready_recent": 4,
+  "queue_result_ready_recent": 5,
   "queue_running": 0,
-  "remote_development_sha": "b7a54bf015cc982167655c86ffa3bb342109aeb2",
+  "remote_development_sha": "5b5e2065b1d55999abd09340612624eb0176f754",
   "runtime": {
     "current_job_id": null,
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-21T23:13:14Z",
-    "last_receive_utc": "2026-12-21T23:13:09Z",
-    "last_terminal_utc": "2026-12-21T23:00:32Z",
+    "last_cycle_utc": "2026-12-21T23:14:36Z",
+    "last_receive_utc": "2026-12-21T23:14:31Z",
+    "last_terminal_utc": "2026-12-21T23:13:54Z",
     "pid": "1258524",
     "runtime_fingerprint": {
-      "active_mcp_backend_tree_sha": "5160791917c9b069b326d6cfc8e0555e36641d72623fb4ddadc4660c7fad8c6c",
+      "active_mcp_backend_tree_sha": "b42f0f19bd313b983feaffc8140311946153ad6a82bc02fbc87d64cc192ca5d2",
       "active_worker_code_tree_sha": "92700f44921980d422ce82e9f6c5474fc2cea50f",
       "actual_generation": "20261117-universal-job-worker-lifecycle-v4",
       "branch": "Edarsahub_Desarrollo",
-      "development_sha": "b7a54bf015cc982167655c86ffa3bb342109aeb2",
+      "development_sha": "5b5e2065b1d55999abd09340612624eb0176f754",
       "expected_generation": "20261117-universal-job-worker-lifecycle-v4",
       "generation_aligned": true,
       "mcp_backend_process_identity": {
         "backend": {
           "alive": true,
-          "attested_starttime_ticks": 29451120,
+          "attested_starttime_ticks": 29601799,
           "cmdline_match": true,
           "cwd_canonical": true,
-          "live_starttime_ticks": 29451120,
-          "pid": 1262399
+          "live_starttime_ticks": 29601799,
+          "pid": 1501522
         },
         "mcp": {
           "alive": true,
-          "attested_starttime_ticks": 29452919,
+          "attested_starttime_ticks": 29603002,
           "cmdline_match": true,
           "cwd_canonical": true,
-          "live_starttime_ticks": 29452919,
-          "pid": 1264009
+          "live_starttime_ticks": 29603002,
+          "pid": 1502760
         },
         "production_touched": false,
         "reason": null,
@@ -93,7 +99,7 @@
       },
       "mcp_backend_runtime_verified": true,
       "mcp_backend_tree_aligned": true,
-      "mcp_backend_tree_sha": "5160791917c9b069b326d6cfc8e0555e36641d72623fb4ddadc4660c7fad8c6c",
+      "mcp_backend_tree_sha": "b42f0f19bd313b983feaffc8140311946153ad6a82bc02fbc87d64cc192ca5d2",
       "production_touched": false,
       "required_capabilities": [
         "canonical_git_guard_refresh",
