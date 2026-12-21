@@ -1,0 +1,75 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "MCP_BACKEND_IDENTITY_PATHS = (\n    \"backend/modules/worker_ingress\",\n    \"backend/modules/worker_mcp\",\n    # Shared runtime dependencies can be imported transitively by MCP/backend.\n    \"tools/mirror_sync\",\n)\n",
+      "path": "tools/mirror_sync/worker_control_plane.py",
+      "replacement": "from tools.mirror_sync.worker_runtime_fingerprint import MCP_BACKEND_IDENTITY_PATHS\n",
+      "source_sha256": "e556609243ed210c60f2785e8c8b63a1d36d9a64803f176f5aa822149e34dad7",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "MCP_BACKEND_IDENTITY_PATHS = (",
+      "path": "tools/mirror_sync/worker_runtime_fingerprint.py",
+      "replacement": "# Preview loads these application modules in the backend process.\n# The controller and the read-only report must fingerprint the same sources.\nMCP_BACKEND_IDENTITY_PATHS = (\n    \"backend/modules/comercial_v2/periodos_routes.py\",\n    \"backend/modules/comercial_v2/repository_readonly.py\",\n    \"backend/modules/comercial_analytics/repository_operational.py\",\n    \"backend/modules/comercial_analytics/operational_service.py\",\n    \"backend/modules/inteligencia_comercial/routes.py\",",
+      "source_sha256": "d35f557bae04608a36170167a2f20e969ff79c325312b23d8dd0b66d68608ae2",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "def test_bounded_recovery_uses_canonical_report_signature(monkeypatch, tmp_path):",
+      "path": "backend/tests/test_worker_control_plane_runtime_gate_p0.py",
+      "replacement": "def test_preview_sales_identity_and_dirty_guards(monkeypatch):\n    from types import SimpleNamespace\n    from tools.mirror_sync import worker_control_plane as cp\n    from tools.mirror_sync import worker_runtime_fingerprint as fp\n\n    changed = set()\n    def revision(ref):\n        return (\"a\" if ref not in changed else \"b\") * 40\n\n    monkeypatch.setattr(cp, \"run\", lambda args, **kw: SimpleNamespace(\n        returncode=0, stdout=revision(args[-1])))\n    monkeypatch.setattr(fp, \"_git\", lambda *args: revision(args[-1]))\n    baseline = fp._compute_mcp_backend_tree_identity()\n    assert baseline and baseline == cp._compute_mcp_backend_tree_identity()\n    for path in (\n        \"backend/modules/comercial_v2/periodos_routes.py\",\n        \"backend/modules/comercial_v2/repository_readonly.py\",\n        \"backend/modules/comercial_analytics/repository_operational.py\",\n        \"backend/modules/comercial_analytics/operational_service.py\",\n        \"backend/modules/inteligencia_comercial/routes.py\",\n    ):\n        changed.add(\"HEAD:\" + path)\n        current = fp._compute_mcp_backend_tree_identity()\n        assert current and current != baseline\n        assert current == cp._compute_mcp_backend_tree_identity()\n        assert cp._dirty_paths_overlap_prefixes({path}, cp.MCP_BACKEND_RUNTIME_DEPENDENCY_PATHS)\n        changed.clear()\n    changed.add(\"HEAD:docs/unrelated.md\")\n    assert fp._compute_mcp_backend_tree_identity() == baseline\n\n\ndef test_bounded_recovery_uses_canonical_report_signature(monkeypatch, tmp_path):",
+      "source_sha256": "1448d44734ccf6e94baaf6c4e8d1db7018137cf758620dc75a55124926f544f2",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-P0-PREVIEW-COMERCIAL-IDENTIDAD-R3R4-20261221",
+  "checks": [
+    {
+      "paths": [
+        "tools/mirror_sync/worker_control_plane.py",
+        "tools/mirror_sync/worker_runtime_fingerprint.py",
+        "backend/tests/test_worker_control_plane_runtime_gate_p0.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_worker_autoconvergence_disjoint_dirty.py",
+        "backend/tests/test_worker_control_plane_runtime_gate_p0.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-252195EFFD9A2DEBAAD863A0",
+  "mode": "MUTATION",
+  "objective": "P0 Preview Comercial activar R3 y R4 cubriendo dependencias de backend omitidas en identidad de ejecución existente. Solo Desarrollo, sin Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
