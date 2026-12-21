@@ -232,6 +232,19 @@ export const formatSafeLogSummary = (error) => {
  * Traduce errores técnicos o HTTP a mensajes claros en español para usuarios sin
  * formación técnica, garantizando que jamás se filtren secretos.
  */
+export const apiCompanyOptions = (companies, assignments) => {
+  const assigned = new Set(assignments.map(item => String(item.empresa_id)));
+  return companies.map(company => {
+    const isAssigned = assigned.has(String(company.id));
+    const units = (Array.isArray(company.unidades_negocio) ? company.unidades_negocio : [])
+      .map(unit => unit.nombre || unit.codigo).filter(Boolean);
+    const name = company.nombre || company.codigo || String(company.id);
+    const code = company.codigo && company.codigo !== name ? ' (' + company.codigo + ')' : '';
+    const detail = units.length ? ' · ' + units.join(', ') : ' · Sin unidad vinculada en el catálogo';
+    return { id: company.id, isAssigned, label: name + code + (isAssigned ? ' · Ya asignada' : '') + detail };
+  });
+};
+
 export const formatSafeConnectionError = (error, fallbackMessage = 'Ocurrió un problema al completar la operación.') => {
   if (!error) return fallbackMessage;
 
@@ -289,6 +302,12 @@ export const formatSafeConnectionError = (error, fallbackMessage = 'Ocurrió un 
     return 'Tu sesión expiró o no es válida. Inicia sesión nuevamente para continuar.';
   }
   if (status === 403) {
+    if (rawDetail?.error === 'PERMISO_DENEGADO') {
+      const permission = rawDetail.permiso_requerido;
+      if (['SERVIDORES_EJECUTAR', 'SERVIDORES_VER', 'SERVIDORES_EDITAR'].includes(permission)) {
+        return 'El sistema denegó el permiso ' + permission + '. Revisa los permisos efectivos de tu sesión.';
+      }
+    }
     if (detailText && !/forbidden|403/i.test(detailText) && detailText.length <= 200) {
       return detailText;
     }

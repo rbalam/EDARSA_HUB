@@ -38,6 +38,7 @@ import {
   redactSecretPatterns,
   formatSafeLogSummary,
   formatSafeConnectionError,
+  apiCompanyOptions,
   summarizeConnectionsHealth,
   buildCatalogFilterOptions,
   matchesConnectionFilters,
@@ -1135,7 +1136,7 @@ const Servidores = () => {
         toast.error(safeQueryData.error || 'Error ejecutando consulta');
       }
     } catch (error) {
-      const errorMsg = formatSafeConnectionError(error, 'No se pudo ejecutar la consulta de prueba.');
+      const errorMsg = 'Probar consulta · ' + formatSafeConnectionError(error, 'No se pudo ejecutar la consulta de prueba.');
       setQueryTestResult({
         success: false,
         status_code: error?.response?.status,
@@ -2311,6 +2312,7 @@ const Servidores = () => {
       const empresas = (estructuraResponse.data?.empresas || []).map(emp => ({
         id: Number(emp.id),
         codigo: emp.codigo,
+        unidades_negocio: emp.unidades_negocio,
         nombre: emp.nombre || emp.codigo || String(emp.id)
       })).filter(emp => Number.isInteger(emp.id) && emp.id > 0);
       setApiOperationalUnits(empresas);
@@ -2327,6 +2329,7 @@ const Servidores = () => {
 
   const addApiAssignment = async () => {
     if (!editingApi?.id || !selectedApiUnitId) return;
+    if (apiAssignments.some(item => String(item.empresa_id) === selectedApiUnitId)) return;
     try {
       await api.post(`/api-connections/${editingApi.id}/assignments`, {
         empresa_id: Number(selectedApiUnitId),
@@ -2337,10 +2340,10 @@ const Servidores = () => {
       setSelectedApiUnitId('');
       await loadApiAssignments(editingApi.id);
       await loadServers();
-      toast.success('Unidad asignada');
+      toast.success('Empresa asignada');
     } catch (error) {
       logger.error('Error asignando unidad:', formatSafeLogSummary(error));
-      toast.error(formatSafeConnectionError(error, 'No se pudo asignar la unidad'));
+      toast.error(formatSafeConnectionError(error, 'No se pudo asignar la empresa'));
     }
   };
 
@@ -2352,7 +2355,7 @@ const Servidores = () => {
       );
       await loadApiAssignments(editingApi.id);
       await loadServers();
-      toast.success('Unidad desasignada');
+      toast.success('Empresa desasignada');
     } catch (error) {
       logger.error('Error desasignando unidad:', formatSafeLogSummary(error));
       toast.error(formatSafeConnectionError(error, 'No se pudo desasignar la unidad'));
@@ -4767,18 +4770,14 @@ const Servidores = () => {
                           onValueChange={setSelectedApiUnitId}
                         >
                           <SelectTrigger className="flex-1">
-                            <SelectValue placeholder="Seleccionar unidad..." />
+                            <SelectValue placeholder="Seleccionar empresa..." />
                           </SelectTrigger>
                           <SelectContent>
-                            {apiOperationalUnits
-                              .filter(unit => !apiAssignments.some(
-                                assignment => String(assignment.empresa_id) === String(unit.id)
-                              ))
-                              .map(unit => (
-                                <SelectItem key={unit.id} value={String(unit.id)}>
-                                  {unit.nombre || unit.codigo || unit.id}
-                                </SelectItem>
-                              ))}
+                            {apiCompanyOptions(apiOperationalUnits, apiAssignments).map(option => (
+                              <SelectItem key={option.id} value={String(option.id)} disabled={option.isAssigned}>
+                                {option.label}
+                              </SelectItem>
+                            ))}
                           </SelectContent>
                         </Select>
                         <Button
