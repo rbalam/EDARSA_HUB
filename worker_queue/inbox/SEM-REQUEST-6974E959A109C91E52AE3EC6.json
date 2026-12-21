@@ -1,0 +1,159 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "  const contrato = contratoGeneral?.data || contratoGeneral || null;\n  if (!responseData) return responseData;\n  const hasUnitContracts = contratosUnidad && Object.keys(contratosUnidad).length > 0;\n  if (!contrato && !hasUnitContracts) return responseData;\n\n  // El tablero ya calculó ambos promedios con las ventas y los conteos\n  // de la operación vigente. El contrato diferido puede traer otro corte.\n  const esDia = responseData.periodo?.modo_ventas_dia === true;\n  const promediosDelPeriodo = (base, actual) => {\n    if (esDia) return {};\n    const hasActual = _hasActualMetrics(actual);",
+      "path": "frontend/src/pages/commercialPeriodContract.js",
+      "replacement": "  let contrato = contratoGeneral?.data || contratoGeneral || null;\n  if (!responseData) return responseData;\n  const hasUnitContracts = contratosUnidad && Object.keys(contratosUnidad).length > 0;\n  if (!contrato && !hasUnitContracts) return responseData;\n\n  // El tablero ya calculó ambos promedios con las ventas y los conteos\n  // de la operación vigente. El contrato diferido puede traer otro corte.\n  const esDia = responseData.periodo?.modo_ventas_dia === true;\n  const coincide = (base, c, fecha) => {\n    const corte = c.periodos?.fecha_corte_datos;\n    if (!fecha || !corte || String(fecha).slice(0, 10) !== String(corte).slice(0, 10)) return false;\n    return ['ventas', 'pax', 'cheques'].every(key => {\n      const a = base?.[key], b = c.actual?.[key];\n      if (![a, b].every(v => (typeof v === 'number' || (typeof v === 'string' && v.trim())) && Number.isFinite(Number(v)))) return false;\n      return key === 'ventas' ? Math.round(a * 100) === Math.round(b * 100) : Number(a) === Number(b);\n    });\n  };\n  const pendiente = base => ({\n    ...base, en_conciliacion: true, proyeccion: null, proyeccion_detalle: [],\n    proyeccion_metodo: null, proyeccion_confianza: null,\n    var_vs_mes_ant: null, var_vs_año_ant: null, var_pax_mes: null, var_pax_año: null,\n    var_cheques_mes: null, var_cheques_año: null, var_proy_vs_mes: null, var_proy_vs_año: null,\n    ventas_ant: null, ventas_año: null, cheques_ant: null, cheques_año: null, pax_ant: null, pax_año: null,\n  });\n  if (esDia && contrato && (responseData.periodo.fecha_operacion_multiple ||\n      responseData.unidades?.some(u => u.arrastre_pendiente) ||\n      !coincide(responseData.totales, contrato, responseData.periodo.fecha_operacion))) {\n    responseData.totales = pendiente(responseData.totales);\n    delete responseData._contrato_periodo;\n    contrato = null;\n  }\n  const promediosDelPeriodo = (base, actual) => {\n    if (esDia) return { en_conciliacion: false };\n    const hasActual = _hasActualMetrics(actual);",
+      "source_sha256": "8c7b5630c77cdf3838ca02c01459ebd0a09990ab6a84e4156750147dbe63e52c",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    if (!contratoUnidad) return unidad;",
+      "path": "frontend/src/pages/commercialPeriodContract.js",
+      "replacement": "    if (esDia && unidad.arrastre_pendiente) return pendiente(unidad);\n    if (!contratoUnidad) return unidad;\n    if (esDia && !coincide(unidad, contratoUnidad, unidad.fecha_operacion || responseData.periodo.fecha_operacion)) return pendiente(unidad);",
+      "source_sha256": "0f508f36fdb2414e8abe1a6085124fc33a22e36fae102497701c443f8555aca8",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    const contratoGeneral = {\n      modo_periodo: 'ventas_dia',\n      etiquetas: { titulo_proyeccion: 'Proyección del día' },\n      periodos: { fecha_corte_datos: '2026-12-15', periodo_cerrado: false },\n      actual: { dias: 0, ventas: 0, pax_promedio: 0, cheque_promedio: 0 },\n      comparativos: {\n        inmediato: { var_ventas: 6.4, ventas: 488000, var_proyeccion: 12.1 },\n        anual: { var_ventas: 9.2, ventas: 476000, var_proyeccion: 15.0 },\n      },\n      proyeccion: {\n        proyeccion_total: 615000,\n        metodo: 'PROMEDIO_ULTIMOS_3_DIAS_EQUIVALENTES',\n        nivel_confianza: 'ALTA',\n      },\n      unidades_con_datos: { actual: 5, periodo_anterior: 5, anio_anterior: 5 },\n    };\n\n    const contratosUnidad = Object.fromEntries(\n      CINCO_UNIDADES.map((code, idx) => [\n        code,\n        {\n          actual: { dias: idx === 0 ? 0 : 1, ventas: idx === 0 ? 0 : 100000, pax_promedio: idx === 0 ? 0 : 860, cheque_promedio: idx === 0 ? 0 : 2100 },\n          comparativos: {",
+      "path": "frontend/src/pages/commercialPeriodContract.test.js",
+      "replacement": "    const mixto = aplicarContratoPeriodo({ ...responseData }, { actual: responseData.totales });\n    expect(mixto.totales.en_conciliacion).toBe(true);\n    responseData.periodo = { modo_ventas_dia: true, fecha_operacion: '2026-12-15' };\n    responseData.unidades.forEach(u => { u.fecha_operacion = '2026-12-15'; });\n    const contratoGeneral = {\n      modo_periodo: 'ventas_dia',\n      etiquetas: { titulo_proyeccion: 'Proyección del día' },\n      periodos: { fecha_corte_datos: '2026-12-15', periodo_cerrado: false },\n      actual: { dias: 1, ventas: 520000, pax: 650, cheques: 260, pax_promedio: 0, cheque_promedio: 0 },\n      comparativos: {\n        inmediato: { var_ventas: 6.4, ventas: 488000, var_proyeccion: 12.1 },\n        anual: { var_ventas: 9.2, ventas: 476000, var_proyeccion: 15.0 },\n      },\n      proyeccion: {\n        proyeccion_total: 615000,\n        metodo: 'PROMEDIO_ULTIMOS_3_DIAS_EQUIVALENTES',\n        nivel_confianza: 'ALTA',\n      },\n      unidades_con_datos: { actual: 5, periodo_anterior: 5, anio_anterior: 5 },\n    };\n\n    const contratosUnidad = Object.fromEntries(\n      CINCO_UNIDADES.map((code, idx) => [\n        code,\n        {\n          periodos: { fecha_corte_datos: '2026-12-15' },\n          actual: { dias: idx === 0 ? 0 : 1, ventas: 100000 + idx * 5000, pax: 120, cheques: 50, pax_promedio: idx === 0 ? 0 : 860, cheque_promedio: idx === 0 ? 0 : 2100 },\n          comparativos: {",
+      "source_sha256": "cacd451a0fc6be945be9024e57bd59f1b604609b99aa626f3abe3f0397eac62f",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "      expect(row.proyeccion).toBe(1800);\n      expect(row.var_vs_mes_ant).toBe(12);\n    }\n    expect(result.unidades[1]).toBe(sinContrato);\n  });\n\n  test('sin contrato general tampoco importa promedios de otra fecha sobre cero o nulo', () => {\n    const base = {\n      periodo: { modo_ventas_dia: true, fecha_operacion_multiple: true },\n      unidades: [{\n        unidad_negocio_codigo: 'A', ventas: 0, pax: 0, cheques: 1,\n        pax_promedio: null, cheque_promedio: 0, ticket_promedio: 0,\n      }],\n    };\n    const [row] = aplicarContratoPeriodo(base, null, { A: { data: corteAnterior } }).unidades;\n    expect(row.pax_promedio).toBeNull();\n    expect(row.cheque_promedio).toBe(0);\n    expect(row.ticket_promedio).toBe(0);\n    expect(row.proyeccion).toBe(1800);\n  });\n\n  test('en rango histórico conserva la prioridad del contrato de periodo', () => {",
+      "path": "frontend/src/pages/commercialPeriodContract.test.js",
+      "replacement": "      expect(row.proyeccion).toBeNull();\n      expect(row.var_vs_mes_ant).toBeNull();\n    }\n    expect(result.unidades[1]).toBe(sinContrato);\n  });\n\n  test('sin contrato general tampoco importa promedios de otra fecha sobre cero o nulo', () => {\n    const base = {\n      periodo: { modo_ventas_dia: true, fecha_operacion_multiple: true },\n      unidades: [{\n        unidad_negocio_codigo: 'A', ventas: 0, pax: 0, cheques: 1,\n        pax_promedio: null, cheque_promedio: 0, ticket_promedio: 0,\n      }],\n    };\n    const [row] = aplicarContratoPeriodo(base, null, { A: { data: corteAnterior } }).unidades;\n    expect(row.pax_promedio).toBeNull();\n    expect(row.cheque_promedio).toBe(0);\n    expect(row.ticket_promedio).toBe(0);\n    expect(row.proyeccion).toBeNull();\n  });\n\n  test('Cienfuegos rechaza porcentajes de otra venta aun con fecha y conteos iguales', () => {\n    const fecha = '2026-12-19';\n    const unidad = { id: 'CIENFUEGOS', fecha_operacion: fecha, ventas: 0, pax: 0, cheques: 0 };\n    const contrato = { periodos: { fecha_corte_datos: fecha }, actual: { ...unidad, ventas: 1 },\n      comparativos: { inmediato: { var_ventas: -32.9 }, anual: { var_ventas: -49.6 } } };\n    const [row] = aplicarContratoPeriodo({ periodo: { modo_ventas_dia: true }, unidades: [unidad] },\n      null, { CIENFUEGOS: contrato }).unidades;\n    expect(row.en_conciliacion).toBe(true);\n    expect(row.var_vs_mes_ant).toBeNull();\n    expect(row.var_vs_año_ant).toBeNull();\n  });\n\n  test('en rango histórico conserva la prioridad del contrato de periodo', () => {",
+      "source_sha256": "745a8b183d41597c7ba1d375d9b00afe9e05810e36ff9adab0666bcae1a16f92",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "          <div className=\"flex justify-between items-center\">\n            <span className=\"text-xs text-zinc-500\">Ventas</span>\n            <span className={`font-bold ${hasError ? 'text-zinc-400' : 'text-green-600'}`}>\n              {hasError && !unidad.ventas ? '-' : formatCurrency(unidad.ventas)}\n            </span>\n          </div>\n\n          {hasValidData && (\n            <div className=\"flex justify-between items-center\">\n              <span className=\"text-xs text-zinc-500\">Proyección</span>\n              <span className=\"font-semibold text-orange-600\">{formatCurrency(unidad.proyeccion)}</span>\n            </div>",
+      "path": "frontend/src/pages/TableroEjecutivo.js",
+      "replacement": "          <div className=\"flex justify-between items-center\">\n            <span className=\"text-xs text-zinc-500\">Ventas</span>\n            <span className={`font-bold ${hasError ? 'text-zinc-400' : 'text-green-600'}`}>\n              {unidad.arrastre_pendiente ? 'Fuera de turno' : hasError && !unidad.ventas ? '-' : formatCurrency(unidad.ventas)}\n            </span>\n          </div>\n\n          {unidad.arrastre_pendiente && (\n            <p className=\"rounded bg-amber-50 px-2 py-1 text-xs text-amber-900\">\n              {formatCurrency(unidad.arrastre_pendiente.ventas)} de la jornada {unidad.arrastre_pendiente.fecha_operacion} por conciliar\n            </p>\n          )}\n          {hasValidData && (\n            <div className=\"flex justify-between items-center\">\n              <span className=\"text-xs text-zinc-500\">Proyección</span>\n              <span className=\"font-semibold text-orange-600\">{unidad.en_conciliacion ? 'En conciliación' : formatCurrency(unidad.proyeccion)}</span>\n            </div>",
+      "source_sha256": "2666a39c602d4627259232063ed20761827596509a369b4c784cc631f63f1a60",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "                  <p className=\"text-xl font-bold text-orange-600\">{formatCurrency(unidad.proyeccion)}</p>\n                  <p className=\"text-xs text-zinc-500\">{modoVentasDia ? 'Estimador canónico' : 'Mes completo'}</p>",
+      "path": "frontend/src/pages/TableroEjecutivo.js",
+      "replacement": "                  <p className=\"text-xl font-bold text-orange-600\">{unidad.en_conciliacion ? 'En conciliación' : formatCurrency(unidad.proyeccion)}</p>\n                  <p className=\"text-xs text-zinc-500\">{unidad.en_conciliacion ? 'Corte pendiente de validar' : modoVentasDia ? 'Estimador canónico' : 'Mes completo'}</p>",
+      "source_sha256": "f383241634fe915588421a42e029503a182531b9f87679500d3a2f1aeb72a602",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "            responseData = {\n              totales: {\n                ventas: totalSales,",
+      "path": "frontend/src/pages/TableroEjecutivo.js",
+      "replacement": "            const hayArrastres = operationItems.some(item => item.arrastre_pendiente);\n            responseData = {\n              totales: {\n                en_conciliacion: hayArrastres || Boolean(operationData.fecha_operacion_multiple),\n                ventas: totalSales,",
+      "source_sha256": "39d4406a853ae1185ea9c7214907376ce1c8c56d4fd69d39f33aff9cb24ead5b",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "                    unidad: item.unidad_negocio_nombre,\n                    fecha_operacion: item.fecha_operacion,\n\n                    ventas: unitSales,\n                    ventas_cerradas: Number(closed.ventas || 0),",
+      "path": "frontend/src/pages/TableroEjecutivo.js",
+      "replacement": "                    unidad: item.unidad_negocio_nombre,\n                    fecha_operacion: item.fecha_operacion,\n                    arrastre_pendiente: item.arrastre_pendiente || null,\n                    en_conciliacion: Boolean(item.arrastre_pendiente),\n\n                    ventas: unitSales,\n                    ventas_cerradas: Number(closed.ventas || 0),",
+      "source_sha256": "96bffcb8d33c0811232c9128fbe1a5176452942a58a24e7d736e40f791f8a7b8",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "      if (hasUnidadesButEmpty && existingDataHasValue && responseData?._v2_source) {",
+      "path": "frontend/src/pages/TableroEjecutivo.js",
+      "replacement": "      const arrastreVerificado = responseData?.periodo?.modo_ventas_dia\n        && responseData.unidades?.some(u => u.arrastre_pendiente)\n        && !responseData.operacion_en_curso?.unidades_sin_fecha_operativa?.length;\n      if (hasUnidadesButEmpty && existingDataHasValue && responseData?._v2_source && !arrastreVerificado) {",
+      "source_sha256": "95613f1b1bdb433ae99499bf09f2a22ed486a48d150dd8bf966eb8c893df0818",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "                        🔴 Ventas del Día (sin corte)",
+      "path": "frontend/src/pages/TableroEjecutivo.js",
+      "replacement": "                        {data.unidades?.some(u => u.arrastre_pendiente)\n                          ? 'Ventas del Día · Cuentas anteriores por revisar'\n                          : '🔴 Ventas del Día (sin corte)'}",
+      "source_sha256": "60abfc6d279e44b7df8d4b221ff6b3eee9b9c0f2d425dc16ecabc2437c8791e3",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "      {/* TOTALES - Vista Ejecutiva Grande */}",
+      "path": "frontend/src/pages/TableroEjecutivo.js",
+      "replacement": "      {data?.periodo?.modo_ventas_dia && data.unidades?.some(u => u.arrastre_pendiente) && (\n        <aside role=\"status\" className=\"rounded-lg border border-amber-300 bg-amber-50 p-4 text-amber-950\">\n          <p className=\"font-semibold\">Cuentas de jornadas anteriores pendientes de conciliación</p>\n          <p className=\"text-sm\">Se muestran por separado y quedan fuera de los totales del día. Verifica el corte antes de cerrar o volver a cobrar.</p>\n          {data.unidades.filter(u => u.arrastre_pendiente).map(u => (\n            <p className=\"mt-1 text-sm\" key={u.unidad_negocio_id}>\n              {u.unidad} · {u.arrastre_pendiente.fecha_operacion} · {u.arrastre_pendiente.cheques} cheques · {u.arrastre_pendiente.pax} PAX · {formatCurrency(u.arrastre_pendiente.ventas)}\n            </p>\n          ))}\n        </aside>\n      )}\n\n      {/* TOTALES - Vista Ejecutiva Grande */}",
+      "source_sha256": "96722888c6b598c7ec649ec56972203eaf91504d1b6ded27bdeec1e425c5a2ce",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "                      {formatCurrency(projection.value)}\n                    </p>\n\n                    <p className=\"text-xs text-zinc-400 mt-1\">\n                      {projection.subtitle || '—'}\n                    </p>\n\n                    {projection.comparisonValue !== null\n                      && projection.comparisonValue !== undefined\n                      && (\n                        <div className=\"flex gap-4 mt-auto pt-2 justify-center\">\n                          <div className=\"text-center\">\n                            <span className=\"text-xs text-zinc-400 block\">\n                              {projection.comparisonLabel\n                                || 'vs periodo comparable'}\n                            </span>\n                            <p\n                              className={`text-sm font-bold ${\n                                projection.comparisonValue >= 0\n                                  ? 'text-green-400'\n                                  : 'text-red-400'\n                              }`}\n                            >\n                              {formatPercent(\n                                projection.comparisonValue\n                              )}\n                            </p>\n                          </div>\n                        </div>\n                      )}\n                  </div>\n                );\n              })()}\n\n              {/* Unidades - P0 TAREA 9: Consolidado con estados separados */}\n              <div className=\"flex flex-col text-center\">\n                <p className=\"text-xs text-zinc-400 uppercase tracking-wide\">Unidades</p>\n                <p className=\"text-2xl font-bold\">{data.status_summary?.unidades_data_ok || data.unidades?.length || 0}</p>\n                <p className=\"text-xs text-zinc-400 mt-1\">con datos</p>",
+      "path": "frontend/src/pages/TableroEjecutivo.js",
+      "replacement": "                      {data.totales.en_conciliacion ? 'En conciliación' : formatCurrency(projection.value)}\n                    </p>\n\n                    <p className=\"text-xs text-zinc-400 mt-1\">\n                      {data.totales.en_conciliacion ? 'Corte pendiente de validar' : projection.subtitle || '—'}\n                    </p>\n\n                    {projection.comparisonValue !== null\n                      && projection.comparisonValue !== undefined\n                      && (\n                        <div className=\"flex gap-4 mt-auto pt-2 justify-center\">\n                          <div className=\"text-center\">\n                            <span className=\"text-xs text-zinc-400 block\">\n                              {projection.comparisonLabel\n                                || 'vs periodo comparable'}\n                            </span>\n                            <p\n                              className={`text-sm font-bold ${\n                                projection.comparisonValue >= 0\n                                  ? 'text-green-400'\n                                  : 'text-red-400'\n                              }`}\n                            >\n                              {formatPercent(\n                                projection.comparisonValue\n                              )}\n                            </p>\n                          </div>\n                        </div>\n                      )}\n                  </div>\n                );\n              })()}\n\n              {/* Unidades - P0 TAREA 9: Consolidado con estados separados */}\n              <div className=\"flex flex-col text-center\">\n                <p className=\"text-xs text-zinc-400 uppercase tracking-wide\">Unidades</p>\n                <p className=\"text-2xl font-bold\">{data.periodo?.modo_ventas_dia\n                  ? (data.unidades || []).filter(u => !u.arrastre_pendiente && (u.ventas || u.cheques || u.pax)).length\n                  : (data.status_summary?.unidades_data_ok ?? data.unidades?.length ?? 0)}</p>\n                <p className=\"text-xs text-zinc-400 mt-1\">{data.periodo?.modo_ventas_dia ? 'con actividad' : 'con datos'}</p>",
+      "source_sha256": "4e9cf4f7b4965e025f42006579df7bab52373b6c5933f6649f2274103d46e65e",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "        effective_dates.add(item[\"fecha_operacion\"])",
+      "path": "backend/modules/comercial_analytics/repository_operational.py",
+      "replacement": "        # Un turno nocturno activo puede pertenecer legítimamente al día anterior.\n        # Una cuenta anterior fuera de turno requiere revisión separada.\n        if (item.get(\"current_display_policy\") in {\n                \"SOFT_PREVIOUS_DATE_AFTER_CUT_OPEN_ONLY\", \"SOFT_PREVIOUS_DATE_UNCUT\"}\n                and item.get(\"metodo_fecha_operacion\") in {\n                    \"ANTES_PRIMER_TURNO\", \"ANTES_PRIMER_TURNO_CRUZA\"}\n                and item.get(\"turno_operativo_codigo\") == \"FUERA_HORARIO\"\n                and any(item[\"abiertas\"].values())):\n            item[\"arrastre_pendiente\"] = {\n                **item[\"abiertas\"], \"fecha_operacion\": item[\"fecha_operacion\"],\n            }\n            item[\"abiertas\"] = dict.fromkeys(item[\"abiertas\"], 0)\n            item[\"operacion_estimada\"] = dict(item[\"cerradas\"])\n\n        effective_dates.add(item[\"fecha_operacion\"])",
+      "source_sha256": "993fce1a46094fa4a89033a6e4bbb127fe5d441420c6dc3b37d9ff93cd42f0e3",
+      "type": "replace_text"
+    },
+    {
+      "content": "from pathlib import Path\nimport subprocess\n\n\ndef test_daily_cut_contract():\n    module = Path(__file__).resolve().parents[2] / \"frontend/src/pages/commercialPeriodContract.js\"\n    script = \"\"\"\nimport assert from 'node:assert/strict';\nimport fs from 'node:fs';\nconst source = fs.readFileSync(process.argv[1]);\nconst { aplicarContratoPeriodo } = await import('data:text/javascript;base64,' + source.toString('base64'));\nconst fecha = '2026-12-19';\nconst base = { ventas: 631420, pax: 662, cheques: 230 };\nfunction apply(actual, date = fecha) {\n  return aplicarContratoPeriodo({ periodo: { modo_ventas_dia: true, fecha_operacion: fecha }, totales: base },\n    { actual, periodos: { fecha_corte_datos: date }, comparativos: { anual: { var_ventas: -9.2 } } }).totales;\n}\nassert.equal(apply(base).var_vs_año_ant, -9.2);\nfor (const diff of [{ventas:996135.74}, {pax:921}, {cheques:323}, {ventas:null}]) {\n  assert.equal(apply({...base,...diff}).var_vs_año_ant, null);\n}\nassert.equal(apply(base,'2026-12-18').en_conciliacion, true);\nconst row = { id: 'A', ventas: 0, pax: 0, cheques: 0, fecha_operacion: fecha,\n  arrastre_pendiente: { ventas: 13151, cheques: 5, pax: 68 } };\nconst applied = aplicarContratoPeriodo({ periodo: { modo_ventas_dia: true, fecha_operacion: fecha },\n  totales: base, unidades: [row] }, {actual:base, periodos:{fecha_corte_datos:fecha}},\n  { A: {actual:row, periodos:{fecha_corte_datos:fecha}, proyeccion:{proyeccion_total:46875}} });\nassert.equal(applied.unidades[0].arrastre_pendiente.ventas,13151);\nassert.equal(applied.unidades[0].proyeccion,null);\nassert.equal(applied.totales.en_conciliacion,true);\n\"\"\"\n    subprocess.run([\"node\", \"--input-type=module\", \"-e\", script, str(module)], check=True, timeout=20)\n\n\ndef test_separa_anteriores_fuera_de_turno_y_conserva_la_operacion_activa():\n    from datetime import date, datetime\n    from modules.comercial_analytics.repository_operational import build_current_operation\n\n    prev, today = date(2026, 12, 20), date(2026, 12, 21)\n    def context(unit):\n        before = unit == \"A\"\n        return dict(fecha_operacion=prev if before else today,\n                    timestamp_consulta=datetime(2026, 12, 21, 10, 55),\n                    metodo_fecha_operacion=\"ANTES_PRIMER_TURNO\" if before else \"TURNO_ACTIVO\",\n                    turno_operativo_codigo=\"FUERA_HORARIO\" if before else \"DIA\")\n\n    def read(day, units):\n        if day == prev:\n            return [dict(unidad_negocio_id=\"A\", fecha_operacion=prev.isoformat(),\n                         sistema_origen=\"SOFTRESTAURANT\", ventas_abiertas=13151,\n                         propinas_abiertas=100, tickets_abiertos=5, pax_abiertos=68,\n                         ventas_cerradas_dia=50811.5, tickets_cerrados_dia=52, pax_cerrados_dia=114)]\n        return [dict(unidad_negocio_id=\"B\", fecha_operacion=today.isoformat(),\n                     sistema_origen=\"MPRO\", ventas_abiertas=4964, tickets_abiertos=2, pax_abiertos=12)]\n\n    result = build_current_operation(allowed_unit_codes=[\"A\", \"B\"],\n                                     operation_context_resolver=context, sales_reader=read)\n    units = {x[\"unidad_negocio_id\"]: x for x in result[\"items\"]}\n    assert units[\"A\"][\"arrastre_pendiente\"] == dict(\n        fecha_operacion=prev.isoformat(), ventas=13151, propinas=100, cheques=5, pax=68)\n    assert not any(units[\"A\"][\"operacion_estimada\"].values())\n    assert result[\"totales\"][\"operacion_estimada\"] == dict(ventas=4964, propinas=0, cheques=2, pax=12)\n    assert result[\"fecha_operacion_multiple\"]\n    assert \"arrastre_pendiente\" not in units[\"B\"]\n    nocturnal = build_current_operation(\n        allowed_unit_codes=[\"A\"], sales_reader=read,\n        operation_context_resolver=lambda u: dict(\n            context(u), turno_operativo_codigo=\"CENA\",\n            metodo_fecha_operacion=\"TURNO_CRUZA_MEDIANOCHE_MADRUGADA\",\n            timestamp_consulta=datetime(2026, 12, 21, 1, 10)))\n    assert nocturnal[\"totales\"][\"operacion_estimada\"][\"ventas\"] == 13151\n    assert \"arrastre_pendiente\" not in nocturnal[\"items\"][0]\n",
+      "path": "backend/tests/test_commercial_daily_cut_contract.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-COMERCIAL-P0-CORTE-DIARIO-CONTRATO-20261221-R2",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/comercial_analytics/repository_operational.py",
+        "backend/tests/test_commercial_daily_cut_contract.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_comercial_operacion_en_curso_repository.py",
+        "backend/tests/test_commercial_daily_cut_contract.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-6974E959A109C91E52AE3EC6",
+  "mode": "MUTATION",
+  "objective": "Recuperar PREP-COMERCIAL_ANAL-176A2A8F728F vencido. Separar las cuentas SoftRestaurant de la jornada anterior fuera de turno, visibles como pendientes, sin sumarlas a la venta vigente. Conservar turnos nocturnos activos. Evitar comparativos y proyecciones de otro corte y contar unidades con actividad. Probar el caso de cinco cheques y regresiones del 19. Solo Desarrollo, sin SQL, POS, cierres ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMERCIAL_ANALYTICS",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "COMERCIAL_ANALYTICS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
