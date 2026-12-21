@@ -19,6 +19,7 @@ WORKER_CONSOLE_ENTERPRISE_MENU_V1 = "worker_console_enterprise_menu_v1"
 COMERCIAL_KPI_CATALOG_STATE_V1 = "comercial_kpi_catalog_state_v1"
 COMERCIAL_KPI_INTRADAY_PARITY_V1 = "COMERCIAL_KPI_INTRADAY_PARITY_V1"
 COMERCIAL_KPI_COMPARATIVOS_V1 = "COMERCIAL_KPI_COMPARATIVOS_V1"
+COMERCIAL_SR_OPEN_TRACE_V1 = "COMERCIAL_SR_OPEN_TRACE_V1"
 RH_WHATSAPP_OTP_SCHEMA_METADATA_V1 = "RH_WHATSAPP_OTP_SCHEMA_METADATA_V1"
 COMPRAS_CANONICAL_SCHEMA_METADATA = "COMPRAS_CANONICAL_SCHEMA_METADATA"
 
@@ -40,6 +41,7 @@ _ALLOWED = {
     COMERCIAL_KPI_CATALOG_STATE_V1,
     COMERCIAL_KPI_INTRADAY_PARITY_V1,
     COMERCIAL_KPI_COMPARATIVOS_V1,
+    COMERCIAL_SR_OPEN_TRACE_V1,
 }
 
 
@@ -162,6 +164,97 @@ FROM cortes c OUTER APPLY (
 ) r ORDER BY c.codigo,c.dia"""},
             ],
         }]
+    if name == COMERCIAL_SR_OPEN_TRACE_V1:
+        # Sólo referencias internas. El detalle de producto no acredita un corte por folio.
+        return [{
+            "type": "sql_readonly_audit",
+            "source": "EDARSAHUB",
+            "max_rows": 100,
+            "queries": [
+                {"name": "comercial_sr_trace_identity",
+                 "sql": "SELECT DB_NAME() AS database_name,SUSER_SNAME() AS login_name,USER_NAME() AS database_user"},
+                {
+                    "name": "comercial_sr_trace_scope",
+                    "sql": (
+                        "WITH ranked AS ( "
+                        "SELECT a.unidad_negocio_id AS unidad,a.fecha_operacion AS dia,a.snapshot_timestamp AS marca, "
+                        "a.tickets_abiertos,a.pax_abiertos,a.ventas_abiertas,a.tickets_cerrados_dia, "
+                        "a.detalle_abiertas_json AS detalle, "
+                        "DENSE_RANK() OVER(PARTITION BY a.unidad_negocio_id ORDER BY a.fecha_operacion DESC) AS jornada, "
+                        "ROW_NUMBER() OVER(PARTITION BY a.unidad_negocio_id,a.fecha_operacion ORDER BY a.snapshot_timestamp DESC,a.id DESC) AS rn "
+                        "FROM dbo.Comercial_Ventas_Dia_Abiertas_v2 a "
+                        "JOIN dbo.Unidades_Negocio u ON u.codigo=a.unidad_negocio_id AND u.activo=1 "
+                        "WHERE UPPER(a.sistema_origen) LIKE '%SOFT%' "
+                        "), muestra AS ( "
+                        "SELECT * FROM ranked WHERE rn=1 AND jornada<=7 AND tickets_abiertos>0 "
+                        ") "
+                        "SELECT TOP (100) m.unidad,m.dia,m.marca,m.tickets_abiertos,m.pax_abiertos,m.ventas_abiertas, "
+                        "m.tickets_cerrados_dia,ISJSON(m.detalle) AS json_valido, "
+                        "k.filas_kpi,k.con_corte,k.tickets_kpi,k.ventas_kpi,COUNT(*) OVER() AS total_rows "
+                        "FROM muestra m "
+                        "OUTER APPLY ( "
+                        "SELECT COUNT(*) AS filas_kpi,MAX(CAST(b.es_corte_cerrado AS int)) AS con_corte, "
+                        "SUM(b.tickets_total) AS tickets_kpi,SUM(b.ventas_total) AS ventas_kpi "
+                        "FROM dbo.Comercial_KPIs_Diarios_v2 b "
+                        "JOIN dbo.Unidades_Negocio u ON u.id=b.unidad_negocio_pk "
+                        "WHERE u.codigo=m.unidad AND b.fecha_operacion=m.dia "
+                        "AND ISNULL(b.activo,1)=1 AND ISNULL(b.es_demo,0)=0 "
+                        ") k ORDER BY m.dia DESC,m.unidad "
+                    ),
+                },
+                {
+                    "name": "comercial_sr_trace_open_days",
+                    "sql": (
+                        "WITH ranked AS ( "
+                        "SELECT a.unidad_negocio_id AS unidad,a.fecha_operacion AS dia,a.snapshot_timestamp AS marca, "
+                        "a.tickets_abiertos,a.pax_abiertos,a.ventas_abiertas,a.tickets_cerrados_dia, "
+                        "a.detalle_abiertas_json AS detalle, "
+                        "DENSE_RANK() OVER(PARTITION BY a.unidad_negocio_id ORDER BY a.fecha_operacion DESC) AS jornada, "
+                        "ROW_NUMBER() OVER(PARTITION BY a.unidad_negocio_id,a.fecha_operacion ORDER BY a.snapshot_timestamp DESC,a.id DESC) AS rn "
+                        "FROM dbo.Comercial_Ventas_Dia_Abiertas_v2 a "
+                        "JOIN dbo.Unidades_Negocio u ON u.codigo=a.unidad_negocio_id AND u.activo=1 "
+                        "WHERE UPPER(a.sistema_origen) LIKE '%SOFT%' "
+                        "), muestra AS ( "
+                        "SELECT * FROM ranked WHERE rn=1 AND jornada<=7 AND tickets_abiertos>0 "
+                        "), lineas AS ( "
+                        "SELECT m.unidad,m.dia,m.marca,NULLIF(TRIM(j.origen),'') AS origen,NULLIF(TRIM(j.numero),'') AS numero, "
+                        "TRY_CONVERT(datetime2,j.apertura,126) AS apertura,TRY_CONVERT(decimal(19,2),j.importe) AS importe, "
+                        "TRY_CONVERT(int,j.personas) AS personas,j.estado "
+                        "FROM muestra m CROSS APPLY OPENJSON(CASE WHEN ISJSON(m.detalle)=1 THEN m.detalle ELSE N'[]' END) "
+                        "WITH (origen nvarchar(200) '$.folio_origen',numero nvarchar(200) '$.folio', "
+                        "apertura nvarchar(64) '$.fecha_hora',importe nvarchar(50) '$.total_ticket', "
+                        "personas nvarchar(30) '$.pax',estado nvarchar(24) '$.estado_ticket') j "
+                        "), cuentas AS ( "
+                        "SELECT unidad,dia,marca,origen,MAX(numero) AS numero,MIN(apertura) AS hora, "
+                        "MAX(importe) AS monto,MAX(personas) AS pax, "
+                        "MAX(CASE WHEN estado='ABIERTA' AND origen IS NOT NULL AND origen<>'0' AND apertura IS NOT NULL "
+                        "AND importe IS NOT NULL AND personas IS NOT NULL THEN 0 ELSE 1 END) AS invalida, "
+                        "COUNT(DISTINCT apertura)+COUNT(DISTINCT importe)+COUNT(DISTINCT personas)+COUNT(DISTINCT numero) AS firmas "
+                        "FROM lineas GROUP BY unidad,dia,marca,origen "
+                        "), cotejo AS ( "
+                        "SELECT c.*,CASE WHEN c.invalida=1 OR c.firmas<>4 THEN 'AMBIGUA' "
+                        "WHEN d.exacto=1 THEN 'ID_Y_HORA' WHEN d.posible=1 THEN 'SOLO_REFERENCIA' "
+                        "ELSE 'SIN_COINCIDENCIA' END AS vinculo "
+                        "FROM cuentas c OUTER APPLY ( "
+                        "SELECT MAX(CASE WHEN d.id_transaccion=c.origen AND d.fecha_hora=c.hora THEN 1 ELSE 0 END) AS exacto, "
+                        "MAX(1) AS posible "
+                        "FROM dbo.Comercial_Inteligencia_VentasDetalleProducto d "
+                        "WHERE d.unidad_negocio_id=c.unidad AND d.fecha_operacion>=DATEADD(day,-1,c.dia) "
+                        "AND d.fecha_operacion<DATEADD(day,3,c.dia) AND ISNULL(d.activo,1)=1 AND d.es_kpi_valido=1 "
+                        "AND ISNULL(d.cancelado_origen,0)=0 AND UPPER(d.sistema_origen) LIKE '%SOFT%' "
+                        "AND (d.id_transaccion=c.origen OR d.numero_ticket=c.origen OR (c.numero<>'0' AND d.numero_ticket=c.numero)) "
+                        ") d "
+                        ") "
+                        "SELECT TOP (100) unidad,dia,marca,CAST(hora AS date) AS dia_apertura,vinculo,COUNT(*) AS grupos, "
+                        "MIN(hora) AS primera_apertura,MAX(hora) AS ultima_apertura, "
+                        "SUM(CASE WHEN vinculo<>'AMBIGUA' THEN monto END) AS bruto, "
+                        "SUM(CASE WHEN vinculo<>'AMBIGUA' THEN pax END) AS personas,COUNT(*) OVER() AS total_rows "
+                        "FROM cotejo GROUP BY unidad,dia,marca,CAST(hora AS date),vinculo ORDER BY dia DESC,unidad,dia_apertura,vinculo "
+                    ),
+                },
+            ],
+        }]
+
     if name == COMERCIAL_KPI_INTRADAY_PARITY_V1:
         return [{
             "type": "sql_readonly_audit",

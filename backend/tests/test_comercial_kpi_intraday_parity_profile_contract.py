@@ -57,6 +57,47 @@ ALLOWED_SQL_REFS = {
 }
 
 
+def test_sr_open_trace_is_readonly_bounded_and_aggregate_only():
+    code = profiles.COMERCIAL_SR_OPEN_TRACE_V1
+    assert profiles.is_allowed_readonly_audit_profile(code)
+    profile = caps.sql_readonly_profiles()[code]
+    assert profile.read_only and profile.source == "EDARSAHUB"
+    assert profile.login_policy == "HRLectura"
+    assert profile.bounded_contexts == ("COMERCIAL_ANALYTICS",)
+    request = {"bounded_context": "COMERCIAL_ANALYTICS", "constraints": {"profile_code": code}}
+    compiled = caps._sql_readonly_profile_audit_builder(request)
+    assert compiled["actions"] == []
+    checks = profiles.build_readonly_audit_checks(code)
+    assert len(checks) == 1 and checks[0]["max_rows"] == 100
+    assert compiled["checks"][0]["queries"] == list(profile.queries)
+    assert len(profile.queries) == 3
+    _, scope, detail = profile.queries
+    for q in (scope, detail):
+        sql = q["sql"]
+        assert len(sql) <= 4000 and sql.startswith("WITH ")
+        assert "jornada<=7" in sql and "rn=1" in sql
+        assert "COUNT(*) OVER() AS total_rows" in sql
+        assert "SELECT TOP (100)" in sql
+        assert not re.search(r"\b(?:NOLOCK|GETDATE|SYSDATETIME|GETUTCDATE)\b", sql, re.I)
+        assert set(re.findall(r"dbo\.(\w+)", sql)) <= {
+            "Unidades_Negocio", "Comercial_Ventas_Dia_Abiertas_v2",
+            "Comercial_Inteligencia_VentasDetalleProducto", "Comercial_KPIs_Diarios_v2",
+        }
+        output = sql.rsplit("SELECT TOP (100)", 1)[-1].split(" FROM ", 1)[0]
+        assert not re.search(r"\b(?:origen|numero|detalle_abiertas_json|cliente|vendedor|mesa)\b", output)
+    sql = detail["sql"]
+    assert "$.folio_origen" in sql and "$.fecha_hora" in sql
+    assert "GROUP BY unidad,dia,marca,origen" in sql
+    assert "d.unidad_negocio_id=c.unidad" in sql and "d.fecha_hora=c.hora" in sql
+    assert "SIN_COINCIDENCIA" in sql and "AMBIGUA" in sql and "SOLO_REFERENCIA" in sql
+    assert "ISJSON" in sql and "DATEADD(day,-1,c.dia)" in sql and "DATEADD(day,3,c.dia)" in sql
+    assert "d.es_kpi_valido=1" in sql and "d.cancelado_origen" in sql
+    with pytest.raises(caps.SemanticCapabilityError):
+        caps._sql_readonly_profile_audit_builder(dict(request, bounded_context="RH"))
+    with pytest.raises(caps.SemanticCapabilityError):
+        caps._sql_readonly_profile_audit_builder(dict(request, constraints={"profile_code": code, "sql": "SELECT 1"}))
+
+
 def test_intraday_parity_profile_allowlisted_sealed_and_select_only():
     assert profiles.COMERCIAL_KPI_INTRADAY_PARITY_V1 == PROFILE_CODE
     assert profiles.is_allowed_readonly_audit_profile(PROFILE_CODE) is True

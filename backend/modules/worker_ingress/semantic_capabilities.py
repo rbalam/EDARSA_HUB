@@ -3418,6 +3418,7 @@ register_sql_readonly_profile(
 from tools.mirror_sync.readonly_audit_profiles import (
     CATALOGO_AMPLIADO_NESTOR_MENU_V1,
     COMERCIAL_KPI_CATALOG_STATE_V1,
+    COMERCIAL_SR_OPEN_TRACE_V1,
     COMERCIAL_KPI_INTRADAY_PARITY_V1,
     COMERCIAL_KPI_COMPARATIVOS_V1,
     build_readonly_audit_checks,
@@ -3441,6 +3442,18 @@ register_sql_readonly_profile(
         login_policy="HRLectura",
         read_only=True,
         queries=tuple(build_readonly_audit_checks(COMERCIAL_KPI_COMPARATIVOS_V1)[0]["queries"]),
+    )
+)
+
+register_sql_readonly_profile(
+    SqlReadonlyProfile(
+        profile_code=COMERCIAL_SR_OPEN_TRACE_V1,
+        description="Aperturas de SoftRestaurant en las siete jornadas sincronizadas más recientes. Cruce agregado con detalle de D-1 a D+2. No certifica corte por folio.",
+        bounded_contexts=("COMERCIAL_ANALYTICS",),
+        source="EDARSAHUB",
+        login_policy="HRLectura",
+        read_only=True,
+        queries=tuple(build_readonly_audit_checks(COMERCIAL_SR_OPEN_TRACE_V1)[0]["queries"]),
     )
 )
 
