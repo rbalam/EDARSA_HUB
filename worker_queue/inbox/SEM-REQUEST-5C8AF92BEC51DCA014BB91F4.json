@@ -1,0 +1,87 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "frozenset({\"SOFTRESTAURANT\", \"MANAGEMENTPRO\"})",
+      "path": "backend/modules/agent_harness/sql_lab_metadata_policy.py",
+      "replacement": "frozenset({\"SOFTRESTAURANT\", \"MANAGEMENTPRO\", \"EDARSAHUB_QA\"})",
+      "source_sha256": "c7afb2f7aaf3d1d297197ca685cb2a88204df9e2956f6177edd070cdd3fac343",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    if not att.expected_database:",
+      "path": "backend/modules/agent_harness/sql_lab_metadata_policy.py",
+      "replacement": "    if att.system_family == \"EDARSAHUB_QA\" and att.expected_database != \"EDARSAHUB_QA\":\n        raise LabMetadataPolicyError(\"LAB_QA_DATABASE_REQUIRED\")\n    if not att.expected_database:",
+      "source_sha256": "9a01330031b2018ba280b9959f6704adc33ef85c774e762d423633dfb0c9bfbe",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    if sid != attestation.server_id:",
+      "path": "backend/modules/agent_harness/sql_lab_metadata_policy.py",
+      "replacement": "    if attestation.system_family == \"EDARSAHUB_QA\":\n        if attestation.expected_database != \"EDARSAHUB_QA\" or server.get(\"database\") != \"EDARSAHUB_QA\":\n            raise LabMetadataPolicyError(\"LAB_QA_DATABASE_REQUIRED\")\n        if not server.get(\"host\") or str(server.get(\"port\", \"\")).strip() in {\"\", \"8017\", \"8018\"}:\n            raise LabMetadataPolicyError(\"LAB_QA_SQL_ENDPOINT_REQUIRED\")\n        if server.get(\"active\") not in (False, 0) or server.get(\"visible_en_operaciones\") not in (False, 0):\n            raise LabMetadataPolicyError(\"LAB_QA_EXPLICIT_TECHNICAL_SCOPE_REQUIRED\")\n    if sid != attestation.server_id:",
+      "source_sha256": "37598a66b7e32169a1348e23162bdd31bd73731ecfc7eea63f9f6f5a25cd7fff",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "def _sql_lab_metadata_profile_audit_builder(request: Mapping[str, Any]) -> dict[str, Any]:",
+      "path": "backend/modules/worker_ingress/semantic_capabilities.py",
+      "replacement": "register_sql_lab_metadata_profile(\n    SqlLabMetadataProfile(\n        profile_code=\"LAB_EDARSAHUB_QA_SCHEMA_METADATA_V1\",\n        description=\"Solo metadatos de EDARSAHUB_QA con acreditación DBA vigente y revocable.\",\n        bounded_contexts=(\"WORKER_CONTROL_PLANE\", \"SQL_CONNECTIONS_8OF10\", \"DBA_INFRA\"),\n        system_family=\"EDARSAHUB_QA\",\n        attestation=None,\n        queries=_SEALED_LAB_CATALOG_QUERIES,\n    )\n)\n\n\ndef _sql_lab_metadata_profile_audit_builder(request: Mapping[str, Any]) -> dict[str, Any]:",
+      "source_sha256": "a0c654bf22150fc9ab4677d644a209c07e04c1a933e1dc5d7a7aae52f4ffef7f",
+      "type": "replace_text"
+    },
+    {
+      "content": "from types import SimpleNamespace\n\nimport pytest\nfrom modules.agent_harness import sql_lab_metadata_policy as policy\nfrom modules.worker_ingress import semantic_capabilities as sem\n\nCODE = \"LAB_EDARSAHUB_QA_SCHEMA_METADATA_V1\"\n\n\ndef test_qa_profile_is_sealed_pending_authority():\n    p = sem.sql_lab_metadata_profiles()[CODE]\n    assert p.metadata_only and p.non_production_only and p.read_only\n    assert p.attestation is None and p.source == \"SERVER\"\n    assert p.login_policy == \"HRLectura\" and p.system_family == \"EDARSAHUB_QA\"\n    assert p.queries == sem.sql_lab_metadata_profiles()[\"LAB_MANAGEMENTPRO_SCHEMA_METADATA_V1\"].queries\n    with pytest.raises(sem.SemanticCapabilityError):\n        sem._sql_lab_metadata_profile_audit_builder(dict(\n            bounded_context=\"WORKER_CONTROL_PLANE\", constraints={\"profile_code\": CODE}))\n\n\n@pytest.mark.parametrize(\"override,reason\", [\n    ({\"database\": \"EDARSAHUB\"}, \"LAB_QA_DATABASE_REQUIRED\"),\n    ({\"port\": 8018}, \"LAB_QA_SQL_ENDPOINT_REQUIRED\"),\n    ({\"port\": 8017}, \"LAB_QA_SQL_ENDPOINT_REQUIRED\"),\n    ({\"active\": True}, \"LAB_QA_EXPLICIT_TECHNICAL_SCOPE_REQUIRED\"),\n    ({\"visible_en_operaciones\": None}, \"LAB_QA_EXPLICIT_TECHNICAL_SCOPE_REQUIRED\"),\n])\ndef test_qa_rejects_before_connection(override, reason):\n    att = SimpleNamespace(system_family=\"EDARSAHUB_QA\", expected_database=\"EDARSAHUB_QA\", server_id=\"qa\")\n    record = dict(id=\"qa\", database=\"EDARSAHUB_QA\", host=\"qa.invalid\", port=1433,\n                  username=\"HRLectura\", active=False, visible_en_operaciones=False)\n    with pytest.raises(policy.LabMetadataPolicyError, match=reason):\n        policy.assert_canonical_server_record_is_isolated_lab({**record, **override}, att, operational_ids=[])\n",
+      "path": "backend/tests/test_worker_edarsahub_qa_metadata.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-CP-EDARSAHUB-QA-SEALED-METADATA-20261221-R1",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/agent_harness/sql_lab_metadata_policy.py",
+        "backend/modules/worker_ingress/semantic_capabilities.py",
+        "backend/tests/test_worker_edarsahub_qa_metadata.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_worker_edarsahub_qa_metadata.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-5C8AF92BEC51DCA014BB91F4",
+  "mode": "MUTATION",
+  "objective": "Preparar perfil sellado de aislamiento EDARSAHUB_QA con pruebas herméticas, sin conectar SQL, sin acceder a 8018 ni Producción. Solo Edarsahub_Desarrollo.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
