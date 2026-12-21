@@ -1,0 +1,37 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "include_handoff_triage": true,
+        "target_handoff_id": "HO-DOGHAUS-DBAINFRA-A5AFFEA7464F775B"
+      },
+      "type": "autonomous_engineering_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-6E73ED901C711F6E514380B2",
+  "mode": "READ_ONLY",
+  "objective": "Diagnosticar la falta de ejecutor del handoff existente HO-DOGHAUS-DBAINFRA-A5AFFEA7464F775B de DOGHAUS 8017. Identificar capacidad válida aislada de Preview, sin SQL, sin acceso a 8018 ni Producción. Solo metadatos del Worker.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "DBA_INFRA",
+    "conflict_domains": [
+      "DBA_INFRA"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
