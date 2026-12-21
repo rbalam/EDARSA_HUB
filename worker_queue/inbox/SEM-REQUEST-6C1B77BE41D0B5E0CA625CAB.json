@@ -1,0 +1,49 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "profile_code": "COMERCIAL_SR_TICKET_TRACE_V1",
+      "queries": [
+        {
+          "name": "sr_ticket_identity",
+          "sql": "SELECT DB_NAME() AS db_name,SUSER_SNAME() AS login_name,USER_NAME() AS db_user"
+        },
+        {
+          "name": "sr_ticket_dates",
+          "sql": "WITH jornadas AS ( SELECT u.codigo, a.fecha_operacion dia, a.snapshot_timestamp marca, a.tickets_cerrados_dia n, a.ventas_cerradas_dia monto, ROW_NUMBER() OVER(PARTITION BY u.id ORDER BY a.fecha_operacion DESC,a.snapshot_timestamp DESC,a.id DESC) rn FROM dbo.Unidades_Negocio u JOIN dbo.Comercial_Ventas_Dia_Abiertas_v2 a ON a.unidad_negocio_id=u.codigo WHERE u.activo=1 AND UPPER(u.system_type) LIKE '%SOFT%' AND a.tickets_cerrados_dia>0 ), tickets AS ( SELECT j.codigo,j.dia,j.marca,j.n,j.monto,d.id_transaccion,d.numero_ticket, MIN(d.ticket_fecha) apertura,MAX(d.ticket_fecha) ultima_apertura, MIN(d.ticket_fecha_cierre) cierre,MAX(d.ticket_fecha_cierre) ultimo_cierre, MIN(d.fecha_hora) primera_marca_detalle,MAX(d.fecha_hora) ultima_marca_detalle, MIN(d.ticket_total) total_min,MAX(d.ticket_total) total_max,SUM(d.importe_neto) neto_lineas, COUNT(d.numero_ticket) lineas FROM jornadas j LEFT JOIN dbo.Comercial_Inteligencia_VentasDetalleProducto d ON d.unidad_negocio_id=j.codigo AND d.fecha_operacion=j.dia AND ISNULL(d.activo,1)=1 AND d.es_kpi_valido=1 AND ISNULL(d.cancelado_origen,0)=0 WHERE j.rn<=7 GROUP BY j.codigo,j.dia,j.marca,j.n,j.monto,d.id_transaccion,d.numero_ticket ) SELECT TOP (100) t.*,hist.otras_jornadas,COUNT(*) OVER() AS total_rows FROM tickets t OUTER APPLY ( SELECT COUNT(DISTINCT f.fecha_operacion) otras_jornadas FROM dbo.Comercial_Inteligencia_VentasDetalleProducto f WHERE f.unidad_negocio_id=t.codigo AND f.id_transaccion=t.id_transaccion AND f.numero_ticket=t.numero_ticket AND f.fecha_operacion>=DATEADD(day,-7,t.dia) AND f.fecha_operacion<t.dia AND ISNULL(f.activo,1)=1 AND f.es_kpi_valido=1 AND ISNULL(f.cancelado_origen,0)=0 ) hist ORDER BY t.dia DESC,t.n,t.codigo,t.numero_ticket,t.id_transaccion"
+        },
+        {
+          "name": "sr_ticket_date_fields",
+          "sql": "SELECT name FROM sys.columns WHERE object_id=OBJECT_ID('dbo.Comercial_Inteligencia_VentasDetalleProducto') AND (name LIKE '%fecha%' OR name LIKE '%hora%' OR name LIKE '%corte%' OR name LIKE '%turno%' OR name LIKE '%comanda%') ORDER BY name"
+        }
+      ],
+      "source": "EDARSAHUB",
+      "type": "sql_readonly_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-6C1B77BE41D0B5E0CA625CAB",
+  "mode": "READ_ONLY_SQL",
+  "objective": "Consultar únicamente el perfil certificado de folios SoftRestaurant en EDARSAHUB con HRLectura para reconciliar los dos cheques de La Estelar por 4800 MXN asignados al 21 diciembre 2026. Sin LIVE ni escrituras ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMERCIAL_ANALYTICS",
+    "conflict_domains": [
+      "COMERCIAL_ANALYTICS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
