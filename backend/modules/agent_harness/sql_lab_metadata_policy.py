@@ -773,6 +773,10 @@ def assert_canonical_server_record_is_isolated_lab(
             raise LabMetadataPolicyError("LAB_QA_SQL_ENDPOINT_REQUIRED")
         if server.get("active") not in (False, 0) or server.get("visible_en_operaciones") not in (False, 0):
             raise LabMetadataPolicyError("LAB_QA_EXPLICIT_TECHNICAL_SCOPE_REQUIRED")
+        from modules.agent_harness.qa_dba_binding import resolve
+        bound = resolve(server=server)
+        if bound is None or bound != attestation:
+            raise LabMetadataPolicyError("LAB_QA_ENDPOINT_NOT_BOUND")
     if sid != attestation.server_id:
         raise LabMetadataPolicyError("LAB_CATALOG_SERVER_ID_MISMATCH")
 

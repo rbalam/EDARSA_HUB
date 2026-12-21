@@ -2637,7 +2637,8 @@ def compute_authorization_scope_digest(
         "production_allowed": False,
     }
     if clean_class == ADMINISTRATIVE_AUTHORIZATION_CLASS:
-        if basis["authorized_operations"] != [ADMINISTRATIVE_SUPERSEDE_OPERATION]:
+        qa_scope = isinstance(administrative_scope, Mapping) and administrative_scope.get("operation") == "LAB_QA_DBA_ACCREDITATION"
+        if basis["authorized_operations"] != (["LAB_QA_DBA_ACCREDITATION"] if qa_scope else [ADMINISTRATIVE_SUPERSEDE_OPERATION]):
             raise GateAuthorizationError("ADMINISTRATIVE_OPERATION_FORBIDDEN")
         if allowed_paths or source_sha256 or package_digest is not None:
             raise GateAuthorizationError("ADMINISTRATIVE_CODE_SCOPE_FORBIDDEN")
@@ -3301,7 +3302,10 @@ def _validate_sql_migration_repository_scope(
 
 
 def _normalize_administrative_scope(scope: Any) -> dict[str, Any]:
-    """Use the handoff's pure canonical normalizer without authorizing or reading state."""
+    """Normalize the exact operation before computing the consent digest."""
+    if isinstance(scope, Mapping) and scope.get("operation") == "LAB_QA_DBA_ACCREDITATION":
+        from modules.agent_harness.qa_dba_binding import normalize
+        return normalize(scope)
     from tools.mirror_sync import worker_cross_domain_handoff as hm
 
     try:
@@ -3397,7 +3401,7 @@ def _validate_consent_bound_scope(
         raise GateAuthorizationError("AUTHORIZATION_OPERATIONS_REQUIRED")
     clean_ops = sorted({str(op).strip() for op in raw_ops if str(op).strip()})
     permitted_ops = (
-        {ADMINISTRATIVE_SUPERSEDE_OPERATION} if is_administrative else
+        {ADMINISTRATIVE_SUPERSEDE_OPERATION, "LAB_QA_DBA_ACCREDITATION"} if is_administrative else
         {SQL_MIGRATION_AUTHORIZATION_CLASS} if is_sql_migration else ALLOWED_MUTATION_OPERATIONS
     )
     if not clean_ops or set(clean_ops) - permitted_ops:
@@ -3438,13 +3442,19 @@ def _validate_consent_bound_scope(
         ):
             raise GateAuthorizationError("ADMINISTRATIVE_CODE_SCOPE_FORBIDDEN")
         administrative_scope = _normalize_administrative_scope(constraints.get("administrative_scope"))
-        from tools.mirror_sync import worker_cross_domain_handoff as hm
-        try:
-            administrative_scope = hm.validate_administrative_handoff_scope(
-                administrative_scope, domain=domain, current_user=current_user, state_root=state_root,
-            )
-        except hm.HandoffError as exc:
-            raise GateAuthorizationError(str(exc)) from exc
+        if clean_ops == ["LAB_QA_DBA_ACCREDITATION"]:
+            from modules.agent_harness import qa_dba_binding as qa
+            qa.require(domain == qa.DOMAIN and gate_id == qa.GATE and auth_id == "GO-" + qa.GATE)
+            qa.require(actor["role_code"] == "SUPERADMIN" and actor["auth_source"] == "SQL_CANONICAL_RBAC")
+            administrative_scope = qa.normalize(administrative_scope)
+        else:
+            from tools.mirror_sync import worker_cross_domain_handoff as hm
+            try:
+                administrative_scope = hm.validate_administrative_handoff_scope(
+                    administrative_scope, domain=domain, current_user=current_user, state_root=state_root,
+                )
+            except hm.HandoffError as exc:
+                raise GateAuthorizationError(str(exc)) from exc
         clean_tests, clean_head = _validate_administrative_verification_metadata(
             verification_tests=constraints.get("verification_tests"),
             base_head_sha=str(constraints.get("base_head_sha") or ""),
@@ -5339,6 +5349,9 @@ def materialize_gate_authorization_authorized(
                 payload["package_digest"] = pf["package_digest"]
                 payload["package_summary"] = pf["package_summary"]
                 payload["package_execution_enabled"] = bool(pf.get("package_execution_enabled", False))
+            if is_administrative and pf["authorized_operations"] == ["LAB_QA_DBA_ACCREDITATION"]:
+                from modules.agent_harness.qa_dba_binding import issue
+                issue(payload)
             _atomic_write_json(path, payload)
             cv = pf.get("consent_verified") if isinstance(pf.get("consent_verified"), Mapping) else {}
             consumed_keys: list[str] = []

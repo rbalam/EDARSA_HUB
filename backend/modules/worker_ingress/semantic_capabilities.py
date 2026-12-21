@@ -1870,7 +1870,7 @@ def _capability_contract_details(code: str, meta: Mapping[str, Any]) -> dict[str
                 "query_count": len(prof.queries),
                 "description": prof.description,
             }
-            for p_code, prof in sorted(_SQL_LAB_METADATA_PROFILES.items())
+            for p_code, prof in sorted(sql_lab_metadata_profiles().items())
         }
         ownership["registered_sql_lab_metadata_profiles"] = sorted(_SQL_LAB_METADATA_PROFILES)
         ownership["sql_lab_metadata_profiles"] = lab_profiles_meta
@@ -2067,7 +2067,7 @@ def _capability_contract_details(code: str, meta: Mapping[str, Any]) -> dict[str
                 "ADVANCE_PACKAGE": ["authorization_id|gate_id"],
             },
             "allowed_operations": ["replace_text", "insert_before", "insert_after", "append_once", "write_file"],
-            "administrative_operations": ["CROSS_DOMAIN_HANDOFF_SUPERSEDE"],
+            "administrative_operations": ["CROSS_DOMAIN_HANDOFF_SUPERSEDE", "LAB_QA_DBA_ACCREDITATION"],
             "sql_migration_operations": [_SQL_MIGRATION_CAPABILITY],
             "formats": {
                 "action": "PREFLIGHT|INSPECT|REQUEST_CONSENT|CONSENT_STATUS|INVALIDATE_STALE|MATERIALIZE|REVOKE|ADVANCE_PACKAGE",
@@ -4416,7 +4416,12 @@ def register_sql_lab_metadata_profile(
 
 
 def sql_lab_metadata_profiles() -> dict[str, SqlLabMetadataProfile]:
-    return dict(_SQL_LAB_METADATA_PROFILES)
+    from dataclasses import replace
+    from modules.agent_harness import qa_dba_binding as qa
+    profiles = dict(_SQL_LAB_METADATA_PROFILES)
+    if qa.PROFILE in profiles:
+        profiles[qa.PROFILE] = replace(profiles[qa.PROFILE], attestation=qa.resolve())
+    return profiles
 
 
 register_sql_lab_metadata_profile(
@@ -4476,7 +4481,7 @@ def _sql_lab_metadata_profile_audit_builder(request: Mapping[str, Any]) -> dict[
     if not isinstance(raw_code, str) or not _SQL_PROFILE_CODE_RE.fullmatch(raw_code.strip().upper()):
         raise SemanticCapabilityError("SEMANTIC_SQL_LAB_PROFILE_INVALID")
     code = raw_code.strip().upper()
-    profile = _SQL_LAB_METADATA_PROFILES.get(code)
+    profile = sql_lab_metadata_profiles().get(code)
     if profile is None:
         raise SemanticCapabilityError("SEMANTIC_SQL_LAB_PROFILE_UNKNOWN")
     if context not in profile.bounded_contexts:
