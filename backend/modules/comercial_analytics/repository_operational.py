@@ -360,6 +360,20 @@ def build_current_operation(
                 "turno_operativo_codigo"
             )
 
+        # Un turno nocturno activo puede pertenecer legítimamente al día anterior.
+        # Una cuenta anterior fuera de turno requiere revisión separada.
+        if (item.get("current_display_policy") in {
+                "SOFT_PREVIOUS_DATE_AFTER_CUT_OPEN_ONLY", "SOFT_PREVIOUS_DATE_UNCUT"}
+                and item.get("metodo_fecha_operacion") in {
+                    "ANTES_PRIMER_TURNO", "ANTES_PRIMER_TURNO_CRUZA"}
+                and item.get("turno_operativo_codigo") == "FUERA_HORARIO"
+                and any(item["abiertas"].values())):
+            item["arrastre_pendiente"] = {
+                **item["abiertas"], "fecha_operacion": item["fecha_operacion"],
+            }
+            item["abiertas"] = dict.fromkeys(item["abiertas"], 0)
+            item["operacion_estimada"] = dict(item["cerradas"])
+
         effective_dates.add(item["fecha_operacion"])
         items.append(item)
 

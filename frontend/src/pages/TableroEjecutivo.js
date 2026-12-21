@@ -444,14 +444,19 @@ const UnidadCard = ({ unidad, onClick, esMultiMes = false, modoVentasDia = false
           <div className="flex justify-between items-center">
             <span className="text-xs text-zinc-500">Ventas</span>
             <span className={`font-bold ${hasError ? 'text-zinc-400' : 'text-green-600'}`}>
-              {hasError && !unidad.ventas ? '-' : formatCurrency(unidad.ventas)}
+              {unidad.arrastre_pendiente ? 'Fuera de turno' : hasError && !unidad.ventas ? '-' : formatCurrency(unidad.ventas)}
             </span>
           </div>
 
+          {unidad.arrastre_pendiente && (
+            <p className="rounded bg-amber-50 px-2 py-1 text-xs text-amber-900">
+              {formatCurrency(unidad.arrastre_pendiente.ventas)} de la jornada {unidad.arrastre_pendiente.fecha_operacion} por conciliar
+            </p>
+          )}
           {hasValidData && (
             <div className="flex justify-between items-center">
               <span className="text-xs text-zinc-500">Proyección</span>
-              <span className="font-semibold text-orange-600">{formatCurrency(unidad.proyeccion)}</span>
+              <span className="font-semibold text-orange-600">{unidad.en_conciliacion ? 'En conciliación' : formatCurrency(unidad.proyeccion)}</span>
             </div>
           )}
 
@@ -698,8 +703,8 @@ const DetalleUnidad = ({ unidad, onClose, mes, anio, modoVentasDia = false, temp
                     <Target className="h-4 w-4 text-orange-600" />
                     <span className="text-xs text-zinc-600">{modoVentasDia ? 'Proyección del día' : 'Proyección'}</span>
                   </div>
-                  <p className="text-xl font-bold text-orange-600">{formatCurrency(unidad.proyeccion)}</p>
-                  <p className="text-xs text-zinc-500">{modoVentasDia ? 'Estimador canónico' : 'Mes completo'}</p>
+                  <p className="text-xl font-bold text-orange-600">{unidad.en_conciliacion ? 'En conciliación' : formatCurrency(unidad.proyeccion)}</p>
+                  <p className="text-xs text-zinc-500">{unidad.en_conciliacion ? 'Corte pendiente de validar' : modoVentasDia ? 'Estimador canónico' : 'Mes completo'}</p>
                   <div className="flex justify-center gap-2 mt-1">
                     <span className="text-xs">{modoVentasDia ? 'vs Día Ant:' : 'vs Mes:'} <VariacionBadge valor={unidad.var_proy_vs_mes ?? unidad.var_vs_mes_ant ?? null} /></span>
                     <span className="text-xs">{modoVentasDia ? 'vs Año Ant:' : 'vs Año:'} <VariacionBadge valor={unidad.var_proy_vs_año ?? unidad.var_vs_año_ant ?? null} /></span>
@@ -1080,8 +1085,10 @@ export default function TableroEjecutivo() {
                 : []
             );
 
+            const hayArrastres = operationItems.some(item => item.arrastre_pendiente);
             responseData = {
               totales: {
+                en_conciliacion: hayArrastres || Boolean(operationData.fecha_operacion_multiple),
                 ventas: totalSales,
                 ventas_cerradas: Number(closedTotals.ventas || 0),
                 ventas_abiertas: Number(openTotals.ventas || 0),
@@ -1144,6 +1151,8 @@ export default function TableroEjecutivo() {
                     unidad_negocio_codigo: item.unidad_negocio_id,
                     unidad: item.unidad_negocio_nombre,
                     fecha_operacion: item.fecha_operacion,
+                    arrastre_pendiente: item.arrastre_pendiente || null,
+                    en_conciliacion: Boolean(item.arrastre_pendiente),
 
                     ventas: unitSales,
                     ventas_cerradas: Number(closed.ventas || 0),
@@ -1496,7 +1505,10 @@ export default function TableroEjecutivo() {
       const hasUnidadesButEmpty = newUnidadesCount > 0 && isResponseEmpty;
       const existingDataHasValue = existingVentasTotal > 0;
 
-      if (hasUnidadesButEmpty && existingDataHasValue && responseData?._v2_source) {
+      const arrastreVerificado = responseData?.periodo?.modo_ventas_dia
+        && responseData.unidades?.some(u => u.arrastre_pendiente)
+        && !responseData.operacion_en_curso?.unidades_sin_fecha_operativa?.length;
+      if (hasUnidadesButEmpty && existingDataHasValue && responseData?._v2_source && !arrastreVerificado) {
         // BLOQUEAR: No sobrescribir datos válidos con ceros
         logger.warn(`[REFRESH_LOG] BLOCKED_ZERO_OVERWRITE: requestId=${currentRequestId}, newVentas=${newVentasTotal}, existingVentas=${existingVentasTotal}, unidades=${newUnidadesCount}, applied=false, reason=v2_returned_zeros_existing_data_valid`);
         setRefreshError('Respuesta V2 vacía detectada. Manteniendo datos anteriores.');
@@ -1745,7 +1757,9 @@ export default function TableroEjecutivo() {
                   <span className="text-xs text-zinc-500 ml-auto bg-zinc-100 px-2 py-1 rounded mt-5">
                     {data.periodo.modo_ventas_dia ? (
                       <span className="text-amber-600 font-medium">
-                        🔴 Ventas del Día (sin corte)
+                        {data.unidades?.some(u => u.arrastre_pendiente)
+                          ? 'Ventas del Día · Cuentas anteriores por revisar'
+                          : '🔴 Ventas del Día (sin corte)'}
                       </span>
                     ) : data.periodo.modo_rango_fechas ? (
                       <span>
@@ -1810,6 +1824,18 @@ export default function TableroEjecutivo() {
             </Button>
           </CardContent>
         </Card>
+      )}
+
+      {data?.periodo?.modo_ventas_dia && data.unidades?.some(u => u.arrastre_pendiente) && (
+        <aside role="status" className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-amber-950">
+          <p className="font-semibold">Cuentas de jornadas anteriores pendientes de conciliación</p>
+          <p className="text-sm">Se muestran por separado y quedan fuera de los totales del día. Verifica el corte antes de cerrar o volver a cobrar.</p>
+          {data.unidades.filter(u => u.arrastre_pendiente).map(u => (
+            <p className="mt-1 text-sm" key={u.unidad_negocio_id}>
+              {u.unidad} · {u.arrastre_pendiente.fecha_operacion} · {u.arrastre_pendiente.cheques} cheques · {u.arrastre_pendiente.pax} PAX · {formatCurrency(u.arrastre_pendiente.ventas)}
+            </p>
+          ))}
+        </aside>
       )}
 
       {/* TOTALES - Vista Ejecutiva Grande */}
@@ -1916,11 +1942,11 @@ export default function TableroEjecutivo() {
                     </p>
 
                     <p className="text-2xl font-bold text-orange-400">
-                      {formatCurrency(projection.value)}
+                      {data.totales.en_conciliacion ? 'En conciliación' : formatCurrency(projection.value)}
                     </p>
 
                     <p className="text-xs text-zinc-400 mt-1">
-                      {projection.subtitle || '—'}
+                      {data.totales.en_conciliacion ? 'Corte pendiente de validar' : projection.subtitle || '—'}
                     </p>
 
                     {projection.comparisonValue !== null
@@ -1953,8 +1979,10 @@ export default function TableroEjecutivo() {
               {/* Unidades - P0 TAREA 9: Consolidado con estados separados */}
               <div className="flex flex-col text-center">
                 <p className="text-xs text-zinc-400 uppercase tracking-wide">Unidades</p>
-                <p className="text-2xl font-bold">{data.status_summary?.unidades_data_ok || data.unidades?.length || 0}</p>
-                <p className="text-xs text-zinc-400 mt-1">con datos</p>
+                <p className="text-2xl font-bold">{data.periodo?.modo_ventas_dia
+                  ? (data.unidades || []).filter(u => !u.arrastre_pendiente && (u.ventas || u.cheques || u.pax)).length
+                  : (data.status_summary?.unidades_data_ok ?? data.unidades?.length ?? 0)}</p>
+                <p className="text-xs text-zinc-400 mt-1">{data.periodo?.modo_ventas_dia ? 'con actividad' : 'con datos'}</p>
                 <div className="flex gap-2 mt-auto pt-2 justify-center flex-wrap">
                   {/* P0: Mostrar desglose de estados */}
                   {data.status_summary?.unidades_live_connected > 0 && (

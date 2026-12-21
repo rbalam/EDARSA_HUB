@@ -200,11 +200,15 @@ describe('recuperacion P0 ventas_dia en las cinco unidades', () => {
     expect(dayParams.fechasPorUnidad['130MID']).toBe('2026-12-14');
     expect(dayParams.fechasPorUnidad['ORIGEN']).toBe('2026-12-15');
 
+    const mixto = aplicarContratoPeriodo({ ...responseData }, { actual: responseData.totales });
+    expect(mixto.totales.en_conciliacion).toBe(true);
+    responseData.periodo = { modo_ventas_dia: true, fecha_operacion: '2026-12-15' };
+    responseData.unidades.forEach(u => { u.fecha_operacion = '2026-12-15'; });
     const contratoGeneral = {
       modo_periodo: 'ventas_dia',
       etiquetas: { titulo_proyeccion: 'Proyección del día' },
       periodos: { fecha_corte_datos: '2026-12-15', periodo_cerrado: false },
-      actual: { dias: 0, ventas: 0, pax_promedio: 0, cheque_promedio: 0 },
+      actual: { dias: 1, ventas: 520000, pax: 650, cheques: 260, pax_promedio: 0, cheque_promedio: 0 },
       comparativos: {
         inmediato: { var_ventas: 6.4, ventas: 488000, var_proyeccion: 12.1 },
         anual: { var_ventas: 9.2, ventas: 476000, var_proyeccion: 15.0 },
@@ -221,7 +225,8 @@ describe('recuperacion P0 ventas_dia en las cinco unidades', () => {
       CINCO_UNIDADES.map((code, idx) => [
         code,
         {
-          actual: { dias: idx === 0 ? 0 : 1, ventas: idx === 0 ? 0 : 100000, pax_promedio: idx === 0 ? 0 : 860, cheque_promedio: idx === 0 ? 0 : 2100 },
+          periodos: { fecha_corte_datos: '2026-12-15' },
+          actual: { dias: idx === 0 ? 0 : 1, ventas: 100000 + idx * 5000, pax: 120, cheques: 50, pax_promedio: idx === 0 ? 0 : 860, cheque_promedio: idx === 0 ? 0 : 2100 },
           comparativos: {
             inmediato: { var_ventas: 5.0 + idx, ventas: 95000, var_proyeccion: 8.0 + idx },
             anual: { var_ventas: idx === 4 ? null : 10.0 + idx, ventas: idx === 4 ? 0 : 90000, var_proyeccion: idx === 4 ? null : 11.0 + idx },
@@ -347,8 +352,8 @@ describe('promedios de la operación vigente', () => {
       expect(row.pax_promedio).toBe(row.ventas / row.pax);
       expect(row.cheque_promedio).toBe(row.ventas / row.cheques);
       expect(row.ticket_promedio).toBe(row.cheque_promedio);
-      expect(row.proyeccion).toBe(1800);
-      expect(row.var_vs_mes_ant).toBe(12);
+      expect(row.proyeccion).toBeNull();
+      expect(row.var_vs_mes_ant).toBeNull();
     }
     expect(result.unidades[1]).toBe(sinContrato);
   });
@@ -365,7 +370,19 @@ describe('promedios de la operación vigente', () => {
     expect(row.pax_promedio).toBeNull();
     expect(row.cheque_promedio).toBe(0);
     expect(row.ticket_promedio).toBe(0);
-    expect(row.proyeccion).toBe(1800);
+    expect(row.proyeccion).toBeNull();
+  });
+
+  test('Cienfuegos rechaza porcentajes de otra venta aun con fecha y conteos iguales', () => {
+    const fecha = '2026-12-19';
+    const unidad = { id: 'CIENFUEGOS', fecha_operacion: fecha, ventas: 0, pax: 0, cheques: 0 };
+    const contrato = { periodos: { fecha_corte_datos: fecha }, actual: { ...unidad, ventas: 1 },
+      comparativos: { inmediato: { var_ventas: -32.9 }, anual: { var_ventas: -49.6 } } };
+    const [row] = aplicarContratoPeriodo({ periodo: { modo_ventas_dia: true }, unidades: [unidad] },
+      null, { CIENFUEGOS: contrato }).unidades;
+    expect(row.en_conciliacion).toBe(true);
+    expect(row.var_vs_mes_ant).toBeNull();
+    expect(row.var_vs_año_ant).toBeNull();
   });
 
   test('en rango histórico conserva la prioridad del contrato de periodo', () => {

@@ -227,7 +227,7 @@ export const resolverPresentacionProyeccion = (data, esMultiMes = false) => {
 };
 
 export const aplicarContratoPeriodo = (responseData, contratoGeneral, contratosUnidad = {}) => {
-  const contrato = contratoGeneral?.data || contratoGeneral || null;
+  let contrato = contratoGeneral?.data || contratoGeneral || null;
   if (!responseData) return responseData;
   const hasUnitContracts = contratosUnidad && Object.keys(contratosUnidad).length > 0;
   if (!contrato && !hasUnitContracts) return responseData;
@@ -235,8 +235,31 @@ export const aplicarContratoPeriodo = (responseData, contratoGeneral, contratosU
   // El tablero ya calculó ambos promedios con las ventas y los conteos
   // de la operación vigente. El contrato diferido puede traer otro corte.
   const esDia = responseData.periodo?.modo_ventas_dia === true;
+  const coincide = (base, c, fecha) => {
+    const corte = c.periodos?.fecha_corte_datos;
+    if (!fecha || !corte || String(fecha).slice(0, 10) !== String(corte).slice(0, 10)) return false;
+    return ['ventas', 'pax', 'cheques'].every(key => {
+      const a = base?.[key], b = c.actual?.[key];
+      if (![a, b].every(v => (typeof v === 'number' || (typeof v === 'string' && v.trim())) && Number.isFinite(Number(v)))) return false;
+      return key === 'ventas' ? Math.round(a * 100) === Math.round(b * 100) : Number(a) === Number(b);
+    });
+  };
+  const pendiente = base => ({
+    ...base, en_conciliacion: true, proyeccion: null, proyeccion_detalle: [],
+    proyeccion_metodo: null, proyeccion_confianza: null,
+    var_vs_mes_ant: null, var_vs_año_ant: null, var_pax_mes: null, var_pax_año: null,
+    var_cheques_mes: null, var_cheques_año: null, var_proy_vs_mes: null, var_proy_vs_año: null,
+    ventas_ant: null, ventas_año: null, cheques_ant: null, cheques_año: null, pax_ant: null, pax_año: null,
+  });
+  if (esDia && contrato && (responseData.periodo.fecha_operacion_multiple ||
+      responseData.unidades?.some(u => u.arrastre_pendiente) ||
+      !coincide(responseData.totales, contrato, responseData.periodo.fecha_operacion))) {
+    responseData.totales = pendiente(responseData.totales);
+    delete responseData._contrato_periodo;
+    contrato = null;
+  }
   const promediosDelPeriodo = (base, actual) => {
-    if (esDia) return {};
+    if (esDia) return { en_conciliacion: false };
     const hasActual = _hasActualMetrics(actual);
     return {
       pax_promedio: _pickPositiveAverage(actual.pax_promedio, base?.pax_promedio, hasActual),
@@ -293,7 +316,9 @@ export const aplicarContratoPeriodo = (responseData, contratoGeneral, contratosU
   responseData.unidades = (responseData.unidades || []).map((unidad) => {
     const key = unidad.unidad_negocio_codigo || unidad.unidad_negocio_id || unidad.id || unidad.server_id;
     const contratoUnidad = contratosUnidad[key]?.data || contratosUnidad[key] || null;
+    if (esDia && unidad.arrastre_pendiente) return pendiente(unidad);
     if (!contratoUnidad) return unidad;
+    if (esDia && !coincide(unidad, contratoUnidad, unidad.fecha_operacion || responseData.periodo.fecha_operacion)) return pendiente(unidad);
 
     const compInmediato = contratoUnidad.comparativos?.inmediato || {};
     const compAnual = contratoUnidad.comparativos?.anual || {};
