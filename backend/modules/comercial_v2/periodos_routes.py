@@ -583,6 +583,31 @@ def _consultar_resumen_comparativo_consolidado(
     return agregados, unidades_con_datos
 
 
+def _actual_operativo(fecha, unidades):
+    from modules.comercial_analytics.repository_operational import build_current_operation
+
+    codigos = {UnidadesService.resolver_codigo(u) or u for u in unidades}
+    if not codigos:
+        return None
+    corte = build_current_operation(allowed_unit_codes=sorted(codigos))
+    filas = corte["items"]
+    if (corte["fecha_operacion"] != fecha.isoformat()
+            or corte["unidades_sin_fecha_operativa"]
+            or len(filas) != len(codigos)
+            or {f["unidad_negocio_id"] for f in filas} != codigos
+            or any(not f.get("current_display_policy") or f.get("arrastre_pendiente")
+                   or f.get("stale") for f in filas)):
+        return None
+    total = corte["totales"]["operacion_estimada"]
+    ventas, pax, cheques = total["ventas"], total["pax"], total["cheques"]
+    return {
+        "ventas": ventas, "pax": pax, "cheques": cheques,
+        "pax_promedio": round(ventas / pax, 2) if pax else None,
+        "cheque_promedio": round(ventas / cheques, 2) if cheques else None,
+        "dias": 1, "unidades_con_datos": len(codigos),
+    }
+
+
 def construir_contrato_periodo_interno(
     *,
     modo: ModoPeriodo,
@@ -673,7 +698,13 @@ def construir_contrato_periodo_interno(
             unidades=unidades,
         )
 
+    operativo = None
     if modo is ModoPeriodo.VENTAS_DIA:
+        if usar_consolidado and periodos.actual.inicio == periodos.actual.fin:
+            operativo = _actual_operativo(periodos.actual.fin, unidades)
+            if operativo is not None:
+                actual = operativo
+                unidades_actuales = set(unidades)
         proyeccion = _proyectar_dia(
             fecha_actual=periodos.actual.fin,
             ventas_actuales=actual["ventas"],
@@ -789,6 +820,7 @@ def construir_contrato_periodo_interno(
             unidades_anuales,
         ),
         "trazabilidad": {
+            "fuente_actual": "Comercial_Ventas_Dia_Abiertas_v2" if operativo is not None else "vw_Comercial_KPIs_Diarios_v2_Runtime",
             "fuente": "vw_Comercial_KPIs_Diarios_v2_Runtime",
             "sql_vivo": False,
             "mongodb": False,
