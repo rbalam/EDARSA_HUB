@@ -57,6 +57,20 @@ ALLOWED_SQL_REFS = {
 }
 
 
+def test_sr_ticket_trace_readonly():
+    code = profiles.COMERCIAL_SR_TICKET_TRACE_V1
+    profile = caps.sql_readonly_profiles()[code]
+    assert profile.login_policy == "HRLectura" and profile.read_only
+    assert profile.source == "EDARSAHUB" and profile.bounded_contexts == ("COMERCIAL_ANALYTICS",)
+    assert profiles.is_allowed_readonly_audit_profile(code)
+    job = caps._sql_readonly_profile_audit_builder({"bounded_context": "COMERCIAL_ANALYTICS", "constraints": {"profile_code": code}})
+    assert job["actions"] == [] and job["checks"][0]["queries"] == list(profile.queries)
+    sql = profile.queries[1]["sql"]
+    assert len(sql) <= 4000 and "TOP (100)" in sql and "j.rn<=7" in sql
+    assert "MAX(d.ticket_total)" in sql and "SUM(d.ticket_total)" not in sql
+    assert "ticket_fecha_cierre" in sql and "cancelado_origen" in sql
+
+
 def test_sr_open_trace_is_readonly_bounded_and_aggregate_only():
     code = profiles.COMERCIAL_SR_OPEN_TRACE_V1
     assert profiles.is_allowed_readonly_audit_profile(code)

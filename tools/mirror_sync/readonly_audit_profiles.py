@@ -20,6 +20,7 @@ COMERCIAL_KPI_CATALOG_STATE_V1 = "comercial_kpi_catalog_state_v1"
 COMERCIAL_KPI_INTRADAY_PARITY_V1 = "COMERCIAL_KPI_INTRADAY_PARITY_V1"
 COMERCIAL_KPI_COMPARATIVOS_V1 = "COMERCIAL_KPI_COMPARATIVOS_V1"
 COMERCIAL_SR_OPEN_TRACE_V1 = "COMERCIAL_SR_OPEN_TRACE_V1"
+COMERCIAL_SR_TICKET_TRACE_V1 = "COMERCIAL_SR_TICKET_TRACE_V1"
 RH_WHATSAPP_OTP_SCHEMA_METADATA_V1 = "RH_WHATSAPP_OTP_SCHEMA_METADATA_V1"
 COMPRAS_CANONICAL_SCHEMA_METADATA = "COMPRAS_CANONICAL_SCHEMA_METADATA"
 
@@ -41,6 +42,7 @@ _ALLOWED = {
     COMERCIAL_KPI_CATALOG_STATE_V1,
     COMERCIAL_KPI_INTRADAY_PARITY_V1,
     COMERCIAL_KPI_COMPARATIVOS_V1,
+    COMERCIAL_SR_TICKET_TRACE_V1,
     COMERCIAL_SR_OPEN_TRACE_V1,
 }
 
@@ -162,6 +164,40 @@ FROM cortes c OUTER APPLY (
  SELECT COUNT_BIG(*) filas_runtime,SUM(d.ventas_total) ventas_runtime FROM dbo.vw_Comercial_KPIs_Diarios_v2_Runtime d
  WHERE d.unidad_negocio_pk=c.id AND d.fecha_operacion=c.dia
 ) r ORDER BY c.codigo,c.dia"""},
+            ],
+        }]
+    if name == COMERCIAL_SR_TICKET_TRACE_V1:
+        return [{
+            "type": "sql_readonly_audit", "source": "EDARSAHUB", "max_rows": 100,
+            "queries": [
+                {"name": "sr_ticket_identity", "sql": "SELECT DB_NAME() AS db_name,SUSER_SNAME() AS login_name,USER_NAME() AS db_user"},
+                {"name": "sr_ticket_dates", "sql": """WITH jornadas AS (
+ SELECT u.codigo, a.fecha_operacion dia, a.snapshot_timestamp marca,
+ a.tickets_cerrados_dia n, a.ventas_cerradas_dia monto,
+ ROW_NUMBER() OVER(PARTITION BY u.id ORDER BY a.fecha_operacion DESC,a.snapshot_timestamp DESC,a.id DESC) rn
+ FROM dbo.Unidades_Negocio u JOIN dbo.Comercial_Ventas_Dia_Abiertas_v2 a ON a.unidad_negocio_id=u.codigo
+ WHERE u.activo=1 AND UPPER(u.system_type) LIKE '%SOFT%' AND a.tickets_cerrados_dia>0
+), tickets AS (
+ SELECT j.codigo,j.dia,j.marca,j.n,j.monto,d.id_transaccion,d.numero_ticket,
+ MIN(d.ticket_fecha) apertura,MAX(d.ticket_fecha) ultima_apertura,
+ MIN(d.ticket_fecha_cierre) cierre,MAX(d.ticket_fecha_cierre) ultimo_cierre,
+ MIN(d.fecha_hora) primera_marca_detalle,MAX(d.fecha_hora) ultima_marca_detalle,
+ MIN(d.ticket_total) total_min,MAX(d.ticket_total) total_max,SUM(d.importe_neto) neto_lineas,
+ COUNT(d.numero_ticket) lineas
+ FROM jornadas j LEFT JOIN dbo.Comercial_Inteligencia_VentasDetalleProducto d
+ ON d.unidad_negocio_id=j.codigo AND d.fecha_operacion=j.dia AND ISNULL(d.activo,1)=1
+ AND d.es_kpi_valido=1 AND ISNULL(d.cancelado_origen,0)=0
+ WHERE j.rn<=7
+ GROUP BY j.codigo,j.dia,j.marca,j.n,j.monto,d.id_transaccion,d.numero_ticket
+)
+SELECT TOP (100) t.*,hist.otras_jornadas,COUNT(*) OVER() AS total_rows
+FROM tickets t OUTER APPLY (
+ SELECT COUNT(DISTINCT f.fecha_operacion) otras_jornadas FROM dbo.Comercial_Inteligencia_VentasDetalleProducto f
+ WHERE f.unidad_negocio_id=t.codigo AND f.id_transaccion=t.id_transaccion AND f.numero_ticket=t.numero_ticket
+ AND f.fecha_operacion>=DATEADD(day,-7,t.dia) AND f.fecha_operacion<t.dia
+ AND ISNULL(f.activo,1)=1 AND f.es_kpi_valido=1 AND ISNULL(f.cancelado_origen,0)=0
+) hist ORDER BY t.dia DESC,t.n,t.codigo,t.numero_ticket,t.id_transaccion"""},
+                {"name": "sr_ticket_date_fields", "sql": "SELECT name FROM sys.columns WHERE object_id=OBJECT_ID('dbo.Comercial_Inteligencia_VentasDetalleProducto') AND (name LIKE '%fecha%' OR name LIKE '%hora%' OR name LIKE '%corte%' OR name LIKE '%turno%' OR name LIKE '%comanda%') ORDER BY name"},
             ],
         }]
     if name == COMERCIAL_SR_OPEN_TRACE_V1:
