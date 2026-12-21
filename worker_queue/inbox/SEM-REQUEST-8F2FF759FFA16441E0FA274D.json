@@ -1,0 +1,98 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "COMERCIAL_KPI_COMPARATIVOS_V1 = \"COMERCIAL_KPI_COMPARATIVOS_V1\"",
+      "path": "tools/mirror_sync/readonly_audit_profiles.py",
+      "replacement": "COMERCIAL_KPI_COMPARATIVOS_V1 = \"COMERCIAL_KPI_COMPARATIVOS_V1\"\nCOMERCIAL_SR_OPEN_TRACE_V1 = \"COMERCIAL_SR_OPEN_TRACE_V1\"",
+      "source_sha256": "fe772e207ec9437cee938abe88caa834703699df6502d47327e0d863db0c4cb4",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    COMERCIAL_KPI_COMPARATIVOS_V1,",
+      "path": "tools/mirror_sync/readonly_audit_profiles.py",
+      "replacement": "    COMERCIAL_KPI_COMPARATIVOS_V1,\n    COMERCIAL_SR_OPEN_TRACE_V1,",
+      "source_sha256": "09a184dfa850910f126dd0d6e9a76e8c6917877da8fe2db82338de75fade45d9",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    if name == COMERCIAL_KPI_INTRADAY_PARITY_V1:",
+      "path": "tools/mirror_sync/readonly_audit_profiles.py",
+      "replacement": "    if name == COMERCIAL_SR_OPEN_TRACE_V1:\n        # Sólo referencias internas. El detalle de producto no acredita un corte por folio.\n        return [{\n            \"type\": \"sql_readonly_audit\",\n            \"source\": \"EDARSAHUB\",\n            \"max_rows\": 100,\n            \"queries\": [\n                {\"name\": \"comercial_sr_trace_identity\",\n                 \"sql\": \"SELECT DB_NAME() AS database_name,SUSER_SNAME() AS login_name,USER_NAME() AS database_user\"},\n                {\n                    \"name\": \"comercial_sr_trace_scope\",\n                    \"sql\": (\n                        \"WITH ranked AS ( \"\n                        \"SELECT a.unidad_negocio_id AS unidad,a.fecha_operacion AS dia,a.snapshot_timestamp AS marca, \"\n                        \"a.tickets_abiertos,a.pax_abiertos,a.ventas_abiertas,a.tickets_cerrados_dia, \"\n                        \"a.detalle_abiertas_json AS detalle, \"\n                        \"DENSE_RANK() OVER(PARTITION BY a.unidad_negocio_id ORDER BY a.fecha_operacion DESC) AS jornada, \"\n                        \"ROW_NUMBER() OVER(PARTITION BY a.unidad_negocio_id,a.fecha_operacion ORDER BY a.snapshot_timestamp DESC,a.id DESC) AS rn \"\n                        \"FROM dbo.Comercial_Ventas_Dia_Abiertas_v2 a \"\n                        \"JOIN dbo.Unidades_Negocio u ON u.codigo=a.unidad_negocio_id AND u.activo=1 \"\n                        \"WHERE UPPER(a.sistema_origen) LIKE '%SOFT%' \"\n                        \"), muestra AS ( \"\n                        \"SELECT * FROM ranked WHERE rn=1 AND jornada<=7 AND tickets_abiertos>0 \"\n                        \") \"\n                        \"SELECT TOP (100) m.unidad,m.dia,m.marca,m.tickets_abiertos,m.pax_abiertos,m.ventas_abiertas, \"\n                        \"m.tickets_cerrados_dia,ISJSON(m.detalle) AS json_valido, \"\n                        \"k.filas_kpi,k.con_corte,k.tickets_kpi,k.ventas_kpi,COUNT(*) OVER() AS total_rows \"\n                        \"FROM muestra m \"\n                        \"OUTER APPLY ( \"\n                        \"SELECT COUNT(*) AS filas_kpi,MAX(CAST(b.es_corte_cerrado AS int)) AS con_corte, \"\n                        \"SUM(b.tickets_total) AS tickets_kpi,SUM(b.ventas_total) AS ventas_kpi \"\n                        \"FROM dbo.Comercial_KPIs_Diarios_v2 b \"\n                        \"JOIN dbo.Unidades_Negocio u ON u.id=b.unidad_negocio_pk \"\n                        \"WHERE u.codigo=m.unidad AND b.fecha_operacion=m.dia \"\n                        \"AND ISNULL(b.activo,1)=1 AND ISNULL(b.es_demo,0)=0 \"\n                        \") k ORDER BY m.dia DESC,m.unidad \"\n                    ),\n                },\n                {\n                    \"name\": \"comercial_sr_trace_open_days\",\n                    \"sql\": (\n                        \"WITH ranked AS ( \"\n                        \"SELECT a.unidad_negocio_id AS unidad,a.fecha_operacion AS dia,a.snapshot_timestamp AS marca, \"\n                        \"a.tickets_abiertos,a.pax_abiertos,a.ventas_abiertas,a.tickets_cerrados_dia, \"\n                        \"a.detalle_abiertas_json AS detalle, \"\n                        \"DENSE_RANK() OVER(PARTITION BY a.unidad_negocio_id ORDER BY a.fecha_operacion DESC) AS jornada, \"\n                        \"ROW_NUMBER() OVER(PARTITION BY a.unidad_negocio_id,a.fecha_operacion ORDER BY a.snapshot_timestamp DESC,a.id DESC) AS rn \"\n                        \"FROM dbo.Comercial_Ventas_Dia_Abiertas_v2 a \"\n                        \"JOIN dbo.Unidades_Negocio u ON u.codigo=a.unidad_negocio_id AND u.activo=1 \"\n                        \"WHERE UPPER(a.sistema_origen) LIKE '%SOFT%' \"\n                        \"), muestra AS ( \"\n                        \"SELECT * FROM ranked WHERE rn=1 AND jornada<=7 AND tickets_abiertos>0 \"\n                        \"), lineas AS ( \"\n                        \"SELECT m.unidad,m.dia,m.marca,NULLIF(TRIM(j.origen),'') AS origen,NULLIF(TRIM(j.numero),'') AS numero, \"\n                        \"TRY_CONVERT(datetime2,j.apertura,126) AS apertura,TRY_CONVERT(decimal(19,2),j.importe) AS importe, \"\n                        \"TRY_CONVERT(int,j.personas) AS personas,j.estado \"\n                        \"FROM muestra m CROSS APPLY OPENJSON(CASE WHEN ISJSON(m.detalle)=1 THEN m.detalle ELSE N'[]' END) \"\n                        \"WITH (origen nvarchar(200) '$.folio_origen',numero nvarchar(200) '$.folio', \"\n                        \"apertura nvarchar(64) '$.fecha_hora',importe nvarchar(50) '$.total_ticket', \"\n                        \"personas nvarchar(30) '$.pax',estado nvarchar(24) '$.estado_ticket') j \"\n                        \"), cuentas AS ( \"\n                        \"SELECT unidad,dia,marca,origen,MAX(numero) AS numero,MIN(apertura) AS hora, \"\n                        \"MAX(importe) AS monto,MAX(personas) AS pax, \"\n                        \"MAX(CASE WHEN estado='ABIERTA' AND origen IS NOT NULL AND origen<>'0' AND apertura IS NOT NULL \"\n                        \"AND importe IS NOT NULL AND personas IS NOT NULL THEN 0 ELSE 1 END) AS invalida, \"\n                        \"COUNT(DISTINCT apertura)+COUNT(DISTINCT importe)+COUNT(DISTINCT personas)+COUNT(DISTINCT numero) AS firmas \"\n                        \"FROM lineas GROUP BY unidad,dia,marca,origen \"\n                        \"), cotejo AS ( \"\n                        \"SELECT c.*,CASE WHEN c.invalida=1 OR c.firmas<>4 THEN 'AMBIGUA' \"\n                        \"WHEN d.exacto=1 THEN 'ID_Y_HORA' WHEN d.posible=1 THEN 'SOLO_REFERENCIA' \"\n                        \"ELSE 'SIN_COINCIDENCIA' END AS vinculo \"\n                        \"FROM cuentas c OUTER APPLY ( \"\n                        \"SELECT MAX(CASE WHEN d.id_transaccion=c.origen AND d.fecha_hora=c.hora THEN 1 ELSE 0 END) AS exacto, \"\n                        \"MAX(1) AS posible \"\n                        \"FROM dbo.Comercial_Inteligencia_VentasDetalleProducto d \"\n                        \"WHERE d.unidad_negocio_id=c.unidad AND d.fecha_operacion>=DATEADD(day,-1,c.dia) \"\n                        \"AND d.fecha_operacion<DATEADD(day,3,c.dia) AND ISNULL(d.activo,1)=1 AND d.es_kpi_valido=1 \"\n                        \"AND ISNULL(d.cancelado_origen,0)=0 AND UPPER(d.sistema_origen) LIKE '%SOFT%' \"\n                        \"AND (d.id_transaccion=c.origen OR d.numero_ticket=c.origen OR (c.numero<>'0' AND d.numero_ticket=c.numero)) \"\n                        \") d \"\n                        \") \"\n                        \"SELECT TOP (100) unidad,dia,marca,CAST(hora AS date) AS dia_apertura,vinculo,COUNT(*) AS grupos, \"\n                        \"MIN(hora) AS primera_apertura,MAX(hora) AS ultima_apertura, \"\n                        \"SUM(CASE WHEN vinculo<>'AMBIGUA' THEN monto END) AS bruto, \"\n                        \"SUM(CASE WHEN vinculo<>'AMBIGUA' THEN pax END) AS personas,COUNT(*) OVER() AS total_rows \"\n                        \"FROM cotejo GROUP BY unidad,dia,marca,CAST(hora AS date),vinculo ORDER BY dia DESC,unidad,dia_apertura,vinculo \"\n                    ),\n                },\n            ],\n        }]\n\n    if name == COMERCIAL_KPI_INTRADAY_PARITY_V1:",
+      "source_sha256": "61986dda268198ea3718fa383611a54f5d03da27bba4d4889abcf6bdef592bcf",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    COMERCIAL_KPI_INTRADAY_PARITY_V1,\n    COMERCIAL_KPI_COMPARATIVOS_V1,\n    build_readonly_audit_checks,",
+      "path": "backend/modules/worker_ingress/semantic_capabilities.py",
+      "replacement": "    COMERCIAL_SR_OPEN_TRACE_V1,\n    COMERCIAL_KPI_INTRADAY_PARITY_V1,\n    COMERCIAL_KPI_COMPARATIVOS_V1,\n    build_readonly_audit_checks,",
+      "source_sha256": "97639ac5ea7491dab0c1dd4d983cf0beaa23e8be6347748494a3b634a8cc06f1",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "register_sql_readonly_profile(\n    SqlReadonlyProfile(\n        profile_code=COMERCIAL_KPI_INTRADAY_PARITY_V1,",
+      "path": "backend/modules/worker_ingress/semantic_capabilities.py",
+      "replacement": "register_sql_readonly_profile(\n    SqlReadonlyProfile(\n        profile_code=COMERCIAL_SR_OPEN_TRACE_V1,\n        description=\"Aperturas de SoftRestaurant en las siete jornadas sincronizadas más recientes. Cruce agregado con detalle de D-1 a D+2. No certifica corte por folio.\",\n        bounded_contexts=(\"COMERCIAL_ANALYTICS\",),\n        source=\"EDARSAHUB\",\n        login_policy=\"HRLectura\",\n        read_only=True,\n        queries=tuple(build_readonly_audit_checks(COMERCIAL_SR_OPEN_TRACE_V1)[0][\"queries\"]),\n    )\n)\n\nregister_sql_readonly_profile(\n    SqlReadonlyProfile(\n        profile_code=COMERCIAL_KPI_INTRADAY_PARITY_V1,",
+      "source_sha256": "e396153eac7a2d8fabb0858a91fd4cd2dac5bed40e6d3617998f080411386f29",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "def test_intraday_parity_profile_allowlisted_sealed_and_select_only():",
+      "path": "backend/tests/test_comercial_kpi_intraday_parity_profile_contract.py",
+      "replacement": "def test_sr_open_trace_is_readonly_bounded_and_aggregate_only():\n    code = profiles.COMERCIAL_SR_OPEN_TRACE_V1\n    assert profiles.is_allowed_readonly_audit_profile(code)\n    profile = caps.sql_readonly_profiles()[code]\n    assert profile.read_only and profile.source == \"EDARSAHUB\"\n    assert profile.login_policy == \"HRLectura\"\n    assert profile.bounded_contexts == (\"COMERCIAL_ANALYTICS\",)\n    request = {\"bounded_context\": \"COMERCIAL_ANALYTICS\", \"constraints\": {\"profile_code\": code}}\n    compiled = caps._sql_readonly_profile_audit_builder(request)\n    assert compiled[\"actions\"] == []\n    checks = profiles.build_readonly_audit_checks(code)\n    assert len(checks) == 1 and checks[0][\"max_rows\"] == 100\n    assert compiled[\"checks\"][0][\"queries\"] == list(profile.queries)\n    assert len(profile.queries) == 3\n    _, scope, detail = profile.queries\n    for q in (scope, detail):\n        sql = q[\"sql\"]\n        assert len(sql) <= 4000 and sql.startswith(\"WITH \")\n        assert \"jornada<=7\" in sql and \"rn=1\" in sql\n        assert \"COUNT(*) OVER() AS total_rows\" in sql\n        assert \"SELECT TOP (100)\" in sql\n        assert not re.search(r\"\\b(?:NOLOCK|GETDATE|SYSDATETIME|GETUTCDATE)\\b\", sql, re.I)\n        assert set(re.findall(r\"dbo\\.(\\w+)\", sql)) <= {\n            \"Unidades_Negocio\", \"Comercial_Ventas_Dia_Abiertas_v2\",\n            \"Comercial_Inteligencia_VentasDetalleProducto\", \"Comercial_KPIs_Diarios_v2\",\n        }\n        output = sql.rsplit(\"SELECT TOP (100)\", 1)[-1].split(\" FROM \", 1)[0]\n        assert not re.search(r\"\\b(?:origen|numero|detalle_abiertas_json|cliente|vendedor|mesa)\\b\", output)\n    sql = detail[\"sql\"]\n    assert \"$.folio_origen\" in sql and \"$.fecha_hora\" in sql\n    assert \"GROUP BY unidad,dia,marca,origen\" in sql\n    assert \"d.unidad_negocio_id=c.unidad\" in sql and \"d.fecha_hora=c.hora\" in sql\n    assert \"SIN_COINCIDENCIA\" in sql and \"AMBIGUA\" in sql and \"SOLO_REFERENCIA\" in sql\n    assert \"ISJSON\" in sql and \"DATEADD(day,-1,c.dia)\" in sql and \"DATEADD(day,3,c.dia)\" in sql\n    assert \"d.es_kpi_valido=1\" in sql and \"d.cancelado_origen\" in sql\n    with pytest.raises(caps.SemanticCapabilityError):\n        caps._sql_readonly_profile_audit_builder(dict(request, bounded_context=\"RH\"))\n    with pytest.raises(caps.SemanticCapabilityError):\n        caps._sql_readonly_profile_audit_builder(dict(request, constraints={\"profile_code\": code, \"sql\": \"SELECT 1\"}))\n\n\ndef test_intraday_parity_profile_allowlisted_sealed_and_select_only():",
+      "source_sha256": "85a6f0002df761067a307efbe7d0f93e839be992e237b24e6f5c77016a709275",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-COMERCIAL-SR-ABIERTAS-TRAZABILIDAD-20261221-R1",
+  "checks": [
+    {
+      "paths": [
+        "tools/mirror_sync/readonly_audit_profiles.py",
+        "backend/modules/worker_ingress/semantic_capabilities.py",
+        "backend/tests/test_comercial_kpi_intraday_parity_profile_contract.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_comercial_kpi_intraday_parity_profile_contract.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-8F2FF759FFA16441E0FA274D",
+  "mode": "MUTATION",
+  "objective": "Trazabilidad de cuentas abiertas SoftRestaurant por fecha y unidad en Desarrollo. Registrar un perfil de lectura sellado en V4 para comparar folios internamente contra detalle sincronizado de EDARSAHUB y devolver solo agregados. No determina corte fiscal por coincidencia. Sin tocar Scheduler, POS, transacciones ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMERCIAL_ANALYTICS",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "COMERCIAL_ANALYTICS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
