@@ -1,0 +1,58 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 18,
+        "paths": [
+          "backend/tests/test_jarvis_conciliacion_comercial.py",
+          "backend/tests/test_p0_jarvis_worker_autonomous_continuity.py"
+        ],
+        "search_terms": [
+          "observar_intradia",
+          "validar_intradia",
+          "commercial_detail",
+          "conciliacion_jarvis",
+          "escalados_ahora",
+          "alerta",
+          "umbral",
+          "consecutivos",
+          "reincidencia",
+          "cheque_promedio",
+          "consumo_promedio",
+          "runtime",
+          "snapshot",
+          "frescura",
+          "pax",
+          "medianoche"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-E7DBCD7D989F5BF90927F93F",
+  "mode": "READ_ONLY",
+  "objective": "Comprobar en la suite registrada de JARVIS la cobertura de la detección comercial ante desacuerdos entre ventas, PAX, cheques, visualización y Runtime del 19 de diciembre. Identificar pruebas de umbral, repetición y escalamiento del expediente HO-COMERCIALANALY-JARVIS-C6425FD574B21599. Solo contratos de prueba. Conservar la revisión de código y las lecturas SQL existentes. Sin escrituras ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "JARVIS",
+    "conflict_domains": [
+      "JARVIS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
