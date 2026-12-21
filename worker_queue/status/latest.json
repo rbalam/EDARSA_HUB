@@ -4,25 +4,37 @@
   "branch": "Edarsahub_Desarrollo",
   "convergence_status": "SYNC",
   "development_sha": "45c72a3f23b68d8c4f80ec394dc5ef8c14f6dcad",
-  "generated_at_utc": "2026-12-21T15:15:03Z",
+  "generated_at_utc": "2026-12-21T15:16:39Z",
   "history": {
-    "done_total_local": 4602,
+    "done_total_local": 4604,
     "pending_total_local": 0,
     "processing_total_local": 0,
     "rejected_total_local": 1609,
-    "results_total_local": 3254
+    "results_total_local": 3256
   },
   "intake_sla_breached": false,
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 201,
+      "age_seconds": 4,
+      "job_id": "SEM-REQUEST-5ABA72FBBE44381EE4428DC5",
+      "reason": null,
+      "state": "RESULT_READY"
+    },
+    {
+      "age_seconds": 297,
       "job_id": "SEM-REQUEST-84146BE028FCC50F58982C4E",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 57,
+      "age_seconds": 63,
+      "job_id": "SEM-REQUEST-C27FFDBE725E92A1868020BA",
+      "reason": null,
+      "state": "RESULT_READY"
+    },
+    {
+      "age_seconds": 153,
       "job_id": "SEM-REQUEST-E7DBCD7D989F5BF90927F93F",
       "reason": null,
       "state": "RESULT_READY"
@@ -36,15 +48,15 @@
   "queue_done_local_recent": 0,
   "queue_pending": 0,
   "queue_rejected_recent": 0,
-  "queue_result_ready_recent": 2,
+  "queue_result_ready_recent": 4,
   "queue_running": 0,
   "remote_development_sha": "45c72a3f23b68d8c4f80ec394dc5ef8c14f6dcad",
   "runtime": {
     "current_job_id": null,
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-21T15:14:58Z",
-    "last_receive_utc": "2026-12-21T15:14:53Z",
-    "last_terminal_utc": "2026-12-21T15:14:06Z",
+    "last_cycle_utc": "2026-12-21T15:16:34Z",
+    "last_receive_utc": "2026-12-21T15:16:29Z",
+    "last_terminal_utc": "2026-12-21T15:16:35Z",
     "pid": "435448",
     "runtime_fingerprint": {
       "active_mcp_backend_tree_sha": "5eba80417d9cf8babf4fec47c242e2653125e9268baee29b08b5b9b27fd76fcd",
