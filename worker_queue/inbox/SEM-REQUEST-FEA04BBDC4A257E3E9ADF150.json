@@ -1,0 +1,78 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "def construir_contrato_periodo_interno(",
+      "path": "backend/modules/comercial_v2/periodos_routes.py",
+      "replacement": "def _actual_operativo(fecha, unidades):\n    from modules.comercial_analytics.repository_operational import build_current_operation\n\n    codigos = {UnidadesService.resolver_codigo(u) or u for u in unidades}\n    if not codigos:\n        return None\n    corte = build_current_operation(allowed_unit_codes=sorted(codigos))\n    filas = corte[\"items\"]\n    if (corte[\"fecha_operacion\"] != fecha.isoformat()\n            or corte[\"unidades_sin_fecha_operativa\"]\n            or len(filas) != len(codigos)\n            or {f[\"unidad_negocio_id\"] for f in filas} != codigos\n            or any(not f.get(\"current_display_policy\") or f.get(\"arrastre_pendiente\")\n                   or f.get(\"stale\") for f in filas)):\n        return None\n    total = corte[\"totales\"][\"operacion_estimada\"]\n    ventas, pax, cheques = total[\"ventas\"], total[\"pax\"], total[\"cheques\"]\n    return {\n        \"ventas\": ventas, \"pax\": pax, \"cheques\": cheques,\n        \"pax_promedio\": round(ventas / pax, 2) if pax else None,\n        \"cheque_promedio\": round(ventas / cheques, 2) if cheques else None,\n        \"dias\": 1, \"unidades_con_datos\": len(codigos),\n    }\n\n\ndef construir_contrato_periodo_interno(",
+      "source_sha256": "30d944554b1f13a487431092a699b211d6941d1e54a2daf7ea5217081f45acc0",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    if modo is ModoPeriodo.VENTAS_DIA:\n        proyeccion = _proyectar_dia(",
+      "path": "backend/modules/comercial_v2/periodos_routes.py",
+      "replacement": "    operativo = None\n    if modo is ModoPeriodo.VENTAS_DIA:\n        if usar_consolidado and periodos.actual.inicio == periodos.actual.fin:\n            operativo = _actual_operativo(periodos.actual.fin, unidades)\n            if operativo is not None:\n                actual = operativo\n                unidades_actuales = set(unidades)\n        proyeccion = _proyectar_dia(",
+      "source_sha256": "7897b9e5b8adbfa5b6e8bf479070561313b5a9311215d2cb98f0e80ab1f801a3",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "            unidades_inmediatas,\n            unidades_anuales,\n        ),\n        \"trazabilidad\": {\n            \"fuente\": \"vw_Comercial_KPIs_Diarios_v2_Runtime\",\n            \"sql_vivo\": False,\n            \"mongodb\": False,\n            \"unidades_rbac\": unidades,\n        },",
+      "path": "backend/modules/comercial_v2/periodos_routes.py",
+      "replacement": "            unidades_inmediatas,\n            unidades_anuales,\n        ),\n        \"trazabilidad\": {\n            \"fuente_actual\": \"Comercial_Ventas_Dia_Abiertas_v2\" if operativo is not None else \"vw_Comercial_KPIs_Diarios_v2_Runtime\",\n            \"fuente\": \"vw_Comercial_KPIs_Diarios_v2_Runtime\",\n            \"sql_vivo\": False,\n            \"mongodb\": False,\n            \"unidades_rbac\": unidades,\n        },",
+      "source_sha256": "daba4e947c765ccdba4ac1234f58f53a25150625897e51ff8b05404e9e20fb0b",
+      "type": "replace_text"
+    },
+    {
+      "content": "from datetime import date\nimport pytest\nfrom modules.comercial_v2 import periodos_routes as routes\nfrom modules.comercial_analytics import repository_operational as repo\n\n\n@pytest.mark.parametrize(\"caso\", [\"ok\", \"fecha\", \"scope\", \"arrastre\", \"incompleto\", \"stale\"])\ndef test_corte(monkeypatch, caso):\n    fecha = date(2026, 12, 21)\n    unidades = list(\"ABCDE\")\n    monkeypatch.setattr(routes.UnidadesService, \"resolver_codigo\", staticmethod(str))\n    filas = [dict(unidad_negocio_id=u, current_display_policy=\"CURRENT_OPERATION_DATE\")\n             for u in unidades]\n    if caso == \"scope\":\n        filas[0][\"unidad_negocio_id\"] = \"X\"\n    if caso == \"arrastre\":\n        filas[0][\"arrastre_pendiente\"] = {\"ventas\": 100}\n    if caso == \"incompleto\":\n        filas.pop()\n    if caso == \"stale\":\n        filas[0][\"stale\"] = True\n\n    def leer(*, allowed_unit_codes):\n        assert allowed_unit_codes == unidades\n        return dict(items=filas, unidades_sin_fecha_operativa=[],\n                    fecha_operacion=None if caso == \"fecha\" else fecha.isoformat(),\n                    totales={\"operacion_estimada\": dict(ventas=126689.80, pax=164, cheques=48)})\n\n    monkeypatch.setattr(repo, \"build_current_operation\", leer)\n    actual = routes._actual_operativo(fecha, unidades)\n    if caso != \"ok\":\n        assert actual is None\n        return\n    assert round(actual[\"ventas\"] - 82412.80, 2) == 39512 + 4765\n    assert actual[\"pax\"] == 164 and actual[\"cheques\"] == 48\n    assert actual[\"unidades_con_datos\"] == 5\n",
+      "path": "backend/tests/test_comercial_corte_operativo_p0.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-COMERCIAL-P0-CORTE-INTRADIA-20261221-R1",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/comercial_v2/periodos_routes.py",
+        "backend/tests/test_comercial_corte_operativo_p0.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_comercial_corte_operativo_p0.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-FEA04BBDC4A257E3E9ADF150",
+  "mode": "MUTATION",
+  "objective": "P0 transversal Comercial unificar ventas del día y base de proyección con operación sincronizada bajo RBAC. Desarrollo sin Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMERCIAL_ANALYTICS",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "COMERCIAL_ANALYTICS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
