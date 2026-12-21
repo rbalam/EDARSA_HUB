@@ -45,7 +45,7 @@ def _load_canonical_validate_readonly_sql():
 validate_readonly_sql = _load_canonical_validate_readonly_sql()
 
 SEALED_LAB_METADATA_POLICY_CODE = "SEALED_LAB_METADATA_ONLY"
-ALLOWED_LAB_SYSTEM_FAMILIES: frozenset[str] = frozenset({"SOFTRESTAURANT", "MANAGEMENTPRO"})
+ALLOWED_LAB_SYSTEM_FAMILIES: frozenset[str] = frozenset({"SOFTRESTAURANT", "MANAGEMENTPRO", "EDARSAHUB_QA"})
 DBA_AUTHORITY_DOMAIN = "SQL_CONNECTIONS_8OF10"
 _SYNTHETIC_ACTOR_EMAILS: frozenset[str] = frozenset({
     "worker@edarsahub.local",
@@ -573,6 +573,8 @@ def verify_lab_isolation_attestation(
         raise LabMetadataPolicyError("LAB_ATTESTATION_SYSTEM_FAMILY_MISMATCH")
     if not att.expected_server_name:
         raise LabMetadataPolicyError("LAB_ATTESTATION_SERVER_NAME_REQUIRED")
+    if att.system_family == "EDARSAHUB_QA" and att.expected_database != "EDARSAHUB_QA":
+        raise LabMetadataPolicyError("LAB_QA_DATABASE_REQUIRED")
     if not att.expected_database:
         raise LabMetadataPolicyError("LAB_ATTESTATION_DATABASE_REQUIRED")
     if att.expected_login != CANONICAL_READONLY_LOGIN:
@@ -764,6 +766,13 @@ def assert_canonical_server_record_is_isolated_lab(
     if not isinstance(server, Mapping):
         raise LabMetadataPolicyError("LAB_SERVER_RECORD_INVALID")
     sid = str(server.get("id") or "").strip().lower()
+    if attestation.system_family == "EDARSAHUB_QA":
+        if attestation.expected_database != "EDARSAHUB_QA" or server.get("database") != "EDARSAHUB_QA":
+            raise LabMetadataPolicyError("LAB_QA_DATABASE_REQUIRED")
+        if not server.get("host") or str(server.get("port", "")).strip() in {"", "8017", "8018"}:
+            raise LabMetadataPolicyError("LAB_QA_SQL_ENDPOINT_REQUIRED")
+        if server.get("active") not in (False, 0) or server.get("visible_en_operaciones") not in (False, 0):
+            raise LabMetadataPolicyError("LAB_QA_EXPLICIT_TECHNICAL_SCOPE_REQUIRED")
     if sid != attestation.server_id:
         raise LabMetadataPolicyError("LAB_CATALOG_SERVER_ID_MISMATCH")
 

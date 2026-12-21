@@ -4457,6 +4457,18 @@ register_sql_lab_metadata_profile(
 )
 
 
+register_sql_lab_metadata_profile(
+    SqlLabMetadataProfile(
+        profile_code="LAB_EDARSAHUB_QA_SCHEMA_METADATA_V1",
+        description="Solo metadatos de EDARSAHUB_QA con acreditación DBA vigente y revocable.",
+        bounded_contexts=("WORKER_CONTROL_PLANE", "SQL_CONNECTIONS_8OF10", "DBA_INFRA"),
+        system_family="EDARSAHUB_QA",
+        attestation=None,
+        queries=_SEALED_LAB_CATALOG_QUERIES,
+    )
+)
+
+
 def _sql_lab_metadata_profile_audit_builder(request: Mapping[str, Any]) -> dict[str, Any]:
     context = _g3_context(request)
     c = _g3_constraints(request, {"profile_code"})
