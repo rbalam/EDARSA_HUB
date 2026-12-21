@@ -821,7 +821,7 @@ def _reported_keyerror(checks):
     return hint
 
 
-def _current_worker_test(checks):
+def _current_worker_test(checks, *, archived_job=None):
     """Cross-check one unambiguous trace against current test code, never execute it."""
     import ast
 
@@ -844,6 +844,21 @@ def _current_worker_test(checks):
                         + r":([1-9]\d{0,5}): (?:in " + re.escape(name) + r"|KeyError)$", output)
     if len(set(frames)) != 1:
         return {"trace_scope": "NO_UNIQUE_FRAME"}
+    if archived_job is not None:
+        # Look only for syntax in a proposed change to the very same test file, never run the patch.
+        actions = archived_job.get("actions")
+        if not isinstance(actions, list) or len(actions) > 64:
+            return {"trace_change": "ACTIONS_UNAVAILABLE"}
+        matched = [a for a in actions if isinstance(a, dict)
+                   and a.get("path") in ("backend/tests/" + filename, "tests/" + filename)]
+        if len(matched) != 1:
+            return {"trace_change": "MULTIPLE_ACTIONS" if matched else "NO_DIRECT_PATH"}
+        texts = [matched[0][k] for k in ("content", "replacement", "new_text", "text")
+                 if isinstance(matched[0].get(k), str)]
+        if len(texts) != 1 or len(texts[0]) > MAX_BYTES:
+            return {"trace_change": "BODY_UNCONFIRMED"}
+        symbol = re.search(r"(?m)^[ \t]*(?:async[ \t]+)?def[ \t]+" + re.escape(name) + r"[ \t]*\(", texts[0])
+        return {"trace_change": "DEFINITION_TEXT_IN_PROPOSAL" if symbol else "NO_DEFINITION_TEXT"}
     line = int(frames[0])
     folder = ROOT / "backend" / "tests"
     path = folder / filename
@@ -1112,6 +1127,10 @@ def _archived_source_evidence(source, original):
         return {"archive_status": "SCOPE_UNVERIFIED"}
 
     info = {"archive_status": "MATCHED", "archive_location": name.upper()}
+    if original.get("status") == "GIT_TESTS_FAILED" and isinstance(original.get("checks"), list):
+        hint = _current_worker_test(original["checks"], archived_job=job)
+        if "trace_change" in hint:
+            info["trace_change"] = hint["trace_change"]
     if original.get("status") == "BLOCKED":
         key = "_worker_stale_requeue_count"
         seen = [r[key] for r in (envelope, job) if key in r]
@@ -1149,7 +1168,7 @@ def _requeue_audit(source, original, budget):
     name = source + ".json"
     key = name.encode("ascii")
     events = {"STALE_PROCESSING_REQUEUED": [], "STALE_PROCESSING_TERMINATED": []}
-    deferred = 0
+    deferred = before_requeue = between_events = 0
     try:
         size = log.stat().st_size
         take = min(size, budget["remaining"])
@@ -1175,6 +1194,10 @@ def _requeue_audit(source, original, budget):
                     return {"processing_audit": "UNVERIFIED"}
                 if event == "STALE_PROCESSING_DEFERRED_ACTIVE_OWNERSHIP":
                     deferred += 1
+                    if not events["STALE_PROCESSING_REQUEUED"]:
+                        before_requeue += 1
+                    elif not events["STALE_PROCESSING_TERMINATED"]:
+                        between_events += 1
                 if event not in events:
                     continue
                 at = control._parse_canonical_utc(row.get("at_utc"))
@@ -1198,9 +1221,97 @@ def _requeue_audit(source, original, budget):
     if end:
         out["terminal_file_age_seconds"] = end[0][1]
     if start and end:
+        out["deferrals_before_requeue_record"] = before_requeue
+        out["deferrals_between_records"] = between_events
         out["first_file_age_seconds"] = start[0][1]
         out["seconds_between_events"] = int((end[0][0] - start[0][0]).total_seconds())
     return out
+
+
+def _exact_history_references(targets):
+    """Find explicit reverse links beyond the latest 64 results. Never promote candidates."""
+    from itertools import islice
+    from tools.mirror_sync import worker_control_plane as control
+
+    if not targets:
+        return
+    for item in targets.values():
+        item["result_index"] = {"coverage": "UNAVAILABLE"}
+    if RESULTS_DIR.is_symlink() or RESULTS_DIR.parent.is_symlink() or not RESULTS_DIR.is_dir():
+        return
+    try:
+        files = list(islice(RESULTS_DIR.glob("*.json"), MAX_FILES + 1))
+    except OSError:
+        return
+    if len(files) > MAX_FILES:
+        for item in targets.values():
+            item["result_index"]["coverage"] = "FILE_LIMIT"
+        return
+
+    sources = {pair[1]: pair for pair in targets}
+    incidents = {pair[0]: pair for pair in targets}
+    counts = {pair: Counter() for pair in targets}
+    published = {pair: set() for pair in targets}
+    budget, checked, skipped, incomplete = 96 * MAX_BYTES, 0, 0, 0
+    for position, path in enumerate(sorted(files), 1):
+        job = path.stem
+        try:
+            if not SAFE_JOB_ID.fullmatch(job) or path.is_symlink() or not path.is_file():
+                skipped += 1
+                continue
+            size = path.stat().st_size
+            if size > MAX_BYTES or size > budget:
+                skipped += 1
+                continue
+            budget -= size
+            row = _safe_file(path, RESULTS_DIR)
+            if path.stat().st_size != size or row.get("job_id") != job:
+                skipped += 1
+                continue
+            checked += 1
+            inc, src = row.get("incident_id"), row.get("source_job_id")
+            a = incidents.get(inc) if isinstance(inc, str) else None
+            b = sources.get(src) if isinstance(src, str) else None
+            if not (a or b) or job in sources:
+                continue
+            if (row.get("production_touched") is not False or row.get("production_allowed", False) is not False
+                    or row.get("target_branch", control.DEV_BRANCH) != control.DEV_BRANCH):
+                counts[a or b]["excluded"] += 1
+                continue
+            if a != b:
+                for pair in (a, b):
+                    if pair:
+                        counts[pair]["partial_or_conflicting"] += 1
+                continue
+            counts[a]["exact"] += 1
+            if size > budget:
+                incomplete += 1
+                continue
+            budget -= size
+            result = _safe_terminal_payload(job)
+            if not result or result.get("job_id") != job or result.get("incident_id") != inc or result.get("source_job_id") != src:
+                counts[a]["unverified"] += 1
+                continue
+            if (result.get("production_allowed", False) is False and result.get("target_branch", control.DEV_BRANCH) == control.DEV_BRANCH
+                    and _published_repair_verified(result) and result.get("percent_complete") == 100 and result.get("blockers") == []):
+                published[a].add(_fingerprint(job))
+                if result.get("repair_job_id") not in (None, job) and control.automatic_repair_result_is_certified_successor(result):
+                    ref = result["repair_job_id"]
+                    if isinstance(ref, str) and SAFE_JOB_ID.fullmatch(ref) and ref not in sources:
+                        counts[a]["linked_followups"] += 1
+        except (OSError, ValueError, RecursionError, TypeError, OverflowError):
+            if checked + skipped == position:
+                incomplete += 1
+            else:
+                skipped += 1
+
+    for pair, item in targets.items():
+        view = {"coverage": "PARTIAL" if skipped or incomplete else "FILE_SNAPSHOT", "listed": len(files),
+                "checked": checked, "skipped": skipped, "validation_errors": incomplete, "exact": counts[pair]["exact"],
+                "published": len(published[pair]), **counts[pair]}
+        if len(published[pair]) == 1:
+            view["candidate_fingerprint"] = next(iter(published[pair]))
+        item["result_index"] = view
 
 
 def _history_links(pairs, candidates, source_refs, repair_references, learned, successor_refs=None) -> list[dict]:
@@ -1216,6 +1327,7 @@ def _history_links(pairs, candidates, source_refs, repair_references, learned, s
         automation = control.load_repair_automation_state()
     lessons = verified_knowledge_lessons(root) if not (root / "maintenance").is_symlink() else []
     links = []
+    exact_targets = {}
     recent_scopes = None
     audit_budget = {"remaining": 32 * MAX_BYTES}
     reverse = {pair: set() for pair in pairs}
@@ -1246,6 +1358,8 @@ def _history_links(pairs, candidates, source_refs, repair_references, learned, s
         )
         if item["source_failure_verified"]:
             incident_id, paths, signature, archive = context
+            if not repair and not _explicit_successor(reason) and isinstance(incident_id, str) and incident_id:
+                exact_targets[(incident_id, source)] = item
             item["diagnosis"] = _failure_evidence(original, paths, learned, automation)
             item["archive_evidence"] = _archived_source_evidence(source, original)
             if "PROCESSING_STALE_AFTER_SINGLE_REQUEUE" in item["diagnosis"].get("blocker_codes", ()):
@@ -1305,6 +1419,7 @@ def _history_links(pairs, candidates, source_refs, repair_references, learned, s
             item["reverse_count_in_window"] = len(hits)
             if len(hits) == 1:
                 item["reverse_candidate_fingerprint"] = next(iter(hits))
+    _exact_history_references(exact_targets)
     _mark_shared_candidates(links)
     return links
 

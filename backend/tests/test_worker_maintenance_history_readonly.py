@@ -678,6 +678,71 @@ def test_keyerror_context_rejects_free_text_ambiguous_and_truncated_traces():
     assert diagnose("No traceback") == {}
 
 
+def test_exact_reverse_history_uses_both_keys_and_never_certifies(tmp_path, monkeypatch):
+    from tools.mirror_sync import worker_control_plane as control
+    _mock_synthetic_canonical_result(monkeypatch)
+    monkeypatch.setattr(audit, "RESULTS_DIR", tmp_path)
+    inc, src = "PRIVATE-INC", "PRIVATE-SOURCE"
+    def inspect():
+        item = {"repair_terminal_certified": False, "successor_terminal_certified": False}
+        audit._exact_history_references({(inc, src): item})
+        assert "PRIVATE" not in json.dumps(item)
+        assert not item["repair_terminal_certified"] and not item["successor_terminal_certified"]
+        return item["result_index"]
+
+    def add(job, **changes):
+        row = dict(job_id=job, source_job_id=src, incident_id=inc, production_touched=False,
+                   status="INTEGRATED", certification="CERTIFIED", work_completion="COMPLETE",
+                   quality_gate="PASS", tests="PASS", blockers=[], percent_complete=100,
+                   reconciliation_status="RECONCILED_CERTIFIED", published_certification_verified=True,
+                   attestation_sha256="a" * 64, published_result_sha256="b" * 64)
+        _write(tmp_path, job + ".json", {**row, **changes})
+
+    add("PRIVATE-OLDER")
+    for n in range(68):
+        add("OTHER-" + str(n), source_job_id="OTHER-SOURCE", incident_id="OTHER-INC")
+    add(src)
+    add("PRIVATE-ONE-SIDE", incident_id=None)
+    add("PRIVATE-MIX", source_job_id="OTHER")
+    add("PRIVATE-BLOCKED", production_touched=True)
+    add("PRIVATE-BRANCH", target_branch="OTHER")
+    add("PRIVATE-PENDING", published_certification_verified=False)
+    result = inspect()
+    assert result["coverage"] == "FILE_SNAPSHOT" and result["checked"] == result["listed"] == 75
+    assert result["partial_or_conflicting"] == 2 and result["excluded"] == 2
+    assert result["exact"] == 2 and result["published"] == 1
+    assert result["candidate_fingerprint"] == audit._fingerprint("PRIVATE-OLDER")
+    monkeypatch.setattr(control, "automatic_repair_result_is_certified_successor", lambda row: True)
+    add("PRIVATE-FOLLOW", repair_job_id="PRIVATE-OLDER")
+    result = inspect()
+    assert result["linked_followups"] == 1 and result["published"] == 2
+    assert "candidate_fingerprint" not in result
+    (tmp_path / "PRIVATE-LINK.json").symlink_to(tmp_path / "PRIVATE-OLDER.json")
+    (tmp_path / "PRIVATE-BAD.json").write_text("{", encoding="utf-8")
+    result = inspect()
+    assert result["coverage"] == "PARTIAL" and result["skipped"] == 2
+    assert result["listed"] == result["checked"] + result["skipped"]
+    monkeypatch.setattr(audit, "MAX_BYTES", 32)
+    assert inspect()["coverage"] == "PARTIAL" and inspect()["published"] == 0
+    monkeypatch.setattr(audit, "MAX_FILES", 2)
+    assert inspect() == {"coverage": "FILE_LIMIT"}
+
+
+def test_archived_test_reference_is_a_hint_only():
+    checks = [{"type": "pytest", "status": "FAIL", "output":
+               "E    KeyError: 'private'\nbackend/tests/test_worker_sample.py:6: KeyError\n"
+               "FAILED backend/tests/test_worker_sample.py::test_example\n"}]
+    action = dict(path="backend/tests/test_worker_sample.py", replacement="def test_example():\n    pass")
+    def hint(actions):
+        return audit._current_worker_test(checks, archived_job={"actions": actions})
+    assert hint([action]) == {"trace_change": "DEFINITION_TEXT_IN_PROPOSAL"}
+    assert hint([dict(action, replacement="def test_example_other(): pass")]) == {"trace_change": "NO_DEFINITION_TEXT"}
+    assert hint([action, action]) == {"trace_change": "MULTIPLE_ACTIONS"}
+    assert hint([dict(action, path="tests/test_worker_other.py")]) == {"trace_change": "NO_DIRECT_PATH"}
+    assert hint([dict(action, text="private")]) == {"trace_change": "BODY_UNCONFIRMED"}
+    assert hint(None) == {"trace_change": "ACTIONS_UNAVAILABLE"}
+
+
 def test_g12_archive_and_processing_events_are_scoped_to_original(tmp_path, monkeypatch):
     from tools.mirror_sync import worker_control_plane as control
 
@@ -731,6 +796,9 @@ def test_g12_archive_and_processing_events_are_scoped_to_original(tmp_path, monk
     view = inspect()
     assert view["seconds_between_events"] == 241 and view["terminal_file_age_seconds"] == 240
     assert view["deferred_events"] == 1 and "PRIVATE" not in json.dumps(view)
+    assert view["deferrals_before_requeue_record"] == 0 and view["deferrals_between_records"] == 1
+    write_events(deferred, deferred, first, last)
+    assert inspect()["deferrals_before_requeue_record"] == 2 and inspect()["deferrals_between_records"] == 0
     assert inspect(0)["processing_audit"] == "UNAVAILABLE"
     assert inspect(16)["processing_audit"] == "TAIL"
     write_events(first, first, last)
@@ -1051,6 +1119,11 @@ def test_g7_reconcile_certified_sample(tmp_path, monkeypatch):
     assert "PRIVATE-" not in json.dumps(report)
     assert len(batch) == 12
     assert batch[0]["source_failure_verified"] is True
+    update(0, repair_job_id=None)
+    projection = audit.collect(job)["history_reconciliation"][0]
+    assert projection["result_index"]["coverage"] == "FILE_SNAPSHOT"
+    assert projection["result_index"]["exact"] == 0 and projection["gap"] == "NO_EXPLICIT_LINK"
+    update(0, repair_job_id="PRIVATE-REPAIR")
     assert batch[0]["diagnosis"]["status"] == "FAILED"
     assert batch[0]["prior_repair_evidence"]["candidate_count"] == 0
     assert "diagnosis" not in batch[1] and "prior_repair_evidence" not in batch[1]
