@@ -1,0 +1,113 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "def _registry_source():",
+      "path": "tools/mirror_sync/sql_readonly_audit.py",
+      "replacement": "def _registry_runtime(env):\n    \"\"\"Resolve explicit SQL isolation labels without trusting a default or branch.\"\"\"\n    labels = set()\n    for name in (\"EDARSAHUB_ENV\", \"APP_ENV\", \"EDARSA_ENV\", \"ENVIRONMENT\"):\n        value = (env.get(name) or \"\").strip().lower()\n        if value:\n            labels.add(\"development\" if value == \"dev\" else value)\n    if len(labels) > 1:\n        raise ValueError(\"QA_REGISTRY_ENVIRONMENT_CONFLICT\")\n    return next(iter(labels), \"\")\n\n\ndef _registry_source():",
+      "source_sha256": "5715d3b9f8c7250a5b48ad81c6e62acd86a8c750fd841e9274869ab6dfe59bec",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    runtime = (env.get(\"EDARSAHUB_ENV\") or env.get(\"APP_ENV\") or \"\").lower()\n    if runtime not in (\"development\", \"preview\", \"dev\"):",
+      "path": "tools/mirror_sync/sql_readonly_audit.py",
+      "replacement": "    runtime = _registry_runtime(env)\n    if runtime not in (\"development\", \"preview\", \"dev\"):",
+      "source_sha256": "438c41f7c9fd95bb9ba629014aa9daaef6e78cfa732f89e54ea29d5888c6539e",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    runtime = (env.get(\"EDARSAHUB_ENV\") or env.get(\"APP_ENV\") or \"\").lower()\n    if key not in env and mount not in env:",
+      "path": "tools/mirror_sync/sql_readonly_audit.py",
+      "replacement": "    runtime = _registry_runtime(env)\n    if key not in env and mount not in env:",
+      "source_sha256": "e3c6623197b330b2131d08bbad52a77977aadd9d231179d8f21c72e491175a77",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    runtime = (env.get(\"EDARSAHUB_ENV\") or env.get(\"APP_ENV\") or \"\").lower()\n    if runtime not in (\"dev\", \"development\"):\n        raise ValueError(\"QA_REGISTRY_SOURCE_ENVIRONMENT_INVALID\")",
+      "path": "tools/mirror_sync/sql_readonly_audit.py",
+      "replacement": "    runtime = _registry_runtime(env)\n    if not runtime:\n        raise ValueError(\"QA_REGISTRY_ENVIRONMENT_MISSING\")\n    if runtime == \"preview\":\n        raise ValueError(\"QA_REGISTRY_PREVIEW_NOT_DEVELOPMENT\")\n    if runtime != \"development\":\n        raise ValueError(\"QA_REGISTRY_SOURCE_ENVIRONMENT_INVALID\")",
+      "source_sha256": "9f26d53de8863ca6a2247f7c85ee90b4daae8540e8777c41be2616f6af724ce4",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "or not evaluate_sql_dev_prod_isolation(operation_mode=\"READ_ONLY\", production_allowed=False).allowed):",
+      "path": "tools/mirror_sync/sql_readonly_audit.py",
+      "replacement": "or not evaluate_sql_dev_prod_isolation(\n                operation_mode=\"READ_ONLY\", production_allowed=False, runtime_env=runtime).allowed):",
+      "source_sha256": "77857b52df949edf23e352dcd60b974b4209afe232d98b41475b0f251b27fd85",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    (\"preview\", [], \"ENVIRONMENT_INVALID\"),",
+      "path": "backend/tests/test_qa_registry_exact_read.py",
+      "replacement": "    (\"preview\", [], \"PREVIEW_NOT_DEVELOPMENT\"),",
+      "source_sha256": "6830cf62dc3f8f8c2da3f92014525d2e5942038b97b15744443ac1d82622d732",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "def configure(monkeypatch):",
+      "path": "backend/tests/test_qa_registry_exact_read.py",
+      "replacement": "def configure(monkeypatch):\n    for label in (\"APP_ENV\", \"EDARSA_ENV\", \"ENVIRONMENT\"):\n        monkeypatch.delenv(label, raising=False)",
+      "source_sha256": "dde061746e93c42dd40acdb4707da8264c52b7f40e7b1228dc85be16f455aec1",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "def test_dba_private_route_profile():",
+      "path": "backend/tests/test_qa_registry_exact_read.py",
+      "replacement": "@pytest.mark.parametrize(\"label\", [\"EDARSAHUB_ENV\", \"APP_ENV\", \"EDARSA_ENV\", \"ENVIRONMENT\"])\ndef test_registry_alias_only(label, monkeypatch):\n    import os\n    configure(monkeypatch)\n    monkeypatch.delenv(\"EDARSAHUB_ENV\")\n    monkeypatch.setenv(label, \" DeV \")\n    child = dict(os.environ, EDARSAHUB_DBA_REGISTRY_HOST=\"10.0.0.4\")\n    audit._provision_dba_registry(child)\n    assert child[\"EDARSAHUB_SQL_HOST\"] == \"10.0.0.4\"\n    assert audit._registry_source() == (\"10.0.0.4\", \"10.0.0.8\")\n\n\n@pytest.mark.parametrize(\"labels,code\", [\n    ({}, \"ENVIRONMENT_MISSING\"),\n    ({\"APP_ENV\": \" \", \"ENVIRONMENT\": \"\"}, \"ENVIRONMENT_MISSING\"),\n    ({\"EDARSAHUB_ENV\": \"dev\", \"ENVIRONMENT\": \"production\"}, \"ENVIRONMENT_CONFLICT\"),\n    ({\"EDARSA_ENV\": \"development\", \"APP_ENV\": \"preview\"}, \"ENVIRONMENT_CONFLICT\"),\n    ({\"EDARSA_ENV\": \"staging\"}, \"ENVIRONMENT_INVALID\"),\n    ({\"ENVIRONMENT\": \"prod\"}, \"ENVIRONMENT_INVALID\"),\n])\ndef test_dba_environment_denied_before_provision(labels, code, monkeypatch):\n    bind = MagicMock()\n    monkeypatch.setattr(audit, \"_registry_cli_source\", bind)\n    with pytest.raises(ValueError, match=code):\n        audit._provision_dba_registry(labels)\n    bind.assert_not_called()\n\n\ndef test_registry_equivalent_labels():\n    assert audit._registry_runtime({\"EDARSA_ENV\": \"DEV\", \"APP_ENV\": \" development \"}) == \"development\"\n\n\ndef test_dba_private_route_profile():",
+      "source_sha256": "451ea453987b2452852c7e0663070cfda0ca8a9540d3b191b1c785066160f9c4",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-CP-DBA-QA-ENV-20261221-R9",
+  "checks": [
+    {
+      "paths": [
+        "tools/mirror_sync/sql_readonly_audit.py",
+        "backend/tests/test_qa_registry_exact_read.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_qa_registry_exact_read.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-BCF79AB6E68B7491D08649BF",
+  "mode": "MUTATION",
+  "objective": "PREP-WORKER_CONTROL-D1916A5C4239 R9 DBA Infra. Homologar señales explícitas del entorno del lector QA en Desarrollo para DOGHAUS 8017, rechazar ausencia y conflictos, conservar aislamiento y HRLectura. Sin 8018 ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
