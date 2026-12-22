@@ -1,0 +1,33 @@
+{
+  "base_sha": "a9da8cd1a186fe5bd2b1316893ef64f42aa6350b",
+  "blockers": [],
+  "candidate_sha": "4e1d998eb3839d4b0a0a5f9780cb9e701e891737",
+  "certification": "PENDING_AUDIT_EVIDENCE",
+  "completed_at_utc": "2026-12-22T02:51:21Z",
+  "development_sha": "4e1d998eb3839d4b0a0a5f9780cb9e701e891737",
+  "execution_base_sha": "a9da8cd1a186fe5bd2b1316893ef64f42aa6350b",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [
+    "backend/modules/comercial_v2/periodos_routes.py",
+    "backend/tests/test_comercial_proyeccion_turnos_r3.py",
+    "frontend/src/pages/Comercial.js",
+    "frontend/src/pages/TableroEjecutivo.js",
+    "frontend/src/pages/commercialPeriodContract.js",
+    "frontend/src/portal-inteligencia/pages/DashboardIA.jsx"
+  ],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-D84B00066010DD5BFD76FD59",
+  "percent_complete": 95,
+  "production_touched": false,
+  "published_at_utc": "2026-12-22T02:53:14Z",
+  "quality_gate": "PASS",
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-22T02:51:15Z",
+  "status": "INTEGRATED",
+  "summary_es": "ChatGPT envio cambios exactos; el Worker uso worktree aislado, writer lock y compare-and-swap remoto, publico solo fast-forward y certifico topology 0/0 sin merge, rebase ni force. Produccion no fue tocada.",
+  "tests": "PASS",
+  "work_completion": "PENDING_CERTIFICATION"
+}
