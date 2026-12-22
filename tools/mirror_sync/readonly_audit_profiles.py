@@ -464,6 +464,48 @@ FROM tickets t OUTER APPLY (
                     ),
                 },
                 {
+                    "name": "comercial_intraday_history_coverage",
+                    "sql": """WITH vig AS (
+ SELECT unidad_negocio_id u,MAX(CAST(fecha_operacion AS date)) corte
+ FROM dbo.Comercial_Ventas_Dia_Abiertas_v2 GROUP BY unidad_negocio_id
+), semanas AS (
+ SELECT v.u,v.corte,DATEADD(day,-7*n.num,v.corte) dia
+ FROM vig v CROSS JOIN (VALUES(1),(2),(3),(4),(5)) n(num)
+ WHERE v.corte IS NOT NULL
+), referencia AS (
+ SELECT v.u,v.corte,v.dia,SUM(k.ventas_total) ventas,SUM(k.tickets_total) tickets
+ FROM semanas v LEFT JOIN dbo.vw_Comercial_KPIs_Diarios_v2_Runtime k
+ ON k.unidad_negocio_id=v.u AND k.fecha_operacion=v.dia
+ GROUP BY v.u,v.corte,v.dia
+), folios AS (
+ SELECT r.u,r.dia,d.numero_ticket,MIN(d.fecha_hora) marca,SUM(d.importe_neto) neto,
+ MAX(d.ticket_total) total_ticket
+ FROM referencia r JOIN dbo.Comercial_Inteligencia_VentasDetalleProducto d
+ ON d.unidad_negocio_id=r.u AND d.fecha_operacion=r.dia
+ WHERE ISNULL(d.activo,1)=1 AND ISNULL(d.es_kpi_valido,1)=1
+ AND ISNULL(d.cancelado_origen,0)=0 AND d.numero_ticket IS NOT NULL
+ GROUP BY r.u,r.dia,d.numero_ticket
+), clasificados AS (
+ SELECT f.*,CASE WHEN EXISTS (SELECT 1 FROM dbo.Sistema_TurnosOperativosUnidad t
+ WHERE t.unidad_negocio_id=f.u AND t.activo=1 AND t.aplica_ventas_dia=1 AND
+ ((t.hora_fin>t.hora_inicio AND CAST(f.marca AS time)>=t.hora_inicio AND CAST(f.marca AS time)<t.hora_fin)
+ OR (t.cruza_medianoche=1 AND t.hora_fin<=t.hora_inicio AND
+ (CAST(f.marca AS time)>=t.hora_inicio OR CAST(f.marca AS time)<t.hora_fin))))
+ THEN 1 ELSE 0 END dentro FROM folios f
+)
+SELECT TOP (100) r.u unidad,r.corte,r.dia,r.ventas,r.tickets,COUNT(f.numero_ticket) folios_validos,
+ SUM(f.neto) neto_detalle,SUM(f.total_ticket) suma_cabeceras,
+ ROUND(SUM(f.neto),2)-ROUND(r.ventas,2) diferencia_neta,
+ COUNT(f.numero_ticket)-COUNT(f.marca) sin_marca,
+ SUM(CASE WHEN f.marca IS NOT NULL AND f.dentro=0 THEN 1 ELSE 0 END) fuera_turno_reloj,
+ SUM(CASE WHEN f.neto<0 THEN 1 ELSE 0 END) negativos,
+ SUM(CASE WHEN f.marca<r.dia OR f.marca>=DATEADD(day,2,r.dia) THEN 1 ELSE 0 END) fecha_atipica,
+ MIN(DATEDIFF(minute,r.dia,f.marca)) minuto_inicial,MAX(DATEDIFF(minute,r.dia,f.marca)) minuto_final,
+ COUNT(*) OVER() AS total_rows
+FROM referencia r LEFT JOIN clasificados f ON f.u=r.u AND f.dia=r.dia
+GROUP BY r.u,r.corte,r.dia,r.ventas,r.tickets ORDER BY r.u,r.dia DESC""",
+                },
+                {
                     "name": "comercial_intraday_metric_catalog",
                     "sql": (
                         "SELECT m.codigo,m.operacion,m.campo_base,m.numerador,m.denominador,m.version,"

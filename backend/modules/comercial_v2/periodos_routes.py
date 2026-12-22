@@ -615,7 +615,7 @@ def _perfil_intradia(historia):
     from modules.comercial_analytics.repository_tickets import DETAIL_TABLE
     from .repository_readonly import _sql_quote
 
-    fechas = {dia for serie in historia.values() for dia, _ in serie[:3]}
+    fechas = {dia for serie in historia.values() for dia, _ in serie}
     if not fechas:
         return {}
     dias = ",".join(_sql_quote(_fecha_sql(date.fromisoformat(d))) for d in sorted(fechas))
@@ -675,6 +675,8 @@ def _ponderar_corte(codigo, muestras, perfil, fecha, ahora, turnos, pendiente):
                 dias.append(dia)
                 vendido += parcial
                 total += suma
+                if len(dias) == 3:
+                    break
     if len(dias) < 2:
         return Decimal(1) - Decimal(str(pendiente)), []
     return vendido / total, dias
@@ -722,7 +724,7 @@ def _proyeccion_por_turnos(fecha, operaciones):
             suma += importe
             if muestras:
                 peso, dias_perfil = _ponderar_corte(
-                    codigo, muestras, perfil, fecha, ahora, meta["turnos"], pendiente)
+                    codigo, historia[codigo], perfil, fecha, ahora, meta["turnos"], pendiente)
                 meta_corte = (max(Decimal(0), promedio) * peso).quantize(
                     Decimal("0.01"), rounding=ROUND_HALF_UP)
                 acumulado += meta_corte

@@ -26,9 +26,13 @@ EXPECTED_QUERIES = {
     "comercial_intraday_turnos_and_freshness",
     "comercial_intraday_closed_and_projection_parity",
     "comercial_intraday_metric_catalog",
+    "comercial_intraday_history_coverage",
 }
 
 ALLOWED_SQL_REFS = {
+    "semanas", "referencia", "folios", "clasificados",
+    "dbo.Comercial_Inteligencia_VentasDetalleProducto",
+    "dbo.Sistema_TurnosOperativosUnidad",
     "sys.objects",
     "targets",
     "unidades",
@@ -129,7 +133,10 @@ def test_intraday_parity_profile_allowlisted_sealed_and_select_only():
     assert check["max_rows"] == 100
 
     queries = check["queries"]
-    assert len(queries) == 6
+    assert len(queries) == 7
+    audit = next(q["sql"] for q in queries if q["name"] == "comercial_intraday_history_coverage")
+    assert "MAX(d.ticket_total)" in audit and "SUM(d.ticket_total)" not in audit
+    assert "TOP (100)" in audit and "fuera_turno_reloj" in audit and "diferencia_neta" in audit
     assert {q["name"] for q in queries} == EXPECTED_QUERIES
 
     forbidden_kw = re.compile(

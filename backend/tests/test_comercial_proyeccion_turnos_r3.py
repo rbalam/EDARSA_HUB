@@ -77,3 +77,28 @@ def test_ponderacion_integrada_por_ticket(monkeypatch):
     assert r["por_unidad"]["A"]["fechas_perfil"] == [dia.isoformat() for dia in dias]
     bloques.clear()
     assert rutas._proyeccion_por_turnos(d, {"A": {"ventas": 48}})["proyeccion_al_corte"] == 50
+
+    # R8: tres jornadas recientes inválidas, dos anteriores conciliadas.
+    dias = [date.fromordinal(d.toordinal()-7*n) for n in range(1,6)]
+    diario[:] = [dict(unidad_negocio_id="A", fecha_operacion=dia, ventas=100) for dia in dias]
+    bloques.extend(dict(unidad_negocio_id="A", fecha_operacion=dia, minuto=m, neto=v, minimo=v)
+                   for dia in dias for m,v in ((780,30),(1200,70)))
+    bloques[0]["neto"] = 29
+    bloques[2]["minuto"] = 1020
+    bloques[4]["minuto"] = None
+    def consulta(q):
+        if "WITH tickets" in q:
+            assert all(dia.isoformat() in q for dia in dias)
+            return bloques
+        return diario
+    monkeypatch.setattr(rutas, "_execute_readonly_query", consulta)
+    def calcular():
+        return rutas._proyeccion_por_turnos(d, {"A": {"ventas": 48}})["por_unidad"]["A"]
+    resultado = calcular()
+    assert resultado["fechas_perfil"] == [dia.isoformat() for dia in dias[3:]]
+    assert resultado["proyeccion_al_corte"] == 30
+    bloques[6]["minimo"] = -1
+    assert calcular()["fechas_perfil"] == []
+    for fila in bloques:
+        fila.update(minuto=780, neto=50, minimo=50)
+    assert calcular()["fechas_perfil"] == [dia.isoformat() for dia in dias[:3]]
