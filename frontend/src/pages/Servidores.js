@@ -2375,14 +2375,14 @@ const Servidores = () => {
     }
   };
 
-  const addApiAssignment = async (existing = null) => {
+  const addApiAssignment = async (existing = null, fromSave = false) => {
     const companyId = existing ? String(existing.empresa_id) : selectedApiUnitId;
     const hasOperationalTarget = Boolean(businessUnitId || selectedBranchId);
     if (savingApiAssignment || !editingApi?.id || !companyId || (existing && !hasOperationalTarget)) return;
     if (!existing && apiAssignments.some(item => String(item.empresa_id) === selectedApiUnitId)) return;
     setSavingApiAssignment(true);
     try {
-      await api.post(`/api-connections/${editingApi.id}/assignments`, {
+      const written = await api.post(`/api-connections/${editingApi.id}/assignments`, {
         empresa_id: Number(companyId),
         ...(businessUnitId ? { unidad_negocio_id: businessUnitId } : {}),
         ...(selectedBranchId ? { sucursal_id: Number(selectedBranchId) } : {}),
@@ -2390,6 +2390,26 @@ const Servidores = () => {
         prioridad: existing?.prioridad || 1,
         es_principal: existing?.es_principal ?? true
       });
+      if (written.data?.success === false) throw new Error('ASSIGNMENT_REJECTED');
+      const readback = await api.get(`/api-connections/${editingApi.id}/assignments`);
+      const rows = readback.data?.data;
+      const saved = written.data?.data;
+      const unit = businessUnits.find(u => String(u.id) === businessUnitId);
+      const branch = eligibleBranches.find(b => String(b.sucursal_id) === selectedBranchId);
+      const origin = String(unit?.origen ?? branch?.sucursal_origen_id ?? saved?.codigo_sucursal_sistema ?? '').trim();
+      const targetName = String(unit?.nombre || saved?.nombre_sucursal_sistema || branch?.sucursal_nombre || '').trim();
+      const matches = Array.isArray(rows) ? rows.filter(row =>
+        String(row.empresa_id) === String(companyId) &&
+        String(row.servidor_id).toLowerCase() === String(editingApi.id).toLowerCase() &&
+        row.rol_conexion === (existing?.rol_conexion || 'VENTAS_DIA_API_LOCAL') &&
+        (saved?.assignment_id == null || String(row.assignment_id) === String(saved.assignment_id))
+      ) : [];
+      if (readback.data?.success === false || matches.length !== 1 ||
+          (hasOperationalTarget && (origin
+            ? String(matches[0].codigo_sucursal_sistema ?? '').trim() !== origin
+            : !targetName || String(matches[0].nombre_sucursal_sistema ?? '').trim() !== targetName))) {
+        throw new Error('ASSIGNMENT_NOT_CONFIRMED');
+      }
       setSelectedApiUnitId('');
       await Promise.all([
         loadApiAssignments(editingApi.id),
@@ -2397,9 +2417,11 @@ const Servidores = () => {
         loadCatalogoOrganizacional()
       ]);
       await loadServers();
-      toast.success(existing ? 'Unidad / sucursal vinculada a la empresa' : 'Empresa asignada');
+      if (!fromSave) toast.success(existing ? 'Unidad / sucursal vinculada a la empresa' : 'Empresa asignada');
+      return true;
     } catch (error) {
       logger.error('Error asignando unidad:', formatSafeLogSummary(error));
+      if (fromSave) return false;
       toast.error(error.response?.status === 409
         ? formatSafeConnectionError(error, 'Verifica que la sucursal corresponda a esta empresa y que la asignación siga vacía.')
         : formatSafeConnectionError(error, 'No se pudo guardar la asignación'));
@@ -5373,6 +5395,18 @@ const Servidores = () => {
                     tipo: String(apiFormData.tipo).trim(),
                   };
                   if (editingApi) {
+                    const pendingTarget = Boolean(businessUnitId || selectedBranchId);
+                    const candidates = apiAssignments.filter(row =>
+                      row.rol_conexion === 'VENTAS_DIA_API_LOCAL' && row.numero_sucursal_sistema == null &&
+                      !row.codigo_sucursal_sistema && !row.nombre_sucursal_sistema);
+                    const existingTarget = !selectedApiUnitId && pendingTarget && candidates.length === 1
+                      ? candidates[0] : null;
+                    if (pendingTarget && !selectedApiUnitId && !existingTarget) {
+                      const msg = 'Selecciona una empresa o pulsa Vincular unidad en la fila correspondiente antes de guardar.';
+                      setApiSaveError(msg);
+                      toast.error(msg);
+                      return;
+                    }
                     // Actualizar conexión existente (sin sobreescribir API Key si quedó en blanco)
                     if (!String(payload.api_key || '').trim()) {
                       delete payload.api_key;
@@ -5380,6 +5414,12 @@ const Servidores = () => {
                     const response = await api.put(`/api-connections/${editingApi.id}`, payload);
                     if (!response.data?.success) {
                       const msg = redactSecretPatterns(response.data?.message || 'No se pudo actualizar la conexión API.');
+                      setApiSaveError(msg);
+                      toast.error(msg);
+                      return;
+                    }
+                    if ((selectedApiUnitId || pendingTarget) && !(await addApiAssignment(existingTarget, true))) {
+                      const msg = 'Se actualizaron los datos de conexión, pero no se confirmó la asignación. Recarga las asignaciones antes de reintentar.';
                       setApiSaveError(msg);
                       toast.error(msg);
                       return;
@@ -5432,7 +5472,7 @@ const Servidores = () => {
                   setSavingApi(false);
                 }
               }}
-              disabled={savingApi}
+              disabled={savingApi || savingApiAssignment || loadingApiAssignments}
               className="bg-zinc-900 text-zinc-50 hover:bg-zinc-800"
               data-testid="submit-api-button"
             >

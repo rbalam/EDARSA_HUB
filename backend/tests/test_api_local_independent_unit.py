@@ -79,6 +79,13 @@ def test_separate_selection_and_permission():
     root = Path(__file__).resolve().parents[2]
     ui = (root / "frontend/src/pages/Servidores.js").read_text(encoding="utf8")
     assert 'id="api-business-unit"' in ui
+    edit = ui.split("const pendingTarget = Boolean(", 1)[1].split("// Crear nueva conexión", 1)[0]
+    assert edit.index("await addApiAssignment(existingTarget, true)") < edit.index("toast.success(")
+    assert "candidates.length === 1" in edit
+    assert "return;" in edit.split("await addApiAssignment(existingTarget, true)", 1)[1].split("toast.success(", 1)[0]
+    assign = ui.split("const addApiAssignment =", 1)[1].split("const removeApiAssignment", 1)[0]
+    assert assign.index("await api.post(") < assign.index("await api.get(") < assign.index("return true;")
+    assert "matches.length !== 1" in assign and "codigo_sucursal_sistema" in assign
     assert ui.count("unidad_negocio_id: businessUnitId") == 2
     code = (root / "backend/modules/api_connections/routes.py").read_text(encoding="utf8")
     route = code.split("async def test_query_by_connection(", 1)[1].split("@router.", 1)[0]
