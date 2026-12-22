@@ -1,0 +1,63 @@
+{
+  "base_sha": "edebfcb291788f6b01f5ccc8474ceb6e78632e7c",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_RESULT_DETAIL_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-22T04:08:13Z",
+  "execution_base_sha": "edebfcb291788f6b01f5ccc8474ceb6e78632e7c",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-C9B1525DA56C58407ED993B0",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-22T04:09:20Z",
+  "quality_gate": "PASS",
+  "result_detail_evidence": {
+    "checks": [
+      {
+        "blockers": [
+          "check_failed:sql_readonly_audit"
+        ],
+        "certification": "NOT_CERTIFIED",
+        "evidence_availability": {
+          "autonomous_engineering_evidence": "NOT_APPLICABLE",
+          "maintenance_history_evidence": "NOT_APPLICABLE",
+          "qa_stress_evidence": "NOT_APPLICABLE",
+          "repository_contract_evidence": "NOT_APPLICABLE",
+          "sql_readonly_evidence": "REJECTED_UNSAFE_OR_OVERSIZED",
+          "worker_result_semantic_evidence": "NOT_APPLICABLE"
+        },
+        "evidence_status": "REJECTED_UNSAFE_OR_OVERSIZED",
+        "evidence_truncated": false,
+        "failed_checks": [
+          {
+            "assertion_lines": [],
+            "output": "{\"error\": \"ValueError:QA_REGISTRY_SOURCE_ENVIRONMENT_INVALID\", \"status\": \"FAIL\"}",
+            "returncode": 2,
+            "status": "FAIL",
+            "type": "sql_readonly_audit"
+          }
+        ],
+        "files_changed": [],
+        "percent_complete": 0,
+        "production_touched": false,
+        "quality_gate": "FAIL",
+        "result_status": "BLOCKED",
+        "source_completed_at_utc": "2026-12-22T04:07:36Z",
+        "source_job_id": "SEM-REQUEST-0885DC3D7D818271703BB829",
+        "source_terminal": true,
+        "tests": "FAIL"
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-22T04:08:12Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
