@@ -57,39 +57,47 @@ def _query_evidence(conn, queries: list[dict[str, Any]], max_rows: int, *, targe
         evidence.append(row)
     return evidence
 
-def _registry_private_address(value):
+def _registry_private_address(value, *, stage):
     from ipaddress import IPv4Address, IPv4Network
+    if stage not in ("SOURCE", "TARGET", "DEV_PIN"):
+        raise ValueError("QA_REGISTRY_STAGE_INVALID")
+    prefix = "QA_REGISTRY_" + stage
+    if not str(value or "").strip():
+        raise ValueError(prefix + "_ADDRESS_MISSING")
     try:
         ip = IPv4Address(str(value))
     except ValueError:
-        raise ValueError("QA_REGISTRY_PRIVATE_ADDRESS_REQUIRED") from None
+        raise ValueError(prefix + "_IPV4_LITERAL_REQUIRED") from None
     if not any(ip in IPv4Network(net) for net in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")):
-        raise ValueError("QA_REGISTRY_PRIVATE_ADDRESS_REQUIRED")
+        raise ValueError(prefix + "_ADDRESS_NOT_PRIVATE")
     return str(ip)
 
 
 def _registry_source():
     import os
     from modules.agent_harness.sql_environment_isolation import evaluate_sql_dev_prod_isolation
+    from ipaddress import IPv4Address
     env = os.environ
+    host = _registry_private_address(env.get("EDARSAHUB_SQL_HOST"), stage="SOURCE")
+    dev = _registry_private_address(env.get("EDARSAHUB_DEV_REGISTRY_HOST", "").strip(), stage="DEV_PIN")
+    if host != dev:
+        raise ValueError("QA_REGISTRY_SOURCE_PIN_MISMATCH")
+    try:
+        production_ip = str(IPv4Address(env.get("EDARSAHUB_PRODUCTION_SQL_HOST", "").strip()))
+    except ValueError:
+        raise ValueError("QA_REGISTRY_PRODUCTION_REFERENCE_INVALID") from None
+    if host == production_ip:
+        raise ValueError("QA_REGISTRY_SHARED_SOURCE")
     runtime = (env.get("EDARSAHUB_ENV") or env.get("APP_ENV") or "").lower()
-    host = _registry_private_address(env.get("EDARSAHUB_SQL_HOST"))
-    prod = env.get("EDARSAHUB_PRODUCTION_SQL_HOST", "").strip()
-    dev = env.get("EDARSAHUB_DEV_REGISTRY_HOST", "").strip()
-    port = int(env.get("EDARSAHUB_SQL_PORT", "1433"))
-    if (runtime not in ("development", "preview", "dev") or not prod or host != dev
-            or not 1 <= port <= 65535 or port in (8017, 8018)
-            or env.get("EDARSAHUB_SQL_DATABASE") != "EDARSAHUB"
+    if runtime not in ("development", "preview", "dev"):
+        raise ValueError("QA_REGISTRY_SOURCE_ENVIRONMENT_INVALID")
+    raw_port = env.get("EDARSAHUB_SQL_PORT", "1433")
+    if not re.fullmatch(r"[0-9]{1,5}", raw_port) or not 1 <= int(raw_port) <= 65535 or int(raw_port) in (8017, 8018):
+        raise ValueError("QA_REGISTRY_SOURCE_PORT_INVALID")
+    if (env.get("EDARSAHUB_SQL_DATABASE") != "EDARSAHUB"
             or env.get("EDARSAHUB_SQL_USER") != "HRLectura"
             or not evaluate_sql_dev_prod_isolation(operation_mode="READ_ONLY", production_allowed=False).allowed):
         raise ValueError("QA_REGISTRY_SOURCE_NOT_VERIFIED")
-    from ipaddress import IPv4Address
-    try:
-        production_ip = str(IPv4Address(prod))
-    except ValueError:
-        raise ValueError("QA_REGISTRY_SOURCE_NOT_VERIFIED") from None
-    if host == production_ip:
-        raise ValueError("QA_REGISTRY_SHARED_SOURCE")
     return host, production_ip
 
 
@@ -113,7 +121,7 @@ def _isolated_qa_registry(queries):
     if item["truncated"] or len(item["rows"]) != 1:
         raise ValueError("QA_REGISTRY_NO_UNIQUE_TECHNICAL_RECORD")
     sid, address, port, db, active, visible, reader = item["rows"][0]
-    if (not SERVER_ID_RE.fullmatch(str(sid)) or _registry_private_address(address) in (host, prod)
+    if (not SERVER_ID_RE.fullmatch(str(sid)) or _registry_private_address(address, stage="TARGET") in (host, prod)
             or not str(port).isdigit() or not 1 <= int(port) <= 65535 or int(port) in (8017, 8018)
             or db != "EDARSAHUB_QA" or active != 0 or visible != 0 or reader != 1):
         raise ValueError("QA_REGISTRY_TARGET_REJECTED")

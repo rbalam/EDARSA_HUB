@@ -83,4 +83,30 @@ def test_registry_cli_import_without_repository_pythonpath(tmp_path):
         cwd=tmp_path, text=True, capture_output=True, timeout=45,
     )
     assert result.returncode == 2
-    assert json.loads(result.stdout)["error"].endswith("QA_REGISTRY_PRIVATE_ADDRESS_REQUIRED")
+    assert json.loads(result.stdout)["error"].endswith("QA_REGISTRY_SOURCE_ADDRESS_MISSING")
+
+
+@pytest.mark.parametrize("value,suffix", [
+    (None, "ADDRESS_MISSING"), ("qa.invalid", "IPV4_LITERAL_REQUIRED"),
+    ("192.0.2.1", "ADDRESS_NOT_PRIVATE"), ("127.0.0.1", "ADDRESS_NOT_PRIVATE"),
+])
+@pytest.mark.parametrize("stage", ["SOURCE", "TARGET", "DEV_PIN"])
+def test_private_route_stage_without_addresses(value, suffix, stage):
+    with pytest.raises(ValueError) as failed:
+        audit._registry_private_address(value, stage=stage)
+    assert str(failed.value) == "QA_REGISTRY_" + stage + "_" + suffix
+
+
+def test_target_denial_is_separate_from_source(monkeypatch):
+    configure(monkeypatch)
+    opener = MagicMock(return_value=nullcontext(MagicMock()))
+    monkeypatch.setattr(db, "readonly_sql_connection", opener)
+    row = ["11111111-2222-3333-4444-555555555555", "qa.invalid", 1433, "EDARSAHUB_QA", 0, 0, 1]
+    monkeypatch.setattr(audit, "_query_evidence", lambda *a: [{"rows": [row], "truncated": False}])
+    with pytest.raises(ValueError, match="^QA_REGISTRY_TARGET_IPV4_LITERAL_REQUIRED$"):
+        audit.execute_queries(queries())
+    opener.assert_called_once_with("default")
+    monkeypatch.setenv("EDARSAHUB_DEV_REGISTRY_HOST", "10.0.0.22")
+    with pytest.raises(ValueError, match="^QA_REGISTRY_SOURCE_PIN_MISMATCH$"):
+        audit.execute_queries(queries())
+    opener.assert_called_once_with("default")
