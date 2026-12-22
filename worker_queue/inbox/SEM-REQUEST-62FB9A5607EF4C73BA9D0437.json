@@ -1,0 +1,37 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "include_handoff_triage": true,
+        "target_handoff_id": "HO-CONEXIONESCOMU-WORKERCONTROLP-4F37E46B24DA0535"
+      },
+      "type": "autonomous_engineering_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-62FB9A5607EF4C73BA9D0437",
+  "mode": "READ_ONLY",
+  "objective": "Diagnóstico de solo lectura del handoff existente DOGHAUS 8017 para recuperar contrato documentado de asignación de ejecutor, preservar RBAC y evitar duplicidades. Sin 8018 ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
