@@ -135,7 +135,8 @@ def upsert_api_operational_assignment(
 
         cur.execute(
             """
-            SELECT TOP (1) EmpresaServidorID
+            SELECT TOP (1) EmpresaServidorID, Activo, NumeroSucursalSistema, CodigoSucursalSistema,
+                   NombreSucursalSistema, Prioridad, EsPrincipal, COUNT(*) OVER() AS coincidencias
             FROM dbo.Sistema_EmpresasServidores WITH (UPDLOCK, HOLDLOCK)
             WHERE EmpresaID = %s
               AND ServidorID = %s
@@ -148,7 +149,7 @@ def upsert_api_operational_assignment(
 
         if unidad_negocio_id is not None:
             # Resolve the origin inside this same transaction. Never move a unit or overwrite a mapping.
-            if existing or any(x is not None for x in (
+            if any(x is not None for x in (
                 numero_sucursal_sistema, codigo_sucursal_sistema, nombre_sucursal_sistema
             )):
                 raise ValueError("UNIT_MAPPING_CONFLICT")
@@ -167,6 +168,17 @@ def upsert_api_operational_assignment(
             matches = cur.fetchall()
             if len(matches) != 1 or matches[0]["empresa"] != int(empresa_id):
                 raise ValueError("UNIT_MAPPING_CONFLICT")
+            if existing:
+                # Complete only an empty active link. Preserve the existing role and ranking.
+                if (role != "VENTAS_DIA_API_LOCAL" or not existing.get("Activo")
+                        or existing.get("coincidencias") != 1
+                        or existing.get("NumeroSucursalSistema") is not None
+                        or any(str(existing.get(k) or "").strip() for k in (
+                            "CodigoSucursalSistema", "NombreSucursalSistema"))
+                        or not str(matches[0]["nombre"] or "").strip()):
+                    raise ValueError("UNIT_MAPPING_CONFLICT")
+                prioridad = existing["Prioridad"]
+                es_principal = existing["EsPrincipal"]
             codigo_sucursal_sistema = matches[0]["origen"]
             nombre_sucursal_sistema = matches[0]["nombre"]
 

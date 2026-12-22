@@ -50,6 +50,31 @@ def test_origin_from_locked_mapping(monkeypatch, company):
         conn.commit.assert_not_called()
 
 
+@pytest.mark.parametrize("change", [{}, {"Activo": 0}, {"coincidencias": 2},
+                                    {"NombreSucursalSistema": "Existente"},
+                                    {"NumeroSucursalSistema": 0}, {"CodigoSucursalSistema": "01"}])
+def test_complete_only_empty_assignment(monkeypatch, change):
+    conn = MagicMock()
+    cur = conn.cursor.return_value
+    cur.fetchone.side_effect = [{"id": SERVER}, {"EmpresaID": 6}, {
+        "EmpresaServidorID": 12, "Activo": 1, "coincidencias": 1,
+        "Prioridad": 3, "EsPrincipal": False, **change}]
+    cur.fetchall.return_value = [{"empresa": 6, "origen": "05", "nombre": "Local"}]
+    monkeypatch.setattr(repo, "open_validated_writer_connection", lambda: (conn, None))
+    def save():
+        return repo.upsert_api_operational_assignment(SERVER, empresa_id=6,
+            rol_conexion="VENTAS_DIA_API_LOCAL", unidad_negocio_id=UNIT)
+    if change:
+        with pytest.raises(ValueError, match="UNIT_MAPPING_CONFLICT"):
+            save()
+        conn.rollback.assert_called_once()
+        conn.commit.assert_not_called()
+    else:
+        assert save()["assignment_id"] == 12
+        assert cur.execute.call_args.args[1] == (None, "05", "Local", 3, 0, 12)
+        conn.commit.assert_called_once()
+
+
 def test_separate_selection_and_permission():
     root = Path(__file__).resolve().parents[2]
     ui = (root / "frontend/src/pages/Servidores.js").read_text(encoding="utf8")

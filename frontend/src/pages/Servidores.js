@@ -2347,24 +2347,27 @@ const Servidores = () => {
     }
   };
 
-  const addApiAssignment = async () => {
-    if (!editingApi?.id || !selectedApiUnitId) return;
-    if (apiAssignments.some(item => String(item.empresa_id) === selectedApiUnitId)) return;
+  const addApiAssignment = async (existing = null) => {
+    const companyId = existing ? String(existing.empresa_id) : selectedApiUnitId;
+    if (!editingApi?.id || !companyId || (existing && !businessUnitId)) return;
+    if (!existing && apiAssignments.some(item => String(item.empresa_id) === selectedApiUnitId)) return;
     try {
       await api.post(`/api-connections/${editingApi.id}/assignments`, {
-        empresa_id: Number(selectedApiUnitId),
+        empresa_id: Number(companyId),
         ...(businessUnitId ? { unidad_negocio_id: businessUnitId } : {}),
         rol_conexion: 'VENTAS_DIA_API_LOCAL',
         prioridad: 1,
         es_principal: true
       });
       setSelectedApiUnitId('');
-      await loadApiAssignments(editingApi.id);
+      await Promise.all([loadApiAssignments(editingApi.id), loadBusinessUnits(editingApi.id)]);
       await loadServers();
-      toast.success('Empresa asignada');
+      toast.success(existing ? 'Unidad vinculada a la empresa' : 'Empresa asignada');
     } catch (error) {
       logger.error('Error asignando unidad:', formatSafeLogSummary(error));
-      toast.error(formatSafeConnectionError(error, 'No se pudo asignar la empresa'));
+      toast.error(error.response?.status === 409
+        ? 'Verifica que la sucursal corresponda a esta empresa y que la asignación siga vacía.'
+        : formatSafeConnectionError(error, 'No se pudo guardar la asignación'));
     }
   };
 
@@ -4810,11 +4813,11 @@ const Servidores = () => {
                         </Select>
                         <p className="text-xs text-zinc-500" role="status">
                           {businessUnitError || (!businessUnits.length
-                            ? 'No hay unidades activas autorizadas para esta conexión. Revisa el catálogo de unidades.'
-                            : 'La unidad se valida al probar la consulta y al asignar una empresa nueva. No filtra las filas de la consulta.')}
+                            ? 'No hay unidades disponibles. Verifica que la unidad esté activa y vinculada a esta conexión y que tengas acceso.'
+                            : 'Para una empresa ya asignada, selecciona la unidad y pulsa Vincular unidad en la fila de la empresa.')}
                         </p>
-                        {businessUnitError && (
-                          <Button type="button" variant="outline" onClick={() => loadBusinessUnits(editingApi.id)}>Reintentar</Button>
+                        {(businessUnitError || !businessUnits.length) && (
+                          <Button type="button" variant="outline" onClick={() => Promise.all([loadBusinessUnits(editingApi.id), loadApiAssignments(editingApi.id)])}>Actualizar catálogo</Button>
                         )}
                       </div>
                       <Label>Empresa</Label>
@@ -4837,7 +4840,7 @@ const Servidores = () => {
                         <Button
                           type="button"
                           variant="outline"
-                          onClick={addApiAssignment}
+                          onClick={() => addApiAssignment()}
                           disabled={!selectedApiUnitId}
                         >
                           <Plus className="h-4 w-4 mr-1" />
@@ -4863,6 +4866,18 @@ const Servidores = () => {
                                   <span className="block">Unidad asignada · {assignment.nombre_sucursal_sistema}</span>
                                 )}
                               </p>
+                              {assignment.rol_conexion === 'VENTAS_DIA_API_LOCAL' &&
+                                assignment.numero_sucursal_sistema == null &&
+                                !assignment.codigo_sucursal_sistema && !assignment.nombre_sucursal_sistema && (
+                                <div className="mt-1">
+                                  <p className="text-xs text-zinc-600">Empresa asignada · Falta vincular unidad</p>
+                                  <Button type="button" size="sm" variant="outline"
+                                    disabled={!businessUnitId || testingQuery}
+                                    onClick={() => addApiAssignment(assignment)}>
+                                    Vincular unidad
+                                  </Button>
+                                </div>
+                              )}
                             </div>
                             <Button
                               type="button"
