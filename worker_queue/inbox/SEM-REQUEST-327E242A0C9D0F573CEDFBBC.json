@@ -1,0 +1,118 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "                       DATEDIFF(minute, CAST(fecha_operacion AS date), MIN(fecha_hora)) AS minuto,",
+      "path": "backend/modules/comercial_v2/periodos_routes.py",
+      "replacement": "                       DATEDIFF(minute, CAST(fecha_operacion AS date),\n                           CASE WHEN MIN(sistema_origen)<>MAX(sistema_origen) THEN NULL\n                            WHEN MAX(sistema_origen)='MPRO' THEN\n                            CASE WHEN MIN(ticket_fecha)<>MAX(ticket_fecha) THEN NULL\n                            WHEN MIN(ticket_fecha)>=CAST(fecha_operacion AS date) AND CAST(MIN(ticket_fecha) AS time)<>'00:00:00' THEN MIN(ticket_fecha)\n                            WHEN MIN(ticket_fecha_alta)>=CAST(fecha_operacion AS date) AND MIN(ticket_fecha_alta)=MAX(ticket_fecha_alta)\n                            AND CAST(MIN(ticket_fecha_alta) AS time)<>'00:00:00'\n                            AND (MIN(ticket_fecha) IS NULL OR (CAST(MIN(ticket_fecha) AS time)='00:00:00' AND CAST(MIN(ticket_fecha) AS date)=CAST(MIN(ticket_fecha_alta) AS date)))\n                            THEN MIN(ticket_fecha_alta) END\n                            WHEN MIN(fecha_hora)=MAX(fecha_hora) AND\n (MIN(fecha_hora)>=CAST(fecha_operacion AS date) OR\n (MAX(sistema_origen)='SOFTRESTAURANT' AND MIN(ticket_fecha)=MIN(fecha_hora)\n AND MAX(ticket_fecha)=MIN(fecha_hora) AND MIN(ticket_fecha_cierre)=MAX(ticket_fecha_cierre)\n AND MIN(ticket_fecha_cierre)>=CAST(fecha_operacion AS date) AND MAX(ticket_fecha_cierre)<DATEADD(day,2,CAST(fecha_operacion AS date))))\n THEN MIN(fecha_hora) END) AS minuto,",
+      "source_sha256": "597e12867a666e3547f28c2e69f0e32ad41602a9186bdcc7e43b1b84600ab91a",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "        suma = parcial = Decimal(0)\n        for fila in bloques:",
+      "path": "backend/modules/comercial_v2/periodos_routes.py",
+      "replacement": "        suma = parcial = previas = Decimal(0)\n        for fila in bloques:",
+      "source_sha256": "09b2e3c96eea6c425d44c2aade688603f1f29c3f8e28d294a1ec8c6bef5c0d34",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "            instante = base + timedelta(minutes=int(minuto))\n            if not any(a <= instante < b for a, b in tramos):\n                break\n            importe = Decimal(str(fila[\"neto\"]))",
+      "path": "backend/modules/comercial_v2/periodos_routes.py",
+      "replacement": "            importe = Decimal(str(fila[\"neto\"]))\n            # Las cuentas previas concilian el día contable, pero no prueban consumo en un turno.\n            if minuto < 0:\n                previas += importe\n                continue\n            instante = base + timedelta(minutes=int(minuto))\n            if not any(a <= instante < b for a, b in tramos):\n                break",
+      "source_sha256": "b5ba986c2eb5749c6ac32da9ae5c29b3409208ec1f3d412169d698c16663f109",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "if suma > 0 and suma.quantize(Decimal(\"0.01\"), rounding=ROUND_HALF_UP) == valor:",
+      "path": "backend/modules/comercial_v2/periodos_routes.py",
+      "replacement": "if suma > 0 and (suma + previas).quantize(Decimal(\"0.01\"), rounding=ROUND_HALF_UP) == valor:",
+      "source_sha256": "c19ea8a777d58538d961390b125bf579715d20fd135240901b36941416093ed2",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "            \"base_corte\": (\"Histórico por hora de apertura\" if dias_perfil else",
+      "path": "backend/modules/comercial_v2/periodos_routes.py",
+      "replacement": "            \"neto_aperturas_previas_perfil\": round(sum(\n                float(b[\"neto\"]) for d in dias_perfil for b in perfil[(codigo, d)]\n                if b[\"minuto\"] < 0), 2),\n            \"base_corte\": (\"Histórico por apertura o alta de comanda\" if dias_perfil else",
+      "source_sha256": "ec24c86baab1684e386e06eb59a7fc0b00ecf22c9c77ee2416a84aa7b1923e1b",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "WITH vig AS (\n SELECT unidad_negocio_id u,MAX(CAST(fecha_operacion AS date)) corte\n FROM dbo.Comercial_Ventas_Dia_Abiertas_v2 GROUP BY unidad_negocio_id\n), semanas AS (\n SELECT v.u,v.corte,DATEADD(day,-7*n.num,v.corte) dia\n FROM vig v CROSS JOIN (VALUES(1),(2),(3),(4),(5)) n(num)\n WHERE v.corte IS NOT NULL\n), referencia AS (\n SELECT v.u,v.corte,v.dia,SUM(k.ventas_total) ventas,SUM(k.tickets_total) tickets\n FROM semanas v LEFT JOIN dbo.vw_Comercial_KPIs_Diarios_v2_Runtime k\n ON k.unidad_negocio_id=v.u AND k.fecha_operacion=v.dia\n GROUP BY v.u,v.corte,v.dia\n), folios AS (\n SELECT r.u,r.dia,d.numero_ticket,MIN(d.fecha_hora) marca,SUM(d.importe_neto) neto,\n MAX(d.ticket_total) total_ticket\n FROM referencia r JOIN dbo.Comercial_Inteligencia_VentasDetalleProducto d\n ON d.unidad_negocio_id=r.u AND d.fecha_operacion=r.dia\n WHERE ISNULL(d.activo,1)=1 AND ISNULL(d.es_kpi_valido,1)=1\n AND ISNULL(d.cancelado_origen,0)=0 AND d.numero_ticket IS NOT NULL\n GROUP BY r.u,r.dia,d.numero_ticket\n), clasificados AS (\n SELECT f.*,CASE WHEN EXISTS (SELECT 1 FROM dbo.Sistema_TurnosOperativosUnidad t\n WHERE t.unidad_negocio_id=f.u AND t.activo=1 AND t.aplica_ventas_dia=1 AND\n ((t.hora_fin>t.hora_inicio AND CAST(f.marca AS time)>=t.hora_inicio AND CAST(f.marca AS time)<t.hora_fin)\n OR (t.cruza_medianoche=1 AND t.hora_fin<=t.hora_inicio AND\n (CAST(f.marca AS time)>=t.hora_inicio OR CAST(f.marca AS time)<t.hora_fin))))\n THEN 1 ELSE 0 END dentro FROM folios f\n)\nSELECT TOP (100) r.u unidad,r.corte,r.dia,r.ventas,r.tickets,COUNT(f.numero_ticket) folios_validos,\n SUM(f.neto) neto_detalle,SUM(f.total_ticket) suma_cabeceras,\n ROUND(SUM(f.neto),2)-ROUND(r.ventas,2) diferencia_neta,\n COUNT(f.numero_ticket)-COUNT(f.marca) sin_marca,\n SUM(CASE WHEN f.marca IS NOT NULL AND f.dentro=0 THEN 1 ELSE 0 END) fuera_turno_reloj,\n SUM(CASE WHEN f.neto<0 THEN 1 ELSE 0 END) negativos,\n SUM(CASE WHEN f.marca<r.dia OR f.marca>=DATEADD(day,2,r.dia) THEN 1 ELSE 0 END) fecha_atipica,\n MIN(DATEDIFF(minute,r.dia,f.marca)) minuto_inicial,MAX(DATEDIFF(minute,r.dia,f.marca)) minuto_final,\n COUNT(*) OVER() AS total_rows\nFROM referencia r LEFT JOIN clasificados f ON f.u=r.u AND f.dia=r.dia\nGROUP BY r.u,r.corte,r.dia,r.ventas,r.tickets ORDER BY r.u,r.dia DESC",
+      "path": "tools/mirror_sync/readonly_audit_profiles.py",
+      "replacement": "WITH vig AS (\n SELECT unidad_negocio_id u,MAX(CAST(fecha_operacion AS date)) corte\n FROM dbo.Comercial_Ventas_Dia_Abiertas_v2 GROUP BY unidad_negocio_id\n), semanas AS (\n SELECT v.u,v.corte,DATEADD(day,-7*n.num,v.corte) dia\n FROM vig v CROSS JOIN (VALUES(1),(2),(3),(4),(5)) n(num)\n WHERE v.corte IS NOT NULL\n), referencia AS (\n SELECT v.u,v.corte,v.dia,SUM(k.ventas_total) ventas,SUM(k.tickets_total) tickets\n FROM semanas v LEFT JOIN dbo.vw_Comercial_KPIs_Diarios_v2_Runtime k\n ON k.unidad_negocio_id=v.u AND k.fecha_operacion=v.dia\n GROUP BY v.u,v.corte,v.dia\n), folios AS (\n SELECT r.u,r.dia,d.numero_ticket,CASE WHEN MIN(d.sistema_origen)<>MAX(d.sistema_origen) THEN NULL\n WHEN MAX(d.sistema_origen)='MPRO' THEN\n CASE WHEN MIN(d.ticket_fecha)<>MAX(d.ticket_fecha) THEN NULL\n WHEN MIN(d.ticket_fecha)>=CAST(r.dia AS date) AND CAST(MIN(d.ticket_fecha) AS time)<>'00:00:00' THEN MIN(d.ticket_fecha)\n WHEN MIN(d.ticket_fecha_alta)>=CAST(r.dia AS date) AND MIN(d.ticket_fecha_alta)=MAX(d.ticket_fecha_alta)\n AND CAST(MIN(d.ticket_fecha_alta) AS time)<>'00:00:00'\n AND (MIN(d.ticket_fecha) IS NULL OR (CAST(MIN(d.ticket_fecha) AS time)='00:00:00' AND CAST(MIN(d.ticket_fecha) AS date)=CAST(MIN(d.ticket_fecha_alta) AS date)))\n THEN MIN(d.ticket_fecha_alta) END\n WHEN MIN(d.fecha_hora)=MAX(d.fecha_hora) AND\n (MIN(d.fecha_hora)>=CAST(r.dia AS date) OR\n (MAX(d.sistema_origen)='SOFTRESTAURANT' AND MIN(d.ticket_fecha)=MIN(d.fecha_hora)\n AND MAX(d.ticket_fecha)=MIN(d.fecha_hora) AND MIN(d.ticket_fecha_cierre)=MAX(d.ticket_fecha_cierre)\n AND MIN(d.ticket_fecha_cierre)>=CAST(r.dia AS date) AND MAX(d.ticket_fecha_cierre)<DATEADD(day,2,CAST(r.dia AS date))))\n THEN MIN(d.fecha_hora) END marca,\n MIN(d.fecha_hora) original,MIN(d.ticket_fecha) comanda,MIN(d.ticket_fecha_alta) alta,MAX(d.ticket_fecha_cierre) cierre,SUM(d.importe_neto) neto,\n MAX(d.ticket_total) total_ticket\n FROM referencia r JOIN dbo.Comercial_Inteligencia_VentasDetalleProducto d\n ON d.unidad_negocio_id=r.u AND d.fecha_operacion=r.dia\n WHERE ISNULL(d.activo,1)=1 AND ISNULL(d.es_kpi_valido,1)=1\n AND ISNULL(d.cancelado_origen,0)=0 AND d.numero_ticket IS NOT NULL\n GROUP BY r.u,r.dia,d.numero_ticket\n), clasificados AS (\n SELECT f.*,CASE WHEN EXISTS (SELECT 1 FROM dbo.Sistema_TurnosOperativosUnidad t\n WHERE t.unidad_negocio_id=f.u AND t.activo=1 AND t.aplica_ventas_dia=1 AND\n ((t.hora_fin>t.hora_inicio AND CAST(f.marca AS time)>=t.hora_inicio AND CAST(f.marca AS time)<t.hora_fin)\n OR (t.cruza_medianoche=1 AND t.hora_fin<=t.hora_inicio AND\n (CAST(f.marca AS time)>=t.hora_inicio OR CAST(f.marca AS time)<t.hora_fin))))\n THEN 1 ELSE 0 END dentro FROM folios f\n)\nSELECT TOP (100) r.u unidad,r.corte,r.dia,r.ventas,r.tickets,COUNT(f.numero_ticket) folios_validos,\n SUM(f.neto) neto_detalle,SUM(f.total_ticket) suma_cabeceras,\n ROUND(SUM(f.neto),2)-ROUND(r.ventas,2) diferencia_neta,\n SUM(CASE WHEN f.marca<r.dia THEN f.neto ELSE 0 END) neto_previo,\n SUM(CASE WHEN f.marca<>f.original THEN 1 ELSE 0 END) recuperados,\n MIN(f.comanda) primera_fecha_ticket,MIN(f.alta) primera_alta,MAX(f.cierre) ultimo_cierre,\n COUNT(f.numero_ticket)-COUNT(f.marca) sin_marca,\n SUM(CASE WHEN f.marca IS NOT NULL AND f.dentro=0 THEN 1 ELSE 0 END) fuera_turno_reloj,\n SUM(CASE WHEN f.neto<0 THEN 1 ELSE 0 END) negativos,\n SUM(CASE WHEN f.marca<r.dia OR f.marca>=DATEADD(day,2,r.dia) THEN 1 ELSE 0 END) fecha_atipica,\n MIN(DATEDIFF(minute,r.dia,f.marca)) minuto_inicial,MAX(DATEDIFF(minute,r.dia,f.marca)) minuto_final,\n COUNT(*) OVER() AS total_rows\nFROM referencia r LEFT JOIN clasificados f ON f.u=r.u AND f.dia=r.dia\nGROUP BY r.u,r.corte,r.dia,r.ventas,r.tickets ORDER BY r.u,r.dia DESC",
+      "source_sha256": "94cf588f67e30284600da8584c4b40fb8cfe8a5d4b6583bbb7818da02c13e94b",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    assert calcular()[\"fechas_perfil\"] == [dia.isoformat() for dia in dias[:3]]",
+      "path": "backend/tests/test_comercial_proyeccion_turnos_r3.py",
+      "replacement": "    assert calcular()[\"fechas_perfil\"] == [dia.isoformat() for dia in dias[:3]]\n\n\ndef test_r9_previas_concilian_sin_desplazar_comida_a_cena():\n    d = date(2026,12,21)\n    serie = [(dia, Decimal(\"150\")) for dia in (\"2026-12-14\", \"2026-12-07\")]\n    perfil = {(\"A\", dia): [dict(minuto=-120, neto=50), dict(minuto=780, neto=30),\n                           dict(minuto=1200, neto=70)] for dia, _ in serie}\n    def calcular():\n        return rutas._ponderar_corte(\"A\", serie, perfil, d, datetime(2026,12,21,17),\n                                      [turno(12,16),turno(18,22)], .5)\n    assert calcular() == (Decimal(\"0.3\"), [dia for dia, _ in serie])\n    previa = perfil[(\"A\", serie[0][0])][0]\n    previa[\"neto\"] = 49\n    assert calcular() == (Decimal(\"0.5\"), [])\n    previa.update(neto=50, minuto=None)\n    assert calcular() == (Decimal(\"0.5\"), [])\n    assert rutas._ponderar_corte(\"A\", serie, {(\"A\", dia): [dict(minuto=-1, neto=150)]\n        for dia, _ in serie}, d, datetime(2026,12,21,17), [turno(12,22)], .5)[1] == []\n\n\ndef test_r9_hora_comanda_sin_sustituir_por_cierre(monkeypatch):\n    consultas = []\n    monkeypatch.setattr(rutas, \"_execute_readonly_query\", lambda q: consultas.append(q) or [])\n    rutas._perfil_intradia({\"A\": [(\"2026-12-14\", Decimal(\"100\"))]})\n    sql = consultas[0]\n    assert \"MIN(ticket_fecha)<>MAX(ticket_fecha)\" in sql\n    assert \"MIN(ticket_fecha_alta)=MAX(ticket_fecha_alta)\" in sql\n    assert \"THEN MIN(ticket_fecha_alta)\" in sql and \"THEN MIN(ticket_fecha_cierre)\" not in sql",
+      "source_sha256": "cc6a48acaab2adac85b0e195356dd07c0eb309639906f6d4069dcd643f6b1417",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    assert \"TOP (100)\" in audit and \"fuera_turno_reloj\" in audit and \"diferencia_neta\" in audit",
+      "path": "backend/tests/test_comercial_kpi_intraday_parity_profile_contract.py",
+      "replacement": "    assert \"TOP (100)\" in audit and \"fuera_turno_reloj\" in audit and \"diferencia_neta\" in audit\n    assert \"MIN(d.ticket_fecha_alta)=MAX(d.ticket_fecha_alta)\" in audit\n    assert \"neto_previo\" in audit and \"recuperados\" in audit\n    assert \"THEN MIN(d.ticket_fecha_cierre)\" not in audit",
+      "source_sha256": "3688c119464ab786a44fcdadb476e4085307fa91912e530ef721ff7adf33bbc5",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-COMERCIAL-P0-MARCAS-R9-20261221",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/comercial_v2/periodos_routes.py",
+        "tools/mirror_sync/readonly_audit_profiles.py",
+        "backend/tests/test_comercial_proyeccion_turnos_r3.py",
+        "backend/tests/test_comercial_kpi_intraday_parity_profile_contract.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_comercial_hoy_proyeccion_r5.py",
+        "backend/tests/test_comercial_kpi_intraday_parity_profile_contract.py",
+        "backend/tests/test_comercial_proyeccion_turnos_r3.py",
+        "backend/tests/test_commercial_daily_cut_contract.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-327E242A0C9D0F573CEDFBBC",
+  "mode": "MUTATION",
+  "objective": "R9 recuperar marcas originales sincronizadas MPRO y SoftRestaurant, separar aperturas previas y verificar ponderación por unidad en Desarrollo sin Producción",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMERCIAL_ANALYTICS",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "COMERCIAL_ANALYTICS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
