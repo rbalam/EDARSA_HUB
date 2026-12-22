@@ -1,0 +1,163 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "def _fraccion_pendiente(fecha, turnos, ahora):\n    from datetime import datetime\n\n    tramos = []\n    for turno in turnos:\n        inicio = datetime.combine(fecha, turno[\"hora_inicio\"])\n        if tramos and inicio < tramos[-1][0]:\n            inicio += timedelta(days=1)\n        fin = datetime.combine(inicio.date(), turno[\"hora_fin\"])\n        if turno[\"cruza_medianoche\"] and fin <= inicio:\n            fin += timedelta(days=1)\n        if fin <= inicio:\n            return None\n        if tramos and inicio <= tramos[-1][1]:\n            tramos[-1] = (tramos[-1][0], max(fin, tramos[-1][1]))\n        else:\n            tramos.append((inicio, fin))\n    duracion = sum((b-a).total_seconds() for a,b in tramos)\n    restante = sum(max(0, (b-max(a, ahora)).total_seconds()) for a,b in tramos)\n    return restante / duracion if duracion else None\n\n\ndef _proyeccion_por_turnos(fecha, operaciones):",
+      "path": "backend/modules/comercial_v2/periodos_routes.py",
+      "replacement": "def _tramos_servicio(fecha, turnos):\n    from datetime import datetime\n\n    tramos = []\n    for turno in turnos:\n        inicio = datetime.combine(fecha, turno[\"hora_inicio\"])\n        if tramos and inicio < tramos[-1][0]:\n            inicio += timedelta(days=1)\n        fin = datetime.combine(inicio.date(), turno[\"hora_fin\"])\n        if turno[\"cruza_medianoche\"] and fin <= inicio:\n            fin += timedelta(days=1)\n        if fin <= inicio:\n            return None\n        if tramos and inicio <= tramos[-1][1]:\n            tramos[-1] = (tramos[-1][0], max(fin, tramos[-1][1]))\n        else:\n            tramos.append((inicio, fin))\n    return tramos\n\n\ndef _fraccion_pendiente(fecha, turnos, ahora):\n    tramos = _tramos_servicio(fecha, turnos) or []\n    duracion = sum((b-a).total_seconds() for a,b in tramos)\n    restante = sum(max(0, (b-max(a, ahora)).total_seconds()) for a,b in tramos)\n    return restante / duracion if duracion else None\n\n\ndef _perfil_intradia(historia):\n    \"\"\"Minutos desde medianoche operativa, incluyendo servicio posterior a medianoche.\"\"\"\n    from modules.comercial_analytics.repository_tickets import DETAIL_TABLE\n    from .repository_readonly import _sql_quote\n\n    fechas = {dia for serie in historia.values() for dia, _ in serie[:3]}\n    if not fechas:\n        return {}\n    dias = \",\".join(_sql_quote(_fecha_sql(date.fromisoformat(d))) for d in sorted(fechas))\n    unidades = \",\".join(_sql_quote(u) for u in sorted(historia))\n    try:\n        filas = _execute_readonly_query(f\"\"\"\n            WITH tickets AS (\n                SELECT unidad_negocio_id, fecha_operacion, numero_ticket,\n                       DATEDIFF(minute, CAST(fecha_operacion AS date), MIN(fecha_hora)) AS minuto,\n                       SUM(importe_neto) AS neto\n                FROM {DETAIL_TABLE}\n                WHERE unidad_negocio_id IN ({unidades}) AND fecha_operacion IN ({dias})\n                  AND ISNULL(activo,1)=1 AND ISNULL(es_kpi_valido,1)=1\n                  AND ISNULL(cancelado_origen,0)=0 AND numero_ticket IS NOT NULL\n                GROUP BY unidad_negocio_id, fecha_operacion, numero_ticket\n            )\n            SELECT unidad_negocio_id, fecha_operacion, minuto, SUM(neto) AS neto,\n                   MIN(neto) AS minimo\n            FROM tickets GROUP BY unidad_negocio_id, fecha_operacion, minuto\n        \"\"\")\n    except Exception:\n        logger.exception(\"Perfil intradía no disponible. Se conserva cálculo por tiempo de servicio\")\n        return {}\n    perfil = {}\n    for fila in filas:\n        clave = (str(fila[\"unidad_negocio_id\"]).strip(), str(fila[\"fecha_operacion\"])[:10])\n        perfil.setdefault(clave, []).append(fila)\n    return perfil\n\n\ndef _ponderar_corte(codigo, muestras, perfil, fecha, ahora, turnos, pendiente):\n    from decimal import Decimal, ROUND_HALF_UP\n    from datetime import datetime, time\n\n    base = datetime.combine(fecha, time.min)\n    tramos = _tramos_servicio(fecha, turnos)\n    dias = []\n    vendido = total = Decimal(0)\n    for dia, valor in muestras:\n        bloques = perfil.get((codigo, dia), [])\n        if valor <= 0 or not bloques:\n            continue\n        suma = parcial = Decimal(0)\n        for fila in bloques:\n            minuto = fila.get(\"minuto\")\n            if minuto is None or fila.get(\"neto\") is None or fila.get(\"minimo\", 0) < 0:\n                break\n            instante = base + timedelta(minutes=int(minuto))\n            if not any(a <= instante < b for a, b in tramos):\n                break\n            importe = Decimal(str(fila[\"neto\"]))\n            suma += importe\n            if instante < ahora:\n                parcial += importe\n        else:\n            if suma > 0 and suma.quantize(Decimal(\"0.01\"), rounding=ROUND_HALF_UP) == valor:\n                dias.append(dia)\n                vendido += parcial\n                total += suma\n    if len(dias) < 2:\n        return Decimal(1) - Decimal(str(pendiente)), []\n    return vendido / total, dias\n\n\ndef _proyeccion_por_turnos(fecha, operaciones):",
+      "source_sha256": "7c43125f751b42de244ed10b12f795b97d4810daa593c84538947a32def769b7",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "            historia[codigo].append((dia.isoformat(), Decimal(str(fila[\"ventas\"]))))\n    detalle = {}\n    acumulado = Decimal(0)\n    suma = Decimal(0)\n    for codigo, actual in operaciones.items():\n        try:\n            _, _, meta = get_operational_datetime_range_for_fecha_operacion(codigo, fecha)\n            pendiente = _fraccion_pendiente(fecha, meta[\"turnos\"], ahora)\n        except (RuntimeError, ValueError, KeyError):\n            pendiente = None\n        muestras = historia[codigo][:3]\n        meta_corte = None\n        importe = None\n        if pendiente is not None and (muestras or pendiente == 0):\n            promedio = mean(v for _, v in muestras) if muestras else Decimal(0)\n            importe = (Decimal(str(actual[\"ventas\"])) + max(Decimal(0), promedio)\n                       * Decimal(str(pendiente))).quantize(Decimal(\"0.01\"), rounding=ROUND_HALF_UP)\n            suma += importe\n            if muestras:\n                meta_corte = (max(Decimal(0), promedio) * (Decimal(1) - Decimal(str(pendiente)))).quantize(\n                    Decimal(\"0.01\"), rounding=ROUND_HALF_UP)\n                acumulado += meta_corte\n        detalle[codigo] = {\n            \"proyeccion_al_corte\": float(meta_corte) if meta_corte is not None else None,\n            \"actual\": actual, \"proyeccion_total\": float(importe) if importe is not None else None,\n            \"fraccion_pendiente\": pendiente, \"fechas_referencia\": [d for d, _ in muestras],\n        }\n    completa = bool(detalle) and all(x[\"proyeccion_total\"] is not None for x in detalle.values())\n    n = min((len(x[\"fechas_referencia\"]) for x in detalle.values()), default=0)\n    return {\n        \"proyeccion_al_corte\": float(acumulado) if completa and n else None,\n        \"ventas_reales\": round(sum(x[\"ventas\"] for x in operaciones.values()), 2),\n        \"proyeccion_total\": float(suma) if completa else None,\n        \"metodo\": \"VENTAS_MAS_PROMEDIO_EQUIVALENTE_PRORRATEADO_POR_TURNOS\",\n        \"muestras\": n, \"nivel_confianza\": (NivelConfianza.BAJA if completa and n else NivelConfianza.SIN_BASE).value,\n        \"corte_local\": ahora.isoformat(), \"por_unidad\": detalle,\n    }",
+      "path": "backend/modules/comercial_v2/periodos_routes.py",
+      "replacement": "            historia[codigo].append((dia.isoformat(), Decimal(str(fila[\"ventas\"]))))\n    perfil = _perfil_intradia(historia)\n    detalle = {}\n    acumulado = Decimal(0)\n    suma = Decimal(0)\n    for codigo, actual in operaciones.items():\n        try:\n            _, _, meta = get_operational_datetime_range_for_fecha_operacion(codigo, fecha)\n            pendiente = _fraccion_pendiente(fecha, meta[\"turnos\"], ahora)\n        except (RuntimeError, ValueError, KeyError):\n            pendiente = None\n        muestras = historia[codigo][:3]\n        dias_perfil = []\n        meta_corte = None\n        importe = None\n        if pendiente is not None and (muestras or pendiente == 0):\n            promedio = mean(v for _, v in muestras) if muestras else Decimal(0)\n            importe = (Decimal(str(actual[\"ventas\"])) + max(Decimal(0), promedio)\n                       * Decimal(str(pendiente))).quantize(Decimal(\"0.01\"), rounding=ROUND_HALF_UP)\n            suma += importe\n            if muestras:\n                peso, dias_perfil = _ponderar_corte(\n                    codigo, muestras, perfil, fecha, ahora, meta[\"turnos\"], pendiente)\n                meta_corte = (max(Decimal(0), promedio) * peso).quantize(\n                    Decimal(\"0.01\"), rounding=ROUND_HALF_UP)\n                acumulado += meta_corte\n        detalle[codigo] = {\n            \"proyeccion_al_corte\": float(meta_corte) if meta_corte is not None else None,\n            \"fechas_perfil\": dias_perfil,\n            \"base_corte\": (\"Histórico por hora de apertura\" if dias_perfil else\n                           \"Por tiempo de servicio\" if meta_corte is not None else \"Sin base\"),\n            \"actual\": actual, \"proyeccion_total\": float(importe) if importe is not None else None,\n            \"fraccion_pendiente\": pendiente, \"fechas_referencia\": [d for d, _ in muestras],\n        }\n    completa = bool(detalle) and all(x[\"proyeccion_total\"] is not None for x in detalle.values())\n    n = min((len(x[\"fechas_referencia\"]) for x in detalle.values()), default=0)\n    bases = {x[\"base_corte\"] for x in detalle.values()}\n    return {\n        \"base_corte\": next(iter(bases)) if len(bases) == 1 else \"Método variable por unidad\",\n        \"proyeccion_al_corte\": float(acumulado) if completa and n else None,\n        \"ventas_reales\": round(sum(x[\"ventas\"] for x in operaciones.values()), 2),\n        \"proyeccion_total\": float(suma) if completa else None,\n        \"metodo\": \"VENTAS_MAS_PROMEDIO_EQUIVALENTE_PRORRATEADO_POR_TURNOS\",\n        \"muestras\": n, \"nivel_confianza\": (NivelConfianza.BAJA if completa and n else NivelConfianza.SIN_BASE).value,\n        \"corte_local\": ahora.isoformat(), \"por_unidad\": detalle,\n    }",
+      "source_sha256": "c27606df2f7d9b6749ab6c6410f6cdfa9826093853e13be03ebdcfb6b34f554f",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    assert r[\"proyeccion_total\"] == 394626.05\n    del filas[-2:]\n    assert rutas._proyeccion_por_turnos(d, ventas)[\"proyeccion_total\"] is None",
+      "path": "backend/tests/test_comercial_proyeccion_turnos_r3.py",
+      "replacement": "    assert r[\"proyeccion_total\"] == 394626.05\n    del filas[-2:]\n    assert rutas._proyeccion_por_turnos(d, ventas)[\"proyeccion_total\"] is None\n\n\ndef test_perfil_por_unidad_pausa_y_conciliacion():\n    d = date(2026, 12, 21)\n    muestras = [(dia, Decimal(\"100\")) for dia in (\"2026-12-07\", \"2026-12-14\")]\n    perfil = {(u, dia): [dict(minuto=780, neto=p), dict(minuto=1200, neto=100-p)]\n              for u, p in ((\"A\", 30), (\"B\", 70)) for dia, _ in muestras}\n    def peso(u):\n        return rutas._ponderar_corte(u, muestras, perfil, d, datetime(2026,12,21,17),\n                                     [turno(12,16), turno(18,22)], .5)\n    assert peso(\"A\")[0] == Decimal(\"0.30\")\n    assert peso(\"B\")[0] == Decimal(\"0.70\")\n    perfil[(\"B\", muestras[0][0])].pop()\n    assert peso(\"B\") == (Decimal(\"0.5\"), [])\n    for bloques in perfil.values():\n        bloques[0][\"minuto\"] = 1380\n        if len(bloques) == 2:\n            bloques[1][\"minuto\"] = 1500\n    assert rutas._ponderar_corte(\"A\", muestras, perfil, d, datetime(2026,12,22),\n                                  [turno(20,4)], .5)[0] == Decimal(\"0.30\")\n\n\ndef test_ponderacion_integrada_por_ticket(monkeypatch):\n    d = date(2026, 12, 21)\n    dias = [date(2026,12,n) for n in (14,7)]\n    diario = [dict(unidad_negocio_id=\"A\", fecha_operacion=dia, ventas=100) for dia in dias]\n    bloques = [dict(unidad_negocio_id=\"A\", fecha_operacion=dia, minuto=m, neto=v, minimo=v)\n               for dia in dias for m,v in ((780,30),(1200,70))]\n    monkeypatch.setattr(rutas, \"_execute_readonly_query\", lambda q: bloques if \"WITH tickets\" in q else diario)\n    monkeypatch.setattr(ventana, \"get_mexico_now\", lambda: datetime(2026,12,21,17))\n    monkeypatch.setattr(ventana, \"get_operational_datetime_range_for_fecha_operacion\",\n                        lambda u,d: (None,None,dict(turnos=[turno(12,16),turno(18,22)])))\n    r = rutas._proyeccion_por_turnos(d, {\"A\": {\"ventas\": 48}})\n    assert r[\"proyeccion_al_corte\"] == 30\n    assert r[\"por_unidad\"][\"A\"][\"fechas_perfil\"] == [dia.isoformat() for dia in dias]\n    bloques.clear()\n    assert rutas._proyeccion_por_turnos(d, {\"A\": {\"ventas\": 48}})[\"proyeccion_al_corte\"] == 50",
+      "source_sha256": "a9f53ea7cf3e3fededf54a9887ac1898b418034c184f1d3448606dc591c7509e",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "  useEffect(() => {\n    if (selectedServer && selectedSucursal) {\n      cargarDashboard();\n    }\n    // eslint-disable-next-line react-hooks/exhaustive-deps\n  }, [selectedServer, selectedSucursal, periodo, selectedMeses, selectedAnios, tipoComparacion]);",
+      "path": "frontend/src/pages/Comercial.js",
+      "replacement": "  React.useLayoutEffect(() => {\n    secuenciaDashboard.current += 1;\n    setKpis(null);\n    setComparativo(null);\n    setDetallePeriodo(null);\n    setAlertas([]);\n    setDetalleModal({ open: false, tipo: null });\n    setSourceStatus(null);\n    setSourceMessage('');\n    setCacheUsed(false);\n    setLastSuccessfulSync(null);\n    setLoading(Boolean(selectedServer && selectedSucursal));\n  }, [selectedUnidad, selectedServer, selectedSucursal, periodo, selectedMeses, selectedAnios, tipoComparacion]);\n\n  useEffect(() => {\n    if (selectedServer && selectedSucursal) {\n      cargarDashboard();\n    }\n    // eslint-disable-next-line react-hooks/exhaustive-deps\n  }, [selectedUnidad, selectedServer, selectedSucursal, periodo, selectedMeses, selectedAnios, tipoComparacion]);",
+      "source_sha256": "6b36aafa674b756db025afdf652f8e1b1aa3e65e263c7361e7e25fb57d6c8bfd",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "                          <span className=\"block text-xs text-zinc-500\">Corte local {kpis.proyeccion_dia.corte_local.replace('T', ' ').slice(0, 16)}</span>",
+      "path": "frontend/src/pages/Comercial.js",
+      "replacement": "                          <span className=\"block text-xs text-zinc-500\">Corte local {kpis.proyeccion_dia.corte_local.replace('T', ' ').slice(0, 16)} · {kpis.proyeccion_dia.base_corte}</span>",
+      "source_sha256": "cbf7a3202ef37b6a21466bde86d4e39eb3f6ed85d8e8de0cf5dbbab0e9b6e7cf",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "        <DetalleUnidad\n          unidad={unidadSeleccionada}",
+      "path": "frontend/src/pages/TableroEjecutivo.js",
+      "replacement": "        <DetalleUnidad\n          key={unidadSeleccionada.unidad_negocio_codigo || unidadSeleccionada.id || unidadSeleccionada.nombre}\n          unidad={unidadSeleccionada}",
+      "source_sha256": "f21ea45f19c020f331709400ab183b1f8dd87110df9f9483a79cd54e5f048659",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "                  <p className=\"text-xs text-zinc-500\">{unidad.en_conciliacion ? 'Corte pendiente de validar' : modoVentasDia ? 'Promedio histórico por tiempo de servicio' : 'Mes completo'}</p>",
+      "path": "frontend/src/pages/TableroEjecutivo.js",
+      "replacement": "                  <p className=\"text-xs text-zinc-500\">{unidad.en_conciliacion ? 'Corte pendiente de validar' : modoVentasDia ? unidad.base_corte || 'Sin base' : 'Mes completo'}</p>",
+      "source_sha256": "49dd44f4fe58601f4222f22a74accfb64648435f3ddacb7f5a95b82cd7cd3727",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "        subtitle: 'Promedio histórico por tiempo de servicio',",
+      "path": "frontend/src/pages/commercialPeriodContract.js",
+      "replacement": "        subtitle: data.totales.base_corte || 'Sin base',",
+      "source_sha256": "f1292d3c32aacac89cdfaaa816b8467b7371a9599b8553b6d67fb442c9f198fa",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "  return { estado: 'VIGENTE', al_corte: unidad.proyeccion_al_corte ?? null, importe: unidad.proyeccion_total, corte_local: proy.corte_local };",
+      "path": "frontend/src/pages/commercialPeriodContract.js",
+      "replacement": "  return { estado: 'VIGENTE', base_corte: unidad.base_corte, al_corte: unidad.proyeccion_al_corte ?? null, importe: unidad.proyeccion_total, corte_local: proy.corte_local };",
+      "source_sha256": "bd9b1f49f63d6adb0e5ab3fa50087924c795a16a9458d5d794ed93b69d3adc3b",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "      proyeccion_al_corte: proyeccion.proyeccion_al_corte ?? null,",
+      "path": "frontend/src/pages/commercialPeriodContract.js",
+      "replacement": "      proyeccion_al_corte: proyeccion.proyeccion_al_corte ?? null,\n      base_corte: proyeccion.base_corte,",
+      "source_sha256": "818b7a326c9ec60acc886a9877812fccf4cb0cf7e56be9af6d519d0c2784376f",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "      proyeccion_al_corte: parte?.proyeccion_al_corte ?? null,",
+      "path": "frontend/src/pages/commercialPeriodContract.js",
+      "replacement": "      proyeccion_al_corte: parte?.proyeccion_al_corte ?? null,\n      base_corte: parte?.base_corte,",
+      "source_sha256": "d37c53dd1089e7ff8ca6940ecbf9331c0ffadbcfb5d42ce802d198c304cace9c",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "  useEffect(() => {\n    fetchDashboardData();\n    // eslint-disable-next-line react-hooks/exhaustive-deps\n  }, [unidadSeleccionada, periodoActivo, rangoInicio, rangoFin]);",
+      "path": "frontend/src/portal-inteligencia/pages/DashboardIA.jsx",
+      "replacement": "  React.useLayoutEffect(() => {\n    reqRef.current += 1;\n    setData(null);\n    setEstado(ESTADO.CARGANDO);\n    setLoading(true);\n    setDrill(false);\n    setDrillKpi(null);\n  }, [unidadSeleccionada, periodoActivo, rangoInicio, rangoFin]);\n\n  useEffect(() => {\n    fetchDashboardData();\n    // eslint-disable-next-line react-hooks/exhaustive-deps\n  }, [unidadSeleccionada, periodoActivo, rangoInicio, rangoFin]);",
+      "source_sha256": "e2c18dc26e3a5aab2043a24256c5ccd4c089de2589edfc38e91eb9927133b606",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "        proyeccion: result.ventas_dia_actual?.proyeccion?.proyeccion_al_corte,",
+      "path": "frontend/src/portal-inteligencia/pages/DashboardIA.jsx",
+      "replacement": "        proyeccion: result.ventas_dia_actual?.proyeccion?.proyeccion_al_corte,\n        baseCorte: result.ventas_dia_actual?.proyeccion?.base_corte,",
+      "source_sha256": "e5e5822b3453196b435a70788f390b41dc2f02c96fb3dc4ad0ecee6464813cb5",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "          <div><p className=\"text-slate-500\">Proyección al corte</p><p className=\"text-xl font-bold text-white\">{data.ventasDia?.proyeccion == null ? 'Sin base disponible' : money2(data.ventasDia.proyeccion)}</p></div>",
+      "path": "frontend/src/portal-inteligencia/pages/DashboardIA.jsx",
+      "replacement": "          <div><p className=\"text-slate-500\">Proyección al corte</p><p className=\"text-xl font-bold text-white\">{data.ventasDia?.proyeccion == null ? 'Sin base disponible' : money2(data.ventasDia.proyeccion)}</p><small>{data.ventasDia?.baseCorte}</small></div>",
+      "source_sha256": "db7f42c51d0d8a4a5e8d7b1bc3392cdd18a833fedaf10510e03183a7c3b133c6",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-COMERCIAL-P0-PERFIL-INTRADIA-R7-20261221-REN1",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/comercial_v2/periodos_routes.py",
+        "backend/tests/test_comercial_proyeccion_turnos_r3.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_comercial_hoy_proyeccion_r5.py",
+        "backend/tests/test_comercial_proyeccion_turnos_r3.py",
+        "backend/tests/test_commercial_daily_cut_contract.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-D84B00066010DD5BFD76FD59",
+  "mode": "MUTATION",
+  "objective": "R7 Comercial Preview ponderación histórica intradía por unidad y protección de cambio de unidad en tres tableros. Solo Desarrollo sin Producción",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMERCIAL_ANALYTICS",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "COMERCIAL_ANALYTICS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
