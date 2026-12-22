@@ -719,12 +719,26 @@ function DashboardVentas({ servers, unidadesNegocio, selectedUnidad, setSelected
     }
   };
 
+  React.useLayoutEffect(() => {
+    secuenciaDashboard.current += 1;
+    setKpis(null);
+    setComparativo(null);
+    setDetallePeriodo(null);
+    setAlertas([]);
+    setDetalleModal({ open: false, tipo: null });
+    setSourceStatus(null);
+    setSourceMessage('');
+    setCacheUsed(false);
+    setLastSuccessfulSync(null);
+    setLoading(Boolean(selectedServer && selectedSucursal));
+  }, [selectedUnidad, selectedServer, selectedSucursal, periodo, selectedMeses, selectedAnios, tipoComparacion]);
+
   useEffect(() => {
     if (selectedServer && selectedSucursal) {
       cargarDashboard();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedServer, selectedSucursal, periodo, selectedMeses, selectedAnios, tipoComparacion]);
+  }, [selectedUnidad, selectedServer, selectedSucursal, periodo, selectedMeses, selectedAnios, tipoComparacion]);
 
   const toggleMes = (mes) => {
     setSelectedMeses(prev => {
@@ -1020,7 +1034,7 @@ function DashboardVentas({ servers, unidadesNegocio, selectedUnidad, setSelected
                           ? formatCurrency(kpis.proyeccion_dia.al_corte, 2)
                           : ({ EN_CONCILIACION: 'En conciliación', SIN_BASE: 'Sin base disponible' }[kpis.proyeccion_dia.estado] || 'No disponible')}
                         {kpis.proyeccion_dia.corte_local && (
-                          <span className="block text-xs text-zinc-500">Corte local {kpis.proyeccion_dia.corte_local.replace('T', ' ').slice(0, 16)}</span>
+                          <span className="block text-xs text-zinc-500">Corte local {kpis.proyeccion_dia.corte_local.replace('T', ' ').slice(0, 16)} · {kpis.proyeccion_dia.base_corte}</span>
                         )}
                       </p>
                     )}

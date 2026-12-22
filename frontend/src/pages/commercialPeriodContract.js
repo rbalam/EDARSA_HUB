@@ -145,7 +145,7 @@ export const resolverPresentacionProyeccion = (data, esMultiMes = false) => {
         enabled: true,
         status: 'IN_PROGRESS',
         title: 'Proyección al corte',
-        subtitle: 'Promedio histórico por tiempo de servicio',
+        subtitle: data.totales.base_corte || 'Sin base',
         value: data.totales.proyeccion_al_corte,
         comparisonValue: null,
         comparisonLabel: null,
@@ -243,7 +243,7 @@ export const proyeccionComercialHoy = (contrato, codigo, fecha, kpis) => {
     return { estado: 'EN_CONCILIACION' };
   }
   if (!Number.isFinite(unidad.proyeccion_total)) return { estado: 'SIN_BASE' };
-  return { estado: 'VIGENTE', al_corte: unidad.proyeccion_al_corte ?? null, importe: unidad.proyeccion_total, corte_local: proy.corte_local };
+  return { estado: 'VIGENTE', base_corte: unidad.base_corte, al_corte: unidad.proyeccion_al_corte ?? null, importe: unidad.proyeccion_total, corte_local: proy.corte_local };
 };
 
 export const aplicarContratoPeriodo = (responseData, contratoGeneral, contratosUnidad = {}) => {
@@ -301,6 +301,7 @@ export const aplicarContratoPeriodo = (responseData, contratoGeneral, contratosU
       ...promediosDelPeriodo(responseData.totales, contrato.actual || {}),
       proyeccion: proyeccion.proyeccion_total ?? responseData.totales?.proyeccion ?? null,
       proyeccion_al_corte: proyeccion.proyeccion_al_corte ?? null,
+      base_corte: proyeccion.base_corte,
       var_vs_mes_ant: inmediato.var_ventas ?? responseData.totales?.var_vs_mes_ant ?? null,
       var_vs_año_ant: anual.var_ventas ?? responseData.totales?.var_vs_año_ant ?? null,
       var_pax_mes: inmediato.var_pax ?? responseData.totales?.var_pax_mes ?? null,
@@ -348,6 +349,7 @@ export const aplicarContratoPeriodo = (responseData, contratoGeneral, contratosU
       ...promediosDelPeriodo(unidad, contratoUnidad.actual || {}),
       proyeccion: proyUnidad.proyeccion_total ?? unidad.proyeccion ?? null,
       proyeccion_al_corte: parte?.proyeccion_al_corte ?? null,
+      base_corte: parte?.base_corte,
       var_vs_mes_ant: compInmediato.var_ventas ?? unidad.var_vs_mes_ant ?? null,
       var_vs_año_ant: compAnual.var_ventas ?? unidad.var_vs_año_ant ?? null,
       var_pax_mes: compInmediato.var_pax ?? unidad.var_pax_mes ?? null,

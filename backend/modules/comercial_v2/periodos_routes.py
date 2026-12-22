@@ -583,7 +583,7 @@ def _consultar_resumen_comparativo_consolidado(
     return agregados, unidades_con_datos
 
 
-def _fraccion_pendiente(fecha, turnos, ahora):
+def _tramos_servicio(fecha, turnos):
     from datetime import datetime
 
     tramos = []
@@ -600,9 +600,84 @@ def _fraccion_pendiente(fecha, turnos, ahora):
             tramos[-1] = (tramos[-1][0], max(fin, tramos[-1][1]))
         else:
             tramos.append((inicio, fin))
+    return tramos
+
+
+def _fraccion_pendiente(fecha, turnos, ahora):
+    tramos = _tramos_servicio(fecha, turnos) or []
     duracion = sum((b-a).total_seconds() for a,b in tramos)
     restante = sum(max(0, (b-max(a, ahora)).total_seconds()) for a,b in tramos)
     return restante / duracion if duracion else None
+
+
+def _perfil_intradia(historia):
+    """Minutos desde medianoche operativa, incluyendo servicio posterior a medianoche."""
+    from modules.comercial_analytics.repository_tickets import DETAIL_TABLE
+    from .repository_readonly import _sql_quote
+
+    fechas = {dia for serie in historia.values() for dia, _ in serie[:3]}
+    if not fechas:
+        return {}
+    dias = ",".join(_sql_quote(_fecha_sql(date.fromisoformat(d))) for d in sorted(fechas))
+    unidades = ",".join(_sql_quote(u) for u in sorted(historia))
+    try:
+        filas = _execute_readonly_query(f"""
+            WITH tickets AS (
+                SELECT unidad_negocio_id, fecha_operacion, numero_ticket,
+                       DATEDIFF(minute, CAST(fecha_operacion AS date), MIN(fecha_hora)) AS minuto,
+                       SUM(importe_neto) AS neto
+                FROM {DETAIL_TABLE}
+                WHERE unidad_negocio_id IN ({unidades}) AND fecha_operacion IN ({dias})
+                  AND ISNULL(activo,1)=1 AND ISNULL(es_kpi_valido,1)=1
+                  AND ISNULL(cancelado_origen,0)=0 AND numero_ticket IS NOT NULL
+                GROUP BY unidad_negocio_id, fecha_operacion, numero_ticket
+            )
+            SELECT unidad_negocio_id, fecha_operacion, minuto, SUM(neto) AS neto,
+                   MIN(neto) AS minimo
+            FROM tickets GROUP BY unidad_negocio_id, fecha_operacion, minuto
+        """)
+    except Exception:
+        logger.exception("Perfil intradía no disponible. Se conserva cálculo por tiempo de servicio")
+        return {}
+    perfil = {}
+    for fila in filas:
+        clave = (str(fila["unidad_negocio_id"]).strip(), str(fila["fecha_operacion"])[:10])
+        perfil.setdefault(clave, []).append(fila)
+    return perfil
+
+
+def _ponderar_corte(codigo, muestras, perfil, fecha, ahora, turnos, pendiente):
+    from decimal import Decimal, ROUND_HALF_UP
+    from datetime import datetime, time
+
+    base = datetime.combine(fecha, time.min)
+    tramos = _tramos_servicio(fecha, turnos)
+    dias = []
+    vendido = total = Decimal(0)
+    for dia, valor in muestras:
+        bloques = perfil.get((codigo, dia), [])
+        if valor <= 0 or not bloques:
+            continue
+        suma = parcial = Decimal(0)
+        for fila in bloques:
+            minuto = fila.get("minuto")
+            if minuto is None or fila.get("neto") is None or fila.get("minimo", 0) < 0:
+                break
+            instante = base + timedelta(minutes=int(minuto))
+            if not any(a <= instante < b for a, b in tramos):
+                break
+            importe = Decimal(str(fila["neto"]))
+            suma += importe
+            if instante < ahora:
+                parcial += importe
+        else:
+            if suma > 0 and suma.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP) == valor:
+                dias.append(dia)
+                vendido += parcial
+                total += suma
+    if len(dias) < 2:
+        return Decimal(1) - Decimal(str(pendiente)), []
+    return vendido / total, dias
 
 
 def _proyeccion_por_turnos(fecha, operaciones):
@@ -626,6 +701,7 @@ def _proyeccion_por_turnos(fecha, operaciones):
         dia = date.fromisoformat(str(fila["fecha_operacion"])[:10])
         if codigo in historia and dia.weekday() == fecha.weekday() and fila["ventas"] is not None:
             historia[codigo].append((dia.isoformat(), Decimal(str(fila["ventas"]))))
+    perfil = _perfil_intradia(historia)
     detalle = {}
     acumulado = Decimal(0)
     suma = Decimal(0)
@@ -636,6 +712,7 @@ def _proyeccion_por_turnos(fecha, operaciones):
         except (RuntimeError, ValueError, KeyError):
             pendiente = None
         muestras = historia[codigo][:3]
+        dias_perfil = []
         meta_corte = None
         importe = None
         if pendiente is not None and (muestras or pendiente == 0):
@@ -644,17 +721,24 @@ def _proyeccion_por_turnos(fecha, operaciones):
                        * Decimal(str(pendiente))).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
             suma += importe
             if muestras:
-                meta_corte = (max(Decimal(0), promedio) * (Decimal(1) - Decimal(str(pendiente)))).quantize(
+                peso, dias_perfil = _ponderar_corte(
+                    codigo, muestras, perfil, fecha, ahora, meta["turnos"], pendiente)
+                meta_corte = (max(Decimal(0), promedio) * peso).quantize(
                     Decimal("0.01"), rounding=ROUND_HALF_UP)
                 acumulado += meta_corte
         detalle[codigo] = {
             "proyeccion_al_corte": float(meta_corte) if meta_corte is not None else None,
+            "fechas_perfil": dias_perfil,
+            "base_corte": ("Histórico por hora de apertura" if dias_perfil else
+                           "Por tiempo de servicio" if meta_corte is not None else "Sin base"),
             "actual": actual, "proyeccion_total": float(importe) if importe is not None else None,
             "fraccion_pendiente": pendiente, "fechas_referencia": [d for d, _ in muestras],
         }
     completa = bool(detalle) and all(x["proyeccion_total"] is not None for x in detalle.values())
     n = min((len(x["fechas_referencia"]) for x in detalle.values()), default=0)
+    bases = {x["base_corte"] for x in detalle.values()}
     return {
+        "base_corte": next(iter(bases)) if len(bases) == 1 else "Método variable por unidad",
         "proyeccion_al_corte": float(acumulado) if completa and n else None,
         "ventas_reales": round(sum(x["ventas"] for x in operaciones.values()), 2),
         "proyeccion_total": float(suma) if completa else None,

@@ -704,7 +704,7 @@ const DetalleUnidad = ({ unidad, onClose, mes, anio, modoVentasDia = false, temp
                     <span className="text-xs text-zinc-600">{modoVentasDia ? 'Proyección al corte' : 'Proyección'}</span>
                   </div>
                   <p className="text-xl font-bold text-orange-600">{unidad.en_conciliacion ? 'En conciliación' : modoVentasDia ? (unidad.proyeccion_al_corte == null ? 'Sin base disponible' : formatCurrency(unidad.proyeccion_al_corte)) : formatCurrency(unidad.proyeccion)}</p>
-                  <p className="text-xs text-zinc-500">{unidad.en_conciliacion ? 'Corte pendiente de validar' : modoVentasDia ? 'Promedio histórico por tiempo de servicio' : 'Mes completo'}</p>
+                  <p className="text-xs text-zinc-500">{unidad.en_conciliacion ? 'Corte pendiente de validar' : modoVentasDia ? unidad.base_corte || 'Sin base' : 'Mes completo'}</p>
                   {!modoVentasDia && <div className="flex justify-center gap-2 mt-1">
                     <span className="text-xs">{modoVentasDia ? 'vs Día Ant:' : 'vs Mes:'} <VariacionBadge valor={unidad.var_proy_vs_mes ?? unidad.var_vs_mes_ant ?? null} /></span>
                     <span className="text-xs">{modoVentasDia ? 'vs Año Ant:' : 'vs Año:'} <VariacionBadge valor={unidad.var_proy_vs_año ?? unidad.var_vs_año_ant ?? null} /></span>
@@ -2121,6 +2121,7 @@ export default function TableroEjecutivo() {
       {/* Modal de Detalle */}
       {unidadSeleccionada && (
         <DetalleUnidad
+          key={unidadSeleccionada.unidad_negocio_codigo || unidadSeleccionada.id || unidadSeleccionada.nombre}
           unidad={unidadSeleccionada}
           onClose={() => setUnidadSeleccionada(null)}
           mes={selectedMeses.length > 0 ? selectedMeses[0] : null}

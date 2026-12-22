@@ -40,3 +40,40 @@ def test_consolidado_y_unidad_sobre_promedio(monkeypatch):
     assert r["proyeccion_total"] == 394626.05
     del filas[-2:]
     assert rutas._proyeccion_por_turnos(d, ventas)["proyeccion_total"] is None
+
+
+def test_perfil_por_unidad_pausa_y_conciliacion():
+    d = date(2026, 12, 21)
+    muestras = [(dia, Decimal("100")) for dia in ("2026-12-07", "2026-12-14")]
+    perfil = {(u, dia): [dict(minuto=780, neto=p), dict(minuto=1200, neto=100-p)]
+              for u, p in (("A", 30), ("B", 70)) for dia, _ in muestras}
+    def peso(u):
+        return rutas._ponderar_corte(u, muestras, perfil, d, datetime(2026,12,21,17),
+                                     [turno(12,16), turno(18,22)], .5)
+    assert peso("A")[0] == Decimal("0.30")
+    assert peso("B")[0] == Decimal("0.70")
+    perfil[("B", muestras[0][0])].pop()
+    assert peso("B") == (Decimal("0.5"), [])
+    for bloques in perfil.values():
+        bloques[0]["minuto"] = 1380
+        if len(bloques) == 2:
+            bloques[1]["minuto"] = 1500
+    assert rutas._ponderar_corte("A", muestras, perfil, d, datetime(2026,12,22),
+                                  [turno(20,4)], .5)[0] == Decimal("0.30")
+
+
+def test_ponderacion_integrada_por_ticket(monkeypatch):
+    d = date(2026, 12, 21)
+    dias = [date(2026,12,n) for n in (14,7)]
+    diario = [dict(unidad_negocio_id="A", fecha_operacion=dia, ventas=100) for dia in dias]
+    bloques = [dict(unidad_negocio_id="A", fecha_operacion=dia, minuto=m, neto=v, minimo=v)
+               for dia in dias for m,v in ((780,30),(1200,70))]
+    monkeypatch.setattr(rutas, "_execute_readonly_query", lambda q: bloques if "WITH tickets" in q else diario)
+    monkeypatch.setattr(ventana, "get_mexico_now", lambda: datetime(2026,12,21,17))
+    monkeypatch.setattr(ventana, "get_operational_datetime_range_for_fecha_operacion",
+                        lambda u,d: (None,None,dict(turnos=[turno(12,16),turno(18,22)])))
+    r = rutas._proyeccion_por_turnos(d, {"A": {"ventas": 48}})
+    assert r["proyeccion_al_corte"] == 30
+    assert r["por_unidad"]["A"]["fechas_perfil"] == [dia.isoformat() for dia in dias]
+    bloques.clear()
+    assert rutas._proyeccion_por_turnos(d, {"A": {"ventas": 48}})["proyeccion_al_corte"] == 50
