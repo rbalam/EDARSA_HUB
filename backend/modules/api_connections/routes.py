@@ -68,6 +68,7 @@ class ApiConnectionUpdate(BaseModel):
 
 class ApiOperationalAssignmentRequest(BaseModel):
     empresa_id: int
+    unidad_negocio_id: Optional[str] = Field(None, min_length=1, max_length=36)
     rol_conexion: str = Field("VENTAS_DIA_API_LOCAL")
     numero_sucursal_sistema: Optional[int] = None
     codigo_sucursal_sistema: Optional[str] = None
@@ -89,6 +90,7 @@ class TestConnectionRequest(BaseModel):
 
 class TestQueryRequest(BaseModel):
     """Request para probar consulta SQL asociada a una conexión."""
+    unidad_negocio_id: Optional[str] = Field(None, min_length=1, max_length=36)
     sql_query: str = Field(..., description="Consulta SQL (solo SELECT)")
     tipo_uso: str = Field("Otro", description="Tipo de uso: Ventas del día, Inventario, Cortes, Compras, Otro")
     nombre_consulta: Optional[str] = Field(None, description="Nombre descriptivo de la consulta")
@@ -366,6 +368,31 @@ async def get_api(
 # ASIGNACIONES OPERATIVAS OPCIONALES
 # ============================================================================
 
+def _authorized_api_units(user, api_id):
+    from core.rbac_sql.service import RBACSQLService
+    from .assignment_repository import list_api_units
+    uid = _resolve_verified_usuario_id(user)
+    if not uid:
+        raise HTTPException(status_code=403, detail="No se pudo validar la identidad de la sesión")
+    rows = list_api_units(api_id)
+    if RBACSQLService._has_superadmin_role(uid):
+        return rows
+    allowed = {str(x["UnidadNegocioID"]).lower() for x in RBACSQLService.get_unidades(uid) or []
+               if x.get("UnidadNegocioID")}
+    return [x for x in rows if str(x["id"]).lower() in allowed]
+
+
+@router.get("/{api_id}/business-units")
+async def api_business_units(
+    api_id: str,
+    credentials: HTTPAuthorizationCredentials = Depends(security),
+    _rbac: dict = Depends(require_explicit_permission("SERVIDORES_VER")),
+):
+    user = get_current_user(credentials)
+    raw = await _enforce_api_connection_scope(user, api_id, allow_unassigned_empresa=True)
+    return {"success": True, "data": _authorized_api_units(user, str(raw.get("id") or api_id))}
+
+
 @router.get("/{api_id}/assignments")
 async def list_api_assignments(
     api_id: str,
@@ -397,10 +424,19 @@ async def create_or_reactivate_api_assignment(
         user, api_id, allow_unassigned_empresa=True
     )
     canonical_id = str(connection_raw.get("id") or api_id).strip()
-    assignment = upsert_api_operational_assignment(
-        canonical_id,
-        **data.model_dump(),
-    )
+    fields = data.model_dump(exclude={"unidad_negocio_id"})
+    selected = getattr(data, "unidad_negocio_id", None)
+    if selected is not None:
+        if not any(str(row["id"]).lower() == selected.lower()
+                   for row in _authorized_api_units(user, canonical_id)):
+            raise HTTPException(status_code=403, detail="La unidad no está disponible para esta conexión y sesión")
+        fields["unidad_negocio_id"] = selected
+    try:
+        assignment = upsert_api_operational_assignment(canonical_id, **fields)
+    except ValueError as exc:
+        if str(exc) == "UNIT_MAPPING_CONFLICT":
+            raise HTTPException(status_code=409, detail="Verifica la unidad y el mapeo de sucursal de esta empresa") from exc
+        raise
     return {"success": True, "data": assignment}
 
 
@@ -772,6 +808,12 @@ async def test_query_by_connection(
         raise HTTPException(status_code=409, detail="Conexión API inactiva")
 
     canonical_id = str(connection_raw.get("id") or api_id).strip()
+
+    selected_unit = getattr(data, "unidad_negocio_id", None)
+    if selected_unit is not None:
+        if not any(str(row["id"]).lower() == selected_unit.lower()
+                   for row in _authorized_api_units(user, canonical_id)):
+            raise HTTPException(status_code=403, detail="La unidad no está disponible para esta conexión y sesión")
 
     # Importar función de ejecución
     from .repository import execute_test_query

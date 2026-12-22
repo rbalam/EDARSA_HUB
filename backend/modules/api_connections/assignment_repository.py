@@ -13,6 +13,21 @@ def _uuid_text(value: str) -> str:
     return str(UUID(str(value)))
 
 
+def list_api_units(api_id: str) -> List[Dict[str, Any]]:
+    """Only units of this connection, including when the API itself is paused."""
+    return fetch_all_dict_readonly(
+        """
+        SELECT CONVERT(varchar(36), u.id) AS id, u.codigo, u.nombre,
+               NULLIF(LTRIM(RTRIM(u.sucursal_origen_id)), '') AS origen
+        FROM dbo.Unidades_Negocio u
+        JOIN dbo.Servidores_Conexiones sc ON sc.id = TRY_CONVERT(uniqueidentifier, u.server_id)
+        WHERE sc.id = %s AND sc.tipo_conexion = 'API_LOCAL' AND u.activo = 1
+          AND LOWER(CONVERT(nvarchar(100), u.server_id)) = LOWER(CONVERT(nvarchar(36), sc.id))
+        ORDER BY u.nombre, u.id
+        """, (_uuid_text(api_id),)
+    )
+
+
 def list_api_operational_assignments(api_id: str) -> List[Dict[str, Any]]:
     """Lista relaciones activas de una API_LOCAL con empresas/unidades canónicas."""
     connection_id = _uuid_text(api_id)
@@ -78,6 +93,7 @@ def upsert_api_operational_assignment(
     nombre_sucursal_sistema: Optional[str] = None,
     prioridad: int = 1,
     es_principal: bool = True,
+    unidad_negocio_id: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Crea o reactiva una relación canónica Empresa <-> API_LOCAL."""
     connection_id = _uuid_text(api_id)
@@ -129,6 +145,30 @@ def upsert_api_operational_assignment(
             (int(empresa_id), connection_id, role),
         )
         existing = cur.fetchone()
+
+        if unidad_negocio_id is not None:
+            # Resolve the origin inside this same transaction. Never move a unit or overwrite a mapping.
+            if existing or any(x is not None for x in (
+                numero_sucursal_sistema, codigo_sucursal_sistema, nombre_sucursal_sistema
+            )):
+                raise ValueError("UNIT_MAPPING_CONFLICT")
+            cur.execute("""
+                SELECT u.nombre, NULLIF(LTRIM(RTRIM(u.sucursal_origen_id)), '') AS origen,
+                       s.EmpresaID AS empresa
+                FROM dbo.Unidades_Negocio u
+                LEFT JOIN dbo.Sistema_SucursalServidorMapeo m
+                  ON m.ServidorID = %s AND m.Activo = 1 AND
+                     ISNULL(NULLIF(LTRIM(RTRIM(CONVERT(nvarchar(100), m.SucursalOrigenID))), ''), '') =
+                     ISNULL(NULLIF(LTRIM(RTRIM(u.sucursal_origen_id)), ''), '')
+                LEFT JOIN dbo.Sistema_Sucursales s ON s.SucursalID = m.SucursalID AND s.Activo = 1
+                WHERE u.id = %s AND LOWER(CONVERT(nvarchar(100), u.server_id)) = LOWER(%s)
+                  AND u.activo = 1
+            """, (connection_id, _uuid_text(unidad_negocio_id), connection_id))
+            matches = cur.fetchall()
+            if len(matches) != 1 or matches[0]["empresa"] != int(empresa_id):
+                raise ValueError("UNIT_MAPPING_CONFLICT")
+            codigo_sucursal_sistema = matches[0]["origen"]
+            nombre_sucursal_sistema = matches[0]["nombre"]
 
         values = (
             numero_sucursal_sistema,

@@ -343,6 +343,25 @@ const Servidores = () => {
   const [apiOperationalUnits, setApiOperationalUnits] = useState([]);
   const [apiAssignments, setApiAssignments] = useState([]);
   const [selectedApiUnitId, setSelectedApiUnitId] = useState('');
+  const [businessUnits, setBusinessUnits] = useState([]);
+  const [businessUnitId, setBusinessUnitId] = useState('');
+  const [businessUnitError, setBusinessUnitError] = useState('');
+  const businessUnitRequest = useRef(0);
+
+  const loadBusinessUnits = async (id) => {
+    const seq = ++businessUnitRequest.current;
+    setBusinessUnitId('');
+    setBusinessUnits([]);
+    setBusinessUnitError('');
+    try {
+      const res = await api.get(`/api-connections/${id}/business-units`);
+      if (seq !== businessUnitRequest.current) return;
+      if (!res.data?.success || !Array.isArray(res.data.data)) throw new Error();
+      setBusinessUnits(res.data.data);
+    } catch {
+      if (seq === businessUnitRequest.current) setBusinessUnitError('No se pudo cargar el catálogo de unidades.');
+    }
+  };
   const [selectedApiCreateEmpresaId, setSelectedApiCreateEmpresaId] = useState('');
   const [loadingApiAssignments, setLoadingApiAssignments] = useState(false);
   const [apiReplicationPolicy, setApiReplicationPolicy] = useState({
@@ -1104,6 +1123,7 @@ const Servidores = () => {
         // Conexión existente: usar credenciales guardadas
         response = await api.post(`/api-connections/${editingApi.id}/test-query`, {
           sql_query: queryTestData.sql_query,
+          ...(businessUnitId ? { unidad_negocio_id: businessUnitId } : {}),
           tipo_uso: queryTestData.tipo_uso,
           nombre_consulta: queryTestData.nombre_consulta,
           timeout: queryTestData.timeout
@@ -2333,6 +2353,7 @@ const Servidores = () => {
     try {
       await api.post(`/api-connections/${editingApi.id}/assignments`, {
         empresa_id: Number(selectedApiUnitId),
+        ...(businessUnitId ? { unidad_negocio_id: businessUnitId } : {}),
         rol_conexion: 'VENTAS_DIA_API_LOCAL',
         prioridad: 1,
         es_principal: true
@@ -2422,6 +2443,7 @@ const Servidores = () => {
       setSelectedApiUnitId('');
       await Promise.all([
         loadApiAssignments(apiConn.id),
+        loadBusinessUnits(apiConn.id),
         loadApiReplicationPolicy(apiConn.id)
       ]);
       setQueryTestData({
@@ -4764,6 +4786,38 @@ const Servidores = () => {
                     </div>
                   ) : (
                     <>
+                      <div className="space-y-1">
+                        <Label htmlFor="api-business-unit">Unidad de negocio</Label>
+                        <Select
+                          value={businessUnitId || 'none'}
+                          disabled={testingQuery || !businessUnits.length}
+                          onValueChange={id => {
+                            setBusinessUnitId(id === 'none' ? '' : id);
+                            setQueryTestResult(null);
+                          }}
+                        >
+                          <SelectTrigger id="api-business-unit">
+                            <SelectValue placeholder="Seleccionar unidad..." />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="none">Sin selección de unidad</SelectItem>
+                            {businessUnits.map(unit => (
+                              <SelectItem key={unit.id} value={String(unit.id)}>
+                                {unit.nombre || unit.codigo}{unit.origen ? ' · ' + unit.origen : ''}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <p className="text-xs text-zinc-500" role="status">
+                          {businessUnitError || (!businessUnits.length
+                            ? 'No hay unidades activas autorizadas para esta conexión. Revisa el catálogo de unidades.'
+                            : 'La unidad se valida al probar la consulta y al asignar una empresa nueva. No filtra las filas de la consulta.')}
+                        </p>
+                        {businessUnitError && (
+                          <Button type="button" variant="outline" onClick={() => loadBusinessUnits(editingApi.id)}>Reintentar</Button>
+                        )}
+                      </div>
+                      <Label>Empresa</Label>
                       <div className="flex gap-2">
                         <Select
                           value={selectedApiUnitId}
@@ -4805,6 +4859,9 @@ const Servidores = () => {
                               </p>
                               <p className="text-xs text-zinc-500">
                                 {assignment.rol_conexion}
+                                {assignment.nombre_sucursal_sistema && (
+                                  <span className="block">Unidad asignada · {assignment.nombre_sucursal_sistema}</span>
+                                )}
                               </p>
                             </div>
                             <Button
