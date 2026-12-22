@@ -1,0 +1,65 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "def _registry_cli_source(env):\n    # Only the standalone worker process may bind a dedicated DBA route.\n    # _registry_source still validates the independent pin and SQL identity.\n    key = \"EDARSAHUB_DBA_REGISTRY_HOST\"\n    if key not in env:\n        return\n    host = _registry_private_address(env[key], stage=\"SOURCE\")\n    pin = _registry_private_address(env.get(\"EDARSAHUB_DEV_REGISTRY_HOST\"), stage=\"DEV_PIN\")\n    if host != pin:\n        raise ValueError(\"QA_REGISTRY_SOURCE_PIN_MISMATCH\")\n    if (env.get(\"EDARSAHUB_ENV\") or env.get(\"APP_ENV\") or \"\").lower() not in (\"development\", \"preview\", \"dev\"):\n        raise ValueError(\"QA_REGISTRY_SOURCE_ENVIRONMENT_INVALID\")\n    env[\"EDARSAHUB_SQL_HOST\"] = host",
+      "path": "tools/mirror_sync/sql_readonly_audit.py",
+      "replacement": "def _dba_mounted_host(path):\n    import os\n    import stat\n    # A single DBA-provisioned mount, never a caller-supplied SQL destination.\n    if path != \"/run/secrets/edarsahub_dba_registry_host\":\n        raise ValueError(\"QA_REGISTRY_MOUNT_INVALID\")\n    try:\n        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)\n        try:\n            meta = os.fstat(fd)\n            if (not stat.S_ISREG(meta.st_mode) or meta.st_uid != 0\n                    or meta.st_mode & 0o022 or not 1 <= meta.st_size <= 17):\n                raise ValueError(\"QA_REGISTRY_MOUNT_INVALID\")\n            data = os.read(fd, 18)\n            if len(data) != meta.st_size:\n                raise ValueError(\"QA_REGISTRY_MOUNT_INVALID\")\n            return data.decode(\"ascii\").rstrip(\"\\r\\n\")\n        finally:\n            os.close(fd)\n    except (OSError, UnicodeError):\n        raise ValueError(\"QA_REGISTRY_MOUNT_UNAVAILABLE\") from None\n\n\ndef _registry_cli_source(env):\n    key = \"EDARSAHUB_DBA_REGISTRY_HOST\"\n    mount = key + \"_FILE\"\n    if key not in env and mount not in env:\n        return\n    if (env.get(\"EDARSAHUB_ENV\") or env.get(\"APP_ENV\") or \"\").lower() not in (\"development\", \"preview\", \"dev\"):\n        raise ValueError(\"QA_REGISTRY_SOURCE_ENVIRONMENT_INVALID\")\n    if mount in env and key in env:\n        raise ValueError(\"QA_REGISTRY_AMBIGUOUS_SOURCE\")\n    raw = _dba_mounted_host(env[mount]) if mount in env else env[key]\n    host = _registry_private_address(raw, stage=\"SOURCE\")\n    pin = _registry_private_address(env.get(\"EDARSAHUB_DEV_REGISTRY_HOST\"), stage=\"DEV_PIN\")\n    if host != pin:\n        raise ValueError(\"QA_REGISTRY_SOURCE_PIN_MISMATCH\")\n    if host == str(env.get(\"EDARSAHUB_PRODUCTION_SQL_HOST\") or \"\").strip():\n        raise ValueError(\"QA_REGISTRY_SHARED_SOURCE\")\n    # Only called in the dedicated CLI after the exact profile check.\n    env.update({key: host, \"EDARSAHUB_SQL_HOST\": host})",
+      "source_sha256": "cd685689addb88162d6300cc34d80b800bd96d6fbba3f1fb4b97fcb559e34b53",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "def configure(monkeypatch):",
+      "path": "backend/tests/test_qa_registry_exact_read.py",
+      "replacement": "def test_dba_mount_scoped(monkeypatch):\n    import os\n    configure(monkeypatch)\n    parent = dict(os.environ)\n    child = dict(parent, EDARSAHUB_DBA_REGISTRY_HOST_FILE=\"mount\", EDARSAHUB_SQL_HOST=\"203.0.113.1\")\n    read = MagicMock(return_value=parent[\"EDARSAHUB_DEV_REGISTRY_HOST\"])\n    monkeypatch.setattr(audit, \"_dba_mounted_host\", read)\n    audit._registry_cli_source(child)\n    assert child[\"EDARSAHUB_DBA_REGISTRY_HOST\"] == child[\"EDARSAHUB_SQL_HOST\"] == parent[\"EDARSAHUB_DEV_REGISTRY_HOST\"]\n    assert parent == dict(os.environ)\n    read.assert_called_once_with(\"mount\")\n\n\n@pytest.mark.parametrize(\"key,value\", [\n    (\"EDARSAHUB_DBA_REGISTRY_HOST\", \"10.0.0.4\"),\n    (\"EDARSAHUB_DEV_REGISTRY_HOST\", \"10.0.0.7\"),\n    (\"EDARSAHUB_PRODUCTION_SQL_HOST\", \"10.0.0.4\"),\n    (\"EDARSAHUB_ENV\", \"production\"),\n])\ndef test_dba_mount_reject(monkeypatch, key, value):\n    import os\n    configure(monkeypatch)\n    child = dict(os.environ, EDARSAHUB_DBA_REGISTRY_HOST_FILE=\"mount\")\n    child[key] = value\n    original = child.copy()\n    monkeypatch.setattr(audit, \"_dba_mounted_host\", lambda _: \"10.0.0.4\")\n    with pytest.raises(ValueError):\n        audit._registry_cli_source(child)\n    assert child == original\n\n\ndef test_dba_no_arbitrary_mount():\n    with pytest.raises(ValueError, match=\"QA_REGISTRY_MOUNT_INVALID\"):\n        audit._dba_mounted_host(\"/tmp/unauthorized\")\n\n\ndef configure(monkeypatch):\n    monkeypatch.delenv(\"EDARSAHUB_DBA_REGISTRY_HOST_FILE\", raising=False)",
+      "source_sha256": "afe9970373c6cef6c57ecc3cf57d364f3efee2dd129aa473f7106806bdba5715",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-CP-DBA-REGISTRY-MOUNT-20261221-R6",
+  "checks": [
+    {
+      "paths": [
+        "tools/mirror_sync/sql_readonly_audit.py",
+        "backend/tests/test_qa_registry_exact_read.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_qa_registry_exact_read.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-A1F92E85C01A3CD69B72843A",
+  "mode": "MUTATION",
+  "objective": "R6 HO-SERVERREGISTRY-DBAINFRA-691D6CC7F675A957. Configurar EDARSAHUB_DBA_REGISTRY_HOST solo en el proceso del lector exacto R5 desde montaje opcional DBA de Desarrollo, con referencia independiente, sin escribir variables persistentes, ni acceder a 8018 o Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
