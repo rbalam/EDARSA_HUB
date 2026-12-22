@@ -1,0 +1,94 @@
+{
+  "base_sha": "291b3e8ec9c2bab019a0b8349345067facd4eb32",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_SQL_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-22T04:39:26Z",
+  "execution_base_sha": "291b3e8ec9c2bab019a0b8349345067facd4eb32",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "MMB-QA-INFRA-R10-DOGHAUS-8017-READONLY-AUDIT-20261222",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-22T04:40:18Z",
+  "quality_gate": "PASS",
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "sql_readonly_evidence": {
+    "checks": [
+      {
+        "connection": "readonly_sql_connection:default",
+        "evidence": [
+          {
+            "columns": [
+              "server_id",
+              "nombre",
+              "system_type",
+              "tipo_conexion",
+              "connection_active",
+              "visible_in_ops",
+              "access_configured",
+              "port_8017_matched",
+              "active_company_assignments",
+              "assigned_empresa_id",
+              "active_branch_mappings",
+              "linked_active_business_units"
+            ],
+            "name": "doghaus_8017_connection_and_relations",
+            "row_count_returned": 1,
+            "rows": [
+              [
+                "C834810B-9425-48D1-8304-4DCE8DA96F98",
+                "DOGHAUS",
+                "ENTERPRISE",
+                "API_LOCAL",
+                1,
+                1,
+                1,
+                1,
+                "1",
+                6,
+                "0",
+                "0"
+              ]
+            ],
+            "truncated": false
+          },
+          {
+            "columns": [
+              "EmpresaID",
+              "CodigoEmpresa",
+              "NombreComercial",
+              "empresa_active",
+              "active_branches_for_company",
+              "doghaus_named_units_in_catalog"
+            ],
+            "name": "doghaus_8017_company_and_branch_catalog",
+            "row_count_returned": 1,
+            "rows": [
+              [
+                6,
+                "DOGHAUS",
+                "DOGHAUS",
+                1,
+                "1",
+                "0"
+              ]
+            ],
+            "truncated": false
+          }
+        ],
+        "mode": "READ_ONLY_SQL",
+        "status": "PASS"
+      }
+    ]
+  },
+  "started_at_utc": "2026-12-22T04:39:25Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente auditorias SQL de solo lectura mediante la conexion canonica HRLectura, materializo todos los entregables requeridos y no modifico repositorio, base ni Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
