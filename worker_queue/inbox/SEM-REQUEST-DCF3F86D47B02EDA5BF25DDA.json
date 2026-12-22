@@ -1,0 +1,51 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 80,
+        "paths": [
+          "backend/modules/api_connections/",
+          "frontend/src/pages/Servidores.js",
+          "backend/tests/test_api_local_independent_unit.py"
+        ],
+        "search_terms": [
+          "addApiAssignment",
+          "ASSIGNMENT_NOT_CONFIRMED",
+          "upsert_api_operational_assignment",
+          "unidad_negocio_id",
+          "codigo_sucursal_sistema",
+          "assignment_id",
+          "commit",
+          "assignments"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-DCF3F86D47B02EDA5BF25DDA",
+  "mode": "READ_ONLY",
+  "objective": "M8–M9 DOGHAUS 8017: registrar evidencia humana de regresión tras commit 5df949e8: mensaje de asignación no confirmada y sin asignación operativa. Reconciliar SEM-REQUEST-FFB56060EEA57244AA952FA6 y auditar diferencialmente contrato POST/GET, persistencia y readback de empresa/unidad; distinguir rechazo de escritura de discrepancia de respuesta. Solo lectura Desarrollo, sin 8018 ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
