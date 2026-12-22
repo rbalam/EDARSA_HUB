@@ -1,0 +1,73 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "    if key not in env and mount not in env:\n        return\n    if (env.get(\"EDARSAHUB_ENV\") or env.get(\"APP_ENV\") or \"\").lower() not in (\"development\", \"preview\", \"dev\"):",
+      "path": "tools/mirror_sync/sql_readonly_audit.py",
+      "replacement": "    runtime = (env.get(\"EDARSAHUB_ENV\") or env.get(\"APP_ENV\") or \"\").lower()\n    if key not in env and mount not in env:\n        if runtime not in (\"development\", \"dev\"):\n            return\n        import os\n        path = \"/run/secrets/edarsahub_dba_registry_host\"\n        try:\n            os.lstat(path)\n        except FileNotFoundError:\n            return\n        except OSError:\n            raise ValueError(\"QA_REGISTRY_MOUNT_UNAVAILABLE\") from None\n        raw = _dba_mounted_host(path)\n    elif runtime not in (\"development\", \"preview\", \"dev\"):",
+      "source_sha256": "ed977429f49c9ce7b5d032fd605579f29991a67a1e71652c33b725aabfdfe7f5",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    if mount in env and key in env:\n        raise ValueError(\"QA_REGISTRY_AMBIGUOUS_SOURCE\")\n    raw = _dba_mounted_host(env[mount]) if mount in env else env[key]",
+      "path": "tools/mirror_sync/sql_readonly_audit.py",
+      "replacement": "    elif mount in env and key in env:\n        raise ValueError(\"QA_REGISTRY_AMBIGUOUS_SOURCE\")\n    else:\n        raw = _dba_mounted_host(env[mount]) if mount in env else env[key]",
+      "source_sha256": "2801934c3f8a2e6dada9f243b8dda990a1f5951c966422a8a4e25aa886fa5b9a",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "def test_dba_mount_scoped(monkeypatch):",
+      "path": "backend/tests/test_qa_registry_exact_read.py",
+      "replacement": "@pytest.mark.parametrize(\"runtime\", [\"development\", \"production\", \"preview\"])\ndef test_dba_auto_mount_scoped(monkeypatch, runtime):\n    child = {\"EDARSAHUB_ENV\": runtime, \"EDARSAHUB_DEV_REGISTRY_HOST\": \"10.0.0.4\",\n             \"EDARSAHUB_PRODUCTION_SQL_HOST\": \"10.0.0.5\"}\n    read = MagicMock(return_value=\"10.0.0.4\")\n    monkeypatch.setattr(audit, \"_dba_mounted_host\", read)\n    import os\n    with monkeypatch.context() as patch:\n        patch.setattr(os, \"lstat\", MagicMock())\n        audit._registry_cli_source(child)\n    if runtime == \"development\":\n        read.assert_called_once_with(\"/run/secrets/edarsahub_dba_registry_host\")\n        assert child[\"EDARSAHUB_DBA_REGISTRY_HOST\"] == child[\"EDARSAHUB_SQL_HOST\"] == \"10.0.0.4\"\n    else:\n        read.assert_not_called()\n        assert \"EDARSAHUB_DBA_REGISTRY_HOST\" not in child\n\n\ndef test_dba_auto_mount_pin_rejected(monkeypatch):\n    child = {\"EDARSAHUB_ENV\": \"dev\", \"EDARSAHUB_DEV_REGISTRY_HOST\": \"10.0.0.4\"}\n    monkeypatch.setattr(audit, \"_dba_mounted_host\", lambda path: \"10.0.0.6\")\n    import os\n    with monkeypatch.context() as patch:\n        patch.setattr(os, \"lstat\", MagicMock())\n        with pytest.raises(ValueError, match=\"QA_REGISTRY_SOURCE_PIN_MISMATCH\"):\n            audit._registry_cli_source(child)\n    assert \"EDARSAHUB_SQL_HOST\" not in child\n\n\ndef test_dba_mount_scoped(monkeypatch):",
+      "source_sha256": "f099522d4cdd1112d8bcdf128086d52bf281e52d2177cc5b7ac208ef8643bd18",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-CP-DBA-REGISTRY-AUTOMOUNT-20261221-R7",
+  "checks": [
+    {
+      "paths": [
+        "tools/mirror_sync/sql_readonly_audit.py",
+        "backend/tests/test_qa_registry_exact_read.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_qa_registry_exact_read.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-8051E27DB066796B67FC503D",
+  "mode": "MUTATION",
+  "objective": "PREP-WORKER_CONTROL-5374FA84FA58 R7 habilitar configuración local del lector DBA Infra desde montaje privado canónico en Desarrollo para QA de DOGHAUS 8017 sin 8018 ni Producción",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
