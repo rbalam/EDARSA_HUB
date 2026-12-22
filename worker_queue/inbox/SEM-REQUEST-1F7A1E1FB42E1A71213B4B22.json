@@ -1,0 +1,114 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "        cur.execute(\n            \"\"\"\n            SELECT TOP (1) EmpresaServidorID\n            FROM dbo.Sistema_EmpresasServidores WITH (UPDLOCK, HOLDLOCK)\n            WHERE EmpresaID = %s\n              AND ServidorID = %s\n              AND RolConexion = %s\n            ORDER BY EmpresaServidorID\n            \"\"\",\n            (int(empresa_id), connection_id, role),\n        )\n        existing = cur.fetchone()\n\n        if unidad_negocio_id is not None:\n            # Resolve the origin inside this same transaction. Never move a unit or overwrite a mapping.\n            if existing or any(x is not None for x in (\n                numero_sucursal_sistema, codigo_sucursal_sistema, nombre_sucursal_sistema\n            )):\n                raise ValueError(\"UNIT_MAPPING_CONFLICT\")",
+      "path": "backend/modules/api_connections/assignment_repository.py",
+      "replacement": "        cur.execute(\n            \"\"\"\n            SELECT TOP (1) EmpresaServidorID, Activo, NumeroSucursalSistema, CodigoSucursalSistema,\n                   NombreSucursalSistema, Prioridad, EsPrincipal, COUNT(*) OVER() AS coincidencias\n            FROM dbo.Sistema_EmpresasServidores WITH (UPDLOCK, HOLDLOCK)\n            WHERE EmpresaID = %s\n              AND ServidorID = %s\n              AND RolConexion = %s\n            ORDER BY EmpresaServidorID\n            \"\"\",\n            (int(empresa_id), connection_id, role),\n        )\n        existing = cur.fetchone()\n\n        if unidad_negocio_id is not None:\n            # Resolve the origin inside this same transaction. Never move a unit or overwrite a mapping.\n            if any(x is not None for x in (\n                numero_sucursal_sistema, codigo_sucursal_sistema, nombre_sucursal_sistema\n            )):\n                raise ValueError(\"UNIT_MAPPING_CONFLICT\")",
+      "source_sha256": "13dea90b5195b7f6a48946a53a75d8f2a3984de32eec901e7708f8882e569e77",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "            codigo_sucursal_sistema = matches[0][\"origen\"]\n            nombre_sucursal_sistema = matches[0][\"nombre\"]\n\n        values = (\n            numero_sucursal_sistema,",
+      "path": "backend/modules/api_connections/assignment_repository.py",
+      "replacement": "            if existing:\n                # Complete only an empty active link. Preserve the existing role and ranking.\n                if (role != \"VENTAS_DIA_API_LOCAL\" or not existing.get(\"Activo\")\n                        or existing.get(\"coincidencias\") != 1\n                        or existing.get(\"NumeroSucursalSistema\") is not None\n                        or any(str(existing.get(k) or \"\").strip() for k in (\n                            \"CodigoSucursalSistema\", \"NombreSucursalSistema\"))\n                        or not str(matches[0][\"nombre\"] or \"\").strip()):\n                    raise ValueError(\"UNIT_MAPPING_CONFLICT\")\n                prioridad = existing[\"Prioridad\"]\n                es_principal = existing[\"EsPrincipal\"]\n            codigo_sucursal_sistema = matches[0][\"origen\"]\n            nombre_sucursal_sistema = matches[0][\"nombre\"]\n\n        values = (\n            numero_sucursal_sistema,",
+      "source_sha256": "47325ce523522d0310fa8aaa5eb3f3b0ea9f8e9fb7708ccc29de96f1d2992575",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "  const addApiAssignment = async () => {\n    if (!editingApi?.id || !selectedApiUnitId) return;\n    if (apiAssignments.some(item => String(item.empresa_id) === selectedApiUnitId)) return;\n    try {\n      await api.post(`/api-connections/${editingApi.id}/assignments`, {\n        empresa_id: Number(selectedApiUnitId),\n        ...(businessUnitId ? { unidad_negocio_id: businessUnitId } : {}),",
+      "path": "frontend/src/pages/Servidores.js",
+      "replacement": "  const addApiAssignment = async (existing = null) => {\n    const companyId = existing ? String(existing.empresa_id) : selectedApiUnitId;\n    if (!editingApi?.id || !companyId || (existing && !businessUnitId)) return;\n    if (!existing && apiAssignments.some(item => String(item.empresa_id) === selectedApiUnitId)) return;\n    try {\n      await api.post(`/api-connections/${editingApi.id}/assignments`, {\n        empresa_id: Number(companyId),\n        ...(businessUnitId ? { unidad_negocio_id: businessUnitId } : {}),",
+      "source_sha256": "1a5e6cefdfc4c5707b96e987cc69cb24b33e035c8b0158602010c634b26b2cce",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "      setSelectedApiUnitId('');\n      await loadApiAssignments(editingApi.id);\n      await loadServers();\n      toast.success('Empresa asignada');\n    } catch (error) {\n      logger.error('Error asignando unidad:', formatSafeLogSummary(error));\n      toast.error(formatSafeConnectionError(error, 'No se pudo asignar la empresa'));",
+      "path": "frontend/src/pages/Servidores.js",
+      "replacement": "      setSelectedApiUnitId('');\n      await Promise.all([loadApiAssignments(editingApi.id), loadBusinessUnits(editingApi.id)]);\n      await loadServers();\n      toast.success(existing ? 'Unidad vinculada a la empresa' : 'Empresa asignada');\n    } catch (error) {\n      logger.error('Error asignando unidad:', formatSafeLogSummary(error));\n      toast.error(error.response?.status === 409\n        ? 'Verifica que la sucursal corresponda a esta empresa y que la asignación siga vacía.'\n        : formatSafeConnectionError(error, 'No se pudo guardar la asignación'));",
+      "source_sha256": "62de321918c4a811429d9d71db777b512bd7ba40e08659f120cca79cc5f5d49f",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "                        </Select>\n                        <p className=\"text-xs text-zinc-500\" role=\"status\">\n                          {businessUnitError || (!businessUnits.length\n                            ? 'No hay unidades activas autorizadas para esta conexión. Revisa el catálogo de unidades.'\n                            : 'La unidad se valida al probar la consulta y al asignar una empresa nueva. No filtra las filas de la consulta.')}\n                        </p>\n                        {businessUnitError && (\n                          <Button type=\"button\" variant=\"outline\" onClick={() => loadBusinessUnits(editingApi.id)}>Reintentar</Button>",
+      "path": "frontend/src/pages/Servidores.js",
+      "replacement": "                        </Select>\n                        <p className=\"text-xs text-zinc-500\" role=\"status\">\n                          {businessUnitError || (!businessUnits.length\n                            ? 'No hay unidades disponibles. Verifica que la unidad esté activa y vinculada a esta conexión y que tengas acceso.'\n                            : 'Para una empresa ya asignada, selecciona la unidad y pulsa Vincular unidad en la fila de la empresa.')}\n                        </p>\n                        {(businessUnitError || !businessUnits.length) && (\n                          <Button type=\"button\" variant=\"outline\" onClick={() => Promise.all([loadBusinessUnits(editingApi.id), loadApiAssignments(editingApi.id)])}>Actualizar catálogo</Button>",
+      "source_sha256": "e5e7215794074f2a23284428fa2b0e7b859ab7ad4af22606bfab4f64634af26a",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "                          variant=\"outline\"\n                          onClick={addApiAssignment}\n                          disabled={!selectedApiUnitId}\n                        >",
+      "path": "frontend/src/pages/Servidores.js",
+      "replacement": "                          variant=\"outline\"\n                          onClick={() => addApiAssignment()}\n                          disabled={!selectedApiUnitId}\n                        >",
+      "source_sha256": "20918029f2eb61fa85ad31167d14a4599cd60f2f76a512e77fa76a3cb238d7ec",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "                                )}\n                              </p>\n                            </div>\n                            <Button\n                              type=\"button\"\n                              variant=\"ghost\"\n                              size=\"sm\"\n                              onClick={() => removeApiAssignment(assignment)}\n                              title=\"Quitar asignación\"",
+      "path": "frontend/src/pages/Servidores.js",
+      "replacement": "                                )}\n                              </p>\n                              {assignment.rol_conexion === 'VENTAS_DIA_API_LOCAL' &&\n                                assignment.numero_sucursal_sistema == null &&\n                                !assignment.codigo_sucursal_sistema && !assignment.nombre_sucursal_sistema && (\n                                <div className=\"mt-1\">\n                                  <p className=\"text-xs text-zinc-600\">Empresa asignada · Falta vincular unidad</p>\n                                  <Button type=\"button\" size=\"sm\" variant=\"outline\"\n                                    disabled={!businessUnitId || testingQuery}\n                                    onClick={() => addApiAssignment(assignment)}>\n                                    Vincular unidad\n                                  </Button>\n                                </div>\n                              )}\n                            </div>\n                            <Button\n                              type=\"button\"\n                              variant=\"ghost\"\n                              size=\"sm\"\n                              onClick={() => removeApiAssignment(assignment)}\n                              title=\"Quitar asignación\"",
+      "source_sha256": "8c947d1a32f458685e61eae5e3cb95dd012e676b422d3be345e85d87d40ae088",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "def test_separate_selection_and_permission():",
+      "path": "backend/tests/test_api_local_independent_unit.py",
+      "replacement": "@pytest.mark.parametrize(\"change\", [{}, {\"Activo\": 0}, {\"coincidencias\": 2},\n                                    {\"NombreSucursalSistema\": \"Existente\"},\n                                    {\"NumeroSucursalSistema\": 0}, {\"CodigoSucursalSistema\": \"01\"}])\ndef test_complete_only_empty_assignment(monkeypatch, change):\n    conn = MagicMock()\n    cur = conn.cursor.return_value\n    cur.fetchone.side_effect = [{\"id\": SERVER}, {\"EmpresaID\": 6}, {\n        \"EmpresaServidorID\": 12, \"Activo\": 1, \"coincidencias\": 1,\n        \"Prioridad\": 3, \"EsPrincipal\": False, **change}]\n    cur.fetchall.return_value = [{\"empresa\": 6, \"origen\": \"05\", \"nombre\": \"Local\"}]\n    monkeypatch.setattr(repo, \"open_validated_writer_connection\", lambda: (conn, None))\n    def save():\n        return repo.upsert_api_operational_assignment(SERVER, empresa_id=6,\n            rol_conexion=\"VENTAS_DIA_API_LOCAL\", unidad_negocio_id=UNIT)\n    if change:\n        with pytest.raises(ValueError, match=\"UNIT_MAPPING_CONFLICT\"):\n            save()\n        conn.rollback.assert_called_once()\n        conn.commit.assert_not_called()\n    else:\n        assert save()[\"assignment_id\"] == 12\n        assert cur.execute.call_args.args[1] == (None, \"05\", \"Local\", 3, 0, 12)\n        conn.commit.assert_called_once()\n\n\ndef test_separate_selection_and_permission():",
+      "source_sha256": "5ce51855ab1f489ca23099e040ba7e7db9d9fd96c39279b253a4a664a39fa2b2",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-API-LOCAL-UNIDAD-INDEPENDIENTE-20261221-R2",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/api_connections/assignment_repository.py",
+        "backend/tests/test_api_local_independent_unit.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_api_company_selector_and_query_denial.py",
+        "backend/tests/test_api_local_independent_unit.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-1F7A1E1FB42E1A71213B4B22",
+  "mode": "MUTATION",
+  "objective": "R2 API_LOCAL completar unidad sobre asignación de empresa existente, sin sobrescribir sucursal ni mover unidades. Desarrollo, sin tocar datos de 8017, 8018 o Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
