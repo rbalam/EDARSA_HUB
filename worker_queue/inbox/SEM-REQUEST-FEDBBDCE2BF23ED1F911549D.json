@@ -1,0 +1,36 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "job_id": "SEM-REQUEST-6FC3A2285D73E3DEC5184AD7"
+      },
+      "type": "worker_result_detail_read"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-FEDBBDCE2BF23ED1F911549D",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-DOGHAUS-DBAINFRA-A5AFFEA7464F775B DOGHAUS->DBA_INFRA] Acreditar aislamiento SQL de Preview y verificar exclusivamente DOGHAUS API puerto 8017, ID canónico único, activo, EmpresaID y asignación vigente en Sistema_EmpresasServidores frente a Sistema_Empresas ID 6. Perfil actual combinado prohibido. Requerir evidencia filtrada solo 8017. Solo lectura HRLectura en QA aislado. Sin conexión externa, secretos, cambios, acceso a 8018 ni Producción. Reutilizar evidencia vigente.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "DBA_INFRA",
+    "conflict_domains": [
+      "DBA_INFRA"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
