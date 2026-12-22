@@ -1,0 +1,65 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "def _isolated_qa_registry(queries):\n    # CLI execution starts in tools/mirror_sync; backend/tools can shadow the repository package.\n    if not sys.path or sys.path[0] != str(ROOT):\n        sys.path.insert(0, str(ROOT))\n    from modules.worker_ingress.semantic_capabilities import sql_readonly_profiles\n    expected = sql_readonly_profiles()[\"SERVER_REGISTRY_EDARSAHUB_QA_V1\"].queries\n    if list(expected) != queries:\n        raise ValueError(\"QA_REGISTRY_PROFILE_MISMATCH\")\n    host, prod = _registry_source()\n    from core.sql_first.db import readonly_sql_connection",
+      "path": "tools/mirror_sync/sql_readonly_audit.py",
+      "replacement": "def _registry_cli_source(env):\n    # Only the standalone worker process may bind a dedicated DBA route.\n    # _registry_source still validates the independent pin and SQL identity.\n    key = \"EDARSAHUB_DBA_REGISTRY_HOST\"\n    if key not in env:\n        return\n    host = _registry_private_address(env[key], stage=\"SOURCE\")\n    pin = _registry_private_address(env.get(\"EDARSAHUB_DEV_REGISTRY_HOST\"), stage=\"DEV_PIN\")\n    if host != pin:\n        raise ValueError(\"QA_REGISTRY_SOURCE_PIN_MISMATCH\")\n    if (env.get(\"EDARSAHUB_ENV\") or env.get(\"APP_ENV\") or \"\").lower() not in (\"development\", \"preview\", \"dev\"):\n        raise ValueError(\"QA_REGISTRY_SOURCE_ENVIRONMENT_INVALID\")\n    env[\"EDARSAHUB_SQL_HOST\"] = host\n\n\ndef _isolated_qa_registry(queries):\n    # CLI execution starts in tools/mirror_sync; backend/tools can shadow the repository package.\n    if not sys.path or sys.path[0] != str(ROOT):\n        sys.path.insert(0, str(ROOT))\n    from modules.worker_ingress.semantic_capabilities import sql_readonly_profiles\n    expected = sql_readonly_profiles()[\"SERVER_REGISTRY_EDARSAHUB_QA_V1\"].queries\n    if list(expected) != queries:\n        raise ValueError(\"QA_REGISTRY_PROFILE_MISMATCH\")\n    if __name__ == \"__main__\":\n        import os\n        _registry_cli_source(os.environ)\n    host, prod = _registry_source()\n    from core.sql_first.db import readonly_sql_connection",
+      "source_sha256": "a31f4e81043b6eeadf08a07e6af8bf04a34e14ecc9f60db1831eea40429d2376",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "def configure(monkeypatch):",
+      "path": "backend/tests/test_qa_registry_exact_read.py",
+      "replacement": "def test_dba_cli_private_binding(monkeypatch):\n    import os\n    configure(monkeypatch)\n    parent = dict(os.environ)\n    child = dict(parent, EDARSAHUB_SQL_HOST=\"203.0.113.10\")\n    audit._registry_cli_source(child)\n    assert child[\"EDARSAHUB_SQL_HOST\"] == \"203.0.113.10\"\n    child[\"EDARSAHUB_DBA_REGISTRY_HOST\"] = child[\"EDARSAHUB_DEV_REGISTRY_HOST\"]\n    audit._registry_cli_source(child)\n    assert child[\"EDARSAHUB_SQL_HOST\"] == parent[\"EDARSAHUB_DEV_REGISTRY_HOST\"]\n    assert dict(os.environ) == parent\n\n\n@pytest.mark.parametrize(\"key,value\", [\n    (\"EDARSAHUB_DBA_REGISTRY_HOST\", \"\"),\n    (\"EDARSAHUB_DBA_REGISTRY_HOST\", \"203.0.113.1\"),\n    (\"EDARSAHUB_DEV_REGISTRY_HOST\", \"10.0.0.9\"),\n    (\"EDARSAHUB_ENV\", \"production\"),\n])\ndef test_dba_binding_fail_closed(monkeypatch, key, value):\n    import os\n    configure(monkeypatch)\n    child = dict(os.environ, EDARSAHUB_DBA_REGISTRY_HOST=\"10.0.0.4\")\n    child[key] = value\n    snapshot = child.copy()\n    with pytest.raises(ValueError):\n        audit._registry_cli_source(child)\n    assert child == snapshot\n\n\ndef configure(monkeypatch):\n    monkeypatch.delenv(\"EDARSAHUB_DBA_REGISTRY_HOST\", raising=False)",
+      "source_sha256": "f138f0ab52be3482f6068e0e9c8f3ca0abdfa4ec8367ab5a3dde8c2e87dc6e3c",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-CP-DBA-REGISTRY-PRIVATE-ROUTE-20261221-R5",
+  "checks": [
+    {
+      "paths": [
+        "tools/mirror_sync/sql_readonly_audit.py",
+        "backend/tests/test_qa_registry_exact_read.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_qa_registry_exact_read.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-0472E77D3AC79BADFB734006",
+  "mode": "MUTATION",
+  "objective": "R5 DBA Infra HO-SERVERREGISTRY-DBAINFRA-691D6CC7F675A957: habilitar en el proceso CLI del perfil exacto de catálogo QA una ruta privada DBA verificada contra el pin de Desarrollo, sin cambiar el entorno padre. Sin escrituras SQL, sin 8018 ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
