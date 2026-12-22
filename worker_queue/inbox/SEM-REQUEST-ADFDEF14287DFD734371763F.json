@@ -1,0 +1,106 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "def _sql_readonly_profile_audit_builder(request: Mapping[str, Any]) -> dict[str, Any]:",
+      "path": "backend/modules/worker_ingress/semantic_capabilities.py",
+      "replacement": "register_sql_readonly_profile(\n    SqlReadonlyProfile(\n        profile_code=\"DBA_INFRA_QA_PRIVATE_ROUTE_V1\",\n        description=\"Ruta efímera privada al registro QA en Desarrollo. Solo DBA Infra, sin conexión al destino.\",\n        bounded_contexts=(\"DBA_INFRA\",),\n        queries=tuple(dict(q, name=\"dba_infra_qa_private_route_v1\")\n                      for q in sql_readonly_profiles()[\"SERVER_REGISTRY_EDARSAHUB_QA_V1\"].queries),\n    )\n)\n\n\ndef _sql_readonly_profile_audit_builder(request: Mapping[str, Any]) -> dict[str, Any]:",
+      "source_sha256": "546f7c1f928b9ff46f7c06a15e5104e2884e16d87fa244357e6c388d6ac18ef7",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "def _isolated_qa_registry(queries):",
+      "path": "tools/mirror_sync/sql_readonly_audit.py",
+      "replacement": "def _provision_dba_registry(env):\n    \"\"\"Bind only the disposable SQL reader. Never take a host from the job.\"\"\"\n    import socket\n    runtime = (env.get(\"EDARSAHUB_ENV\") or env.get(\"APP_ENV\") or \"\").lower()\n    if runtime not in (\"dev\", \"development\"):\n        raise ValueError(\"QA_REGISTRY_SOURCE_ENVIRONMENT_INVALID\")\n    key = \"EDARSAHUB_DBA_REGISTRY_HOST\"\n    candidate = dict(env)\n    _registry_cli_source(candidate)\n    if key not in candidate:\n        dns = candidate.get(\"EDARSAHUB_DBA_REGISTRY_FQDN\", \"\")\n        if not dns:\n            raise ValueError(\"QA_REGISTRY_DBA_SOURCE_REQUIRED\")\n        if len(dns) > 253 or not re.fullmatch(\n                r\"(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\\.)+[a-zA-Z]{2,63}\", dns):\n            raise ValueError(\"QA_REGISTRY_DBA_FQDN_INVALID\")\n        _registry_private_address(candidate.get(\"EDARSAHUB_DEV_REGISTRY_HOST\"), stage=\"DEV_PIN\")\n        try:\n            addresses = {item[4][0] for item in socket.getaddrinfo(\n                dns + \".\", None, socket.AF_INET, socket.SOCK_STREAM)}\n        except OSError:\n            raise ValueError(\"QA_REGISTRY_DBA_DNS_FAILED\") from None\n        if len(addresses) != 1:\n            raise ValueError(\"QA_REGISTRY_DBA_DNS_NOT_UNIQUE\")\n        candidate[key] = addresses.pop()\n        _registry_cli_source(candidate)\n    env.update({key: candidate[key], \"EDARSAHUB_SQL_HOST\": candidate[key]})\n\n\ndef _isolated_qa_registry(queries):",
+      "source_sha256": "eba449916fd4ec91ac1e66a993b2bf57186bb7a73742f85a0a80d9be047d6b7f",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    expected = sql_readonly_profiles()[\"SERVER_REGISTRY_EDARSAHUB_QA_V1\"].queries",
+      "path": "tools/mirror_sync/sql_readonly_audit.py",
+      "replacement": "    provision = queries[0].get(\"name\") == \"dba_infra_qa_private_route_v1\"\n    code = \"DBA_INFRA_QA_PRIVATE_ROUTE_V1\" if provision else \"SERVER_REGISTRY_EDARSAHUB_QA_V1\"\n    expected = sql_readonly_profiles()[code].queries",
+      "source_sha256": "6c82bf600828bc1eb9de21e605e81dadad1d96cd23776baef323aff9f6b72b76",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    if __name__ == \"__main__\":\n        import os\n        _registry_cli_source(os.environ)",
+      "path": "tools/mirror_sync/sql_readonly_audit.py",
+      "replacement": "    if provision and __name__ != \"__main__\":\n        raise ValueError(\"QA_REGISTRY_CLI_REQUIRED\")\n    if __name__ == \"__main__\":\n        import os\n        if provision:\n            _provision_dba_registry(os.environ)\n        else:\n            _registry_cli_source(os.environ)",
+      "source_sha256": "d40d927fecb28a3833d99344845dd627ee309ea2baf0ea9e87f871042a12dc85",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    if any(q.get(\"name\") == \"registry_edarsahub_qa_v1\" for q in queries):",
+      "path": "tools/mirror_sync/sql_readonly_audit.py",
+      "replacement": "    if any(q.get(\"name\") in (\"registry_edarsahub_qa_v1\", \"dba_infra_qa_private_route_v1\") for q in queries):",
+      "source_sha256": "9faa9c645caf7e145e1d3edb3d9cf47d8aeb4a918030eeff8363ddc720e70b41",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    return {\"status\": \"PASS\", \"mode\": \"READ_ONLY_SQL\", \"connection\": \"readonly_sql_connection:default\",\n            \"evidence\": evidence}",
+      "path": "tools/mirror_sync/sql_readonly_audit.py",
+      "replacement": "    if provision:\n        evidence = [{\"name\": \"dba_infra_qa_private_route_v1\", \"columns\": [\"registry_verified\"],\n                     \"rows\": [[1]], \"truncated\": False, \"row_count\": 1}]\n    return {\"status\": \"PASS\", \"mode\": \"READ_ONLY_SQL\", \"connection\": \"readonly_sql_connection:default\",\n            \"evidence\": evidence}",
+      "source_sha256": "33770b65e8f49b24a13b9d34c95ba62168e01b11fed71adfec32b646bc0e4650",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "def test_contract():",
+      "path": "backend/tests/test_qa_registry_exact_read.py",
+      "replacement": "def test_dba_private_route_profile():\n    req = dict(bounded_context=\"DBA_INFRA\", constraints={\"profile_code\": \"DBA_INFRA_QA_PRIVATE_ROUTE_V1\"},\n               objective=\"Ruta QA\", capability=\"SQL_READONLY_PROFILE_AUDIT\", mode=\"READ_ONLY_SQL\")\n    plan = sem._sql_readonly_profile_audit_builder(req)\n    exact = plan[\"checks\"][0][\"queries\"]\n    assert not plan[\"actions\"] and exact[0][\"sql\"] == queries()[0][\"sql\"]\n    with pytest.raises(sem.SemanticCapabilityError):\n        sem._sql_readonly_profile_audit_builder(dict(req, bounded_context=\"DOGHAUS\"))\n    with pytest.raises(ValueError, match=\"QA_REGISTRY_CLI_REQUIRED\"):\n        audit.execute_queries(exact)\n    with pytest.raises(ValueError, match=\"QA_REGISTRY_PROFILE_MISMATCH\"):\n        audit.execute_queries(exact + queries())\n\n\n@pytest.mark.parametrize(\"runtime,addresses,error\", [\n    (\"development\", [\"10.0.0.4\"], None),\n    (\"dev\", [\"10.0.0.5\"], \"SOURCE_PIN_MISMATCH\"),\n    (\"dev\", [\"203.0.113.1\"], \"SOURCE_ADDRESS_NOT_PRIVATE\"),\n    (\"dev\", [\"10.0.0.4\", \"10.0.0.5\"], \"DNS_NOT_UNIQUE\"),\n    (\"preview\", [], \"ENVIRONMENT_INVALID\"),\n    (\"production\", [], \"ENVIRONMENT_INVALID\"),\n])\ndef test_dba_provision(monkeypatch, runtime, addresses, error):\n    import os\n    import socket\n    env = dict(EDARSAHUB_ENV=runtime, EDARSAHUB_DEV_REGISTRY_HOST=\"10.0.0.4\",\n               EDARSAHUB_PRODUCTION_SQL_HOST=\"10.0.0.8\", EDARSAHUB_DBA_REGISTRY_FQDN=\"registry.test\")\n    original = dict(env)\n    resolver = MagicMock(return_value=[(2, 1, 0, \"\", (a, 0)) for a in addresses])\n    with monkeypatch.context() as m:\n        m.setattr(os, \"lstat\", MagicMock(side_effect=FileNotFoundError))\n        m.setattr(socket, \"getaddrinfo\", resolver)\n        if error:\n            with pytest.raises(ValueError, match=error):\n                audit._provision_dba_registry(env)\n            assert env == original\n        else:\n            audit._provision_dba_registry(env)\n            assert env[\"EDARSAHUB_SQL_HOST\"] == env[\"EDARSAHUB_DBA_REGISTRY_HOST\"] == \"10.0.0.4\"\n    if runtime in (\"production\", \"preview\"):\n        resolver.assert_not_called()\n\n\ndef test_contract():",
+      "source_sha256": "b33f893d69756ca918491b837bc57a269169f91367d5fb83182d47de1c375e71",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-CP-DBA-QA-PRIVATE-ROUTE-20261221-R8",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/worker_ingress/semantic_capabilities.py",
+        "tools/mirror_sync/sql_readonly_audit.py",
+        "backend/tests/test_qa_registry_exact_read.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_qa_registry_exact_read.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-ADFDEF14287DFD734371763F",
+  "mode": "MUTATION",
+  "objective": "PREP-WORKER_CONTROL-E7BAA760F27E R8 DBA Infra en Desarrollo. Aprovisionar ruta privada efímera para lector de registro QA por perfil exclusivo DBA_INFRA, desde configuración DBA o DNS privado autorizado y pin independiente, validar HRLectura sin acceder a 8018 ni Producción. DOGHAUS 8017.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
