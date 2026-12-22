@@ -14,7 +14,38 @@ def queries():
     return list(sem.sql_readonly_profiles()[CODE].queries)
 
 
+def test_dba_cli_private_binding(monkeypatch):
+    import os
+    configure(monkeypatch)
+    parent = dict(os.environ)
+    child = dict(parent, EDARSAHUB_SQL_HOST="203.0.113.10")
+    audit._registry_cli_source(child)
+    assert child["EDARSAHUB_SQL_HOST"] == "203.0.113.10"
+    child["EDARSAHUB_DBA_REGISTRY_HOST"] = child["EDARSAHUB_DEV_REGISTRY_HOST"]
+    audit._registry_cli_source(child)
+    assert child["EDARSAHUB_SQL_HOST"] == parent["EDARSAHUB_DEV_REGISTRY_HOST"]
+    assert dict(os.environ) == parent
+
+
+@pytest.mark.parametrize("key,value", [
+    ("EDARSAHUB_DBA_REGISTRY_HOST", ""),
+    ("EDARSAHUB_DBA_REGISTRY_HOST", "203.0.113.1"),
+    ("EDARSAHUB_DEV_REGISTRY_HOST", "10.0.0.9"),
+    ("EDARSAHUB_ENV", "production"),
+])
+def test_dba_binding_fail_closed(monkeypatch, key, value):
+    import os
+    configure(monkeypatch)
+    child = dict(os.environ, EDARSAHUB_DBA_REGISTRY_HOST="10.0.0.4")
+    child[key] = value
+    snapshot = child.copy()
+    with pytest.raises(ValueError):
+        audit._registry_cli_source(child)
+    assert child == snapshot
+
+
 def configure(monkeypatch):
+    monkeypatch.delenv("EDARSAHUB_DBA_REGISTRY_HOST", raising=False)
     for key, value in dict(EDARSAHUB_ENV="development", EDARSAHUB_SQL_HOST="10.0.0.4",
                            EDARSAHUB_SQL_DATABASE="EDARSAHUB", EDARSAHUB_SQL_USER="HRLectura",
                            EDARSAHUB_DEV_REGISTRY_HOST="10.0.0.4", EDARSAHUB_SQL_PORT="1433",

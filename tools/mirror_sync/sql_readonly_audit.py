@@ -101,6 +101,21 @@ def _registry_source():
     return host, production_ip
 
 
+def _registry_cli_source(env):
+    # Only the standalone worker process may bind a dedicated DBA route.
+    # _registry_source still validates the independent pin and SQL identity.
+    key = "EDARSAHUB_DBA_REGISTRY_HOST"
+    if key not in env:
+        return
+    host = _registry_private_address(env[key], stage="SOURCE")
+    pin = _registry_private_address(env.get("EDARSAHUB_DEV_REGISTRY_HOST"), stage="DEV_PIN")
+    if host != pin:
+        raise ValueError("QA_REGISTRY_SOURCE_PIN_MISMATCH")
+    if (env.get("EDARSAHUB_ENV") or env.get("APP_ENV") or "").lower() not in ("development", "preview", "dev"):
+        raise ValueError("QA_REGISTRY_SOURCE_ENVIRONMENT_INVALID")
+    env["EDARSAHUB_SQL_HOST"] = host
+
+
 def _isolated_qa_registry(queries):
     # CLI execution starts in tools/mirror_sync; backend/tools can shadow the repository package.
     if not sys.path or sys.path[0] != str(ROOT):
@@ -109,6 +124,9 @@ def _isolated_qa_registry(queries):
     expected = sql_readonly_profiles()["SERVER_REGISTRY_EDARSAHUB_QA_V1"].queries
     if list(expected) != queries:
         raise ValueError("QA_REGISTRY_PROFILE_MISMATCH")
+    if __name__ == "__main__":
+        import os
+        _registry_cli_source(os.environ)
     host, prod = _registry_source()
     from core.sql_first.db import readonly_sql_connection
     try:
