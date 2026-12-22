@@ -1,0 +1,118 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "                {\n                    \"name\": \"comercial_intraday_metric_catalog\",",
+      "path": "tools/mirror_sync/readonly_audit_profiles.py",
+      "replacement": "                {\n                    \"name\": \"comercial_intraday_history_coverage\",\n                    \"sql\": \"\"\"WITH vig AS (\n SELECT unidad_negocio_id u,MAX(CAST(fecha_operacion AS date)) corte\n FROM dbo.Comercial_Ventas_Dia_Abiertas_v2 GROUP BY unidad_negocio_id\n), semanas AS (\n SELECT v.u,v.corte,DATEADD(day,-7*n.num,v.corte) dia\n FROM vig v CROSS JOIN (VALUES(1),(2),(3),(4),(5)) n(num)\n WHERE v.corte IS NOT NULL\n), referencia AS (\n SELECT v.u,v.corte,v.dia,SUM(k.ventas_total) ventas,SUM(k.tickets_total) tickets\n FROM semanas v LEFT JOIN dbo.vw_Comercial_KPIs_Diarios_v2_Runtime k\n ON k.unidad_negocio_id=v.u AND k.fecha_operacion=v.dia\n GROUP BY v.u,v.corte,v.dia\n), folios AS (\n SELECT r.u,r.dia,d.numero_ticket,MIN(d.fecha_hora) marca,SUM(d.importe_neto) neto,\n MAX(d.ticket_total) total_ticket\n FROM referencia r JOIN dbo.Comercial_Inteligencia_VentasDetalleProducto d\n ON d.unidad_negocio_id=r.u AND d.fecha_operacion=r.dia\n WHERE ISNULL(d.activo,1)=1 AND ISNULL(d.es_kpi_valido,1)=1\n AND ISNULL(d.cancelado_origen,0)=0 AND d.numero_ticket IS NOT NULL\n GROUP BY r.u,r.dia,d.numero_ticket\n), clasificados AS (\n SELECT f.*,CASE WHEN EXISTS (SELECT 1 FROM dbo.Sistema_TurnosOperativosUnidad t\n WHERE t.unidad_negocio_id=f.u AND t.activo=1 AND t.aplica_ventas_dia=1 AND\n ((t.hora_fin>t.hora_inicio AND CAST(f.marca AS time)>=t.hora_inicio AND CAST(f.marca AS time)<t.hora_fin)\n OR (t.cruza_medianoche=1 AND t.hora_fin<=t.hora_inicio AND\n (CAST(f.marca AS time)>=t.hora_inicio OR CAST(f.marca AS time)<t.hora_fin))))\n THEN 1 ELSE 0 END dentro FROM folios f\n)\nSELECT TOP (100) r.u unidad,r.corte,r.dia,r.ventas,r.tickets,COUNT(f.numero_ticket) folios_validos,\n SUM(f.neto) neto_detalle,SUM(f.total_ticket) suma_cabeceras,\n ROUND(SUM(f.neto),2)-ROUND(r.ventas,2) diferencia_neta,\n COUNT(f.numero_ticket)-COUNT(f.marca) sin_marca,\n SUM(CASE WHEN f.marca IS NOT NULL AND f.dentro=0 THEN 1 ELSE 0 END) fuera_turno_reloj,\n SUM(CASE WHEN f.neto<0 THEN 1 ELSE 0 END) negativos,\n SUM(CASE WHEN f.marca<r.dia OR f.marca>=DATEADD(day,2,r.dia) THEN 1 ELSE 0 END) fecha_atipica,\n MIN(DATEDIFF(minute,r.dia,f.marca)) minuto_inicial,MAX(DATEDIFF(minute,r.dia,f.marca)) minuto_final,\n COUNT(*) OVER() AS total_rows\nFROM referencia r LEFT JOIN clasificados f ON f.u=r.u AND f.dia=r.dia\nGROUP BY r.u,r.corte,r.dia,r.ventas,r.tickets ORDER BY r.u,r.dia DESC\"\"\",\n                },\n                {\n                    \"name\": \"comercial_intraday_metric_catalog\",",
+      "source_sha256": "a2fdae0a0a57f4fcef80e7a47da37f6f1028d8b5dd91642debad6ff1e1d7d51c",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "ALLOWED_SQL_REFS = {",
+      "path": "backend/tests/test_comercial_kpi_intraday_parity_profile_contract.py",
+      "replacement": "ALLOWED_SQL_REFS = {\n    \"semanas\", \"referencia\", \"folios\", \"clasificados\",\n    \"dbo.Comercial_Inteligencia_VentasDetalleProducto\",\n    \"dbo.Sistema_TurnosOperativosUnidad\",",
+      "source_sha256": "ded1c14aaaa3eb0686cd8b6750cda8bf7b319bd1fbf3ee7229c9491c47c52fe2",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    \"comercial_intraday_metric_catalog\",\n}",
+      "path": "backend/tests/test_comercial_kpi_intraday_parity_profile_contract.py",
+      "replacement": "    \"comercial_intraday_metric_catalog\",\n    \"comercial_intraday_history_coverage\",\n}",
+      "source_sha256": "60866f0d00e74224d5ce5491945d5be0942124279b6d95240a88a770b2f6a03b",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    assert len(queries) == 6",
+      "path": "backend/tests/test_comercial_kpi_intraday_parity_profile_contract.py",
+      "replacement": "    assert len(queries) == 7\n    audit = next(q[\"sql\"] for q in queries if q[\"name\"] == \"comercial_intraday_history_coverage\")\n    assert \"MAX(d.ticket_total)\" in audit and \"SUM(d.ticket_total)\" not in audit\n    assert \"TOP (100)\" in audit and \"fuera_turno_reloj\" in audit and \"diferencia_neta\" in audit",
+      "source_sha256": "35ab0afc2e69e5ff560807db186101dfb3b5236275c3bab5a4a84a159e67910d",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "for dia, _ in serie[:3]}",
+      "path": "backend/modules/comercial_v2/periodos_routes.py",
+      "replacement": "for dia, _ in serie}",
+      "source_sha256": "d07d76bfde9aeef6c5f059d8b9fbb596b4309c9997358edc3cb0fcaa194b7f4f",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "                total += suma\n    if len(dias) < 2:",
+      "path": "backend/modules/comercial_v2/periodos_routes.py",
+      "replacement": "                total += suma\n                if len(dias) == 3:\n                    break\n    if len(dias) < 2:",
+      "source_sha256": "00df27a809629eaf88c9d81a8cb438f943d40c313b30d033513417c943566354",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "                    codigo, muestras, perfil, fecha, ahora, meta[\"turnos\"], pendiente)",
+      "path": "backend/modules/comercial_v2/periodos_routes.py",
+      "replacement": "                    codigo, historia[codigo], perfil, fecha, ahora, meta[\"turnos\"], pendiente)",
+      "source_sha256": "805ecbbf7782d69daaab1b747483d2b109866ed1f62bf0f33ec0cbbd4f9ca2c8",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    assert r[\"por_unidad\"][\"A\"][\"fechas_perfil\"] == [dia.isoformat() for dia in dias]\n    bloques.clear()\n    assert rutas._proyeccion_por_turnos(d, {\"A\": {\"ventas\": 48}})[\"proyeccion_al_corte\"] == 50",
+      "path": "backend/tests/test_comercial_proyeccion_turnos_r3.py",
+      "replacement": "    assert r[\"por_unidad\"][\"A\"][\"fechas_perfil\"] == [dia.isoformat() for dia in dias]\n    bloques.clear()\n    assert rutas._proyeccion_por_turnos(d, {\"A\": {\"ventas\": 48}})[\"proyeccion_al_corte\"] == 50\n\n    # R8: tres jornadas recientes inválidas, dos anteriores conciliadas.\n    dias = [date.fromordinal(d.toordinal()-7*n) for n in range(1,6)]\n    diario[:] = [dict(unidad_negocio_id=\"A\", fecha_operacion=dia, ventas=100) for dia in dias]\n    bloques.extend(dict(unidad_negocio_id=\"A\", fecha_operacion=dia, minuto=m, neto=v, minimo=v)\n                   for dia in dias for m,v in ((780,30),(1200,70)))\n    bloques[0][\"neto\"] = 29\n    bloques[2][\"minuto\"] = 1020\n    bloques[4][\"minuto\"] = None\n    def consulta(q):\n        if \"WITH tickets\" in q:\n            assert all(dia.isoformat() in q for dia in dias)\n            return bloques\n        return diario\n    monkeypatch.setattr(rutas, \"_execute_readonly_query\", consulta)\n    def calcular():\n        return rutas._proyeccion_por_turnos(d, {\"A\": {\"ventas\": 48}})[\"por_unidad\"][\"A\"]\n    resultado = calcular()\n    assert resultado[\"fechas_perfil\"] == [dia.isoformat() for dia in dias[3:]]\n    assert resultado[\"proyeccion_al_corte\"] == 30\n    bloques[6][\"minimo\"] = -1\n    assert calcular()[\"fechas_perfil\"] == []\n    for fila in bloques:\n        fila.update(minuto=780, neto=50, minimo=50)\n    assert calcular()[\"fechas_perfil\"] == [dia.isoformat() for dia in dias[:3]]",
+      "source_sha256": "1b62b0cdd94927a9916b621619c87a6024e9c15c83033ce4015477d95555d51a",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-COMERCIAL-P0-HISTORICO-R8-20261221",
+  "checks": [
+    {
+      "paths": [
+        "tools/mirror_sync/readonly_audit_profiles.py",
+        "backend/tests/test_comercial_kpi_intraday_parity_profile_contract.py",
+        "backend/modules/comercial_v2/periodos_routes.py",
+        "backend/tests/test_comercial_proyeccion_turnos_r3.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_comercial_hoy_proyeccion_r5.py",
+        "backend/tests/test_comercial_kpi_intraday_parity_profile_contract.py",
+        "backend/tests/test_comercial_proyeccion_turnos_r3.py",
+        "backend/tests/test_commercial_daily_cut_contract.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-E1B44F1D1FBC868C713123B4",
+  "mode": "MUTATION",
+  "objective": "R8 perfil SQL HRLectura para jornadas comparables y ponderación histórica por unidad en Desarrollo sin Producción",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMERCIAL_ANALYTICS",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "COMERCIAL_ANALYTICS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
