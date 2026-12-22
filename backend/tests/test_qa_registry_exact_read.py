@@ -67,3 +67,20 @@ def test_minimal_record(monkeypatch):
             audit.execute_queries(queries())
     with pytest.raises(ValueError, match="PROFILE_MISMATCH"):
         audit.execute_queries(queries() + queries())
+
+
+def test_registry_cli_import_without_repository_pythonpath(tmp_path):
+    import json
+    import os
+    from pathlib import Path
+    import subprocess
+    import sys
+    script = Path(__file__).resolve().parents[2] / "tools/mirror_sync/sql_readonly_audit.py"
+    # No DB configuration or credentials inherited. Stop before opening any connection.
+    result = subprocess.run(
+        [sys.executable, "-B", str(script), "--queries-json", json.dumps(queries())],
+        env={"PATH": os.environ.get("PATH", ""), "PYTHONPATH": ""},
+        cwd=tmp_path, text=True, capture_output=True, timeout=45,
+    )
+    assert result.returncode == 2
+    assert json.loads(result.stdout)["error"].endswith("QA_REGISTRY_PRIVATE_ADDRESS_REQUIRED")

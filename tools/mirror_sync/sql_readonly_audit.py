@@ -16,7 +16,8 @@ BACKEND = ROOT / 'backend'
 if str(BACKEND) not in sys.path:
     sys.path.insert(0, str(BACKEND))
 
-from modules.integrations_runtime.read_only_sql import validate_readonly_sql
+# Load the same canonical validator without initializing integrations_runtime or opening SQL.
+from modules.agent_harness.sql_lab_metadata_policy import validate_readonly_sql
 
 def _json_value(value: Any) -> Any:
     if isinstance(value, (datetime, date)):
@@ -93,6 +94,9 @@ def _registry_source():
 
 
 def _isolated_qa_registry(queries):
+    # CLI execution starts in tools/mirror_sync; backend/tools can shadow the repository package.
+    if not sys.path or sys.path[0] != str(ROOT):
+        sys.path.insert(0, str(ROOT))
     from modules.worker_ingress.semantic_capabilities import sql_readonly_profiles
     expected = sql_readonly_profiles()["SERVER_REGISTRY_EDARSAHUB_QA_V1"].queries
     if list(expected) != queries:
