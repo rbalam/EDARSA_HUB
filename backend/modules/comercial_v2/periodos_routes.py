@@ -624,7 +624,21 @@ def _perfil_intradia(historia):
         filas = _execute_readonly_query(f"""
             WITH tickets AS (
                 SELECT unidad_negocio_id, fecha_operacion, numero_ticket,
-                       DATEDIFF(minute, CAST(fecha_operacion AS date), MIN(fecha_hora)) AS minuto,
+                       DATEDIFF(minute, CAST(fecha_operacion AS date),
+                           CASE WHEN MIN(sistema_origen)<>MAX(sistema_origen) THEN NULL
+                            WHEN MAX(sistema_origen)='MPRO' THEN
+                            CASE WHEN MIN(ticket_fecha)<>MAX(ticket_fecha) THEN NULL
+                            WHEN MIN(ticket_fecha)>=CAST(fecha_operacion AS date) AND CAST(MIN(ticket_fecha) AS time)<>'00:00:00' THEN MIN(ticket_fecha)
+                            WHEN MIN(ticket_fecha_alta)>=CAST(fecha_operacion AS date) AND MIN(ticket_fecha_alta)=MAX(ticket_fecha_alta)
+                            AND CAST(MIN(ticket_fecha_alta) AS time)<>'00:00:00'
+                            AND (MIN(ticket_fecha) IS NULL OR (CAST(MIN(ticket_fecha) AS time)='00:00:00' AND CAST(MIN(ticket_fecha) AS date)=CAST(MIN(ticket_fecha_alta) AS date)))
+                            THEN MIN(ticket_fecha_alta) END
+                            WHEN MIN(fecha_hora)=MAX(fecha_hora) AND
+ (MIN(fecha_hora)>=CAST(fecha_operacion AS date) OR
+ (MAX(sistema_origen)='SOFTRESTAURANT' AND MIN(ticket_fecha)=MIN(fecha_hora)
+ AND MAX(ticket_fecha)=MIN(fecha_hora) AND MIN(ticket_fecha_cierre)=MAX(ticket_fecha_cierre)
+ AND MIN(ticket_fecha_cierre)>=CAST(fecha_operacion AS date) AND MAX(ticket_fecha_cierre)<DATEADD(day,2,CAST(fecha_operacion AS date))))
+ THEN MIN(fecha_hora) END) AS minuto,
                        SUM(importe_neto) AS neto
                 FROM {DETAIL_TABLE}
                 WHERE unidad_negocio_id IN ({unidades}) AND fecha_operacion IN ({dias})
@@ -658,20 +672,24 @@ def _ponderar_corte(codigo, muestras, perfil, fecha, ahora, turnos, pendiente):
         bloques = perfil.get((codigo, dia), [])
         if valor <= 0 or not bloques:
             continue
-        suma = parcial = Decimal(0)
+        suma = parcial = previas = Decimal(0)
         for fila in bloques:
             minuto = fila.get("minuto")
             if minuto is None or fila.get("neto") is None or fila.get("minimo", 0) < 0:
                 break
+            importe = Decimal(str(fila["neto"]))
+            # Las cuentas previas concilian el día contable, pero no prueban consumo en un turno.
+            if minuto < 0:
+                previas += importe
+                continue
             instante = base + timedelta(minutes=int(minuto))
             if not any(a <= instante < b for a, b in tramos):
                 break
-            importe = Decimal(str(fila["neto"]))
             suma += importe
             if instante < ahora:
                 parcial += importe
         else:
-            if suma > 0 and suma.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP) == valor:
+            if suma > 0 and (suma + previas).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP) == valor:
                 dias.append(dia)
                 vendido += parcial
                 total += suma
@@ -731,7 +749,10 @@ def _proyeccion_por_turnos(fecha, operaciones):
         detalle[codigo] = {
             "proyeccion_al_corte": float(meta_corte) if meta_corte is not None else None,
             "fechas_perfil": dias_perfil,
-            "base_corte": ("Histórico por hora de apertura" if dias_perfil else
+            "neto_aperturas_previas_perfil": round(sum(
+                float(b["neto"]) for d in dias_perfil for b in perfil[(codigo, d)]
+                if b["minuto"] < 0), 2),
+            "base_corte": ("Histórico por apertura o alta de comanda" if dias_perfil else
                            "Por tiempo de servicio" if meta_corte is not None else "Sin base"),
             "actual": actual, "proyeccion_total": float(importe) if importe is not None else None,
             "fraccion_pendiente": pendiente, "fechas_referencia": [d for d, _ in muestras],

@@ -102,3 +102,31 @@ def test_ponderacion_integrada_por_ticket(monkeypatch):
     for fila in bloques:
         fila.update(minuto=780, neto=50, minimo=50)
     assert calcular()["fechas_perfil"] == [dia.isoformat() for dia in dias[:3]]
+
+
+def test_r9_previas_concilian_sin_desplazar_comida_a_cena():
+    d = date(2026,12,21)
+    serie = [(dia, Decimal("150")) for dia in ("2026-12-14", "2026-12-07")]
+    perfil = {("A", dia): [dict(minuto=-120, neto=50), dict(minuto=780, neto=30),
+                           dict(minuto=1200, neto=70)] for dia, _ in serie}
+    def calcular():
+        return rutas._ponderar_corte("A", serie, perfil, d, datetime(2026,12,21,17),
+                                      [turno(12,16),turno(18,22)], .5)
+    assert calcular() == (Decimal("0.3"), [dia for dia, _ in serie])
+    previa = perfil[("A", serie[0][0])][0]
+    previa["neto"] = 49
+    assert calcular() == (Decimal("0.5"), [])
+    previa.update(neto=50, minuto=None)
+    assert calcular() == (Decimal("0.5"), [])
+    assert rutas._ponderar_corte("A", serie, {("A", dia): [dict(minuto=-1, neto=150)]
+        for dia, _ in serie}, d, datetime(2026,12,21,17), [turno(12,22)], .5)[1] == []
+
+
+def test_r9_hora_comanda_sin_sustituir_por_cierre(monkeypatch):
+    consultas = []
+    monkeypatch.setattr(rutas, "_execute_readonly_query", lambda q: consultas.append(q) or [])
+    rutas._perfil_intradia({"A": [("2026-12-14", Decimal("100"))]})
+    sql = consultas[0]
+    assert "MIN(ticket_fecha)<>MAX(ticket_fecha)" in sql
+    assert "MIN(ticket_fecha_alta)=MAX(ticket_fecha_alta)" in sql
+    assert "THEN MIN(ticket_fecha_alta)" in sql and "THEN MIN(ticket_fecha_cierre)" not in sql

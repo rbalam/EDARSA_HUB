@@ -478,7 +478,21 @@ FROM tickets t OUTER APPLY (
  ON k.unidad_negocio_id=v.u AND k.fecha_operacion=v.dia
  GROUP BY v.u,v.corte,v.dia
 ), folios AS (
- SELECT r.u,r.dia,d.numero_ticket,MIN(d.fecha_hora) marca,SUM(d.importe_neto) neto,
+ SELECT r.u,r.dia,d.numero_ticket,CASE WHEN MIN(d.sistema_origen)<>MAX(d.sistema_origen) THEN NULL
+ WHEN MAX(d.sistema_origen)='MPRO' THEN
+ CASE WHEN MIN(d.ticket_fecha)<>MAX(d.ticket_fecha) THEN NULL
+ WHEN MIN(d.ticket_fecha)>=CAST(r.dia AS date) AND CAST(MIN(d.ticket_fecha) AS time)<>'00:00:00' THEN MIN(d.ticket_fecha)
+ WHEN MIN(d.ticket_fecha_alta)>=CAST(r.dia AS date) AND MIN(d.ticket_fecha_alta)=MAX(d.ticket_fecha_alta)
+ AND CAST(MIN(d.ticket_fecha_alta) AS time)<>'00:00:00'
+ AND (MIN(d.ticket_fecha) IS NULL OR (CAST(MIN(d.ticket_fecha) AS time)='00:00:00' AND CAST(MIN(d.ticket_fecha) AS date)=CAST(MIN(d.ticket_fecha_alta) AS date)))
+ THEN MIN(d.ticket_fecha_alta) END
+ WHEN MIN(d.fecha_hora)=MAX(d.fecha_hora) AND
+ (MIN(d.fecha_hora)>=CAST(r.dia AS date) OR
+ (MAX(d.sistema_origen)='SOFTRESTAURANT' AND MIN(d.ticket_fecha)=MIN(d.fecha_hora)
+ AND MAX(d.ticket_fecha)=MIN(d.fecha_hora) AND MIN(d.ticket_fecha_cierre)=MAX(d.ticket_fecha_cierre)
+ AND MIN(d.ticket_fecha_cierre)>=CAST(r.dia AS date) AND MAX(d.ticket_fecha_cierre)<DATEADD(day,2,CAST(r.dia AS date))))
+ THEN MIN(d.fecha_hora) END marca,
+ MIN(d.fecha_hora) original,MIN(d.ticket_fecha) comanda,MIN(d.ticket_fecha_alta) alta,MAX(d.ticket_fecha_cierre) cierre,SUM(d.importe_neto) neto,
  MAX(d.ticket_total) total_ticket
  FROM referencia r JOIN dbo.Comercial_Inteligencia_VentasDetalleProducto d
  ON d.unidad_negocio_id=r.u AND d.fecha_operacion=r.dia
@@ -496,6 +510,9 @@ FROM tickets t OUTER APPLY (
 SELECT TOP (100) r.u unidad,r.corte,r.dia,r.ventas,r.tickets,COUNT(f.numero_ticket) folios_validos,
  SUM(f.neto) neto_detalle,SUM(f.total_ticket) suma_cabeceras,
  ROUND(SUM(f.neto),2)-ROUND(r.ventas,2) diferencia_neta,
+ SUM(CASE WHEN f.marca<r.dia THEN f.neto ELSE 0 END) neto_previo,
+ SUM(CASE WHEN f.marca<>f.original THEN 1 ELSE 0 END) recuperados,
+ MIN(f.comanda) primera_fecha_ticket,MIN(f.alta) primera_alta,MAX(f.cierre) ultimo_cierre,
  COUNT(f.numero_ticket)-COUNT(f.marca) sin_marca,
  SUM(CASE WHEN f.marca IS NOT NULL AND f.dentro=0 THEN 1 ELSE 0 END) fuera_turno_reloj,
  SUM(CASE WHEN f.neto<0 THEN 1 ELSE 0 END) negativos,

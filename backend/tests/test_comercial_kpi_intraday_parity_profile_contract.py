@@ -137,6 +137,9 @@ def test_intraday_parity_profile_allowlisted_sealed_and_select_only():
     audit = next(q["sql"] for q in queries if q["name"] == "comercial_intraday_history_coverage")
     assert "MAX(d.ticket_total)" in audit and "SUM(d.ticket_total)" not in audit
     assert "TOP (100)" in audit and "fuera_turno_reloj" in audit and "diferencia_neta" in audit
+    assert "MIN(d.ticket_fecha_alta)=MAX(d.ticket_fecha_alta)" in audit
+    assert "neto_previo" in audit and "recuperados" in audit
+    assert "THEN MIN(d.ticket_fecha_cierre)" not in audit
     assert {q["name"] for q in queries} == EXPECTED_QUERIES
 
     forbidden_kw = re.compile(
