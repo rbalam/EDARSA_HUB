@@ -1,0 +1,73 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "def _registry_private_address(value):\n    from ipaddress import IPv4Address, IPv4Network\n    try:\n        ip = IPv4Address(str(value))\n    except ValueError:\n        raise ValueError(\"QA_REGISTRY_PRIVATE_ADDRESS_REQUIRED\") from None\n    if not any(ip in IPv4Network(net) for net in (\"10.0.0.0/8\", \"172.16.0.0/12\", \"192.168.0.0/16\")):\n        raise ValueError(\"QA_REGISTRY_PRIVATE_ADDRESS_REQUIRED\")\n    return str(ip)\n\n\ndef _registry_source():\n    import os\n    from modules.agent_harness.sql_environment_isolation import evaluate_sql_dev_prod_isolation\n    env = os.environ\n    runtime = (env.get(\"EDARSAHUB_ENV\") or env.get(\"APP_ENV\") or \"\").lower()\n    host = _registry_private_address(env.get(\"EDARSAHUB_SQL_HOST\"))\n    prod = env.get(\"EDARSAHUB_PRODUCTION_SQL_HOST\", \"\").strip()\n    dev = env.get(\"EDARSAHUB_DEV_REGISTRY_HOST\", \"\").strip()\n    port = int(env.get(\"EDARSAHUB_SQL_PORT\", \"1433\"))\n    if (runtime not in (\"development\", \"preview\", \"dev\") or not prod or host != dev\n            or not 1 <= port <= 65535 or port in (8017, 8018)\n            or env.get(\"EDARSAHUB_SQL_DATABASE\") != \"EDARSAHUB\"\n            or env.get(\"EDARSAHUB_SQL_USER\") != \"HRLectura\"\n            or not evaluate_sql_dev_prod_isolation(operation_mode=\"READ_ONLY\", production_allowed=False).allowed):\n        raise ValueError(\"QA_REGISTRY_SOURCE_NOT_VERIFIED\")\n    from ipaddress import IPv4Address\n    try:\n        production_ip = str(IPv4Address(prod))\n    except ValueError:\n        raise ValueError(\"QA_REGISTRY_SOURCE_NOT_VERIFIED\") from None\n    if host == production_ip:\n        raise ValueError(\"QA_REGISTRY_SHARED_SOURCE\")\n    return host, production_ip",
+      "path": "tools/mirror_sync/sql_readonly_audit.py",
+      "replacement": "def _registry_private_address(value, *, stage):\n    from ipaddress import IPv4Address, IPv4Network\n    if stage not in (\"SOURCE\", \"TARGET\", \"DEV_PIN\"):\n        raise ValueError(\"QA_REGISTRY_STAGE_INVALID\")\n    prefix = \"QA_REGISTRY_\" + stage\n    if not str(value or \"\").strip():\n        raise ValueError(prefix + \"_ADDRESS_MISSING\")\n    try:\n        ip = IPv4Address(str(value))\n    except ValueError:\n        raise ValueError(prefix + \"_IPV4_LITERAL_REQUIRED\") from None\n    if not any(ip in IPv4Network(net) for net in (\"10.0.0.0/8\", \"172.16.0.0/12\", \"192.168.0.0/16\")):\n        raise ValueError(prefix + \"_ADDRESS_NOT_PRIVATE\")\n    return str(ip)\n\n\ndef _registry_source():\n    import os\n    from modules.agent_harness.sql_environment_isolation import evaluate_sql_dev_prod_isolation\n    from ipaddress import IPv4Address\n    env = os.environ\n    host = _registry_private_address(env.get(\"EDARSAHUB_SQL_HOST\"), stage=\"SOURCE\")\n    dev = _registry_private_address(env.get(\"EDARSAHUB_DEV_REGISTRY_HOST\", \"\").strip(), stage=\"DEV_PIN\")\n    if host != dev:\n        raise ValueError(\"QA_REGISTRY_SOURCE_PIN_MISMATCH\")\n    try:\n        production_ip = str(IPv4Address(env.get(\"EDARSAHUB_PRODUCTION_SQL_HOST\", \"\").strip()))\n    except ValueError:\n        raise ValueError(\"QA_REGISTRY_PRODUCTION_REFERENCE_INVALID\") from None\n    if host == production_ip:\n        raise ValueError(\"QA_REGISTRY_SHARED_SOURCE\")\n    runtime = (env.get(\"EDARSAHUB_ENV\") or env.get(\"APP_ENV\") or \"\").lower()\n    if runtime not in (\"development\", \"preview\", \"dev\"):\n        raise ValueError(\"QA_REGISTRY_SOURCE_ENVIRONMENT_INVALID\")\n    raw_port = env.get(\"EDARSAHUB_SQL_PORT\", \"1433\")\n    if not re.fullmatch(r\"[0-9]{1,5}\", raw_port) or not 1 <= int(raw_port) <= 65535 or int(raw_port) in (8017, 8018):\n        raise ValueError(\"QA_REGISTRY_SOURCE_PORT_INVALID\")\n    if (env.get(\"EDARSAHUB_SQL_DATABASE\") != \"EDARSAHUB\"\n            or env.get(\"EDARSAHUB_SQL_USER\") != \"HRLectura\"\n            or not evaluate_sql_dev_prod_isolation(operation_mode=\"READ_ONLY\", production_allowed=False).allowed):\n        raise ValueError(\"QA_REGISTRY_SOURCE_NOT_VERIFIED\")\n    return host, production_ip",
+      "source_sha256": "e27ba3dae60cdee330c92f6a418fdfa4612cd03806fc653a8614749d2c5eec93",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "_registry_private_address(address) in (host, prod)",
+      "path": "tools/mirror_sync/sql_readonly_audit.py",
+      "replacement": "_registry_private_address(address, stage=\"TARGET\") in (host, prod)",
+      "source_sha256": "1614240a5e0c38e8b9fc1a81dae59db96de999399cef67aba4285a68402e9cf8",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    assert json.loads(result.stdout)[\"error\"].endswith(\"QA_REGISTRY_PRIVATE_ADDRESS_REQUIRED\")",
+      "path": "backend/tests/test_qa_registry_exact_read.py",
+      "replacement": "    assert json.loads(result.stdout)[\"error\"].endswith(\"QA_REGISTRY_SOURCE_ADDRESS_MISSING\")\n\n\n@pytest.mark.parametrize(\"value,suffix\", [\n    (None, \"ADDRESS_MISSING\"), (\"qa.invalid\", \"IPV4_LITERAL_REQUIRED\"),\n    (\"192.0.2.1\", \"ADDRESS_NOT_PRIVATE\"), (\"127.0.0.1\", \"ADDRESS_NOT_PRIVATE\"),\n])\n@pytest.mark.parametrize(\"stage\", [\"SOURCE\", \"TARGET\", \"DEV_PIN\"])\ndef test_private_route_stage_without_addresses(value, suffix, stage):\n    with pytest.raises(ValueError) as failed:\n        audit._registry_private_address(value, stage=stage)\n    assert str(failed.value) == \"QA_REGISTRY_\" + stage + \"_\" + suffix\n\n\ndef test_target_denial_is_separate_from_source(monkeypatch):\n    configure(monkeypatch)\n    opener = MagicMock(return_value=nullcontext(MagicMock()))\n    monkeypatch.setattr(db, \"readonly_sql_connection\", opener)\n    row = [\"11111111-2222-3333-4444-555555555555\", \"qa.invalid\", 1433, \"EDARSAHUB_QA\", 0, 0, 1]\n    monkeypatch.setattr(audit, \"_query_evidence\", lambda *a: [{\"rows\": [row], \"truncated\": False}])\n    with pytest.raises(ValueError, match=\"^QA_REGISTRY_TARGET_IPV4_LITERAL_REQUIRED$\"):\n        audit.execute_queries(queries())\n    opener.assert_called_once_with(\"default\")\n    monkeypatch.setenv(\"EDARSAHUB_DEV_REGISTRY_HOST\", \"10.0.0.22\")\n    with pytest.raises(ValueError, match=\"^QA_REGISTRY_SOURCE_PIN_MISMATCH$\"):\n        audit.execute_queries(queries())\n    opener.assert_called_once_with(\"default\")",
+      "source_sha256": "b9b164dce9110d800b5445969bcfbde8959f2a6a7ccfdd85712ef05b3d312c72",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-CP-REGISTRY-EDARSAHUB-QA-ROUTE-STAGE-20261221-R4",
+  "checks": [
+    {
+      "paths": [
+        "tools/mirror_sync/sql_readonly_audit.py",
+        "backend/tests/test_qa_registry_exact_read.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_qa_registry_exact_read.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-ED82F374A4540EEE6078C10E",
+  "mode": "MUTATION",
+  "objective": "Distinguir diagnóstico de origen, referencia privada y destino del ejecutor DBA Infra HO-SERVERREGISTRY-DBAINFRA-691D6CC7F675A957 con pruebas herméticas. Solo Desarrollo, sin alterar red, credenciales o permisos, sin acceso a 8018 o Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
