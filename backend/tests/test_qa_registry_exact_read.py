@@ -110,6 +110,8 @@ def test_dba_no_arbitrary_mount():
 
 
 def configure(monkeypatch):
+    for label in ("APP_ENV", "EDARSA_ENV", "ENVIRONMENT"):
+        monkeypatch.delenv(label, raising=False)
     monkeypatch.delenv("EDARSAHUB_DBA_REGISTRY_HOST_FILE", raising=False)
     monkeypatch.delenv("EDARSAHUB_DBA_REGISTRY_HOST", raising=False)
     for key, value in dict(EDARSAHUB_ENV="development", EDARSAHUB_SQL_HOST="10.0.0.4",
@@ -117,6 +119,38 @@ def configure(monkeypatch):
                            EDARSAHUB_DEV_REGISTRY_HOST="10.0.0.4", EDARSAHUB_SQL_PORT="1433",
                            EDARSAHUB_PRODUCTION_SQL_HOST="10.0.0.8").items():
         monkeypatch.setenv(key, value)
+
+
+@pytest.mark.parametrize("label", ["EDARSAHUB_ENV", "APP_ENV", "EDARSA_ENV", "ENVIRONMENT"])
+def test_registry_alias_only(label, monkeypatch):
+    import os
+    configure(monkeypatch)
+    monkeypatch.delenv("EDARSAHUB_ENV")
+    monkeypatch.setenv(label, " DeV ")
+    child = dict(os.environ, EDARSAHUB_DBA_REGISTRY_HOST="10.0.0.4")
+    audit._provision_dba_registry(child)
+    assert child["EDARSAHUB_SQL_HOST"] == "10.0.0.4"
+    assert audit._registry_source() == ("10.0.0.4", "10.0.0.8")
+
+
+@pytest.mark.parametrize("labels,code", [
+    ({}, "ENVIRONMENT_MISSING"),
+    ({"APP_ENV": " ", "ENVIRONMENT": ""}, "ENVIRONMENT_MISSING"),
+    ({"EDARSAHUB_ENV": "dev", "ENVIRONMENT": "production"}, "ENVIRONMENT_CONFLICT"),
+    ({"EDARSA_ENV": "development", "APP_ENV": "preview"}, "ENVIRONMENT_CONFLICT"),
+    ({"EDARSA_ENV": "staging"}, "ENVIRONMENT_INVALID"),
+    ({"ENVIRONMENT": "prod"}, "ENVIRONMENT_INVALID"),
+])
+def test_dba_environment_denied_before_provision(labels, code, monkeypatch):
+    bind = MagicMock()
+    monkeypatch.setattr(audit, "_registry_cli_source", bind)
+    with pytest.raises(ValueError, match=code):
+        audit._provision_dba_registry(labels)
+    bind.assert_not_called()
+
+
+def test_registry_equivalent_labels():
+    assert audit._registry_runtime({"EDARSA_ENV": "DEV", "APP_ENV": " development "}) == "development"
 
 
 def test_dba_private_route_profile():
@@ -138,7 +172,7 @@ def test_dba_private_route_profile():
     ("dev", ["10.0.0.5"], "SOURCE_PIN_MISMATCH"),
     ("dev", ["203.0.113.1"], "SOURCE_ADDRESS_NOT_PRIVATE"),
     ("dev", ["10.0.0.4", "10.0.0.5"], "DNS_NOT_UNIQUE"),
-    ("preview", [], "ENVIRONMENT_INVALID"),
+    ("preview", [], "PREVIEW_NOT_DEVELOPMENT"),
     ("production", [], "ENVIRONMENT_INVALID"),
 ])
 def test_dba_provision(monkeypatch, runtime, addresses, error):

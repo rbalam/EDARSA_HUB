@@ -73,6 +73,18 @@ def _registry_private_address(value, *, stage):
     return str(ip)
 
 
+def _registry_runtime(env):
+    """Resolve explicit SQL isolation labels without trusting a default or branch."""
+    labels = set()
+    for name in ("EDARSAHUB_ENV", "APP_ENV", "EDARSA_ENV", "ENVIRONMENT"):
+        value = (env.get(name) or "").strip().lower()
+        if value:
+            labels.add("development" if value == "dev" else value)
+    if len(labels) > 1:
+        raise ValueError("QA_REGISTRY_ENVIRONMENT_CONFLICT")
+    return next(iter(labels), "")
+
+
 def _registry_source():
     import os
     from modules.agent_harness.sql_environment_isolation import evaluate_sql_dev_prod_isolation
@@ -88,7 +100,7 @@ def _registry_source():
         raise ValueError("QA_REGISTRY_PRODUCTION_REFERENCE_INVALID") from None
     if host == production_ip:
         raise ValueError("QA_REGISTRY_SHARED_SOURCE")
-    runtime = (env.get("EDARSAHUB_ENV") or env.get("APP_ENV") or "").lower()
+    runtime = _registry_runtime(env)
     if runtime not in ("development", "preview", "dev"):
         raise ValueError("QA_REGISTRY_SOURCE_ENVIRONMENT_INVALID")
     raw_port = env.get("EDARSAHUB_SQL_PORT", "1433")
@@ -96,7 +108,8 @@ def _registry_source():
         raise ValueError("QA_REGISTRY_SOURCE_PORT_INVALID")
     if (env.get("EDARSAHUB_SQL_DATABASE") != "EDARSAHUB"
             or env.get("EDARSAHUB_SQL_USER") != "HRLectura"
-            or not evaluate_sql_dev_prod_isolation(operation_mode="READ_ONLY", production_allowed=False).allowed):
+            or not evaluate_sql_dev_prod_isolation(
+                operation_mode="READ_ONLY", production_allowed=False, runtime_env=runtime).allowed):
         raise ValueError("QA_REGISTRY_SOURCE_NOT_VERIFIED")
     return host, production_ip
 
@@ -127,7 +140,7 @@ def _dba_mounted_host(path):
 def _registry_cli_source(env):
     key = "EDARSAHUB_DBA_REGISTRY_HOST"
     mount = key + "_FILE"
-    runtime = (env.get("EDARSAHUB_ENV") or env.get("APP_ENV") or "").lower()
+    runtime = _registry_runtime(env)
     if key not in env and mount not in env:
         if runtime not in ("development", "dev"):
             return
@@ -159,8 +172,12 @@ def _registry_cli_source(env):
 def _provision_dba_registry(env):
     """Bind only the disposable SQL reader. Never take a host from the job."""
     import socket
-    runtime = (env.get("EDARSAHUB_ENV") or env.get("APP_ENV") or "").lower()
-    if runtime not in ("dev", "development"):
+    runtime = _registry_runtime(env)
+    if not runtime:
+        raise ValueError("QA_REGISTRY_ENVIRONMENT_MISSING")
+    if runtime == "preview":
+        raise ValueError("QA_REGISTRY_PREVIEW_NOT_DEVELOPMENT")
+    if runtime != "development":
         raise ValueError("QA_REGISTRY_SOURCE_ENVIRONMENT_INVALID")
     key = "EDARSAHUB_DBA_REGISTRY_HOST"
     candidate = dict(env)
