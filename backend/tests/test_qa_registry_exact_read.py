@@ -44,6 +44,35 @@ def test_dba_binding_fail_closed(monkeypatch, key, value):
     assert child == snapshot
 
 
+@pytest.mark.parametrize("runtime", ["development", "production", "preview"])
+def test_dba_auto_mount_scoped(monkeypatch, runtime):
+    child = {"EDARSAHUB_ENV": runtime, "EDARSAHUB_DEV_REGISTRY_HOST": "10.0.0.4",
+             "EDARSAHUB_PRODUCTION_SQL_HOST": "10.0.0.5"}
+    read = MagicMock(return_value="10.0.0.4")
+    monkeypatch.setattr(audit, "_dba_mounted_host", read)
+    import os
+    with monkeypatch.context() as patch:
+        patch.setattr(os, "lstat", MagicMock())
+        audit._registry_cli_source(child)
+    if runtime == "development":
+        read.assert_called_once_with("/run/secrets/edarsahub_dba_registry_host")
+        assert child["EDARSAHUB_DBA_REGISTRY_HOST"] == child["EDARSAHUB_SQL_HOST"] == "10.0.0.4"
+    else:
+        read.assert_not_called()
+        assert "EDARSAHUB_DBA_REGISTRY_HOST" not in child
+
+
+def test_dba_auto_mount_pin_rejected(monkeypatch):
+    child = {"EDARSAHUB_ENV": "dev", "EDARSAHUB_DEV_REGISTRY_HOST": "10.0.0.4"}
+    monkeypatch.setattr(audit, "_dba_mounted_host", lambda path: "10.0.0.6")
+    import os
+    with monkeypatch.context() as patch:
+        patch.setattr(os, "lstat", MagicMock())
+        with pytest.raises(ValueError, match="QA_REGISTRY_SOURCE_PIN_MISMATCH"):
+            audit._registry_cli_source(child)
+    assert "EDARSAHUB_SQL_HOST" not in child
+
+
 def test_dba_mount_scoped(monkeypatch):
     import os
     configure(monkeypatch)

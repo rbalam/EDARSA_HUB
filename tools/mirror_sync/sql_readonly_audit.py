@@ -127,13 +127,25 @@ def _dba_mounted_host(path):
 def _registry_cli_source(env):
     key = "EDARSAHUB_DBA_REGISTRY_HOST"
     mount = key + "_FILE"
+    runtime = (env.get("EDARSAHUB_ENV") or env.get("APP_ENV") or "").lower()
     if key not in env and mount not in env:
-        return
-    if (env.get("EDARSAHUB_ENV") or env.get("APP_ENV") or "").lower() not in ("development", "preview", "dev"):
+        if runtime not in ("development", "dev"):
+            return
+        import os
+        path = "/run/secrets/edarsahub_dba_registry_host"
+        try:
+            os.lstat(path)
+        except FileNotFoundError:
+            return
+        except OSError:
+            raise ValueError("QA_REGISTRY_MOUNT_UNAVAILABLE") from None
+        raw = _dba_mounted_host(path)
+    elif runtime not in ("development", "preview", "dev"):
         raise ValueError("QA_REGISTRY_SOURCE_ENVIRONMENT_INVALID")
-    if mount in env and key in env:
+    elif mount in env and key in env:
         raise ValueError("QA_REGISTRY_AMBIGUOUS_SOURCE")
-    raw = _dba_mounted_host(env[mount]) if mount in env else env[key]
+    else:
+        raw = _dba_mounted_host(env[mount]) if mount in env else env[key]
     host = _registry_private_address(raw, stage="SOURCE")
     pin = _registry_private_address(env.get("EDARSAHUB_DEV_REGISTRY_HOST"), stage="DEV_PIN")
     if host != pin:
