@@ -1,0 +1,73 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "    from modules.worker_ingress.semantic_capabilities import sql_readonly_profiles",
+      "path": "tools/mirror_sync/sql_readonly_audit.py",
+      "replacement": "    # CLI execution starts in tools/mirror_sync; backend/tools can shadow the repository package.\n    if not sys.path or sys.path[0] != str(ROOT):\n        sys.path.insert(0, str(ROOT))\n    from modules.worker_ingress.semantic_capabilities import sql_readonly_profiles",
+      "source_sha256": "7b721d88d31cebc076b052531602bb5ee1d39752419cf92014668018260be2ed",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "        audit.execute_queries(queries() + queries())",
+      "path": "backend/tests/test_qa_registry_exact_read.py",
+      "replacement": "        audit.execute_queries(queries() + queries())\n\n\ndef test_registry_cli_import_without_repository_pythonpath(tmp_path):\n    import json\n    import os\n    from pathlib import Path\n    import subprocess\n    import sys\n    script = Path(__file__).resolve().parents[2] / \"tools/mirror_sync/sql_readonly_audit.py\"\n    # No DB configuration or credentials inherited. Stop before opening any connection.\n    result = subprocess.run(\n        [sys.executable, \"-B\", str(script), \"--queries-json\", json.dumps(queries())],\n        env={\"PATH\": os.environ.get(\"PATH\", \"\"), \"PYTHONPATH\": \"\"},\n        cwd=tmp_path, text=True, capture_output=True, timeout=45,\n    )\n    assert result.returncode == 2\n    assert json.loads(result.stdout)[\"error\"].endswith(\"QA_REGISTRY_PRIVATE_ADDRESS_REQUIRED\")",
+      "source_sha256": "7804258f366060232a7f652505ec788a6492875c864536968f1017c0d2933d53",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "from modules.integrations_runtime.read_only_sql import validate_readonly_sql",
+      "path": "tools/mirror_sync/sql_readonly_audit.py",
+      "replacement": "# Load the same canonical validator without initializing integrations_runtime or opening SQL.\nfrom modules.agent_harness.sql_lab_metadata_policy import validate_readonly_sql",
+      "source_sha256": "51c1ac323d682eda4d4ff3037cfbbc70d6fb6b5cda4d280611102d8be627c44b",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-CP-REGISTRY-EDARSAHUB-QA-CLI-20261221-R3",
+  "checks": [
+    {
+      "paths": [
+        "tools/mirror_sync/sql_readonly_audit.py",
+        "backend/tests/test_qa_registry_exact_read.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_qa_registry_exact_read.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-9DBFA1BB26E6E906295AA483",
+  "mode": "MUTATION",
+  "objective": "Corregir el arranque CLI tras SEM-REQUEST-7937CEC209C92BC0A5780E1F reutilizando validador SQL puro y conservando prueba sin credenciales. Solo Desarrollo, sin SQL real, sin 8018 ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
