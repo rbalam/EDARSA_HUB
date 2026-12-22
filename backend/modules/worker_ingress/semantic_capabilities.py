@@ -2504,6 +2504,41 @@ def sql_readonly_profiles() -> dict[str, SqlReadonlyProfile]:
 
 register_sql_readonly_profile(
     SqlReadonlyProfile(
+        profile_code="SERVER_REGISTRY_EDARSAHUB_QA_V1",
+        description="Ficha técnica única de EDARSAHUB_QA desde catálogo aislado de Desarrollo. Sin conexión al destino.",
+        bounded_contexts=("SERVER_REGISTRY", "SQL_CONNECTIONS_8OF10", "DBA_INFRA", "WORKER_CONTROL_PLANE"),
+        queries=({"name": "registry_edarsahub_qa_v1", "sql": """
+            WITH candidates AS (
+                SELECT s.id, s.host, s.port, s.database_name, s.activo, s.visible_en_operaciones,
+                       CASE WHEN s.username = 'HRLectura' THEN 1 ELSE 0 END AS reader_ok,
+                       COUNT_BIG(1) OVER () AS matches_total
+                FROM dbo.Servidores_Conexiones AS s
+                WHERE s.database_name = 'EDARSAHUB_QA'
+                  AND s.tipo_conexion = 'DATA_SOURCE'
+                  AND s.port NOT IN (8017, 8018)
+                  AND DB_NAME() = 'EDARSAHUB'
+                  AND SUSER_SNAME() = 'HRLectura' AND USER_NAME() = 'HRLectura'
+            )
+            SELECT CONVERT(varchar(36), c.id) AS server_id, c.host AS private_host,
+                   c.port AS sql_port, c.database_name AS database_name,
+                   c.activo AS active, c.visible_en_operaciones AS visible_in_operations,
+                   c.reader_ok AS reader_ok
+            FROM candidates AS c
+            WHERE c.matches_total = 1 AND c.activo = 0 AND c.visible_en_operaciones = 0
+              AND c.reader_ok = 1
+              AND NOT EXISTS (SELECT 1 FROM dbo.Unidades_Negocio AS u
+                              WHERE TRY_CONVERT(uniqueidentifier, u.server_id) = c.id)
+              AND NOT EXISTS (SELECT 1 FROM dbo.Sistema_EmpresasServidores AS es
+                              WHERE es.ServidorID = c.id AND es.Activo = 1)
+              AND NOT EXISTS (SELECT 1 FROM dbo.Sistema_SucursalServidorMapeo AS m
+                              WHERE m.ServidorID = c.id AND m.Activo = 1)
+        """},),
+    )
+)
+
+
+register_sql_readonly_profile(
+    SqlReadonlyProfile(
         profile_code="SERVIDORES_HEALTH_FRESHNESS_CONFIG_METADATA",
         description="Metadatos SQL de configuracion y evidencia health de conexiones sin filas ni secretos.",
         bounded_contexts=("CONEXIONES_COMUNICACIONES", "WORKER_CONTROL_PLANE"),

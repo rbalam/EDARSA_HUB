@@ -1,0 +1,69 @@
+from contextlib import nullcontext
+from unittest.mock import MagicMock
+
+import pytest
+from modules.worker_ingress import semantic_capabilities as sem
+from tools.mirror_sync import sql_readonly_audit as audit
+from core.sql_first import db
+
+
+CODE = "SERVER_REGISTRY_EDARSAHUB_QA_V1"
+
+
+def queries():
+    return list(sem.sql_readonly_profiles()[CODE].queries)
+
+
+def configure(monkeypatch):
+    for key, value in dict(EDARSAHUB_ENV="development", EDARSAHUB_SQL_HOST="10.0.0.4",
+                           EDARSAHUB_SQL_DATABASE="EDARSAHUB", EDARSAHUB_SQL_USER="HRLectura",
+                           EDARSAHUB_DEV_REGISTRY_HOST="10.0.0.4", EDARSAHUB_SQL_PORT="1433",
+                           EDARSAHUB_PRODUCTION_SQL_HOST="10.0.0.8").items():
+        monkeypatch.setenv(key, value)
+
+
+def test_contract():
+    req = dict(bounded_context="SERVER_REGISTRY", constraints={"profile_code": CODE},
+               objective="Ficha QA aislada", capability="SQL_READONLY_PROFILE_AUDIT", mode="READ_ONLY_SQL")
+    plan = sem._sql_readonly_profile_audit_builder(req)
+    assert plan["actions"] == [] and plan["checks"][0]["queries"] == queries()
+    sql = audit.validate_readonly_sql(queries()[0]["sql"]).lower()
+    assert all(t not in sql for t in ("password", "api_key", "select *", "api_url"))
+    assert all(t in sql for t in ("matches_total = 1", "not in (8017, 8018)", "edarsahub_qa", "data_source"))
+    with pytest.raises(sem.SemanticCapabilityError):
+        sem._sql_readonly_profile_audit_builder(dict(req, bounded_context="DOGHAUS"))
+
+
+@pytest.mark.parametrize("key,value", [
+    ("EDARSAHUB_ENV", "production"), ("EDARSAHUB_SQL_USER", "writer"),
+    ("EDARSAHUB_DEV_REGISTRY_HOST", ""), ("EDARSAHUB_PRODUCTION_SQL_HOST", ""),
+    ("EDARSAHUB_PRODUCTION_SQL_HOST", "10.0.0.4"), ("EDARSAHUB_SQL_PORT", "8018"),
+    ("EDARSAHUB_SQL_PORT", "8017"), ("EDARSAHUB_SQL_HOST", "127.0.0.1"),
+])
+def test_block_before_connect(monkeypatch, key, value):
+    configure(monkeypatch)
+    monkeypatch.setenv(key, value)
+    opened = MagicMock()
+    monkeypatch.setattr(db, "readonly_sql_connection", opened)
+    with pytest.raises(ValueError):
+        audit.execute_queries(queries())
+    opened.assert_not_called()
+
+
+def test_minimal_record(monkeypatch):
+    configure(monkeypatch)
+    conn = MagicMock()
+    opener = MagicMock(return_value=nullcontext(conn))
+    monkeypatch.setattr(db, "readonly_sql_connection", opener)
+    row = ["11111111-2222-3333-4444-555555555555", "10.0.0.7", 1433, "EDARSAHUB_QA", 0, 0, 1]
+    evidence = [{"rows": [row], "truncated": False}]
+    monkeypatch.setattr(audit, "_query_evidence", lambda *args: evidence)
+    assert audit.execute_queries(queries())["evidence"] == evidence
+    opener.assert_called_once_with("default")
+    conn.rollback.assert_called_once()
+    for rows in ([], [row, row], [[row[0], "10.0.0.8", *row[2:]]], [[*row[:2], 8018, *row[3:]]]):
+        evidence[0]["rows"] = rows
+        with pytest.raises(ValueError):
+            audit.execute_queries(queries())
+    with pytest.raises(ValueError, match="PROFILE_MISMATCH"):
+        audit.execute_queries(queries() + queries())

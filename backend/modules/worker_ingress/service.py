@@ -773,7 +773,7 @@ def build_semantic_job(
             "confirm_use_existing_sql_writer": False,
         })
     if capability_code == "SQL_READONLY_PROFILE_AUDIT" and any(
-        check.get("profile_code") == "DOGHAUS_CONNECTION_CATALOG_READONLY"
+        check.get("profile_code") in {"DOGHAUS_CONNECTION_CATALOG_READONLY", "SERVER_REGISTRY_EDARSAHUB_QA_V1"}
         for check in raw_job["checks"] if isinstance(check, Mapping)
     ):
         # Reuse the existing administrator/domain check before dispatch.

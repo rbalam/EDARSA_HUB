@@ -56,6 +56,67 @@ def _query_evidence(conn, queries: list[dict[str, Any]], max_rows: int, *, targe
         evidence.append(row)
     return evidence
 
+def _registry_private_address(value):
+    from ipaddress import IPv4Address, IPv4Network
+    try:
+        ip = IPv4Address(str(value))
+    except ValueError:
+        raise ValueError("QA_REGISTRY_PRIVATE_ADDRESS_REQUIRED") from None
+    if not any(ip in IPv4Network(net) for net in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")):
+        raise ValueError("QA_REGISTRY_PRIVATE_ADDRESS_REQUIRED")
+    return str(ip)
+
+
+def _registry_source():
+    import os
+    from modules.agent_harness.sql_environment_isolation import evaluate_sql_dev_prod_isolation
+    env = os.environ
+    runtime = (env.get("EDARSAHUB_ENV") or env.get("APP_ENV") or "").lower()
+    host = _registry_private_address(env.get("EDARSAHUB_SQL_HOST"))
+    prod = env.get("EDARSAHUB_PRODUCTION_SQL_HOST", "").strip()
+    dev = env.get("EDARSAHUB_DEV_REGISTRY_HOST", "").strip()
+    port = int(env.get("EDARSAHUB_SQL_PORT", "1433"))
+    if (runtime not in ("development", "preview", "dev") or not prod or host != dev
+            or not 1 <= port <= 65535 or port in (8017, 8018)
+            or env.get("EDARSAHUB_SQL_DATABASE") != "EDARSAHUB"
+            or env.get("EDARSAHUB_SQL_USER") != "HRLectura"
+            or not evaluate_sql_dev_prod_isolation(operation_mode="READ_ONLY", production_allowed=False).allowed):
+        raise ValueError("QA_REGISTRY_SOURCE_NOT_VERIFIED")
+    from ipaddress import IPv4Address
+    try:
+        production_ip = str(IPv4Address(prod))
+    except ValueError:
+        raise ValueError("QA_REGISTRY_SOURCE_NOT_VERIFIED") from None
+    if host == production_ip:
+        raise ValueError("QA_REGISTRY_SHARED_SOURCE")
+    return host, production_ip
+
+
+def _isolated_qa_registry(queries):
+    from modules.worker_ingress.semantic_capabilities import sql_readonly_profiles
+    expected = sql_readonly_profiles()["SERVER_REGISTRY_EDARSAHUB_QA_V1"].queries
+    if list(expected) != queries:
+        raise ValueError("QA_REGISTRY_PROFILE_MISMATCH")
+    host, prod = _registry_source()
+    from core.sql_first.db import readonly_sql_connection
+    try:
+        with readonly_sql_connection("default") as conn:
+            evidence = _query_evidence(conn, queries, 1)
+            conn.rollback()
+    except Exception:
+        raise ValueError("QA_REGISTRY_READ_FAILED") from None
+    item = evidence[0]
+    if item["truncated"] or len(item["rows"]) != 1:
+        raise ValueError("QA_REGISTRY_NO_UNIQUE_TECHNICAL_RECORD")
+    sid, address, port, db, active, visible, reader = item["rows"][0]
+    if (not SERVER_ID_RE.fullmatch(str(sid)) or _registry_private_address(address) in (host, prod)
+            or not str(port).isdigit() or not 1 <= int(port) <= 65535 or int(port) in (8017, 8018)
+            or db != "EDARSAHUB_QA" or active != 0 or visible != 0 or reader != 1):
+        raise ValueError("QA_REGISTRY_TARGET_REJECTED")
+    return {"status": "PASS", "mode": "READ_ONLY_SQL", "connection": "readonly_sql_connection:default",
+            "evidence": evidence}
+
+
 def _resolve_sealed_lab_contract(
     queries: list[dict[str, Any]],
     *,
@@ -88,6 +149,10 @@ def _resolve_sealed_lab_contract(
 
 def execute_queries(queries: list[dict[str, Any]], max_rows: int = 200, *, source: str = 'EDARSAHUB', units: list[str] | None = None, system_types: list[str] | None = None, server_id: str | None = None, include_inactive: bool = False, lab_profile_code: str | None = None, lab_attestation: Any = None, operational_server_ids_override: list[str] | None = None, state_root_override: Path | None = None) -> dict[str, Any]:
     source_name = str(source or 'EDARSAHUB').strip().upper()
+    if any(q.get("name") == "registry_edarsahub_qa_v1" for q in queries):
+        if source_name != "EDARSAHUB" or units or system_types or server_id or include_inactive or lab_profile_code or lab_attestation:
+            raise ValueError("QA_REGISTRY_SELECTORS_FORBIDDEN")
+        return _isolated_qa_registry(queries)
     unit_codes = [str(value).strip().upper() for value in (units or [])]
     requested_types = [str(value).strip().upper() for value in (system_types or [])]
 
