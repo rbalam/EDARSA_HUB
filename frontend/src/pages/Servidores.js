@@ -344,23 +344,29 @@ const Servidores = () => {
   const [apiAssignments, setApiAssignments] = useState([]);
   const [selectedApiUnitId, setSelectedApiUnitId] = useState('');
   const [businessUnits, setBusinessUnits] = useState([]);
+  const [eligibleBranches, setEligibleBranches] = useState([]);
   const [businessUnitId, setBusinessUnitId] = useState('');
+  const [selectedBranchId, setSelectedBranchId] = useState('');
   const [businessUnitError, setBusinessUnitError] = useState('');
   const [businessUnitEmptyReason, setBusinessUnitEmptyReason] = useState('');
   const [savingApiAssignment, setSavingApiAssignment] = useState(false);
   const businessUnitRequest = useRef(0);
 
-  const loadBusinessUnits = async (id) => {
+  const loadBusinessUnits = async (id, empresaId = null) => {
     const seq = ++businessUnitRequest.current;
     setBusinessUnitId('');
+    setSelectedBranchId('');
     setBusinessUnits([]);
+    setEligibleBranches([]);
     setBusinessUnitError('');
     setBusinessUnitEmptyReason('');
     try {
-      const res = await api.get(`/api-connections/${id}/business-units`);
+      const qs = empresaId ? `?empresa_id=${encodeURIComponent(empresaId)}` : '';
+      const res = await api.get(`/api-connections/${id}/business-units${qs}`);
       if (seq !== businessUnitRequest.current) return;
       if (!res.data?.success || !Array.isArray(res.data.data)) throw new Error();
       setBusinessUnits(res.data.data);
+      setEligibleBranches(Array.isArray(res.data.eligible_branches) ? res.data.eligible_branches : []);
       setBusinessUnitEmptyReason(String(res.data?.meta?.empty_reason || ''));
     } catch (error) {
       if (seq === businessUnitRequest.current) {
@@ -2342,6 +2348,7 @@ const Servidores = () => {
           id: Number(emp.id),
           codigo: emp.codigo,
           unidades_negocio: emp.unidades_negocio,
+          sucursales: emp.sucursales || [],
           nombre: emp.nombre || emp.codigo || String(emp.id)
         })).filter(emp => Number.isInteger(emp.id) && emp.id > 0);
         setApiOperationalUnits(empresas);
@@ -2351,6 +2358,7 @@ const Servidores = () => {
           id: Number(emp.id),
           codigo: emp.codigo,
           unidades_negocio: emp.unidades_negocio || [],
+          sucursales: emp.sucursales || [],
           nombre: emp.nombre || emp.codigo || String(emp.id)
         })).filter(emp => Number.isInteger(emp.id) && emp.id > 0);
         setApiOperationalUnits(fallbackEmpresas);
@@ -2369,13 +2377,15 @@ const Servidores = () => {
 
   const addApiAssignment = async (existing = null) => {
     const companyId = existing ? String(existing.empresa_id) : selectedApiUnitId;
-    if (savingApiAssignment || !editingApi?.id || !companyId || (existing && !businessUnitId)) return;
+    const hasOperationalTarget = Boolean(businessUnitId || selectedBranchId);
+    if (savingApiAssignment || !editingApi?.id || !companyId || (existing && !hasOperationalTarget)) return;
     if (!existing && apiAssignments.some(item => String(item.empresa_id) === selectedApiUnitId)) return;
     setSavingApiAssignment(true);
     try {
       await api.post(`/api-connections/${editingApi.id}/assignments`, {
         empresa_id: Number(companyId),
         ...(businessUnitId ? { unidad_negocio_id: businessUnitId } : {}),
+        ...(selectedBranchId ? { sucursal_id: Number(selectedBranchId) } : {}),
         rol_conexion: existing?.rol_conexion || 'VENTAS_DIA_API_LOCAL',
         prioridad: existing?.prioridad || 1,
         es_principal: existing?.es_principal ?? true
@@ -2387,11 +2397,11 @@ const Servidores = () => {
         loadCatalogoOrganizacional()
       ]);
       await loadServers();
-      toast.success(existing ? 'Unidad vinculada a la empresa' : 'Empresa asignada');
+      toast.success(existing ? 'Unidad / sucursal vinculada a la empresa' : 'Empresa asignada');
     } catch (error) {
       logger.error('Error asignando unidad:', formatSafeLogSummary(error));
       toast.error(error.response?.status === 409
-        ? 'Verifica que la sucursal corresponda a esta empresa y que la asignación siga vacía.'
+        ? formatSafeConnectionError(error, 'Verifica que la sucursal corresponda a esta empresa y que la asignación siga vacía.')
         : formatSafeConnectionError(error, 'No se pudo guardar la asignación'));
     } finally {
       setSavingApiAssignment(false);
@@ -3433,7 +3443,9 @@ const Servidores = () => {
                   setApiOperationalUnits([]);
                   setApiAssignments([]);
                   setBusinessUnits([]);
+                  setEligibleBranches([]);
                   setBusinessUnitId('');
+                  setSelectedBranchId('');
                   setBusinessUnitError('');
                   setBusinessUnitEmptyReason('');
                   setSelectedApiUnitId('');
@@ -4828,45 +4840,70 @@ const Servidores = () => {
                   ) : (
                     <>
                       <div className="space-y-1">
-                        <Label htmlFor="api-business-unit">Unidad de negocio</Label>
+                        <Label htmlFor="api-business-unit">Unidad de negocio / Sucursal operativa</Label>
                         <Select
-                          value={businessUnitId || 'none'}
-                          disabled={testingQuery || !businessUnits.length}
-                          onValueChange={id => {
-                            setBusinessUnitId(id === 'none' ? '' : id);
+                          value={businessUnitId ? `unit:${businessUnitId}` : selectedBranchId ? `branch:${selectedBranchId}` : 'none'}
+                          disabled={testingQuery || (!businessUnits.length && !eligibleBranches.length)}
+                          onValueChange={val => {
+                            if (val === 'none') {
+                              setBusinessUnitId('');
+                              setSelectedBranchId('');
+                            } else if (val.startsWith('unit:')) {
+                              setBusinessUnitId(val.slice(5));
+                              setSelectedBranchId('');
+                            } else if (val.startsWith('branch:')) {
+                              setBusinessUnitId('');
+                              setSelectedBranchId(val.slice(7));
+                            }
                             setQueryTestResult(null);
                           }}
                         >
                           <SelectTrigger id="api-business-unit">
-                            <SelectValue placeholder="Seleccionar unidad..." />
+                            <SelectValue placeholder="Seleccionar unidad o sucursal..." />
                           </SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="none">Sin selección de unidad</SelectItem>
+                            <SelectItem value="none">Sin selección de unidad o sucursal</SelectItem>
                             {businessUnits.map(unit => (
-                              <SelectItem key={unit.id} value={String(unit.id)}>
-                                {unit.nombre || unit.codigo}{unit.origen ? ' · ' + unit.origen : ''}
+                              <SelectItem key={`unit:${unit.id}`} value={`unit:${unit.id}`}>
+                                {unit.nombre || unit.codigo}{unit.origen ? ' · ' + unit.origen : ''} (Unidad vinculada)
                               </SelectItem>
                             ))}
+                            {eligibleBranches
+                              .filter(br => !businessUnits.some(u => br.unidad_negocio_id && String(u.id).toLowerCase() === String(br.unidad_negocio_id).toLowerCase()))
+                              .map(br => (
+                                <SelectItem key={`branch:${br.sucursal_id}`} value={`branch:${br.sucursal_id}`}>
+                                  {br.sucursal_nombre || br.sucursal_codigo}
+                                  {br.sucursal_origen_id ? ` · ${br.sucursal_origen_id}` : ''}
+                                  {br.operational_status === 'UNIT_EXISTS_ON_PRIMARY_SERVER'
+                                    ? ' · Unidad existente en servidor principal'
+                                    : ' · Sucursal activa lista para vincular'}
+                                </SelectItem>
+                              ))}
                           </SelectContent>
                         </Select>
                         <p className="text-xs text-zinc-500" role="status">
-                          {businessUnitError || (!businessUnits.length
-                            ? (businessUnitEmptyReason === 'NO_LINKED_ACTIVE_UNITS_IN_CATALOG'
-                              ? 'Esta conexión aún no tiene una unidad de negocio activa vinculada en el catálogo maestro (Unidades_Negocio). Solicita el alta o vinculación canónica de la unidad para completar la asignación.'
+                          {businessUnitError || (businessUnits.length || eligibleBranches.length
+                            ? 'Selecciona la unidad o sucursal activa y pulsa Vincular unidad en la fila de la empresa (o Asignar para una nueva empresa).'
+                            : businessUnitEmptyReason === 'NO_LINKED_ACTIVE_UNITS_IN_CATALOG'
+                              ? 'Esta conexión aún no tiene sucursales ni unidades de negocio activas disponibles para las empresas asignadas. Verifica el catálogo de Sucursales de la empresa.'
                               : businessUnitEmptyReason === 'NO_AUTHORIZED_UNITS_FOR_SESSION'
                                 ? 'Existen unidades vinculadas a esta conexión, pero tu cuenta no tiene permiso de acceso a ellas.'
-                                : 'No hay unidades disponibles. Verifica que la unidad esté activa y vinculada a esta conexión y que tengas acceso.')
-                            : 'Para una empresa ya asignada, selecciona la unidad y pulsa Vincular unidad en la fila de la empresa.')}
+                                : 'No hay unidades ni sucursales disponibles. Verifica que la sucursal esté activa y que tengas acceso.')}
                         </p>
-                        {(businessUnitError || !businessUnits.length) && (
-                          <Button type="button" variant="outline" onClick={() => Promise.all([loadBusinessUnits(editingApi.id), loadApiAssignments(editingApi.id)])}>Actualizar catálogo</Button>
+                        {(businessUnitError || (!businessUnits.length && !eligibleBranches.length)) && (
+                          <Button type="button" variant="outline" onClick={() => Promise.all([loadBusinessUnits(editingApi.id, selectedApiUnitId || null), loadApiAssignments(editingApi.id)])}>Actualizar catálogo</Button>
                         )}
                       </div>
                       <Label>Empresa</Label>
                       <div className="flex gap-2">
                         <Select
                           value={selectedApiUnitId}
-                          onValueChange={setSelectedApiUnitId}
+                          onValueChange={(value) => {
+                            setSelectedApiUnitId(value);
+                            if (editingApi?.id && value) {
+                              loadBusinessUnits(editingApi.id, value);
+                            }
+                          }}
                         >
                           <SelectTrigger className="flex-1">
                             <SelectValue placeholder="Seleccionar empresa..." />
@@ -4914,7 +4951,7 @@ const Servidores = () => {
                                 <div className="mt-1">
                                   <p className="text-xs text-zinc-600">Empresa asignada · Falta vincular unidad</p>
                                   <Button type="button" size="sm" variant="outline"
-                                    disabled={!businessUnitId || testingQuery || savingApiAssignment}
+                                    disabled={(!businessUnitId && !selectedBranchId) || testingQuery || savingApiAssignment}
                                     onClick={() => addApiAssignment(assignment)}>
                                     Vincular unidad
                                   </Button>

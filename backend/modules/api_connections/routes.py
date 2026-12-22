@@ -69,6 +69,8 @@ class ApiConnectionUpdate(BaseModel):
 class ApiOperationalAssignmentRequest(BaseModel):
     empresa_id: int
     unidad_negocio_id: Optional[str] = Field(None, min_length=1, max_length=36)
+    sucursal_id: Optional[int] = Field(None, ge=1)
+    sucursal_origen_id: Optional[str] = Field(None, max_length=50)
     rol_conexion: str = Field("VENTAS_DIA_API_LOCAL")
     numero_sucursal_sistema: Optional[int] = None
     codigo_sucursal_sistema: Optional[str] = None
@@ -368,7 +370,36 @@ async def get_api(
 # ASIGNACIONES OPERATIVAS OPCIONALES
 # ============================================================================
 
-def _authorized_api_units_with_meta(user, api_id):
+def _authorized_api_eligible_branches(user, api_id, *, empresa_id: Optional[int] = None):
+    from core.rbac_sql.service import RBACSQLService
+    from core.rbac_sql.runtime import can_access_empresa_sql
+    from .assignment_repository import list_eligible_api_operational_targets
+    uid = _resolve_verified_usuario_id(user)
+    if not uid:
+        raise HTTPException(status_code=403, detail="No se pudo validar la identidad de la sesión")
+    rows = list_eligible_api_operational_targets(api_id, empresa_id=empresa_id)
+    if RBACSQLService._has_superadmin_role(uid):
+        return rows
+    allowed_sucursales = {
+        int(x["SucursalID"])
+        for x in (RBACSQLService.get_sucursales(uid) or [])
+        if x.get("SucursalID") is not None
+    }
+    allowed_empresas = {
+        int(x["EmpresaID"])
+        for x in (RBACSQLService.get_empresas(uid) or [])
+        if x.get("EmpresaID") is not None
+    }
+    filtered = []
+    for row in rows:
+        sid = int(row["sucursal_id"])
+        eid = int(row["empresa_id"])
+        if sid in allowed_sucursales or (not allowed_sucursales and eid in allowed_empresas and can_access_empresa_sql(uid, eid)):
+            filtered.append(row)
+    return filtered
+
+
+def _authorized_api_units_with_meta(user, api_id, *, empresa_id: Optional[int] = None):
     from core.rbac_sql.service import RBACSQLService
     from .assignment_repository import list_api_units
     uid = _resolve_verified_usuario_id(user)
@@ -403,13 +434,30 @@ def _authorized_api_units(user, api_id):
 @router.get("/{api_id}/business-units")
 async def api_business_units(
     api_id: str,
+    empresa_id: Optional[int] = None,
     credentials: HTTPAuthorizationCredentials = Depends(security),
     _rbac: dict = Depends(require_explicit_permission("SERVIDORES_VER")),
 ):
     user = get_current_user(credentials)
+    if empresa_id is not None:
+        _enforce_empresa_scope(user, int(empresa_id))
     raw = await _enforce_api_connection_scope(user, api_id, allow_unassigned_empresa=True)
-    authorized, meta = _authorized_api_units_with_meta(user, str(raw.get("id") or api_id))
-    return {"success": True, "data": authorized, "meta": meta}
+    canonical_id = str(raw.get("id") or api_id)
+    authorized, meta = _authorized_api_units_with_meta(user, canonical_id, empresa_id=empresa_id)
+    eligible_branches = _authorized_api_eligible_branches(user, canonical_id, empresa_id=empresa_id)
+    meta = {
+        **meta,
+        "has_eligible_branches": len(eligible_branches) > 0,
+        "eligible_branches_count": len(eligible_branches),
+    }
+    if not authorized and eligible_branches and meta.get("empty_reason") == "NO_LINKED_ACTIVE_UNITS_IN_CATALOG":
+        meta["empty_reason"] = "ELIGIBLE_BRANCHES_AVAILABLE"
+    return {
+        "success": True,
+        "data": authorized,
+        "eligible_branches": eligible_branches,
+        "meta": meta,
+    }
 
 
 @router.get("/{api_id}/assignments")
@@ -443,17 +491,34 @@ async def create_or_reactivate_api_assignment(
         user, api_id, allow_unassigned_empresa=True
     )
     canonical_id = str(connection_raw.get("id") or api_id).strip()
-    fields = data.model_dump(exclude={"unidad_negocio_id"})
+    fields = data.model_dump(exclude={"unidad_negocio_id", "sucursal_id", "sucursal_origen_id"})
     selected = getattr(data, "unidad_negocio_id", None)
+    selected_branch = getattr(data, "sucursal_id", None)
+    if selected is not None and selected_branch is not None:
+        raise HTTPException(status_code=409, detail="Selecciona una unidad operativa o una sucursal, no ambas.")
     if selected is not None:
         if not any(str(row["id"]).lower() == selected.lower()
                    for row in _authorized_api_units(user, canonical_id)):
             raise HTTPException(status_code=403, detail="La unidad no está disponible para esta conexión y sesión")
         fields["unidad_negocio_id"] = selected
+    if selected_branch is not None:
+        eligible = _authorized_api_eligible_branches(user, canonical_id, empresa_id=int(data.empresa_id))
+        if not any(int(row["sucursal_id"]) == int(selected_branch) for row in eligible):
+            raise HTTPException(status_code=403, detail="La sucursal no está activa o autorizada para esta empresa y sesión")
+        fields["sucursal_id"] = int(selected_branch)
+        if getattr(data, "sucursal_origen_id", None) is not None:
+            fields["sucursal_origen_id"] = data.sucursal_origen_id
+        fields["actor_email"] = user.get("email")
     try:
         assignment = upsert_api_operational_assignment(canonical_id, **fields)
     except ValueError as exc:
-        if str(exc) == "UNIT_MAPPING_CONFLICT":
+        err = str(exc)
+        if err == "UNIT_INACTIVE_CONFLICT":
+            raise HTTPException(
+                status_code=409,
+                detail="La unidad de negocio asociada a esta sucursal está inactiva; reactívala en el catálogo antes de vincularla.",
+            ) from exc
+        if err == "UNIT_MAPPING_CONFLICT":
             raise HTTPException(status_code=409, detail="Verifica la unidad y el mapeo de sucursal de esta empresa") from exc
         raise
     return {"success": True, "data": assignment}

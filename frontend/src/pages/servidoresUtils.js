@@ -238,9 +238,15 @@ export const apiCompanyOptions = (companies, assignments) => {
     const isAssigned = assigned.has(String(company.id));
     const units = (Array.isArray(company.unidades_negocio) ? company.unidades_negocio : [])
       .map(unit => unit.nombre || unit.codigo).filter(Boolean);
+    const branches = (Array.isArray(company.sucursales) ? company.sucursales : [])
+      .map(branch => branch.nombre || branch.codigo).filter(Boolean);
     const name = company.nombre || company.codigo || String(company.id);
     const code = company.codigo && company.codigo !== name ? ' (' + company.codigo + ')' : '';
-    const detail = units.length ? ' · ' + units.join(', ') : ' · Sin unidad vinculada en el catálogo';
+    const detail = units.length
+      ? ' · ' + units.join(', ')
+      : branches.length
+        ? ' · Sucursales disponibles: ' + branches.join(', ')
+        : ' · Sin unidad vinculada en el catálogo';
     return { id: company.id, isAssigned, label: name + code + (isAssigned ? ' · Ya asignada' : '') + detail };
   });
 };
