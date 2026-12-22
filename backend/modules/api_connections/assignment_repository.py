@@ -467,7 +467,7 @@ def upsert_api_operational_assignment(
 
             # 3. Validar asignación existente: completar si vacía, idempotente si ya coincide, fail-closed si difiere.
             if existing:
-                if role != "VENTAS_DIA_API_LOCAL" or not existing.get("Activo") or existing.get("coincidencias") != 1:
+                if role != "VENTAS_DIA_API_LOCAL" or existing.get("coincidencias") != 1:
                     raise ValueError("UNIT_MAPPING_CONFLICT")
                 ex_num = existing.get("NumeroSucursalSistema")
                 ex_cod = str(existing.get("CodigoSucursalSistema") or "").strip() or None
@@ -508,19 +508,31 @@ def upsert_api_operational_assignment(
             matches = cur.fetchall()
             if len(matches) != 1 or matches[0]["empresa"] != int(empresa_id):
                 raise ValueError("UNIT_MAPPING_CONFLICT")
+            resolved_origen = str(matches[0]["origen"] or "").strip() or None
+            resolved_name = str(matches[0]["nombre"] or "").strip()
+            if not resolved_name:
+                raise ValueError("UNIT_MAPPING_CONFLICT")
             if existing:
-                # Complete only an empty active link. Preserve the existing role and ranking.
-                if (role != "VENTAS_DIA_API_LOCAL" or not existing.get("Activo")
-                        or existing.get("coincidencias") != 1
-                        or existing.get("NumeroSucursalSistema") is not None
-                        or any(str(existing.get(k) or "").strip() for k in (
-                            "CodigoSucursalSistema", "NombreSucursalSistema"))
-                        or not str(matches[0]["nombre"] or "").strip()):
+                # Complete/reactivate a unique relation only if empty or identical to the
+                # authorized, canonically resolved unit. Preserve role and ranking.
+                if role != "VENTAS_DIA_API_LOCAL" or existing.get("coincidencias") != 1:
+                    raise ValueError("UNIT_MAPPING_CONFLICT")
+                ex_num = existing.get("NumeroSucursalSistema")
+                ex_cod = str(existing.get("CodigoSucursalSistema") or "").strip() or None
+                ex_nom = str(existing.get("NombreSucursalSistema") or "").strip() or None
+                is_empty_link = ex_num is None and ex_cod is None and ex_nom is None
+                is_same_link = (
+                    ex_nom is not None
+                    and ex_nom.casefold() == resolved_name.casefold()
+                    and ex_cod == resolved_origen
+                )
+                if not is_empty_link and not is_same_link:
                     raise ValueError("UNIT_MAPPING_CONFLICT")
                 prioridad = existing["Prioridad"]
                 es_principal = existing["EsPrincipal"]
-            codigo_sucursal_sistema = matches[0]["origen"]
-            nombre_sucursal_sistema = matches[0]["nombre"]
+                numero_sucursal_sistema = ex_num
+            codigo_sucursal_sistema = resolved_origen
+            nombre_sucursal_sistema = resolved_name
             reconciled_unit_id = _uuid_text(unidad_negocio_id)
 
         values = (
@@ -600,7 +612,11 @@ def upsert_api_operational_assignment(
                 "nombre_sucursal_sistema": values[2],
             })
         elif reconciled_unit_id is not None:
-            result_payload["unidad_negocio_id"] = reconciled_unit_id
+            result_payload.update({
+                "unidad_negocio_id": reconciled_unit_id,
+                "codigo_sucursal_sistema": values[1],
+                "nombre_sucursal_sistema": values[2],
+            })
         return result_payload
     except Exception:
         conn.rollback()

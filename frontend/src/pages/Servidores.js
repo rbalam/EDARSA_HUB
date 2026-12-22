@@ -2390,24 +2390,29 @@ const Servidores = () => {
         prioridad: existing?.prioridad || 1,
         es_principal: existing?.es_principal ?? true
       });
-      if (written.data?.success === false) throw new Error('ASSIGNMENT_REJECTED');
+      const saved = written.data?.data;
+      if (!written.data?.success || saved?.assignment_id == null ||
+          String(saved.empresa_id) !== String(companyId) ||
+          String(saved.servidor_id).toLowerCase() !== String(editingApi.id).toLowerCase() ||
+          (businessUnitId && String(saved.unidad_negocio_id).toLowerCase() !== String(businessUnitId).toLowerCase()) ||
+          (selectedBranchId && String(saved.sucursal_id) !== String(selectedBranchId))) {
+        throw new Error('ASSIGNMENT_REJECTED');
+      }
       const readback = await api.get(`/api-connections/${editingApi.id}/assignments`);
       const rows = readback.data?.data;
-      const saved = written.data?.data;
-      const unit = businessUnits.find(u => String(u.id) === businessUnitId);
-      const branch = eligibleBranches.find(b => String(b.sucursal_id) === selectedBranchId);
-      const origin = String(unit?.origen ?? branch?.sucursal_origen_id ?? saved?.codigo_sucursal_sistema ?? '').trim();
-      const targetName = String(unit?.nombre || saved?.nombre_sucursal_sistema || branch?.sucursal_nombre || '').trim();
+      const origin = String(saved.codigo_sucursal_sistema ?? '').trim();
+      const targetName = String(saved.nombre_sucursal_sistema ?? '').trim();
       const matches = Array.isArray(rows) ? rows.filter(row =>
         String(row.empresa_id) === String(companyId) &&
         String(row.servidor_id).toLowerCase() === String(editingApi.id).toLowerCase() &&
         row.rol_conexion === (existing?.rol_conexion || 'VENTAS_DIA_API_LOCAL') &&
-        (saved?.assignment_id == null || String(row.assignment_id) === String(saved.assignment_id))
+        (row.activo === true || row.activo === 1)
       ) : [];
-      if (readback.data?.success === false || matches.length !== 1 ||
-          (hasOperationalTarget && (origin
-            ? String(matches[0].codigo_sucursal_sistema ?? '').trim() !== origin
-            : !targetName || String(matches[0].nombre_sucursal_sistema ?? '').trim() !== targetName))) {
+      if (!readback.data?.success || matches.length !== 1 ||
+          String(matches[0].assignment_id) !== String(saved.assignment_id) ||
+          (hasOperationalTarget && (!targetName ||
+            String(matches[0].codigo_sucursal_sistema ?? '').trim() !== origin ||
+            String(matches[0].nombre_sucursal_sistema ?? '').trim() !== targetName))) {
         throw new Error('ASSIGNMENT_NOT_CONFIRMED');
       }
       setSelectedApiUnitId('');
@@ -2421,7 +2426,7 @@ const Servidores = () => {
       return true;
     } catch (error) {
       logger.error('Error asignando unidad:', formatSafeLogSummary(error));
-      if (fromSave) return false;
+      if (fromSave) throw error;
       toast.error(error.response?.status === 409
         ? formatSafeConnectionError(error, 'Verifica que la sucursal corresponda a esta empresa y que la asignación siga vacía.')
         : formatSafeConnectionError(error, 'No se pudo guardar la asignación'));
@@ -4861,6 +4866,38 @@ const Servidores = () => {
                     </div>
                   ) : (
                     <>
+                      <Label>Empresa</Label>
+                      <div className="flex gap-2">
+                        <Select
+                          value={selectedApiUnitId}
+                          onValueChange={(value) => {
+                            setSelectedApiUnitId(value);
+                            if (editingApi?.id && value) {
+                              loadBusinessUnits(editingApi.id, value);
+                            }
+                          }}
+                        >
+                          <SelectTrigger className="flex-1">
+                            <SelectValue placeholder="Seleccionar empresa..." />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {apiCompanyOptions(apiOperationalUnits, apiAssignments).map(option => (
+                              <SelectItem key={option.id} value={String(option.id)} disabled={option.isAssigned}>
+                                {option.label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={() => addApiAssignment()}
+                          disabled={!selectedApiUnitId || savingApiAssignment}
+                        >
+                          <Plus className="h-4 w-4 mr-1" />
+                          Asignar
+                        </Button>
+                      </div>
                       <div className="space-y-1">
                         <Label htmlFor="api-business-unit">Unidad de negocio / Sucursal operativa</Label>
                         <Select
@@ -4905,7 +4942,7 @@ const Servidores = () => {
                         </Select>
                         <p className="text-xs text-zinc-500" role="status">
                           {businessUnitError || (businessUnits.length || eligibleBranches.length
-                            ? 'Selecciona la unidad o sucursal activa y pulsa Vincular unidad en la fila de la empresa (o Asignar para una nueva empresa).'
+                            ? 'Selecciona la empresa, luego la unidad o sucursal activa y pulsa Guardar Cambios. Para completar una asignación existente, usa Vincular unidad en su fila.'
                             : businessUnitEmptyReason === 'NO_LINKED_ACTIVE_UNITS_IN_CATALOG'
                               ? 'Esta conexión aún no tiene sucursales ni unidades de negocio activas disponibles para las empresas asignadas. Verifica el catálogo de Sucursales de la empresa.'
                               : businessUnitEmptyReason === 'NO_AUTHORIZED_UNITS_FOR_SESSION'
@@ -4915,38 +4952,6 @@ const Servidores = () => {
                         {(businessUnitError || (!businessUnits.length && !eligibleBranches.length)) && (
                           <Button type="button" variant="outline" onClick={() => Promise.all([loadBusinessUnits(editingApi.id, selectedApiUnitId || null), loadApiAssignments(editingApi.id)])}>Actualizar catálogo</Button>
                         )}
-                      </div>
-                      <Label>Empresa</Label>
-                      <div className="flex gap-2">
-                        <Select
-                          value={selectedApiUnitId}
-                          onValueChange={(value) => {
-                            setSelectedApiUnitId(value);
-                            if (editingApi?.id && value) {
-                              loadBusinessUnits(editingApi.id, value);
-                            }
-                          }}
-                        >
-                          <SelectTrigger className="flex-1">
-                            <SelectValue placeholder="Seleccionar empresa..." />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {apiCompanyOptions(apiOperationalUnits, apiAssignments).map(option => (
-                              <SelectItem key={option.id} value={String(option.id)} disabled={option.isAssigned}>
-                                {option.label}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          onClick={() => addApiAssignment()}
-                          disabled={!selectedApiUnitId || savingApiAssignment}
-                        >
-                          <Plus className="h-4 w-4 mr-1" />
-                          Asignar
-                        </Button>
                       </div>
 
                       <div className="space-y-2">
@@ -5418,11 +5423,18 @@ const Servidores = () => {
                       toast.error(msg);
                       return;
                     }
-                    if ((selectedApiUnitId || pendingTarget) && !(await addApiAssignment(existingTarget, true))) {
-                      const msg = 'Se actualizaron los datos de conexión, pero no se confirmó la asignación. Recarga las asignaciones antes de reintentar.';
-                      setApiSaveError(msg);
-                      toast.error(msg);
-                      return;
+                    if (selectedApiUnitId || pendingTarget) {
+                      try {
+                        if (!(await addApiAssignment(existingTarget, true))) {
+                          throw new Error('ASSIGNMENT_NOT_CONFIRMED');
+                        }
+                      } catch (assignmentError) {
+                        const detail = formatSafeConnectionError(assignmentError, 'No se pudo confirmar la asignación. Recarga las asignaciones antes de reintentar.');
+                        const msg = `Se actualizaron los datos de conexión; la asignación no se confirmó. ${detail}`;
+                        setApiSaveError(msg);
+                        toast.error(msg);
+                        return;
+                      }
                     }
                     await loadServers();  // Recargar inventario canonico
                     toast.success('Conexión actualizada');
