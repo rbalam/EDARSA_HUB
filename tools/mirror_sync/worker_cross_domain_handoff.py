@@ -1641,6 +1641,36 @@ def resolve_compatible_capabilities(
                     "exception_code": "NO_COMPATIBLE_CAPABILITY_CONTRACT_INVALID",
                     "reason": f"CAPABILITY_CONTRACT_INCOMPATIBLE:{req_cap}:{_clean(exc)[:120]}",
                 }
+            if req_cap in {"SQL_READONLY_PROFILE_AUDIT", "SQL_LAB_METADATA_PROFILE_AUDIT"}:
+                profile_code = _clean(req_constraints.get("profile_code")).upper()
+                try:
+                    import sys as _sys
+                    _backend_dir = str(Path(__file__).resolve().parents[2] / "backend")
+                    if _backend_dir not in _sys.path:
+                        _sys.path.insert(0, _backend_dir)
+                    from modules.agent_harness.dba_infra_executor import (
+                        evaluate_sql_profile_executor_compatibility,
+                    )
+                    exec_compat = evaluate_sql_profile_executor_compatibility(
+                        profile_code,
+                        bounded_context=dom,
+                    )
+                except Exception:
+                    exec_compat = {"compatible": True}
+                if exec_compat.get("compatible") is not True:
+                    blocker = _clean(exec_compat.get("blocker_code")) or "INFRASTRUCTURE_OWNER_REQUIRED"
+                    return {
+                        "compatible": True,
+                        "executable": False,
+                        "selected_capability": req_cap,
+                        "selected_mode": exec_mode,
+                        "resolution_source": "DBA_INFRA_EXECUTOR_ROUTING",
+                        "compatible_capabilities": compatible_list,
+                        "has_compatible_capabilities": bool(compatible_list),
+                        "exception_code": blocker,
+                        "reason": f"EXECUTOR_INCOMPATIBLE:{req_cap}:{blocker}",
+                        "infrastructure_diagnostic": exec_compat.get("diagnostic"),
+                    }
             return {
                 "compatible": True,
                 "executable": True,

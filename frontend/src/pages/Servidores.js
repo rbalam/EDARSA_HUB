@@ -346,6 +346,8 @@ const Servidores = () => {
   const [businessUnits, setBusinessUnits] = useState([]);
   const [businessUnitId, setBusinessUnitId] = useState('');
   const [businessUnitError, setBusinessUnitError] = useState('');
+  const [businessUnitEmptyReason, setBusinessUnitEmptyReason] = useState('');
+  const [savingApiAssignment, setSavingApiAssignment] = useState(false);
   const businessUnitRequest = useRef(0);
 
   const loadBusinessUnits = async (id) => {
@@ -353,13 +355,19 @@ const Servidores = () => {
     setBusinessUnitId('');
     setBusinessUnits([]);
     setBusinessUnitError('');
+    setBusinessUnitEmptyReason('');
     try {
       const res = await api.get(`/api-connections/${id}/business-units`);
       if (seq !== businessUnitRequest.current) return;
       if (!res.data?.success || !Array.isArray(res.data.data)) throw new Error();
       setBusinessUnits(res.data.data);
-    } catch {
-      if (seq === businessUnitRequest.current) setBusinessUnitError('No se pudo cargar el catálogo de unidades.');
+      setBusinessUnitEmptyReason(String(res.data?.meta?.empty_reason || ''));
+    } catch (error) {
+      if (seq === businessUnitRequest.current) {
+        setBusinessUnitError(
+          formatSafeConnectionError(error, 'No se pudo cargar el catálogo de unidades.')
+        );
+      }
     }
   };
   const [selectedApiCreateEmpresaId, setSelectedApiCreateEmpresaId] = useState('');
@@ -2325,23 +2333,35 @@ const Servidores = () => {
   const loadApiAssignments = async (apiId) => {
     setLoadingApiAssignments(true);
     try {
-      const [estructuraResponse, assignmentsResponse] = await Promise.all([
+      const [estructuraRes, assignmentsRes] = await Promise.allSettled([
         api.get('/sistema/estructura-organizacional'),
         api.get(`/api-connections/${apiId}/assignments`)
       ]);
-      const empresas = (estructuraResponse.data?.empresas || []).map(emp => ({
-        id: Number(emp.id),
-        codigo: emp.codigo,
-        unidades_negocio: emp.unidades_negocio,
-        nombre: emp.nombre || emp.codigo || String(emp.id)
-      })).filter(emp => Number.isInteger(emp.id) && emp.id > 0);
-      setApiOperationalUnits(empresas);
-      setApiAssignments(assignmentsResponse.data?.data || []);
-    } catch (error) {
-      logger.error('Error cargando asignaciones operativas:', formatSafeLogSummary(error));
-      setApiOperationalUnits([]);
-      setApiAssignments([]);
-      toast.error('No se pudieron cargar las asignaciones operativas');
+      if (estructuraRes.status === 'fulfilled') {
+        const empresas = (estructuraRes.value.data?.empresas || []).map(emp => ({
+          id: Number(emp.id),
+          codigo: emp.codigo,
+          unidades_negocio: emp.unidades_negocio,
+          nombre: emp.nombre || emp.codigo || String(emp.id)
+        })).filter(emp => Number.isInteger(emp.id) && emp.id > 0);
+        setApiOperationalUnits(empresas);
+      } else {
+        logger.warn('Estructura organizacional no disponible en editor API:', formatSafeLogSummary(estructuraRes.reason));
+        const fallbackEmpresas = (catalogFilterOptions.empresas || []).map(emp => ({
+          id: Number(emp.id),
+          codigo: emp.codigo,
+          unidades_negocio: emp.unidades_negocio || [],
+          nombre: emp.nombre || emp.codigo || String(emp.id)
+        })).filter(emp => Number.isInteger(emp.id) && emp.id > 0);
+        setApiOperationalUnits(fallbackEmpresas);
+      }
+      if (assignmentsRes.status === 'fulfilled') {
+        setApiAssignments(assignmentsRes.value.data?.data || []);
+      } else {
+        logger.error('Error cargando asignaciones operativas:', formatSafeLogSummary(assignmentsRes.reason));
+        setApiAssignments([]);
+        toast.error(formatSafeConnectionError(assignmentsRes.reason, 'No se pudieron cargar las asignaciones operativas'));
+      }
     } finally {
       setLoadingApiAssignments(false);
     }
@@ -2349,18 +2369,23 @@ const Servidores = () => {
 
   const addApiAssignment = async (existing = null) => {
     const companyId = existing ? String(existing.empresa_id) : selectedApiUnitId;
-    if (!editingApi?.id || !companyId || (existing && !businessUnitId)) return;
+    if (savingApiAssignment || !editingApi?.id || !companyId || (existing && !businessUnitId)) return;
     if (!existing && apiAssignments.some(item => String(item.empresa_id) === selectedApiUnitId)) return;
+    setSavingApiAssignment(true);
     try {
       await api.post(`/api-connections/${editingApi.id}/assignments`, {
         empresa_id: Number(companyId),
         ...(businessUnitId ? { unidad_negocio_id: businessUnitId } : {}),
-        rol_conexion: 'VENTAS_DIA_API_LOCAL',
-        prioridad: 1,
-        es_principal: true
+        rol_conexion: existing?.rol_conexion || 'VENTAS_DIA_API_LOCAL',
+        prioridad: existing?.prioridad || 1,
+        es_principal: existing?.es_principal ?? true
       });
       setSelectedApiUnitId('');
-      await Promise.all([loadApiAssignments(editingApi.id), loadBusinessUnits(editingApi.id)]);
+      await Promise.all([
+        loadApiAssignments(editingApi.id),
+        loadBusinessUnits(editingApi.id),
+        loadCatalogoOrganizacional()
+      ]);
       await loadServers();
       toast.success(existing ? 'Unidad vinculada a la empresa' : 'Empresa asignada');
     } catch (error) {
@@ -2368,21 +2393,30 @@ const Servidores = () => {
       toast.error(error.response?.status === 409
         ? 'Verifica que la sucursal corresponda a esta empresa y que la asignación siga vacía.'
         : formatSafeConnectionError(error, 'No se pudo guardar la asignación'));
+    } finally {
+      setSavingApiAssignment(false);
     }
   };
 
   const removeApiAssignment = async (assignment) => {
-    if (!editingApi?.id) return;
+    if (savingApiAssignment || !editingApi?.id) return;
+    setSavingApiAssignment(true);
     try {
       await api.delete(
         `/api-connections/${editingApi.id}/assignments/${assignment.empresa_id}/${assignment.rol_conexion}`
       );
-      await loadApiAssignments(editingApi.id);
+      await Promise.all([
+        loadApiAssignments(editingApi.id),
+        loadBusinessUnits(editingApi.id),
+        loadCatalogoOrganizacional()
+      ]);
       await loadServers();
       toast.success('Empresa desasignada');
     } catch (error) {
       logger.error('Error desasignando unidad:', formatSafeLogSummary(error));
       toast.error(formatSafeConnectionError(error, 'No se pudo desasignar la unidad'));
+    } finally {
+      setSavingApiAssignment(false);
     }
   };
 
@@ -3398,6 +3432,10 @@ const Servidores = () => {
                   });
                   setApiOperationalUnits([]);
                   setApiAssignments([]);
+                  setBusinessUnits([]);
+                  setBusinessUnitId('');
+                  setBusinessUnitError('');
+                  setBusinessUnitEmptyReason('');
                   setSelectedApiUnitId('');
                   setSelectedApiCreateEmpresaId('');
                   setApiReplicationPolicy({
@@ -4813,7 +4851,11 @@ const Servidores = () => {
                         </Select>
                         <p className="text-xs text-zinc-500" role="status">
                           {businessUnitError || (!businessUnits.length
-                            ? 'No hay unidades disponibles. Verifica que la unidad esté activa y vinculada a esta conexión y que tengas acceso.'
+                            ? (businessUnitEmptyReason === 'NO_LINKED_ACTIVE_UNITS_IN_CATALOG'
+                              ? 'Esta conexión aún no tiene una unidad de negocio activa vinculada en el catálogo maestro (Unidades_Negocio). Solicita el alta o vinculación canónica de la unidad para completar la asignación.'
+                              : businessUnitEmptyReason === 'NO_AUTHORIZED_UNITS_FOR_SESSION'
+                                ? 'Existen unidades vinculadas a esta conexión, pero tu cuenta no tiene permiso de acceso a ellas.'
+                                : 'No hay unidades disponibles. Verifica que la unidad esté activa y vinculada a esta conexión y que tengas acceso.')
                             : 'Para una empresa ya asignada, selecciona la unidad y pulsa Vincular unidad en la fila de la empresa.')}
                         </p>
                         {(businessUnitError || !businessUnits.length) && (
@@ -4841,7 +4883,7 @@ const Servidores = () => {
                           type="button"
                           variant="outline"
                           onClick={() => addApiAssignment()}
-                          disabled={!selectedApiUnitId}
+                          disabled={!selectedApiUnitId || savingApiAssignment}
                         >
                           <Plus className="h-4 w-4 mr-1" />
                           Asignar
@@ -4872,7 +4914,7 @@ const Servidores = () => {
                                 <div className="mt-1">
                                   <p className="text-xs text-zinc-600">Empresa asignada · Falta vincular unidad</p>
                                   <Button type="button" size="sm" variant="outline"
-                                    disabled={!businessUnitId || testingQuery}
+                                    disabled={!businessUnitId || testingQuery || savingApiAssignment}
                                     onClick={() => addApiAssignment(assignment)}>
                                     Vincular unidad
                                   </Button>

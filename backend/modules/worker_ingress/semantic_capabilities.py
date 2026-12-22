@@ -2685,6 +2685,49 @@ register_sql_readonly_profile(
         queries=({"name": "doghaus_catalog_connection_state", "sql": "WITH requested AS (SELECT CAST('DOGHAUS' AS nvarchar(120)) AS target_name, 8017 AS expected_port UNION ALL SELECT 'DOGHAUS BACKOFFICE',8018), matched AS (SELECT r.target_name,s.id AS connection_id FROM requested r JOIN dbo.Servidores_Conexiones s ON UPPER(LTRIM(RTRIM(s.nombre)))=r.target_name UNION SELECT r.target_name,s.id FROM requested r JOIN dbo.Unidades_Negocio u ON UPPER(LTRIM(RTRIM(u.nombre)))=r.target_name JOIN dbo.Servidores_Conexiones s ON TRY_CONVERT(uniqueidentifier,u.server_id)=s.id), catalog AS (SELECT r.target_name,r.expected_port,s.id AS connection_id,s.activo,s.database_name,CASE WHEN DATALENGTH(s.api_key_encrypted)>0 THEN 1 ELSE 0 END AS access_configured,t.transport,CASE WHEN a.authority NOT LIKE '%@%' AND RIGHT(a.authority,LEN(CONVERT(varchar(5),r.expected_port))+1)=':'+CONVERT(varchar(5),r.expected_port) THEN 1 ELSE 0 END AS port_matches FROM requested r LEFT JOIN matched m ON m.target_name=r.target_name LEFT JOIN dbo.Servidores_Conexiones s ON s.id=m.connection_id CROSS APPLY (SELECT LTRIM(RTRIM(COALESCE(s.api_url,''))) AS url_text) p CROSS APPLY (SELECT CASE WHEN LOWER(LEFT(p.url_text,8))='https://' THEN 'HTTPS' WHEN LOWER(LEFT(p.url_text,7))='http://' THEN 'HTTP' ELSE 'UNKNOWN' END AS transport,CASE WHEN LOWER(LEFT(p.url_text,8))='https://' THEN SUBSTRING(p.url_text,9,8000) WHEN LOWER(LEFT(p.url_text,7))='http://' THEN SUBSTRING(p.url_text,8,8000) ELSE '' END AS authority_tail) t CROSS APPLY (SELECT LEFT(t.authority_tail,PATINDEX('%[/?#]%',t.authority_tail+'/')-1) AS authority) a WHERE DB_NAME()='EDARSAHUB' AND SUSER_SNAME()='HRLectura' AND USER_NAME()='HRLectura') SELECT target_name,expected_port,COUNT_BIG(connection_id) AS matched_connections,CASE WHEN COUNT_BIG(connection_id)=1 THEN MAX(CONVERT(int,activo)) END AS connection_active,CASE WHEN COUNT_BIG(connection_id)=1 THEN MAX(database_name) END AS configured_database,CASE WHEN COUNT_BIG(connection_id)=1 THEN MAX(access_configured) END AS access_configured,CASE WHEN COUNT_BIG(connection_id)=1 THEN MAX(port_matches) END AS port_matches,CASE WHEN COUNT_BIG(connection_id)=1 THEN MAX(transport) END AS transport FROM catalog GROUP BY target_name,expected_port ORDER BY expected_port"},),
     )
 )
+
+
+register_sql_readonly_profile(
+    SqlReadonlyProfile(
+        profile_code="DOGHAUS_8017_CATALOG_READONLY_V1",
+        description="Auditoria exclusiva DOGHAUS puerto 8017 (excluye 8018 y BACKOFFICE): conexion, empresa, sucursal, mapeo y unidades de negocio via HRLectura sin secretos ni URLs.",
+        bounded_contexts=("DOGHAUS", "SERVER_REGISTRY", "CONEXIONES_COMUNICACIONES", "WORKER_CONTROL_PLANE"),
+        queries=(
+            {
+                "name": "doghaus_8017_connection_and_relations",
+                "sql": (
+                    "SELECT CONVERT(varchar(36), s.id) AS server_id, s.nombre, s.system_type, s.tipo_conexion, "
+                    "CONVERT(int, s.activo) AS connection_active, CONVERT(int, s.visible_en_operaciones) AS visible_in_ops, "
+                    "CASE WHEN DATALENGTH(s.api_key_encrypted) > 0 THEN 1 ELSE 0 END AS access_configured, "
+                    "CASE WHEN COALESCE(s.api_url, '') LIKE '%:8017%' THEN 1 ELSE 0 END AS port_8017_matched, "
+                    "(SELECT COUNT_BIG(1) FROM dbo.Sistema_EmpresasServidores es WHERE es.ServidorID = s.id AND es.Activo = 1) AS active_company_assignments, "
+                    "(SELECT MAX(es.EmpresaID) FROM dbo.Sistema_EmpresasServidores es WHERE es.ServidorID = s.id AND es.Activo = 1) AS assigned_empresa_id, "
+                    "(SELECT COUNT_BIG(1) FROM dbo.Sistema_SucursalServidorMapeo m WHERE m.ServidorID = s.id AND m.Activo = 1) AS active_branch_mappings, "
+                    "(SELECT COUNT_BIG(1) FROM dbo.Unidades_Negocio u WHERE LOWER(CONVERT(nvarchar(100), u.server_id)) = LOWER(CONVERT(nvarchar(36), s.id)) AND u.activo = 1) AS linked_active_business_units "
+                    "FROM dbo.Servidores_Conexiones s "
+                    "WHERE DB_NAME() = 'EDARSAHUB' AND SUSER_SNAME() = 'HRLectura' AND USER_NAME() = 'HRLectura' "
+                    "AND s.tipo_conexion = 'API_LOCAL' "
+                    "AND UPPER(LTRIM(RTRIM(s.nombre))) = 'DOGHAUS' "
+                    "AND COALESCE(s.api_url, '') LIKE '%:8017%' "
+                    "AND COALESCE(s.api_url, '') NOT LIKE '%:8018%' "
+                    "AND COALESCE(s.port, 0) <> 8018 "
+                    "AND UPPER(COALESCE(s.nombre, '')) NOT LIKE '%BACKOFFICE%'"
+                ),
+            },
+            {
+                "name": "doghaus_8017_company_and_branch_catalog",
+                "sql": (
+                    "SELECT e.EmpresaID, e.CodigoEmpresa, e.NombreComercial, CONVERT(int, e.Activo) AS empresa_active, "
+                    "(SELECT COUNT_BIG(1) FROM dbo.Sistema_Sucursales su WHERE su.EmpresaID = e.EmpresaID AND su.Activo = 1) AS active_branches_for_company, "
+                    "(SELECT COUNT_BIG(1) FROM dbo.Unidades_Negocio u WHERE UPPER(COALESCE(u.nombre, '')) LIKE '%DOGHAUS%' OR UPPER(COALESCE(u.codigo, '')) LIKE '%DOGHAUS%') AS doghaus_named_units_in_catalog "
+                    "FROM dbo.Sistema_Empresas e "
+                    "WHERE DB_NAME() = 'EDARSAHUB' AND SUSER_SNAME() = 'HRLectura' AND USER_NAME() = 'HRLectura' "
+                    "AND e.EmpresaID = 6"
+                ),
+            },
+        ),
+    )
+)
 register_sql_readonly_profile(
     SqlReadonlyProfile(
         profile_code="WORKER_INCIDENT_RECONCILIATION_V1",

@@ -611,6 +611,17 @@ def load_semantic_capability_catalog_module():
         module_file = getattr(mod, "__file__", None)
         if not module_file or Path(module_file).resolve() not in allowed_cap_files:
             raise RuntimeFingerprintError("CAPABILITY_CATALOG_NON_CANONICAL_ORIGIN")
+        resolved_file = Path(module_file).resolve()
+        try:
+            st = resolved_file.stat()
+            sig = (st.st_mtime_ns, st.st_size)
+        except OSError:
+            sig = None
+        if sig is not None:
+            cached_sig = getattr(mod, "_edarsahub_catalog_file_sig", None)
+            if cached_sig is not None and cached_sig != sig:
+                mod = importlib.reload(mod)
+            setattr(mod, "_edarsahub_catalog_file_sig", sig)
         return mod
     finally:
         sys.path[:] = previous_path

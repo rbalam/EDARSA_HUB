@@ -1120,6 +1120,20 @@ def submit_objective(
         payload,
         current_user=current_user,
     )
+    if capability_code in {"SQL_READONLY_PROFILE_AUDIT", "SQL_LAB_METADATA_PROFILE_AUDIT"}:
+        from modules.agent_harness.dba_infra_executor import (
+            evaluate_sql_profile_executor_compatibility,
+        )
+
+        profile_code = _clean((payload.get("constraints") or {}).get("profile_code")).upper()
+        compat = evaluate_sql_profile_executor_compatibility(
+            profile_code,
+            bounded_context=bounded_context,
+            state_root=STATE_ROOT,
+            repo_root=REPO_ROOT,
+        )
+        if compat.get("compatible") is not True:
+            raise WorkerIngressError(str(compat.get("blocker_code") or "INFRASTRUCTURE_OWNER_REQUIRED"))
     existing = _resolve_existing_semantic_job(
         canonical_job,
         request_payload=payload,
@@ -2955,6 +2969,44 @@ def build_semantic_diagnostic(
         allowed_correction = (
             "Use a bounded_context authorized for the selected SQL_READONLY_PROFILE_AUDIT profile_code."
         )
+    elif code in {
+        "ENVIRONMENT_MISMATCH",
+        "EXECUTOR_UNAVAILABLE",
+        "PRIVATE_ROUTE_NOT_PROVISIONED",
+        "QA_DATABASE_UNVERIFIED",
+        "SQL_PERMISSION_MISSING",
+        "INFRASTRUCTURE_OWNER_REQUIRED",
+        "CAPABILITY_NOT_AVAILABLE",
+    }:
+        from modules.agent_harness.dba_infra_executor import (
+            build_infrastructure_blocker_diagnostic,
+        )
+
+        classification = "INFRASTRUCTURE_DEPENDENCY_BLOCKED"
+        rejected_field = "runtime_executor_compatibility"
+        http_status = 409
+        profile_code_val = _clean((payload.get("constraints") or {}).get("profile_code")).upper() or None
+        infra_diag = build_infrastructure_blocker_diagnostic(
+            code,
+            profile_code=profile_code_val,
+            bounded_context=bounded_context or None,
+        )
+        allowed_correction = str(infra_diag.get("next_executable_step") or allowed_correction)
+        return {
+            "schema": "edarsahub.worker-semantic-diagnostic.v1",
+            "ok": False,
+            "error_code": code,
+            "classification": classification,
+            "http_status": http_status,
+            "rejected_field": rejected_field,
+            "capability": capability or None,
+            "bounded_context": bounded_context or None,
+            "mode": mode or None,
+            "allowed_correction": allowed_correction,
+            "infrastructure_diagnostic": infra_diag,
+            "runtime_diagnostic": runtime_diag,
+            "production_touched": False,
+        }
     elif code == "SEMANTIC_PATHS_INVALID":
         rejected_field = "constraints.paths"
         allowed_correction = "Provide constraints.paths as a list of 1..20 relative non-sensitive paths under allowed roots."
@@ -3633,6 +3685,20 @@ def preflight_semantic_objective(
             }
 
         canonical_job = build_semantic_job(payload, current_user=current_user)
+        if capability.code in {"SQL_READONLY_PROFILE_AUDIT", "SQL_LAB_METADATA_PROFILE_AUDIT"}:
+            from modules.agent_harness.dba_infra_executor import (
+                evaluate_sql_profile_executor_compatibility,
+            )
+
+            profile_code = _clean((payload.get("constraints") or {}).get("profile_code")).upper()
+            compat = evaluate_sql_profile_executor_compatibility(
+                profile_code,
+                bounded_context=bounded_context,
+                state_root=STATE_ROOT,
+                repo_root=REPO_ROOT,
+            )
+            if compat.get("compatible") is not True:
+                raise WorkerIngressError(str(compat.get("blocker_code") or "INFRASTRUCTURE_OWNER_REQUIRED"))
         from tools.mirror_sync.universal_job_bridge import validate_prepublish_contract
 
         if validate_prepublish_contract(canonical_job, repo_root=REPO_ROOT):

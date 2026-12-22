@@ -368,18 +368,36 @@ async def get_api(
 # ASIGNACIONES OPERATIVAS OPCIONALES
 # ============================================================================
 
-def _authorized_api_units(user, api_id):
+def _authorized_api_units_with_meta(user, api_id):
     from core.rbac_sql.service import RBACSQLService
     from .assignment_repository import list_api_units
     uid = _resolve_verified_usuario_id(user)
     if not uid:
         raise HTTPException(status_code=403, detail="No se pudo validar la identidad de la sesión")
     rows = list_api_units(api_id)
+    has_linked = len(rows) > 0
     if RBACSQLService._has_superadmin_role(uid):
-        return rows
-    allowed = {str(x["UnidadNegocioID"]).lower() for x in RBACSQLService.get_unidades(uid) or []
-               if x.get("UnidadNegocioID")}
-    return [x for x in rows if str(x["id"]).lower() in allowed]
+        authorized = rows
+    else:
+        allowed = {str(x["UnidadNegocioID"]).lower() for x in RBACSQLService.get_unidades(uid) or []
+                   if x.get("UnidadNegocioID")}
+        authorized = [x for x in rows if str(x["id"]).lower() in allowed]
+    if authorized:
+        empty_reason = "OK"
+    elif not has_linked:
+        empty_reason = "NO_LINKED_ACTIVE_UNITS_IN_CATALOG"
+    else:
+        empty_reason = "NO_AUTHORIZED_UNITS_FOR_SESSION"
+    return authorized, {
+        "has_linked_active_units": has_linked,
+        "authorized_count": len(authorized),
+        "empty_reason": empty_reason,
+    }
+
+
+def _authorized_api_units(user, api_id):
+    authorized, _meta = _authorized_api_units_with_meta(user, api_id)
+    return authorized
 
 
 @router.get("/{api_id}/business-units")
@@ -390,7 +408,8 @@ async def api_business_units(
 ):
     user = get_current_user(credentials)
     raw = await _enforce_api_connection_scope(user, api_id, allow_unassigned_empresa=True)
-    return {"success": True, "data": _authorized_api_units(user, str(raw.get("id") or api_id))}
+    authorized, meta = _authorized_api_units_with_meta(user, str(raw.get("id") or api_id))
+    return {"success": True, "data": authorized, "meta": meta}
 
 
 @router.get("/{api_id}/assignments")

@@ -1457,6 +1457,13 @@ FAILURE_TAXONOMY_RULES: tuple[tuple[str, str, tuple[str, ...], bool, bool, str, 
     ("EMPRESA_OR_SUCURSAL_AUTH_FAILURE", "SECURITY", ("SCOPE_AUTHORIZATION_DENIED", "SUCURSAL_FORBIDDEN", "EMPRESA_FORBIDDEN"), False, True, "FAIL_CLOSED_HUMAN_REQUIRED", 0),
     ("INSUFFICIENT_PERMISSIONS", "SECURITY", ("RBAC_", "INSUFFICIENT_SCOPE", "FORBIDDEN", "UNAUTHORIZED", "ACCESS_DENIED", "AUTHORIZATION_REQUIRED", "AUTHORIZATION_EXPIRED", "AUTHORIZATION_REVOKED"), False, True, "FAIL_CLOSED_HUMAN_REQUIRED", 0),
     ("DATE_OR_TIMEZONE_ERROR", "BUSINESS", ("TIMEZONE", "TZINFO", "INVALID_DATE", "DATETIME", "NAIVE_DATETIME"), False, True, "FAIL_CLOSED_BUSINESS_REVIEW", 0),
+    ("ENVIRONMENT_MISMATCH", "INFRASTRUCTURE", ("ENVIRONMENT_MISMATCH", "QA_REGISTRY_PREVIEW_NOT_DEVELOPMENT", "QA_REGISTRY_ENVIRONMENT_CONFLICT", "QA_REGISTRY_ENVIRONMENT_MISSING", "QA_REGISTRY_SOURCE_ENVIRONMENT_INVALID"), False, True, "FAIL_CLOSED_EXTERNAL_INFRASTRUCTURE_OWNER", 0),
+    ("EXECUTOR_UNAVAILABLE", "INFRASTRUCTURE", ("EXECUTOR_UNAVAILABLE", "DBA_INFRA_DEV_EXECUTOR_UNAVAILABLE", "HANDOFF_NO_EXECUTOR_STALLED"), False, True, "FAIL_CLOSED_EXTERNAL_INFRASTRUCTURE_OWNER", 0),
+    ("PRIVATE_ROUTE_NOT_PROVISIONED", "INFRASTRUCTURE", ("PRIVATE_ROUTE_NOT_PROVISIONED", "QA_REGISTRY_SOURCE_ADDRESS_NOT_PRIVATE", "QA_REGISTRY_SOURCE_ADDRESS_MISSING", "QA_REGISTRY_DEV_PIN_ADDRESS_MISSING", "QA_REGISTRY_DBA_SOURCE_REQUIRED", "QA_REGISTRY_MOUNT_UNAVAILABLE", "QA_REGISTRY_PRODUCTION_REFERENCE_INVALID", "LAB_QA_PRIVATE_ROUTE_REQUIRED"), False, True, "FAIL_CLOSED_EXTERNAL_INFRASTRUCTURE_OWNER", 0),
+    ("QA_DATABASE_UNVERIFIED", "INFRASTRUCTURE", ("QA_DATABASE_UNVERIFIED", "QA_REGISTRY_NO_UNIQUE_TECHNICAL_RECORD", "QA_REGISTRY_TARGET_REJECTED", "QA_REGISTRY_SHARED_SOURCE", "LAB_ATTESTATION_MISSING", "LAB_QA_DBA_SCOPE_INVALID"), False, True, "FAIL_CLOSED_EXTERNAL_INFRASTRUCTURE_OWNER", 0),
+    ("SQL_PERMISSION_MISSING", "INFRASTRUCTURE", ("SQL_PERMISSION_MISSING", "SQL_READONLY_REQUIRES_HRLECTURA_LOGIN", "QA_REGISTRY_SOURCE_NOT_VERIFIED", "HAS_DBACCESS_DENIED"), False, True, "FAIL_CLOSED_EXTERNAL_INFRASTRUCTURE_OWNER", 0),
+    ("INFRASTRUCTURE_OWNER_REQUIRED", "INFRASTRUCTURE", ("INFRASTRUCTURE_OWNER_REQUIRED", "ISOLATED_DEV_SQL_INSTANCE_PROVISIONING_REQUIRED"), False, True, "FAIL_CLOSED_EXTERNAL_INFRASTRUCTURE_OWNER", 0),
+    ("CAPABILITY_NOT_AVAILABLE", "CONTRACT", ("CAPABILITY_NOT_AVAILABLE", "NO_COMPATIBLE_CAPABILITY", "HANDOFF_CAPABILITY_INCOMPATIBLE"), False, True, "FAIL_CLOSED_CAPABILITY_ALIGNMENT", 0),
     ("STORAGE_OR_RESOURCE_LIMIT", "INFRASTRUCTURE", ("ENOSPC", "NO SPACE LEFT", "MEMORYERROR", "OUT OF MEMORY", "INODE", "POLICY_MAX_"), False, True, "FAIL_CLOSED_INFRA_CAPACITY", 0),
     ("DIRTY_WORKTREE", "INFRASTRUCTURE", ("GIT_WORKTREE_NOT_CLEAN", "WORKTREE_DIRTY", "LOCAL_DIRTY"), False, True, "FAIL_CLOSED_PRESERVE_LOCAL_WORK", 0),
     ("CONTRADICTORY_RESULT", "INFRASTRUCTURE", ("CONTRADICTORY_RESULT_ARTIFACT", "READ_SOURCE_MISMATCH", "RESULT_SHA_MISMATCH"), False, True, "FAIL_CLOSED_FORENSIC_RECONCILE", 0),
@@ -1524,7 +1531,7 @@ def classify_failure_taxonomy(
                 and domain_category not in {"SECURITY", "BUSINESS"}
                 and has_causal_evidence
             )
-            return {
+            out = {
                 "failure_class": failure_class,
                 "category": domain_category,
                 "recoverable_automatically": recoverable_auto,
@@ -1536,6 +1543,31 @@ def classify_failure_taxonomy(
                 "max_attempts": max_attempts,
                 "production_touched": False,
             }
+            if failure_class in {
+                "ENVIRONMENT_MISMATCH",
+                "EXECUTOR_UNAVAILABLE",
+                "PRIVATE_ROUTE_NOT_PROVISIONED",
+                "QA_DATABASE_UNVERIFIED",
+                "SQL_PERMISSION_MISSING",
+                "INFRASTRUCTURE_OWNER_REQUIRED",
+                "CAPABILITY_NOT_AVAILABLE",
+            }:
+                try:
+                    import sys as _sys
+                    _backend_dir = str(Path(__file__).resolve().parents[2] / "backend")
+                    if _backend_dir not in _sys.path:
+                        _sys.path.insert(0, _backend_dir)
+                    from modules.agent_harness.dba_infra_executor import (
+                        build_infrastructure_blocker_diagnostic,
+                    )
+                    out["infrastructure_diagnostic"] = build_infrastructure_blocker_diagnostic(
+                        error_code or failure_class,
+                        evidence_available=[str(b) for b in (blockers or ()) if str(b).strip()],
+                    )
+                    out["code_repair_forbidden"] = True
+                except Exception:
+                    out["code_repair_forbidden"] = True
+            return out
 
     return {
         "failure_class": "UNCLASSIFIED_NON_RECOVERABLE",

@@ -3509,12 +3509,32 @@ def cycle() -> dict[str, Any]:
         audit("LIFECYCLE_CYCLE_EXCEPTION", error=str(exc))
         lifecycle_detection = {"schema": "edarsahub.worker-lifecycle-detection.v1", "error": type(exc).__name__, "production_touched": False}
         lifecycle_recovery = {"schema": "edarsahub.worker-lifecycle-recovery.v1", "status": "ERROR_FAIL_CLOSED", "production_touched": False}
+    try:
+        import sys as _sys
+        _backend_dir = str(ROOT / "backend")
+        if _backend_dir not in _sys.path:
+            _sys.path.insert(0, _backend_dir)
+        from modules.agent_harness.dba_infra_executor import (
+            evaluate_dba_infra_runtime_readiness,
+        )
+        dba_infra_executor = evaluate_dba_infra_runtime_readiness(
+            state_root=STATE,
+            repo_root=ROOT,
+        )
+    except Exception as exc:
+        dba_infra_executor = {
+            "schema": "edarsahub.dba-infra-executor-readiness.v1",
+            "development_executor_operational": False,
+            "error": type(exc).__name__,
+            "production_touched": False,
+        }
     payload = {
         "schema": "edarsahub.worker-control-plane.v1",
         "at_utc": utc_now(),
         "ff": ff,
         "runtime": runtime,
         "autoconvergence": autoconvergence,
+        "dba_infra_executor": dba_infra_executor,
         "agent_guard": claims,
         "agent_guard_supervision": agent_guard_supervision,
         "storage_policy_hygiene": storage_policy_hygiene,
