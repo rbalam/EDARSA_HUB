@@ -101,19 +101,47 @@ def _registry_source():
     return host, production_ip
 
 
+def _dba_mounted_host(path):
+    import os
+    import stat
+    # A single DBA-provisioned mount, never a caller-supplied SQL destination.
+    if path != "/run/secrets/edarsahub_dba_registry_host":
+        raise ValueError("QA_REGISTRY_MOUNT_INVALID")
+    try:
+        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+        try:
+            meta = os.fstat(fd)
+            if (not stat.S_ISREG(meta.st_mode) or meta.st_uid != 0
+                    or meta.st_mode & 0o022 or not 1 <= meta.st_size <= 17):
+                raise ValueError("QA_REGISTRY_MOUNT_INVALID")
+            data = os.read(fd, 18)
+            if len(data) != meta.st_size:
+                raise ValueError("QA_REGISTRY_MOUNT_INVALID")
+            return data.decode("ascii").rstrip("\r\n")
+        finally:
+            os.close(fd)
+    except (OSError, UnicodeError):
+        raise ValueError("QA_REGISTRY_MOUNT_UNAVAILABLE") from None
+
+
 def _registry_cli_source(env):
-    # Only the standalone worker process may bind a dedicated DBA route.
-    # _registry_source still validates the independent pin and SQL identity.
     key = "EDARSAHUB_DBA_REGISTRY_HOST"
-    if key not in env:
+    mount = key + "_FILE"
+    if key not in env and mount not in env:
         return
-    host = _registry_private_address(env[key], stage="SOURCE")
+    if (env.get("EDARSAHUB_ENV") or env.get("APP_ENV") or "").lower() not in ("development", "preview", "dev"):
+        raise ValueError("QA_REGISTRY_SOURCE_ENVIRONMENT_INVALID")
+    if mount in env and key in env:
+        raise ValueError("QA_REGISTRY_AMBIGUOUS_SOURCE")
+    raw = _dba_mounted_host(env[mount]) if mount in env else env[key]
+    host = _registry_private_address(raw, stage="SOURCE")
     pin = _registry_private_address(env.get("EDARSAHUB_DEV_REGISTRY_HOST"), stage="DEV_PIN")
     if host != pin:
         raise ValueError("QA_REGISTRY_SOURCE_PIN_MISMATCH")
-    if (env.get("EDARSAHUB_ENV") or env.get("APP_ENV") or "").lower() not in ("development", "preview", "dev"):
-        raise ValueError("QA_REGISTRY_SOURCE_ENVIRONMENT_INVALID")
-    env["EDARSAHUB_SQL_HOST"] = host
+    if host == str(env.get("EDARSAHUB_PRODUCTION_SQL_HOST") or "").strip():
+        raise ValueError("QA_REGISTRY_SHARED_SOURCE")
+    # Only called in the dedicated CLI after the exact profile check.
+    env.update({key: host, "EDARSAHUB_SQL_HOST": host})
 
 
 def _isolated_qa_registry(queries):

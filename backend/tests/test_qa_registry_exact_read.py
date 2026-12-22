@@ -44,7 +44,44 @@ def test_dba_binding_fail_closed(monkeypatch, key, value):
     assert child == snapshot
 
 
+def test_dba_mount_scoped(monkeypatch):
+    import os
+    configure(monkeypatch)
+    parent = dict(os.environ)
+    child = dict(parent, EDARSAHUB_DBA_REGISTRY_HOST_FILE="mount", EDARSAHUB_SQL_HOST="203.0.113.1")
+    read = MagicMock(return_value=parent["EDARSAHUB_DEV_REGISTRY_HOST"])
+    monkeypatch.setattr(audit, "_dba_mounted_host", read)
+    audit._registry_cli_source(child)
+    assert child["EDARSAHUB_DBA_REGISTRY_HOST"] == child["EDARSAHUB_SQL_HOST"] == parent["EDARSAHUB_DEV_REGISTRY_HOST"]
+    assert parent == dict(os.environ)
+    read.assert_called_once_with("mount")
+
+
+@pytest.mark.parametrize("key,value", [
+    ("EDARSAHUB_DBA_REGISTRY_HOST", "10.0.0.4"),
+    ("EDARSAHUB_DEV_REGISTRY_HOST", "10.0.0.7"),
+    ("EDARSAHUB_PRODUCTION_SQL_HOST", "10.0.0.4"),
+    ("EDARSAHUB_ENV", "production"),
+])
+def test_dba_mount_reject(monkeypatch, key, value):
+    import os
+    configure(monkeypatch)
+    child = dict(os.environ, EDARSAHUB_DBA_REGISTRY_HOST_FILE="mount")
+    child[key] = value
+    original = child.copy()
+    monkeypatch.setattr(audit, "_dba_mounted_host", lambda _: "10.0.0.4")
+    with pytest.raises(ValueError):
+        audit._registry_cli_source(child)
+    assert child == original
+
+
+def test_dba_no_arbitrary_mount():
+    with pytest.raises(ValueError, match="QA_REGISTRY_MOUNT_INVALID"):
+        audit._dba_mounted_host("/tmp/unauthorized")
+
+
 def configure(monkeypatch):
+    monkeypatch.delenv("EDARSAHUB_DBA_REGISTRY_HOST_FILE", raising=False)
     monkeypatch.delenv("EDARSAHUB_DBA_REGISTRY_HOST", raising=False)
     for key, value in dict(EDARSAHUB_ENV="development", EDARSAHUB_SQL_HOST="10.0.0.4",
                            EDARSAHUB_SQL_DATABASE="EDARSAHUB", EDARSAHUB_SQL_USER="HRLectura",
