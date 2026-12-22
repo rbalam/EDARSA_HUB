@@ -1,0 +1,168 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "def list_api_operational_assignments(api_id: str) -> List[Dict[str, Any]]:",
+      "path": "backend/modules/api_connections/assignment_repository.py",
+      "replacement": "def list_api_units(api_id: str) -> List[Dict[str, Any]]:\n    \"\"\"Only units of this connection, including when the API itself is paused.\"\"\"\n    return fetch_all_dict_readonly(\n        \"\"\"\n        SELECT CONVERT(varchar(36), u.id) AS id, u.codigo, u.nombre,\n               NULLIF(LTRIM(RTRIM(u.sucursal_origen_id)), '') AS origen\n        FROM dbo.Unidades_Negocio u\n        JOIN dbo.Servidores_Conexiones sc ON sc.id = TRY_CONVERT(uniqueidentifier, u.server_id)\n        WHERE sc.id = %s AND sc.tipo_conexion = 'API_LOCAL' AND u.activo = 1\n          AND LOWER(CONVERT(nvarchar(100), u.server_id)) = LOWER(CONVERT(nvarchar(36), sc.id))\n        ORDER BY u.nombre, u.id\n        \"\"\", (_uuid_text(api_id),)\n    )\n\n\ndef list_api_operational_assignments(api_id: str) -> List[Dict[str, Any]]:",
+      "source_sha256": "d65562cd915d019ffff2d0040cbde364b8f867df46e05a2e2c732c63da0dff35",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "@router.get(\"/{api_id}/assignments\")",
+      "path": "backend/modules/api_connections/routes.py",
+      "replacement": "def _authorized_api_units(user, api_id):\n    from core.rbac_sql.service import RBACSQLService\n    from .assignment_repository import list_api_units\n    uid = _resolve_verified_usuario_id(user)\n    if not uid:\n        raise HTTPException(status_code=403, detail=\"No se pudo validar la identidad de la sesión\")\n    rows = list_api_units(api_id)\n    if RBACSQLService._has_superadmin_role(uid):\n        return rows\n    allowed = {str(x[\"UnidadNegocioID\"]).lower() for x in RBACSQLService.get_unidades(uid) or []\n               if x.get(\"UnidadNegocioID\")}\n    return [x for x in rows if str(x[\"id\"]).lower() in allowed]\n\n\n@router.get(\"/{api_id}/business-units\")\nasync def api_business_units(\n    api_id: str,\n    credentials: HTTPAuthorizationCredentials = Depends(security),\n    _rbac: dict = Depends(require_explicit_permission(\"SERVIDORES_VER\")),\n):\n    user = get_current_user(credentials)\n    raw = await _enforce_api_connection_scope(user, api_id, allow_unassigned_empresa=True)\n    return {\"success\": True, \"data\": _authorized_api_units(user, str(raw.get(\"id\") or api_id))}\n\n\n@router.get(\"/{api_id}/assignments\")",
+      "source_sha256": "4411503e5b44b7554d282b4fa1fd7052aa58cf68d492de0125d87ef438ed6d07",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "class TestQueryRequest(BaseModel):\n    \"\"\"Request para probar consulta SQL asociada a una conexión.\"\"\"",
+      "path": "backend/modules/api_connections/routes.py",
+      "replacement": "class TestQueryRequest(BaseModel):\n    \"\"\"Request para probar consulta SQL asociada a una conexión.\"\"\"\n    unidad_negocio_id: Optional[str] = Field(None, min_length=1, max_length=36)",
+      "source_sha256": "edd11b484675537b5bb709f1526d80b7e0dcb1c4c2398fd7861cb493cd53c193",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    # Importar función de ejecución\n    from .repository import execute_test_query",
+      "path": "backend/modules/api_connections/routes.py",
+      "replacement": "    selected_unit = getattr(data, \"unidad_negocio_id\", None)\n    if selected_unit is not None:\n        if not any(str(row[\"id\"]).lower() == selected_unit.lower()\n                   for row in _authorized_api_units(user, canonical_id)):\n            raise HTTPException(status_code=403, detail=\"La unidad no está disponible para esta conexión y sesión\")\n\n    # Importar función de ejecución\n    from .repository import execute_test_query",
+      "source_sha256": "845cbc2f27cec2724c4a969767d73be8de49d7fa95461a5c363615abbdf4c3a6",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "class ApiOperationalAssignmentRequest(BaseModel):\n    empresa_id: int",
+      "path": "backend/modules/api_connections/routes.py",
+      "replacement": "class ApiOperationalAssignmentRequest(BaseModel):\n    empresa_id: int\n    unidad_negocio_id: Optional[str] = Field(None, min_length=1, max_length=36)",
+      "source_sha256": "07a6c71b2aeaa9b4ba4f53074f6a06e6411a12ec27dd1641704e37be54a5dc1e",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    assignment = upsert_api_operational_assignment(\n        canonical_id,\n        **data.model_dump(),\n    )",
+      "path": "backend/modules/api_connections/routes.py",
+      "replacement": "    fields = data.model_dump(exclude={\"unidad_negocio_id\"})\n    selected = getattr(data, \"unidad_negocio_id\", None)\n    if selected is not None:\n        if not any(str(row[\"id\"]).lower() == selected.lower()\n                   for row in _authorized_api_units(user, canonical_id)):\n            raise HTTPException(status_code=403, detail=\"La unidad no está disponible para esta conexión y sesión\")\n        fields[\"unidad_negocio_id\"] = selected\n    try:\n        assignment = upsert_api_operational_assignment(canonical_id, **fields)\n    except ValueError as exc:\n        if str(exc) == \"UNIT_MAPPING_CONFLICT\":\n            raise HTTPException(status_code=409, detail=\"Verifica la unidad y el mapeo de sucursal de esta empresa\") from exc\n        raise",
+      "source_sha256": "06fd3ffa552c5a2e591dabe490ff973a36a80c268e7049ff7f904bac2cdcf163",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    es_principal: bool = True,\n) -> Dict[str, Any]:",
+      "path": "backend/modules/api_connections/assignment_repository.py",
+      "replacement": "    es_principal: bool = True,\n    unidad_negocio_id: Optional[str] = None,\n) -> Dict[str, Any]:",
+      "source_sha256": "a757b9e138e027e1ec6858cc4582921bf6c9772a04dc93d33e0b8ecf20a34b3f",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "        existing = cur.fetchone()\n\n        values = (",
+      "path": "backend/modules/api_connections/assignment_repository.py",
+      "replacement": "        existing = cur.fetchone()\n\n        if unidad_negocio_id is not None:\n            # Resolve the origin inside this same transaction. Never move a unit or overwrite a mapping.\n            if existing or any(x is not None for x in (\n                numero_sucursal_sistema, codigo_sucursal_sistema, nombre_sucursal_sistema\n            )):\n                raise ValueError(\"UNIT_MAPPING_CONFLICT\")\n            cur.execute(\"\"\"\n                SELECT u.nombre, NULLIF(LTRIM(RTRIM(u.sucursal_origen_id)), '') AS origen,\n                       s.EmpresaID AS empresa\n                FROM dbo.Unidades_Negocio u\n                LEFT JOIN dbo.Sistema_SucursalServidorMapeo m\n                  ON m.ServidorID = %s AND m.Activo = 1 AND\n                     ISNULL(NULLIF(LTRIM(RTRIM(CONVERT(nvarchar(100), m.SucursalOrigenID))), ''), '') =\n                     ISNULL(NULLIF(LTRIM(RTRIM(u.sucursal_origen_id)), ''), '')\n                LEFT JOIN dbo.Sistema_Sucursales s ON s.SucursalID = m.SucursalID AND s.Activo = 1\n                WHERE u.id = %s AND LOWER(CONVERT(nvarchar(100), u.server_id)) = LOWER(%s)\n                  AND u.activo = 1\n            \"\"\", (connection_id, _uuid_text(unidad_negocio_id), connection_id))\n            matches = cur.fetchall()\n            if len(matches) != 1 or matches[0][\"empresa\"] != int(empresa_id):\n                raise ValueError(\"UNIT_MAPPING_CONFLICT\")\n            codigo_sucursal_sistema = matches[0][\"origen\"]\n            nombre_sucursal_sistema = matches[0][\"nombre\"]\n\n        values = (",
+      "source_sha256": "3595085d22c6ceac763a56205b9a51bd2cf2e7c2f7beed5c77127a6540205cab",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "  const [selectedApiUnitId, setSelectedApiUnitId] = useState('');",
+      "path": "frontend/src/pages/Servidores.js",
+      "replacement": "  const [selectedApiUnitId, setSelectedApiUnitId] = useState('');\n  const [businessUnits, setBusinessUnits] = useState([]);\n  const [businessUnitId, setBusinessUnitId] = useState('');\n  const [businessUnitError, setBusinessUnitError] = useState('');\n  const businessUnitRequest = useRef(0);\n\n  const loadBusinessUnits = async (id) => {\n    const seq = ++businessUnitRequest.current;\n    setBusinessUnitId('');\n    setBusinessUnits([]);\n    setBusinessUnitError('');\n    try {\n      const res = await api.get(`/api-connections/${id}/business-units`);\n      if (seq !== businessUnitRequest.current) return;\n      if (!res.data?.success || !Array.isArray(res.data.data)) throw new Error();\n      setBusinessUnits(res.data.data);\n    } catch {\n      if (seq === businessUnitRequest.current) setBusinessUnitError('No se pudo cargar el catálogo de unidades.');\n    }\n  };",
+      "source_sha256": "371118a7c5ec7206e6183ae3e21434b8e0d62f0031279aa8c93fdf2445612304",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "        loadApiAssignments(apiConn.id),",
+      "path": "frontend/src/pages/Servidores.js",
+      "replacement": "        loadApiAssignments(apiConn.id),\n        loadBusinessUnits(apiConn.id),",
+      "source_sha256": "741f3a1308cd4d314e48fe16d99540131e580aae9cef613c53f83670254099b8",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "          sql_query: queryTestData.sql_query,\n          tipo_uso: queryTestData.tipo_uso,",
+      "path": "frontend/src/pages/Servidores.js",
+      "replacement": "          sql_query: queryTestData.sql_query,\n          ...(businessUnitId ? { unidad_negocio_id: businessUnitId } : {}),\n          tipo_uso: queryTestData.tipo_uso,",
+      "source_sha256": "3b1061dc8d61ca4500b02da525817dc5d146a18d52fcd6b7c008d61aa5fd2e51",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "        empresa_id: Number(selectedApiUnitId),",
+      "path": "frontend/src/pages/Servidores.js",
+      "replacement": "        empresa_id: Number(selectedApiUnitId),\n        ...(businessUnitId ? { unidad_negocio_id: businessUnitId } : {}),",
+      "source_sha256": "1214950b3c1c406582c75c4cab4c9870ccbcfd5a715b922b406ae92c8033caf7",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "                      <div className=\"flex gap-2\">\n                        <Select\n                          value={selectedApiUnitId}",
+      "path": "frontend/src/pages/Servidores.js",
+      "replacement": "                      <div className=\"space-y-1\">\n                        <Label htmlFor=\"api-business-unit\">Unidad de negocio</Label>\n                        <Select\n                          value={businessUnitId || 'none'}\n                          disabled={testingQuery || !businessUnits.length}\n                          onValueChange={id => {\n                            setBusinessUnitId(id === 'none' ? '' : id);\n                            setQueryTestResult(null);\n                          }}\n                        >\n                          <SelectTrigger id=\"api-business-unit\">\n                            <SelectValue placeholder=\"Seleccionar unidad...\" />\n                          </SelectTrigger>\n                          <SelectContent>\n                            <SelectItem value=\"none\">Sin selección de unidad</SelectItem>\n                            {businessUnits.map(unit => (\n                              <SelectItem key={unit.id} value={String(unit.id)}>\n                                {unit.nombre || unit.codigo}{unit.origen ? ' · ' + unit.origen : ''}\n                              </SelectItem>\n                            ))}\n                          </SelectContent>\n                        </Select>\n                        <p className=\"text-xs text-zinc-500\" role=\"status\">\n                          {businessUnitError || (!businessUnits.length\n                            ? 'No hay unidades activas autorizadas para esta conexión. Revisa el catálogo de unidades.'\n                            : 'La unidad se valida al probar la consulta y al asignar una empresa nueva. No filtra las filas de la consulta.')}\n                        </p>\n                        {businessUnitError && (\n                          <Button type=\"button\" variant=\"outline\" onClick={() => loadBusinessUnits(editingApi.id)}>Reintentar</Button>\n                        )}\n                      </div>\n                      <Label>Empresa</Label>\n                      <div className=\"flex gap-2\">\n                        <Select\n                          value={selectedApiUnitId}",
+      "source_sha256": "72ad833bb15ab89c12580ef2c8dcf4449732b223c60bb9e40132908547af8faa",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "                                {assignment.rol_conexion}",
+      "path": "frontend/src/pages/Servidores.js",
+      "replacement": "                                {assignment.rol_conexion}\n                                {assignment.nombre_sucursal_sistema && (\n                                  <span className=\"block\">Unidad asignada · {assignment.nombre_sucursal_sistema}</span>\n                                )}",
+      "source_sha256": "220729c94dd4c297c17a39372b3c5a03e23ce5c479beebe3e429d230141f5fa6",
+      "type": "replace_text"
+    },
+    {
+      "content": "from pathlib import Path\nfrom unittest.mock import MagicMock\n\nimport pytest\nfrom modules.api_connections import routes as api\nfrom modules.api_connections import assignment_repository as repo\nfrom core.rbac_sql.service import RBACSQLService\n\nSERVER = \"11111111-2222-3333-4444-555555555555\"\nUNIT = \"aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee\"\n\n\n@pytest.mark.parametrize(\"admin,count\", [(False, 1), (True, 2)])\ndef test_scoped_units(monkeypatch, admin, count):\n    monkeypatch.setattr(api, \"_resolve_verified_usuario_id\", lambda _: 7)\n    monkeypatch.setattr(RBACSQLService, \"_has_superadmin_role\", lambda uid: admin)\n    monkeypatch.setattr(RBACSQLService, \"get_unidades\", lambda uid: [{\"UnidadNegocioID\": UNIT.upper()}])\n    def rows(sql, params):\n        assert params == (SERVER,) and \"sc.id = %s\" in sql and \"u.activo = 1\" in sql\n        return [{\"id\": UNIT}, {\"id\": SERVER}]\n    monkeypatch.setattr(repo, \"fetch_all_dict_readonly\", rows)\n    assert len(api._authorized_api_units({}, SERVER)) == count\n\n\ndef test_identity_required(monkeypatch):\n    monkeypatch.setattr(api, \"_resolve_verified_usuario_id\", lambda _: None)\n    with pytest.raises(api.HTTPException) as err:\n        api._authorized_api_units({}, SERVER)\n    assert err.value.status_code == 403\n\n\n@pytest.mark.parametrize(\"company\", [6, 7, None])\ndef test_origin_from_locked_mapping(monkeypatch, company):\n    conn = MagicMock()\n    cur = conn.cursor.return_value\n    cur.fetchone.side_effect = [{\"id\": SERVER}, {\"EmpresaID\": 6}, None, {\"EmpresaServidorID\": 12}]\n    cur.fetchall.return_value = [{\"empresa\": company, \"origen\": \"05\", \"nombre\": \"Unidad\"}]\n    monkeypatch.setattr(repo, \"open_validated_writer_connection\", lambda: (conn, None))\n    def save():\n        return repo.upsert_api_operational_assignment(SERVER, empresa_id=6,\n            rol_conexion=\"VENTAS_DIA_API_LOCAL\", unidad_negocio_id=UNIT)\n    if company == 6:\n        assert save()[\"assignment_id\"] == 12\n        assert cur.execute.call_args.args[1][4:6] == (\"05\", \"Unidad\")\n        conn.commit.assert_called_once()\n    else:\n        with pytest.raises(ValueError, match=\"UNIT_MAPPING_CONFLICT\"):\n            save()\n        conn.rollback.assert_called_once()\n        conn.commit.assert_not_called()\n\n\ndef test_separate_selection_and_permission():\n    root = Path(__file__).resolve().parents[2]\n    ui = (root / \"frontend/src/pages/Servidores.js\").read_text(encoding=\"utf8\")\n    assert 'id=\"api-business-unit\"' in ui\n    assert ui.count(\"unidad_negocio_id: businessUnitId\") == 2\n    code = (root / \"backend/modules/api_connections/routes.py\").read_text(encoding=\"utf8\")\n    route = code.split(\"async def test_query_by_connection(\", 1)[1].split(\"@router.\", 1)[0]\n    assert 'require_explicit_permission(\"SERVIDORES_EJECUTAR\")' in route\n    assert route.index(\"_authorized_api_units\") < route.index(\"await execute_test_query\")\n",
+      "path": "backend/tests/test_api_local_independent_unit.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-API-LOCAL-UNIDAD-INDEPENDIENTE-20261221-R1",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/api_connections/assignment_repository.py",
+        "backend/modules/api_connections/routes.py",
+        "backend/tests/test_api_local_independent_unit.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_api_company_selector_and_query_denial.py",
+        "backend/tests/test_api_local_independent_unit.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-2DAE045C2CCEFAFE6B5B8793",
+  "mode": "MUTATION",
+  "objective": "Selector independiente de unidad por conexión API Local y alcance RBAC. Validar unidad al probar, persistir origen en nueva asignación sin cambiar relaciones existentes. Pruebas herméticas solo Desarrollo, sin SQL real, 8018 ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
