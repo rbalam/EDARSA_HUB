@@ -1,0 +1,41 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "profile_code": "SERVER_REGISTRY_EDARSAHUB_QA_V1",
+      "queries": [
+        {
+          "name": "registry_edarsahub_qa_v1",
+          "sql": "WITH candidates AS ( SELECT s.id, s.host, s.port, s.database_name, s.activo, s.visible_en_operaciones, CASE WHEN s.username = 'HRLectura' THEN 1 ELSE 0 END AS reader_ok, COUNT_BIG(1) OVER () AS matches_total FROM dbo.Servidores_Conexiones AS s WHERE s.database_name = 'EDARSAHUB_QA' AND s.tipo_conexion = 'DATA_SOURCE' AND s.port NOT IN (8017, 8018) AND DB_NAME() = 'EDARSAHUB' AND SUSER_SNAME() = 'HRLectura' AND USER_NAME() = 'HRLectura' ) SELECT CONVERT(varchar(36), c.id) AS server_id, c.host AS private_host, c.port AS sql_port, c.database_name AS database_name, c.activo AS active, c.visible_en_operaciones AS visible_in_operations, c.reader_ok AS reader_ok FROM candidates AS c WHERE c.matches_total = 1 AND c.activo = 0 AND c.visible_en_operaciones = 0 AND c.reader_ok = 1 AND NOT EXISTS (SELECT 1 FROM dbo.Unidades_Negocio AS u WHERE TRY_CONVERT(uniqueidentifier, u.server_id) = c.id) AND NOT EXISTS (SELECT 1 FROM dbo.Sistema_EmpresasServidores AS es WHERE es.ServidorID = c.id AND es.Activo = 1) AND NOT EXISTS (SELECT 1 FROM dbo.Sistema_SucursalServidorMapeo AS m WHERE m.ServidorID = c.id AND m.Activo = 1)"
+        }
+      ],
+      "source": "EDARSAHUB",
+      "type": "sql_readonly_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-DBA_INFRA-SQL_READONLY_PROFILE_AUDIT-D2983532129ECD64E330",
+  "mode": "READ_ONLY_SQL",
+  "objective": "Validar con DBA Infra tras R4 3e5508f0 la etapa de ruta privada del registro EDARSAHUB_QA para HO-SERVERREGISTRY-DBAINFRA-691D6CC7F675A957. Solo perfil exacto HRLectura sin datos sensibles, sin acceso a 8018 ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "DBA_INFRA",
+    "conflict_domains": [
+      "DBA_INFRA"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
