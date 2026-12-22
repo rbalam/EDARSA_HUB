@@ -1,0 +1,50 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 60,
+        "paths": [
+          "backend/modules/api_connections/assignment_repository.py",
+          "backend/tests/test_api_local_independent_unit.py",
+          "frontend/src/pages/Servidores.js"
+        ],
+        "search_terms": [
+          "upsert_api_operational_assignment",
+          "UNIT_MAPPING_CONFLICT",
+          "addApiAssignment",
+          "loadApiAssignments",
+          "unidad_negocio_id",
+          "toast.success",
+          "businessUnitId"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-F94A9292969FAAB7F14C1526",
+  "mode": "READ_ONLY",
+  "objective": "M2-M3 diferencial sobre PREP-CONEXIONES_COM-50A1B7D83347 con hashes divergentes: identificar si cambios ya integrados y contrato actual de persistencia y confirmación de asignación empresa/unidad API_LOCAL, identificadores con guion bajo y readback; no repetir auditorías previas ni consultar SQL, 8018 o Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
