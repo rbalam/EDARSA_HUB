@@ -156,17 +156,53 @@ def _registry_cli_source(env):
     env.update({key: host, "EDARSAHUB_SQL_HOST": host})
 
 
+def _provision_dba_registry(env):
+    """Bind only the disposable SQL reader. Never take a host from the job."""
+    import socket
+    runtime = (env.get("EDARSAHUB_ENV") or env.get("APP_ENV") or "").lower()
+    if runtime not in ("dev", "development"):
+        raise ValueError("QA_REGISTRY_SOURCE_ENVIRONMENT_INVALID")
+    key = "EDARSAHUB_DBA_REGISTRY_HOST"
+    candidate = dict(env)
+    _registry_cli_source(candidate)
+    if key not in candidate:
+        dns = candidate.get("EDARSAHUB_DBA_REGISTRY_FQDN", "")
+        if not dns:
+            raise ValueError("QA_REGISTRY_DBA_SOURCE_REQUIRED")
+        if len(dns) > 253 or not re.fullmatch(
+                r"(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,63}", dns):
+            raise ValueError("QA_REGISTRY_DBA_FQDN_INVALID")
+        _registry_private_address(candidate.get("EDARSAHUB_DEV_REGISTRY_HOST"), stage="DEV_PIN")
+        try:
+            addresses = {item[4][0] for item in socket.getaddrinfo(
+                dns + ".", None, socket.AF_INET, socket.SOCK_STREAM)}
+        except OSError:
+            raise ValueError("QA_REGISTRY_DBA_DNS_FAILED") from None
+        if len(addresses) != 1:
+            raise ValueError("QA_REGISTRY_DBA_DNS_NOT_UNIQUE")
+        candidate[key] = addresses.pop()
+        _registry_cli_source(candidate)
+    env.update({key: candidate[key], "EDARSAHUB_SQL_HOST": candidate[key]})
+
+
 def _isolated_qa_registry(queries):
     # CLI execution starts in tools/mirror_sync; backend/tools can shadow the repository package.
     if not sys.path or sys.path[0] != str(ROOT):
         sys.path.insert(0, str(ROOT))
     from modules.worker_ingress.semantic_capabilities import sql_readonly_profiles
-    expected = sql_readonly_profiles()["SERVER_REGISTRY_EDARSAHUB_QA_V1"].queries
+    provision = queries[0].get("name") == "dba_infra_qa_private_route_v1"
+    code = "DBA_INFRA_QA_PRIVATE_ROUTE_V1" if provision else "SERVER_REGISTRY_EDARSAHUB_QA_V1"
+    expected = sql_readonly_profiles()[code].queries
     if list(expected) != queries:
         raise ValueError("QA_REGISTRY_PROFILE_MISMATCH")
+    if provision and __name__ != "__main__":
+        raise ValueError("QA_REGISTRY_CLI_REQUIRED")
     if __name__ == "__main__":
         import os
-        _registry_cli_source(os.environ)
+        if provision:
+            _provision_dba_registry(os.environ)
+        else:
+            _registry_cli_source(os.environ)
     host, prod = _registry_source()
     from core.sql_first.db import readonly_sql_connection
     try:
@@ -183,6 +219,9 @@ def _isolated_qa_registry(queries):
             or not str(port).isdigit() or not 1 <= int(port) <= 65535 or int(port) in (8017, 8018)
             or db != "EDARSAHUB_QA" or active != 0 or visible != 0 or reader != 1):
         raise ValueError("QA_REGISTRY_TARGET_REJECTED")
+    if provision:
+        evidence = [{"name": "dba_infra_qa_private_route_v1", "columns": ["registry_verified"],
+                     "rows": [[1]], "truncated": False, "row_count": 1}]
     return {"status": "PASS", "mode": "READ_ONLY_SQL", "connection": "readonly_sql_connection:default",
             "evidence": evidence}
 
@@ -219,7 +258,7 @@ def _resolve_sealed_lab_contract(
 
 def execute_queries(queries: list[dict[str, Any]], max_rows: int = 200, *, source: str = 'EDARSAHUB', units: list[str] | None = None, system_types: list[str] | None = None, server_id: str | None = None, include_inactive: bool = False, lab_profile_code: str | None = None, lab_attestation: Any = None, operational_server_ids_override: list[str] | None = None, state_root_override: Path | None = None) -> dict[str, Any]:
     source_name = str(source or 'EDARSAHUB').strip().upper()
-    if any(q.get("name") == "registry_edarsahub_qa_v1" for q in queries):
+    if any(q.get("name") in ("registry_edarsahub_qa_v1", "dba_infra_qa_private_route_v1") for q in queries):
         if source_name != "EDARSAHUB" or units or system_types or server_id or include_inactive or lab_profile_code or lab_attestation:
             raise ValueError("QA_REGISTRY_SELECTORS_FORBIDDEN")
         return _isolated_qa_registry(queries)

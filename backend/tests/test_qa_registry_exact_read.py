@@ -119,6 +119,49 @@ def configure(monkeypatch):
         monkeypatch.setenv(key, value)
 
 
+def test_dba_private_route_profile():
+    req = dict(bounded_context="DBA_INFRA", constraints={"profile_code": "DBA_INFRA_QA_PRIVATE_ROUTE_V1"},
+               objective="Ruta QA", capability="SQL_READONLY_PROFILE_AUDIT", mode="READ_ONLY_SQL")
+    plan = sem._sql_readonly_profile_audit_builder(req)
+    exact = plan["checks"][0]["queries"]
+    assert not plan["actions"] and exact[0]["sql"] == queries()[0]["sql"]
+    with pytest.raises(sem.SemanticCapabilityError):
+        sem._sql_readonly_profile_audit_builder(dict(req, bounded_context="DOGHAUS"))
+    with pytest.raises(ValueError, match="QA_REGISTRY_CLI_REQUIRED"):
+        audit.execute_queries(exact)
+    with pytest.raises(ValueError, match="QA_REGISTRY_PROFILE_MISMATCH"):
+        audit.execute_queries(exact + queries())
+
+
+@pytest.mark.parametrize("runtime,addresses,error", [
+    ("development", ["10.0.0.4"], None),
+    ("dev", ["10.0.0.5"], "SOURCE_PIN_MISMATCH"),
+    ("dev", ["203.0.113.1"], "SOURCE_ADDRESS_NOT_PRIVATE"),
+    ("dev", ["10.0.0.4", "10.0.0.5"], "DNS_NOT_UNIQUE"),
+    ("preview", [], "ENVIRONMENT_INVALID"),
+    ("production", [], "ENVIRONMENT_INVALID"),
+])
+def test_dba_provision(monkeypatch, runtime, addresses, error):
+    import os
+    import socket
+    env = dict(EDARSAHUB_ENV=runtime, EDARSAHUB_DEV_REGISTRY_HOST="10.0.0.4",
+               EDARSAHUB_PRODUCTION_SQL_HOST="10.0.0.8", EDARSAHUB_DBA_REGISTRY_FQDN="registry.test")
+    original = dict(env)
+    resolver = MagicMock(return_value=[(2, 1, 0, "", (a, 0)) for a in addresses])
+    with monkeypatch.context() as m:
+        m.setattr(os, "lstat", MagicMock(side_effect=FileNotFoundError))
+        m.setattr(socket, "getaddrinfo", resolver)
+        if error:
+            with pytest.raises(ValueError, match=error):
+                audit._provision_dba_registry(env)
+            assert env == original
+        else:
+            audit._provision_dba_registry(env)
+            assert env["EDARSAHUB_SQL_HOST"] == env["EDARSAHUB_DBA_REGISTRY_HOST"] == "10.0.0.4"
+    if runtime in ("production", "preview"):
+        resolver.assert_not_called()
+
+
 def test_contract():
     req = dict(bounded_context="SERVER_REGISTRY", constraints={"profile_code": CODE},
                objective="Ficha QA aislada", capability="SQL_READONLY_PROFILE_AUDIT", mode="READ_ONLY_SQL")

@@ -3525,6 +3525,17 @@ register_sql_readonly_profile(
 )
 
 
+register_sql_readonly_profile(
+    SqlReadonlyProfile(
+        profile_code="DBA_INFRA_QA_PRIVATE_ROUTE_V1",
+        description="Ruta efímera privada al registro QA en Desarrollo. Solo DBA Infra, sin conexión al destino.",
+        bounded_contexts=("DBA_INFRA",),
+        queries=tuple(dict(q, name="dba_infra_qa_private_route_v1")
+                      for q in sql_readonly_profiles()["SERVER_REGISTRY_EDARSAHUB_QA_V1"].queries),
+    )
+)
+
+
 def _sql_readonly_profile_audit_builder(request: Mapping[str, Any]) -> dict[str, Any]:
     context = _g3_context(request)
     c = _g3_constraints(request, {"profile_code"})
