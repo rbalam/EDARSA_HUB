@@ -1,0 +1,26 @@
+{
+  "base_sha": "6cd6fb2374675decf74d3c0e9e7cb557fec8ffda",
+  "blockers": [
+    "check_failed:sql_readonly_audit"
+  ],
+  "certification": "NOT_CERTIFIED",
+  "completed_at_utc": "2026-12-22T03:59:00Z",
+  "execution_base_sha": "6cd6fb2374675decf74d3c0e9e7cb557fec8ffda",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-18A7C74D9DA95595D03A0012",
+  "percent_complete": 0,
+  "production_touched": false,
+  "published_at_utc": "2026-12-22T04:00:52Z",
+  "quality_gate": "FAIL",
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-22T03:59:00Z",
+  "status": "BLOCKED",
+  "summary_es": "El worker recibio una orden exacta de ChatGPT y la proceso sin pedir instrucciones a otra inteligencia artificial.",
+  "tests": "FAIL",
+  "work_completion": "NOT_CERTIFIED"
+}
