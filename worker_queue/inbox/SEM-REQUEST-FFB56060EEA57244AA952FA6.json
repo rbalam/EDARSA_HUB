@@ -1,0 +1,89 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "  const addApiAssignment = async (existing = null) => {\n    const companyId = existing ? String(existing.empresa_id) : selectedApiUnitId;\n    const hasOperationalTarget = Boolean(businessUnitId || selectedBranchId);\n    if (savingApiAssignment || !editingApi?.id || !companyId || (existing && !hasOperationalTarget)) return;\n    if (!existing && apiAssignments.some(item => String(item.empresa_id) === selectedApiUnitId)) return;\n    setSavingApiAssignment(true);\n    try {\n      await api.post(`/api-connections/${editingApi.id}/assignments`, {\n        empresa_id: Number(companyId),\n        ...(businessUnitId ? { unidad_negocio_id: businessUnitId } : {}),\n        ...(selectedBranchId ? { sucursal_id: Number(selectedBranchId) } : {}),\n        rol_conexion: existing?.rol_conexion || 'VENTAS_DIA_API_LOCAL',\n        prioridad: existing?.prioridad || 1,\n        es_principal: existing?.es_principal ?? true\n      });\n      setSelectedApiUnitId('');\n      await Promise.all([\n        loadApiAssignments(editingApi.id),\n        loadBusinessUnits(editingApi.id),\n        loadCatalogoOrganizacional()\n      ]);\n      await loadServers();\n      toast.success(existing ? 'Unidad / sucursal vinculada a la empresa' : 'Empresa asignada');\n    } catch (error) {\n      logger.error('Error asignando unidad:', formatSafeLogSummary(error));\n      toast.error(error.response?.status === 409\n        ? formatSafeConnectionError(error, 'Verifica que la sucursal corresponda a esta empresa y que la asignación siga vacía.')\n        : formatSafeConnectionError(error, 'No se pudo guardar la asignación'));\n    } finally {\n      setSavingApiAssignment(false);\n    }\n  };",
+      "path": "frontend/src/pages/Servidores.js",
+      "replacement": "  const addApiAssignment = async (existing = null, fromSave = false) => {\n    const companyId = existing ? String(existing.empresa_id) : selectedApiUnitId;\n    const hasOperationalTarget = Boolean(businessUnitId || selectedBranchId);\n    if (savingApiAssignment || !editingApi?.id || !companyId || (existing && !hasOperationalTarget)) return;\n    if (!existing && apiAssignments.some(item => String(item.empresa_id) === selectedApiUnitId)) return;\n    setSavingApiAssignment(true);\n    try {\n      const written = await api.post(`/api-connections/${editingApi.id}/assignments`, {\n        empresa_id: Number(companyId),\n        ...(businessUnitId ? { unidad_negocio_id: businessUnitId } : {}),\n        ...(selectedBranchId ? { sucursal_id: Number(selectedBranchId) } : {}),\n        rol_conexion: existing?.rol_conexion || 'VENTAS_DIA_API_LOCAL',\n        prioridad: existing?.prioridad || 1,\n        es_principal: existing?.es_principal ?? true\n      });\n      if (written.data?.success === false) throw new Error('ASSIGNMENT_REJECTED');\n      const readback = await api.get(`/api-connections/${editingApi.id}/assignments`);\n      const rows = readback.data?.data;\n      const saved = written.data?.data;\n      const unit = businessUnits.find(u => String(u.id) === businessUnitId);\n      const branch = eligibleBranches.find(b => String(b.sucursal_id) === selectedBranchId);\n      const origin = String(unit?.origen ?? branch?.sucursal_origen_id ?? saved?.codigo_sucursal_sistema ?? '').trim();\n      const targetName = String(unit?.nombre || saved?.nombre_sucursal_sistema || branch?.sucursal_nombre || '').trim();\n      const matches = Array.isArray(rows) ? rows.filter(row =>\n        String(row.empresa_id) === String(companyId) &&\n        String(row.servidor_id).toLowerCase() === String(editingApi.id).toLowerCase() &&\n        row.rol_conexion === (existing?.rol_conexion || 'VENTAS_DIA_API_LOCAL') &&\n        (saved?.assignment_id == null || String(row.assignment_id) === String(saved.assignment_id))\n      ) : [];\n      if (readback.data?.success === false || matches.length !== 1 ||\n          (hasOperationalTarget && (origin\n            ? String(matches[0].codigo_sucursal_sistema ?? '').trim() !== origin\n            : !targetName || String(matches[0].nombre_sucursal_sistema ?? '').trim() !== targetName))) {\n        throw new Error('ASSIGNMENT_NOT_CONFIRMED');\n      }\n      setSelectedApiUnitId('');\n      await Promise.all([\n        loadApiAssignments(editingApi.id),\n        loadBusinessUnits(editingApi.id),\n        loadCatalogoOrganizacional()\n      ]);\n      await loadServers();\n      if (!fromSave) toast.success(existing ? 'Unidad / sucursal vinculada a la empresa' : 'Empresa asignada');\n      return true;\n    } catch (error) {\n      logger.error('Error asignando unidad:', formatSafeLogSummary(error));\n      if (fromSave) return false;\n      toast.error(error.response?.status === 409\n        ? formatSafeConnectionError(error, 'Verifica que la sucursal corresponda a esta empresa y que la asignación siga vacía.')\n        : formatSafeConnectionError(error, 'No se pudo guardar la asignación'));\n    } finally {\n      setSavingApiAssignment(false);\n    }\n  };",
+      "source_sha256": "bd2b93f8f87858a24c190d87d8b7e8db9a737a01752ece79df7b9a1e8c2aa627",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "                  if (editingApi) {\n                    // Actualizar conexión existente (sin sobreescribir API Key si quedó en blanco)\n                    if (!String(payload.api_key || '').trim()) {\n                      delete payload.api_key;\n                    }\n                    const response = await api.put(`/api-connections/${editingApi.id}`, payload);",
+      "path": "frontend/src/pages/Servidores.js",
+      "replacement": "                  if (editingApi) {\n                    const pendingTarget = Boolean(businessUnitId || selectedBranchId);\n                    const candidates = apiAssignments.filter(row =>\n                      row.rol_conexion === 'VENTAS_DIA_API_LOCAL' && row.numero_sucursal_sistema == null &&\n                      !row.codigo_sucursal_sistema && !row.nombre_sucursal_sistema);\n                    const existingTarget = !selectedApiUnitId && pendingTarget && candidates.length === 1\n                      ? candidates[0] : null;\n                    if (pendingTarget && !selectedApiUnitId && !existingTarget) {\n                      const msg = 'Selecciona una empresa o pulsa Vincular unidad en la fila correspondiente antes de guardar.';\n                      setApiSaveError(msg);\n                      toast.error(msg);\n                      return;\n                    }\n                    // Actualizar conexión existente (sin sobreescribir API Key si quedó en blanco)\n                    if (!String(payload.api_key || '').trim()) {\n                      delete payload.api_key;\n                    }\n                    const response = await api.put(`/api-connections/${editingApi.id}`, payload);",
+      "source_sha256": "53d05c5dd380fca3053f7d8d2db4ce7dcf5e18efb9d92b431068c8eea577e7a7",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "                    await loadServers();  // Recargar inventario canonico\n                    toast.success('Conexión actualizada');",
+      "path": "frontend/src/pages/Servidores.js",
+      "replacement": "                    if ((selectedApiUnitId || pendingTarget) && !(await addApiAssignment(existingTarget, true))) {\n                      const msg = 'Se actualizaron los datos de conexión, pero no se confirmó la asignación. Recarga las asignaciones antes de reintentar.';\n                      setApiSaveError(msg);\n                      toast.error(msg);\n                      return;\n                    }\n                    await loadServers();  // Recargar inventario canonico\n                    toast.success('Conexión actualizada');",
+      "source_sha256": "097ecb7c208a2a61f134d33bd25fbef72f554ce0ce020ac74d55c5071a381ef3",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "              disabled={savingApi}\n              className=\"bg-zinc-900 text-zinc-50 hover:bg-zinc-800\"\n              data-testid=\"submit-api-button\"\n            >\n              {savingApi ? (",
+      "path": "frontend/src/pages/Servidores.js",
+      "replacement": "              disabled={savingApi || savingApiAssignment || loadingApiAssignments}\n              className=\"bg-zinc-900 text-zinc-50 hover:bg-zinc-800\"\n              data-testid=\"submit-api-button\"\n            >\n              {savingApi ? (",
+      "source_sha256": "d9dc87216c45e4c3f52f0afc442fcdddda5c5b77a9fb210ad39e050798cb818f",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    assert 'id=\"api-business-unit\"' in ui",
+      "path": "backend/tests/test_api_local_independent_unit.py",
+      "replacement": "    assert 'id=\"api-business-unit\"' in ui\n    edit = ui.split(\"const pendingTarget = Boolean(\", 1)[1].split(\"// Crear nueva conexión\", 1)[0]\n    assert edit.index(\"await addApiAssignment(existingTarget, true)\") < edit.index(\"toast.success(\")\n    assert \"candidates.length === 1\" in edit\n    assert \"return;\" in edit.split(\"await addApiAssignment(existingTarget, true)\", 1)[1].split(\"toast.success(\", 1)[0]\n    assign = ui.split(\"const addApiAssignment =\", 1)[1].split(\"const removeApiAssignment\", 1)[0]\n    assert assign.index(\"await api.post(\") < assign.index(\"await api.get(\") < assign.index(\"return true;\")\n    assert \"matches.length !== 1\" in assign and \"codigo_sucursal_sistema\" in assign",
+      "source_sha256": "3f12b3b3c07abefc4f6533b21674905231405c165bb6877fe793ca14e4851580",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-DOGHAUS-8017-PERSISTENCIA-M4-M7-F9005C8E-R1",
+  "checks": [
+    {
+      "paths": [
+        "backend/tests/test_api_local_independent_unit.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_api_local_independent_unit.py",
+        "backend/tests/test_mmb_r11_catalog_homologation_and_api_assignment.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-FFB56060EEA57244AA952FA6",
+  "mode": "MUTATION",
+  "objective": "M4–M7 DOGHAUS 8017 en Desarrollo. Conservar R11. Reutilizar asignación al editar y verificar relectura antes de éxito. Validar Máximas de Oro e incidentes previos, pruebas de regresión y rollback del cambio aislado. Sin operaciones en 8018 ni Producción, sin escrituras SQL ni LIVE. Certificar solo lo acreditado.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
