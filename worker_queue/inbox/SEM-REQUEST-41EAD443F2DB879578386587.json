@@ -1,0 +1,88 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "def sql_readonly_profiles() -> dict[str, SqlReadonlyProfile]:\n    return dict(_SQL_READONLY_PROFILES)",
+      "path": "backend/modules/worker_ingress/semantic_capabilities.py",
+      "replacement": "def sql_readonly_profiles() -> dict[str, SqlReadonlyProfile]:\n    return dict(_SQL_READONLY_PROFILES)\n\n\nregister_sql_readonly_profile(\n    SqlReadonlyProfile(\n        profile_code=\"SERVER_REGISTRY_EDARSAHUB_QA_V1\",\n        description=\"Ficha técnica única de EDARSAHUB_QA desde catálogo aislado de Desarrollo. Sin conexión al destino.\",\n        bounded_contexts=(\"SERVER_REGISTRY\", \"SQL_CONNECTIONS_8OF10\", \"DBA_INFRA\", \"WORKER_CONTROL_PLANE\"),\n        queries=({\"name\": \"registry_edarsahub_qa_v1\", \"sql\": \"\"\"\n            WITH candidates AS (\n                SELECT s.id, s.host, s.port, s.database_name, s.activo, s.visible_en_operaciones,\n                       CASE WHEN s.username = 'HRLectura' THEN 1 ELSE 0 END AS reader_ok,\n                       COUNT_BIG(1) OVER () AS matches_total\n                FROM dbo.Servidores_Conexiones AS s\n                WHERE s.database_name = 'EDARSAHUB_QA'\n                  AND s.tipo_conexion = 'DATA_SOURCE'\n                  AND s.port NOT IN (8017, 8018)\n                  AND DB_NAME() = 'EDARSAHUB'\n                  AND SUSER_SNAME() = 'HRLectura' AND USER_NAME() = 'HRLectura'\n            )\n            SELECT CONVERT(varchar(36), c.id) AS server_id, c.host AS private_host,\n                   c.port AS sql_port, c.database_name AS database_name,\n                   c.activo AS active, c.visible_en_operaciones AS visible_in_operations,\n                   c.reader_ok AS reader_ok\n            FROM candidates AS c\n            WHERE c.matches_total = 1 AND c.activo = 0 AND c.visible_en_operaciones = 0\n              AND c.reader_ok = 1\n              AND NOT EXISTS (SELECT 1 FROM dbo.Unidades_Negocio AS u\n                              WHERE TRY_CONVERT(uniqueidentifier, u.server_id) = c.id)\n              AND NOT EXISTS (SELECT 1 FROM dbo.Sistema_EmpresasServidores AS es\n                              WHERE es.ServidorID = c.id AND es.Activo = 1)\n              AND NOT EXISTS (SELECT 1 FROM dbo.Sistema_SucursalServidorMapeo AS m\n                              WHERE m.ServidorID = c.id AND m.Activo = 1)\n        \"\"\"},),\n    )\n)",
+      "source_sha256": "624d6dfe62cf4427efb7a3695ed0ffadea503062bb5885f0da02206fb8ce99d3",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "check.get(\"profile_code\") == \"DOGHAUS_CONNECTION_CATALOG_READONLY\"",
+      "path": "backend/modules/worker_ingress/service.py",
+      "replacement": "check.get(\"profile_code\") in {\"DOGHAUS_CONNECTION_CATALOG_READONLY\", \"SERVER_REGISTRY_EDARSAHUB_QA_V1\"}",
+      "source_sha256": "2bed760cfed46dd7eff22309f0f6c5c7addb09033a45efa5c581dca596c8997d",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    source_name = str(source or 'EDARSAHUB').strip().upper()",
+      "path": "tools/mirror_sync/sql_readonly_audit.py",
+      "replacement": "    source_name = str(source or 'EDARSAHUB').strip().upper()\n    if any(q.get(\"name\") == \"registry_edarsahub_qa_v1\" for q in queries):\n        if source_name != \"EDARSAHUB\" or units or system_types or server_id or include_inactive or lab_profile_code or lab_attestation:\n            raise ValueError(\"QA_REGISTRY_SELECTORS_FORBIDDEN\")\n        return _isolated_qa_registry(queries)",
+      "source_sha256": "26c7b1913bf7c3ef9a5a81480e5266603ff081fb15e4ffd975551c8b732e6226",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "def _resolve_sealed_lab_contract(",
+      "path": "tools/mirror_sync/sql_readonly_audit.py",
+      "replacement": "def _registry_private_address(value):\n    from ipaddress import IPv4Address, IPv4Network\n    try:\n        ip = IPv4Address(str(value))\n    except ValueError:\n        raise ValueError(\"QA_REGISTRY_PRIVATE_ADDRESS_REQUIRED\") from None\n    if not any(ip in IPv4Network(net) for net in (\"10.0.0.0/8\", \"172.16.0.0/12\", \"192.168.0.0/16\")):\n        raise ValueError(\"QA_REGISTRY_PRIVATE_ADDRESS_REQUIRED\")\n    return str(ip)\n\n\ndef _registry_source():\n    import os\n    from modules.agent_harness.sql_environment_isolation import evaluate_sql_dev_prod_isolation\n    env = os.environ\n    runtime = (env.get(\"EDARSAHUB_ENV\") or env.get(\"APP_ENV\") or \"\").lower()\n    host = _registry_private_address(env.get(\"EDARSAHUB_SQL_HOST\"))\n    prod = env.get(\"EDARSAHUB_PRODUCTION_SQL_HOST\", \"\").strip()\n    dev = env.get(\"EDARSAHUB_DEV_REGISTRY_HOST\", \"\").strip()\n    port = int(env.get(\"EDARSAHUB_SQL_PORT\", \"1433\"))\n    if (runtime not in (\"development\", \"preview\", \"dev\") or not prod or host != dev\n            or not 1 <= port <= 65535 or port in (8017, 8018)\n            or env.get(\"EDARSAHUB_SQL_DATABASE\") != \"EDARSAHUB\"\n            or env.get(\"EDARSAHUB_SQL_USER\") != \"HRLectura\"\n            or not evaluate_sql_dev_prod_isolation(operation_mode=\"READ_ONLY\", production_allowed=False).allowed):\n        raise ValueError(\"QA_REGISTRY_SOURCE_NOT_VERIFIED\")\n    from ipaddress import IPv4Address\n    try:\n        production_ip = str(IPv4Address(prod))\n    except ValueError:\n        raise ValueError(\"QA_REGISTRY_SOURCE_NOT_VERIFIED\") from None\n    if host == production_ip:\n        raise ValueError(\"QA_REGISTRY_SHARED_SOURCE\")\n    return host, production_ip\n\n\ndef _isolated_qa_registry(queries):\n    from modules.worker_ingress.semantic_capabilities import sql_readonly_profiles\n    expected = sql_readonly_profiles()[\"SERVER_REGISTRY_EDARSAHUB_QA_V1\"].queries\n    if list(expected) != queries:\n        raise ValueError(\"QA_REGISTRY_PROFILE_MISMATCH\")\n    host, prod = _registry_source()\n    from core.sql_first.db import readonly_sql_connection\n    try:\n        with readonly_sql_connection(\"default\") as conn:\n            evidence = _query_evidence(conn, queries, 1)\n            conn.rollback()\n    except Exception:\n        raise ValueError(\"QA_REGISTRY_READ_FAILED\") from None\n    item = evidence[0]\n    if item[\"truncated\"] or len(item[\"rows\"]) != 1:\n        raise ValueError(\"QA_REGISTRY_NO_UNIQUE_TECHNICAL_RECORD\")\n    sid, address, port, db, active, visible, reader = item[\"rows\"][0]\n    if (not SERVER_ID_RE.fullmatch(str(sid)) or _registry_private_address(address) in (host, prod)\n            or not str(port).isdigit() or not 1 <= int(port) <= 65535 or int(port) in (8017, 8018)\n            or db != \"EDARSAHUB_QA\" or active != 0 or visible != 0 or reader != 1):\n        raise ValueError(\"QA_REGISTRY_TARGET_REJECTED\")\n    return {\"status\": \"PASS\", \"mode\": \"READ_ONLY_SQL\", \"connection\": \"readonly_sql_connection:default\",\n            \"evidence\": evidence}\n\n\ndef _resolve_sealed_lab_contract(",
+      "source_sha256": "6d04108b155d833fc97ad18a1855ca2a31b266f5d5a6957963eb80b4c8d5b8d5",
+      "type": "replace_text"
+    },
+    {
+      "content": "from contextlib import nullcontext\nfrom unittest.mock import MagicMock\n\nimport pytest\nfrom modules.worker_ingress import semantic_capabilities as sem\nfrom tools.mirror_sync import sql_readonly_audit as audit\nfrom core.sql_first import db\n\n\nCODE = \"SERVER_REGISTRY_EDARSAHUB_QA_V1\"\n\n\ndef queries():\n    return list(sem.sql_readonly_profiles()[CODE].queries)\n\n\ndef configure(monkeypatch):\n    for key, value in dict(EDARSAHUB_ENV=\"development\", EDARSAHUB_SQL_HOST=\"10.0.0.4\",\n                           EDARSAHUB_SQL_DATABASE=\"EDARSAHUB\", EDARSAHUB_SQL_USER=\"HRLectura\",\n                           EDARSAHUB_DEV_REGISTRY_HOST=\"10.0.0.4\", EDARSAHUB_SQL_PORT=\"1433\",\n                           EDARSAHUB_PRODUCTION_SQL_HOST=\"10.0.0.8\").items():\n        monkeypatch.setenv(key, value)\n\n\ndef test_contract():\n    req = dict(bounded_context=\"SERVER_REGISTRY\", constraints={\"profile_code\": CODE},\n               objective=\"Ficha QA aislada\", capability=\"SQL_READONLY_PROFILE_AUDIT\", mode=\"READ_ONLY_SQL\")\n    plan = sem._sql_readonly_profile_audit_builder(req)\n    assert plan[\"actions\"] == [] and plan[\"checks\"][0][\"queries\"] == queries()\n    sql = audit.validate_readonly_sql(queries()[0][\"sql\"]).lower()\n    assert all(t not in sql for t in (\"password\", \"api_key\", \"select *\", \"api_url\"))\n    assert all(t in sql for t in (\"matches_total = 1\", \"not in (8017, 8018)\", \"edarsahub_qa\", \"data_source\"))\n    with pytest.raises(sem.SemanticCapabilityError):\n        sem._sql_readonly_profile_audit_builder(dict(req, bounded_context=\"DOGHAUS\"))\n\n\n@pytest.mark.parametrize(\"key,value\", [\n    (\"EDARSAHUB_ENV\", \"production\"), (\"EDARSAHUB_SQL_USER\", \"writer\"),\n    (\"EDARSAHUB_DEV_REGISTRY_HOST\", \"\"), (\"EDARSAHUB_PRODUCTION_SQL_HOST\", \"\"),\n    (\"EDARSAHUB_PRODUCTION_SQL_HOST\", \"10.0.0.4\"), (\"EDARSAHUB_SQL_PORT\", \"8018\"),\n    (\"EDARSAHUB_SQL_PORT\", \"8017\"), (\"EDARSAHUB_SQL_HOST\", \"127.0.0.1\"),\n])\ndef test_block_before_connect(monkeypatch, key, value):\n    configure(monkeypatch)\n    monkeypatch.setenv(key, value)\n    opened = MagicMock()\n    monkeypatch.setattr(db, \"readonly_sql_connection\", opened)\n    with pytest.raises(ValueError):\n        audit.execute_queries(queries())\n    opened.assert_not_called()\n\n\ndef test_minimal_record(monkeypatch):\n    configure(monkeypatch)\n    conn = MagicMock()\n    opener = MagicMock(return_value=nullcontext(conn))\n    monkeypatch.setattr(db, \"readonly_sql_connection\", opener)\n    row = [\"11111111-2222-3333-4444-555555555555\", \"10.0.0.7\", 1433, \"EDARSAHUB_QA\", 0, 0, 1]\n    evidence = [{\"rows\": [row], \"truncated\": False}]\n    monkeypatch.setattr(audit, \"_query_evidence\", lambda *args: evidence)\n    assert audit.execute_queries(queries())[\"evidence\"] == evidence\n    opener.assert_called_once_with(\"default\")\n    conn.rollback.assert_called_once()\n    for rows in ([], [row, row], [[row[0], \"10.0.0.8\", *row[2:]]], [[*row[:2], 8018, *row[3:]]]):\n        evidence[0][\"rows\"] = rows\n        with pytest.raises(ValueError):\n            audit.execute_queries(queries())\n    with pytest.raises(ValueError, match=\"PROFILE_MISMATCH\"):\n        audit.execute_queries(queries() + queries())\n",
+      "path": "backend/tests/test_qa_registry_exact_read.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-CP-REGISTRY-EDARSAHUB-QA-EXACT-20261221-R1",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/worker_ingress/semantic_capabilities.py",
+        "backend/modules/worker_ingress/service.py",
+        "tools/mirror_sync/sql_readonly_audit.py",
+        "backend/tests/test_qa_registry_exact_read.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_qa_registry_exact_read.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-41EAD443F2DB879578386587",
+  "mode": "MUTATION",
+  "objective": "Registrar perfil de lectura exacta SERVER_REGISTRY_EDARSAHUB_QA_V1 para HO-DOGHAUS-SERVERREGISTRY-631884E312331FB3. Solo metadatos técnicos de EDARSAHUB_QA en catálogo de Desarrollo con origen privado configurado por DBA y distinto de Producción. Sin activar conexiones, sin credenciales en resultados, sin acceso a 8018 ni Producción. Pruebas herméticas.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
