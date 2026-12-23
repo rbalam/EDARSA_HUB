@@ -2146,6 +2146,48 @@ CANONICAL_KNOWLEDGE_LESSONS: tuple[dict[str, Any], ...] = (
         "doghaus_8018_touched": False,
         "production_touched": False,
     },
+    {
+        "lesson_id": "LESSON-P0-SQL-TECHNICAL-IDENTITY-SEGREGATION-AND-QA-ISOLATION",
+        "incident_id": "INC-P0-SHARED-SQL-RBAC-INTEGRITY-20261223",
+        "failure_class": "SQL_TECHNICAL_IDENTITY_PRIVILEGE_MISMATCH_AND_MISSING_QA_ISOLATION",
+        "problem_signature": "READONLY_NAMED_LOGIN_IS_DB_OWNER_SHARED_BY_APP_AND_AGENTS_WITHOUT_ISOLATED_QA",
+        "resolution_status": "RESOLUCION_PENDIENTE",
+        "certification": "PENDING_DBA_AND_SEC_RBAC_REVIEW",
+        "operational_validation": "PENDING_DBA_INFRA_QA_ATTESTATION",
+        "gold_maxim_ref": "MAXIMA_17_RBAC_BY_DESIGN_AND_SUPERADMIN_COVERAGE",
+        "root_cause": (
+            "Auditoria solo lectura en ns559627 (2026-12-23): (1) HRLectura, nombrada de solo lectura, es "
+            "db_owner/db_securityadmin/db_ddladmin en EDARSAHUB y db_owner en HR2020; HUB_Escritura es "
+            "db_owner/db_securityadmin; HUB_Lectura tiene INSERT/UPDATE/DELETE en 3 tablas "
+            "Compras_Inventarios_*_Sync; sa habilitado. (2) La misma identidad HRLectura la usan la "
+            "aplicacion (EDARSAHUB_SQL_USER, 155 modulos que escriben), Universal Worker, JARVIS y agentes "
+            "de diagnostico. (3) EDARSAHUB_QA no existe y la instancia aloja bases operativas reales; "
+            "evaluate_dba_infra_runtime_readiness: development_executor_operational=false, "
+            "shared_production_risk=true, 0/3 perfiles QA. (4) Escrituras directas de agente sobre SQL "
+            "compartido con Produccion retiraron 7 controles RequiereAutorizacion sin bitacora."
+        ),
+        "source_job_id": "M4-M0-CONTINUATION-INTEGRATION-R2-20261223",
+        "certified_repair_job_id": "M4-M0-CONTINUATION-INTEGRATION-R2-20261223",
+        "certified_commit_sha": None,
+        "reusable_guardrail": (
+            "modules.agent_harness.dba_infra_executor.evaluate_dba_infra_runtime_readiness + "
+            "tools/mirror_sync/sql_migration_development.py (bloqueo de destino compartido) + "
+            "memory/M4_M0_MANIFIESTO_Y_DIAGNOSTICO_20261223.md (matriz de privilegios)"
+        ),
+        "prevention_rule": (
+            "Verificar privilegios efectivos de cada login antes de confiar en su nombre; separar "
+            "identidades de aplicacion, agentes de solo lectura y migracion; los agentes no usan la "
+            "identidad de la aplicacion ni cuentas db_owner; ninguna prueba con escritura sobre SQL "
+            "compartido con Produccion sin QA aislado atestado; toda escritura SQL de agente pasa por "
+            "Gate19, respaldo, bitacora y reversion; la separacion de responsabilidades exige que quien "
+            "ejecuta no apruebe ni audite su propio cambio."
+        ),
+        "grants_permissions": False,
+        "auto_enables_capability": False,
+        "doghaus_8018_touched": False,
+        "production_touched": False,
+    },
+
 )
 
 

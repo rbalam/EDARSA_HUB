@@ -1,0 +1,39 @@
+{
+  "nota": "Solicitudes canónicas de handoff preparadas para registrarse con sesión autenticada (Worker Console o JARVIS vía MCP). No registradas por E1 para evitar autoautorización.",
+  "requests": [
+    {
+      "bounded_context": "WORKER_CONTROL_PLANE",
+      "mode": "READ_ONLY",
+      "objective": "Revisar propuesta M0 de normalizacion de identidades SQL tecnicas (HUB_App para aplicacion, HUB_Auditor_SQL para agentes, login de migracion solo en EDARSAHUB_QA) y validar dependencias de los 155 modulos que escriben con HRLectura antes de cualquier cambio. Evidencia: memory/M4_M0_MANIFIESTO_Y_DIAGNOSTICO_20261223.md y /root/reconcile/M0_PROPUESTA_NORMALIZACION_CUENTAS_20261223.sql. Sin cambios de credenciales ni privilegios.",
+      "constraints": {
+        "target_domain": "DBA_INFRA",
+        "incident_id": "INC-P0-SHARED-SQL-RBAC-INTEGRITY-20261223",
+        "priority_class": "HIGH",
+        "auto_dispatch": false,
+        "acceptance_criteria": [
+          "Matriz de privilegios efectiva validada por DBA",
+          "Inventario de dependencias por identidad aprobado",
+          "Plan de reversion verificado",
+          "EDARSAHUB_QA aislada con atestacion LAB-EDARSAHUB-QA-DBA planificada"
+        ]
+      }
+    },
+    {
+      "bounded_context": "WORKER_CONTROL_PLANE",
+      "mode": "READ_ONLY",
+      "objective": "Decidir sobre INC-P0-SHARED-SQL-RBAC-INTEGRITY-20261223: conservar, corregir o revertir los cambios SUPERADMIN segun memory/F4_INCIDENTE_SUPERADMIN_RECOMENDACION_20261223.md (prioridad: restaurar 7 controles RequiereAutorizacion y retirar SUPERADMIN de cuentas QA). Revisar separacion de identidades SQL y alcance de HUB_Lectura. Sin concesiones ni reversion masiva sin aprobacion especifica.",
+      "constraints": {
+        "target_domain": "SEC_RBAC",
+        "incident_id": "INC-P0-SHARED-SQL-RBAC-INTEGRITY-20261223",
+        "priority_class": "HIGH",
+        "auto_dispatch": false,
+        "acceptance_criteria": [
+          "Decision documentada por clase de cambio",
+          "Cuentas QA sin SUPERADMIN en SQL compartido",
+          "Controles RequiereAutorizacion restaurados o justificados",
+          "Cambios registrados en Usuario_RBAC_Bitacora"
+        ]
+      }
+    }
+  ]
+}

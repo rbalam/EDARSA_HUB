@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import api from '@/lib/api';
+import CavaNavHeader from './CavaNavHeader';
 import {
   Table,
   TableBody,
@@ -57,6 +58,16 @@ const TIPOS_MEMBRESIA = [
 ];
 
 function SociosListContent() {
+  const getEstatusColor = (estatus) => {
+    const colors = {
+      'ACTIVO': 'text-green-700 bg-green-100',
+      'INACTIVO': 'text-gray-600 bg-gray-100',
+      'VENCIDO': 'text-red-600 bg-red-100',
+      'PENDIENTE': 'text-yellow-600 bg-yellow-100',
+      'SUSPENDIDO': 'text-orange-600 bg-orange-100'
+    };
+    return colors[estatus] || 'text-gray-600 bg-gray-100';
+  };
   const navigate = useNavigate();
   const { selected, loading: filtersLoading } = useCorporateFilters();
   const { context, loading: contextLoading, error: contextError } = useAccessContext();
