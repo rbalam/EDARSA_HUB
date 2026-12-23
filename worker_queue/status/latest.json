@@ -4,53 +4,71 @@
   "branch": "Edarsahub_Desarrollo",
   "convergence_status": "SYNC",
   "development_sha": "c98ef5ada22ac3b71d97437afd21b64cfa29d0f7",
-  "generated_at_utc": "2026-12-23T18:24:23Z",
+  "generated_at_utc": "2026-12-23T18:30:54Z",
   "history": {
-    "done_total_local": 4709,
-    "pending_total_local": 0,
-    "processing_total_local": 0,
+    "done_total_local": 4710,
+    "pending_total_local": 1,
+    "processing_total_local": 1,
     "rejected_total_local": 1631,
-    "results_total_local": 3383
+    "results_total_local": 3384
   },
-  "intake_sla_breached": false,
+  "intake_sla_breached": true,
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 983,
+      "age_seconds": 237,
+      "job_id": "GOV-CONSOLIDATION-M1-M5-R1-20261223",
+      "reason": "El worker no termino esta orden dentro del tiempo esperado.",
+      "state": "BLOCKED"
+    },
+    {
+      "age_seconds": 54,
+      "job_id": "P0-M0-M4-M6-CONTINUITY-SECURITY-CONVERGENCE-R1-20261223",
+      "reason": null,
+      "state": "PENDING"
+    },
+    {
+      "age_seconds": 1373,
       "job_id": "COMERCIAL-P0-MMB2-INTELIGENCIA-DASHBOARD-SARGABLE-R2-20261223",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 545,
+      "age_seconds": 935,
       "job_id": "COMERCIAL-P0-MMB2-INTELIGENCIA-DASHBOARD-SARGABLE-R3-20261223",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 642,
+      "age_seconds": 323,
+      "job_id": "P0-COMERCIAL-SCHEDULER-HEALTHCHECK-READONLY-20261223-R1",
+      "reason": null,
+      "state": "RESULT_READY"
+    },
+    {
+      "age_seconds": 1032,
       "job_id": "SEM-REQUEST-1AB76B54B0CAA7CFDFFF698C",
       "reason": null,
       "state": "RESULT_READY"
     }
   ],
   "local_development_sha": "c98ef5ada22ac3b71d97437afd21b64cfa29d0f7",
-  "oldest_pending_age_seconds": 0,
+  "oldest_pending_age_seconds": 54,
   "production_touched": false,
-  "queue_blocked": 0,
-  "queue_depth": 0,
+  "queue_blocked": 1,
+  "queue_depth": 2,
   "queue_done_local_recent": 0,
-  "queue_pending": 0,
+  "queue_pending": 1,
   "queue_rejected_recent": 0,
-  "queue_result_ready_recent": 3,
+  "queue_result_ready_recent": 4,
   "queue_running": 0,
   "remote_development_sha": "c98ef5ada22ac3b71d97437afd21b64cfa29d0f7",
   "runtime": {
-    "current_job_id": null,
+    "current_job_id": "GOV-CONSOLIDATION-M1-M5-R1-20261223",
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-23T18:24:23Z",
-    "last_receive_utc": "2026-12-23T18:24:18Z",
-    "last_terminal_utc": "2026-12-23T18:15:18Z",
+    "last_cycle_utc": "2026-12-23T18:30:14Z",
+    "last_receive_utc": "2026-12-23T18:30:09Z",
+    "last_terminal_utc": "2026-12-23T18:25:30Z",
     "pid": "83",
     "runtime_fingerprint": {
       "active_mcp_backend_tree_sha": "ca6b5f53f6b47c1074e44d77970cc9575493b9daeb81d064943930de173c7169",
