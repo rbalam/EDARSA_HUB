@@ -1,5 +1,7 @@
 import React, { useEffect, useState, useCallback } from "react";
 import { getToken } from "../lib/api";
+import { GovernanceTab } from "../components/worker-console/GovernanceTab";
+import { BlockingAlert } from "../components/worker-console/BlockingAlert";
 import {
   LayoutDashboard,
   Database,
@@ -343,6 +345,7 @@ const TABS = [
   ["result", "Intérprete", FileSearch],
   ["audit", "Auditoría", ScrollText],
   ["tablajerias", "Tablajerías", ClipboardCheck],
+  ["governance", "Revisiones", KeyRound],
 ];
 
 export default function WorkerConsole() {
@@ -371,6 +374,8 @@ export default function WorkerConsole() {
         </div>
       </header>
 
+      <BlockingAlert onOpen={() => setTab("governance")} />
+
       <nav aria-label="Secciones de Universal Worker Console" className="flex flex-wrap gap-2 mb-6 border-b border-zinc-800 pb-3">
         {TABS.map(([id, label, Icon]) => (
           <button
@@ -397,6 +402,7 @@ export default function WorkerConsole() {
         {tab === "result" && <ResultTab />}
         {tab === "audit" && <AuditTab />}
         {tab === "tablajerias" && <TablajeriasTab />}
+        {tab === "governance" && <GovernanceTab />}
       </main>
     </div>
   );
