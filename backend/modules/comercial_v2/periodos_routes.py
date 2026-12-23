@@ -771,7 +771,14 @@ def _proyeccion_por_turnos(fecha, operaciones):
     }
 
 
-def _actual_operativo(fecha, unidades, operaciones=None):
+def _actual_operativo(
+    fecha,
+    unidades,
+    operaciones=None,
+    *,
+    unidades_sin_snapshot_out=None,
+    permitir_exclusion_sin_snapshot=None,
+):
     from modules.comercial_analytics.repository_operational import build_current_operation
 
     codigos = {UnidadesService.resolver_codigo(u) or u for u in unidades}
@@ -779,22 +786,70 @@ def _actual_operativo(fecha, unidades, operaciones=None):
         return None
     corte = build_current_operation(allowed_unit_codes=sorted(codigos))
     filas = corte["items"]
-    if (corte["fecha_operacion"] != fecha.isoformat()
-            or corte["unidades_sin_fecha_operativa"]
-            or len(filas) != len(codigos)
-            or {f["unidad_negocio_id"] for f in filas} != codigos
+    sin_snapshot = sorted({
+        *(corte.get("unidades_sin_snapshot") or []),
+        *(
+            f["unidad_negocio_id"]
+            for f in filas
+            if f.get("sin_snapshot_vigente") is True
+        ),
+    })
+    if unidades_sin_snapshot_out is not None:
+        unidades_sin_snapshot_out.clear()
+        unidades_sin_snapshot_out.extend(sin_snapshot)
+
+    permitidas_excluir = (
+        {UnidadesService.resolver_codigo(u) or u for u in permitir_exclusion_sin_snapshot}
+        if permitir_exclusion_sin_snapshot
+        else set()
+    )
+    unresolved = [
+        u for u in (corte.get("unidades_sin_fecha_operativa") or [])
+        if (u.get("unidad_negocio_id") if isinstance(u, dict) else str(u)) not in permitidas_excluir
+    ]
+    if permitidas_excluir:
+        filas_activas = [
+            f for f in filas
+            if not (
+                f["unidad_negocio_id"] in permitidas_excluir
+                and f.get("sin_snapshot_vigente") is True
+                and not f.get("current_display_policy")
+            )
+        ]
+        excluidas = {
+            f["unidad_negocio_id"] for f in filas
+        } - {f["unidad_negocio_id"] for f in filas_activas}
+        unresolved_excluidas = {
+            (u.get("unidad_negocio_id") if isinstance(u, dict) else str(u))
+            for u in (corte.get("unidades_sin_fecha_operativa") or [])
+        } & permitidas_excluir
+        codigos_esperados = codigos - excluidas - unresolved_excluidas
+    else:
+        filas_activas = filas
+        codigos_esperados = codigos
+
+    if (not codigos_esperados
+            or corte["fecha_operacion"] != fecha.isoformat()
+            or unresolved
+            or len(filas_activas) != len(codigos_esperados)
+            or {f["unidad_negocio_id"] for f in filas_activas} != codigos_esperados
             or any(not f.get("current_display_policy") or f.get("arrastre_pendiente")
-                   or f.get("stale") for f in filas)):
+                   or f.get("stale") for f in filas_activas)):
         return None
     if operaciones is not None:
-        operaciones.update({f["unidad_negocio_id"]: f["operacion_estimada"] for f in filas})
-    total = corte["totales"]["operacion_estimada"]
-    ventas, pax, cheques = total["ventas"], total["pax"], total["cheques"]
+        operaciones.update({f["unidad_negocio_id"]: f["operacion_estimada"] for f in filas_activas})
+    if len(filas_activas) == len(filas):
+        total = corte["totales"]["operacion_estimada"]
+        ventas, pax, cheques = total["ventas"], total["pax"], total["cheques"]
+    else:
+        ventas = round(sum(float(f["operacion_estimada"]["ventas"]) for f in filas_activas), 2)
+        pax = sum(int(f["operacion_estimada"]["pax"]) for f in filas_activas)
+        cheques = sum(int(f["operacion_estimada"]["cheques"]) for f in filas_activas)
     return {
         "ventas": ventas, "pax": pax, "cheques": cheques,
         "pax_promedio": round(ventas / pax, 2) if pax else None,
         "cheque_promedio": round(ventas / cheques, 2) if cheques else None,
-        "dias": 1, "unidades_con_datos": len(codigos),
+        "dias": 1, "unidades_con_datos": len(codigos_esperados),
     }
 
 
@@ -890,12 +945,28 @@ def construir_contrato_periodo_interno(
 
     operativo = None
     operaciones = {}
+    unidades_sin_snapshot: list[str] = []
     if modo is ModoPeriodo.VENTAS_DIA:
         if usar_consolidado and periodos.actual.inicio == periodos.actual.fin:
-            operativo = _actual_operativo(periodos.actual.fin, unidades, operaciones)
+            unidades_con_historia = (
+                set(unidades_actuales) | set(unidades_inmediatas) | set(unidades_anuales)
+            )
+            codigos_scope = {UnidadesService.resolver_codigo(u) or u for u in unidades}
+            onboarding_sin_historia = (
+                {u for u in codigos_scope if u not in unidades_con_historia}
+                if unidades_con_historia
+                else set()
+            )
+            operativo = _actual_operativo(
+                periodos.actual.fin,
+                unidades,
+                operaciones,
+                unidades_sin_snapshot_out=unidades_sin_snapshot,
+                permitir_exclusion_sin_snapshot=onboarding_sin_historia or None,
+            )
             if operativo is not None:
                 actual = operativo
-                unidades_actuales = set(unidades)
+                unidades_actuales = set(operaciones.keys())
         proyeccion = _proyeccion_por_turnos(periodos.actual.fin, operaciones) if operaciones else _proyectar_dia(
             fecha_actual=periodos.actual.fin,
             ventas_actuales=actual["ventas"],
@@ -931,6 +1002,7 @@ def construir_contrato_periodo_interno(
         if proyeccion_total_raw is not None
         else None
     )
+    tiene_actual = actual["dias"] > 0 or actual["unidades_con_datos"] > 0
     tiene_inmediato = inmediato["dias"] > 0
     tiene_anual = anual["dias"] > 0
     if necesita_completos and periodos_completos is not None:
@@ -973,13 +1045,16 @@ def construir_contrato_periodo_interno(
                 **inmediato,
                 "ventas_periodo_completo": base_proy_inmediato,
                 "var_ventas": calcular_variacion(
-                    actual["ventas"], inmediato["ventas"] if tiene_inmediato else None
+                    actual["ventas"] if tiene_actual else None,
+                    inmediato["ventas"] if tiene_inmediato else None,
                 ),
                 "var_pax": calcular_variacion(
-                    actual["pax"], inmediato["pax"] if tiene_inmediato else None
+                    actual["pax"] if tiene_actual else None,
+                    inmediato["pax"] if tiene_inmediato else None,
                 ),
                 "var_cheques": calcular_variacion(
-                    actual["cheques"], inmediato["cheques"] if tiene_inmediato else None
+                    actual["cheques"] if tiene_actual else None,
+                    inmediato["cheques"] if tiene_inmediato else None,
                 ),
                 "var_proyeccion": calcular_variacion(
                     proyeccion_total,
@@ -990,13 +1065,16 @@ def construir_contrato_periodo_interno(
                 **anual,
                 "ventas_periodo_completo": base_proy_anual,
                 "var_ventas": calcular_variacion(
-                    actual["ventas"], anual["ventas"] if tiene_anual else None
+                    actual["ventas"] if tiene_actual else None,
+                    anual["ventas"] if tiene_anual else None,
                 ),
                 "var_pax": calcular_variacion(
-                    actual["pax"], anual["pax"] if tiene_anual else None
+                    actual["pax"] if tiene_actual else None,
+                    anual["pax"] if tiene_anual else None,
                 ),
                 "var_cheques": calcular_variacion(
-                    actual["cheques"], anual["cheques"] if tiene_anual else None
+                    actual["cheques"] if tiene_actual else None,
+                    anual["cheques"] if tiene_anual else None,
                 ),
                 "var_proyeccion": calcular_variacion(
                     proyeccion_total,
@@ -1016,6 +1094,7 @@ def construir_contrato_periodo_interno(
             "sql_vivo": False,
             "mongodb": False,
             "unidades_rbac": unidades,
+            **({"unidades_sin_snapshot": unidades_sin_snapshot} if unidades_sin_snapshot else {}),
         },
     }
 

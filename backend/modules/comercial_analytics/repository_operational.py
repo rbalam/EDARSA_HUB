@@ -343,6 +343,9 @@ def build_current_operation(
 
         # Metadatos de conexión necesarios para que el Ejecutivo reutilice
         # exactamente el drill-down certificado de Tablero Comercial.
+        has_snapshot = source_row is not None
+        item["snapshot_disponible"] = has_snapshot
+        item["sin_snapshot_vigente"] = not has_snapshot
         if source_row:
             item["server_id"] = source_row.get("server_id")
             item["sucursal_id"] = source_row.get("sucursal_id")
@@ -437,6 +440,11 @@ def build_current_operation(
         "items": items,
         "totales": totals,
         "unidades_sin_fecha_operativa": unresolved_units,
+        "unidades_sin_snapshot": sorted(
+            item["unidad_negocio_id"]
+            for item in items
+            if item.get("sin_snapshot_vigente")
+        ),
         "traceability": {
             "domain": "operacion_en_curso",
             "source": (
