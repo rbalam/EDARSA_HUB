@@ -2194,6 +2194,45 @@ CANONICAL_KNOWLEDGE_LESSONS: tuple[dict[str, Any], ...] = (
         "production_touched": False,
     },
     {
+        "lesson_id": "LESSON-P0-HANDOFF-CYCLE-GUARD-DOMAIN-GRANULARITY-20261223",
+        "incident_id": "INC-P0-SHARED-SQL-RBAC-INTEGRITY-20261223",
+        "failure_class": "HANDOFF_CYCLE_GUARD_DOMAIN_GRANULARITY_FALSE_POSITIVE",
+        "problem_signature": "UNRELATED_ESCALATED_HANDOFFS_BLOCK_REVIEW_REQUESTS_IN_REVERSE_DIRECTION",
+        "resolution_status": "RESOLUCION_PENDIENTE",
+        "certification": "PENDING_WORKER_CONTROL_PLANE_OWNER_REVIEW",
+        "operational_validation": "PENDING_HUMAN_DECISION_ON_8_ESCALATED_HANDOFFS",
+        "gold_maxim_ref": "MAXIMA_17_RBAC_BY_DESIGN_AND_SUPERADMIN_COVERAGE",
+        "root_cause": (
+            "_check_circular_and_recursive_delegation construye el grafo por dominio con todo handoff en "
+            "NON_TERMINAL_CYCLE_STATES (incluye ESCALATED_HUMAN_REQUIRED) sin considerar incident_id, "
+            "dependency_id ni linaje. 7 handoffs SEC_RBAC->WORKER_CONTROL_PLANE y 1 DBA_INFRA->"
+            "WORKER_CONTROL_PLANE escalados entre 2026-12-01 y 2026-12-20, sin relacion con "
+            "INC-P0-SHARED-SQL-RBAC-INTEGRITY-20261223, rechazan con HANDOFF_CIRCULAR_DEPENDENCY las dos "
+            "solicitudes de revision READ_ONLY (auto_dispatch=false) hacia SEC_RBAC y DBA_INFRA. "
+            "reconcile_handoff_backlog_and_unblock_cycles (dry_run) detecta 0 ciclos reales: el bloqueo es "
+            "preventivo sobre una arista inexistente. Comportamiento explicito y probado "
+            "(test_cycle_prevention_blocks_reverse_edge_when_prior_handoff_is_escalated)."
+        ),
+        "source_job_id": "WORKER-CONSOLE-GOVERNANCE-REVIEW-R1-20261223",
+        "certified_repair_job_id": "WORKER-CONSOLE-GOVERNANCE-REVIEW-R1-20261223",
+        "certified_commit_sha": None,
+        "reusable_guardrail": (
+            "backend/modules/worker_console/governance_review.blockers_for (aviso de bloqueos) + "
+            "memory/MATRIZ_HANDOFFS_ESCALADOS_Y_CICLOS_20261223.md (matriz y propuesta)"
+        ),
+        "prevention_rule": (
+            "Antes de presentar una solicitud entre dominios, calcular y mostrar los handoffs activos que la "
+            "bloquearian; no eludir el guard cambiando el dominio de origen; no cerrar, reemplazar ni devolver "
+            "escalados de forma automatica; toda decision sobre un escalado es humana, individual y con "
+            "evidencia certificada; cualquier cambio de granularidad del guard requiere revision del "
+            "propietario de WORKER_CONTROL_PLANE y conservar la prevencion de ciclos de ejecucion."
+        ),
+        "grants_permissions": False,
+        "auto_enables_capability": False,
+        "doghaus_8018_touched": False,
+        "production_touched": False,
+    },
+    {
         "lesson_id": "LESSON-P0-POS-RUNTIME-RESOLVER-API-LOCAL-BLAST-RADIUS-20261223",
         "incident_id": "INC-P0-COMERCIAL-SR-REGRESSION-20261223",
         "failure_class": "POS_RUNTIME_RESOLVER_API_LOCAL_BLAST_RADIUS",
