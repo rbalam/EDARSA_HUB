@@ -18,7 +18,9 @@ Unidades de Negocio válidas:
 """
 
 import asyncio
+from contextlib import contextmanager
 import logging
+import threading
 from time import perf_counter
 from datetime import datetime, timedelta, date
 from typing import Optional, List, Dict, Any
@@ -188,16 +190,52 @@ class InteligenciaNoDataError(HTTPException):
         )
 
 
+_SHARED_READ_CONN = threading.local()
+
+
+@contextmanager
+def _shared_read_connection():
+    """Reutiliza una sola conexion SQL read-only en un bloque de consultas del dashboard."""
+    existing = getattr(_SHARED_READ_CONN, "conn", None)
+    if existing is not None:
+        yield existing
+        return
+
+    conn = None
+    try:
+        conn = get_connection()
+        _SHARED_READ_CONN.conn = conn
+        yield conn
+    except HTTPException:
+        raise
+    except Exception as exc:
+        logger.error(
+            "[INTELIGENCIA] Falla SQL controlada type=%s",
+            type(exc).__name__,
+        )
+        raise InteligenciaSQLSourceError() from exc
+    finally:
+        _SHARED_READ_CONN.conn = None
+        if conn is not None:
+            try:
+                conn.close()
+            except Exception:
+                pass
+
+
 def execute_query(
     sql: str,
     params: tuple = None,
 ) -> List[Dict]:
     """Distingue cero filas de una falla SQL."""
-    conn = None
+    shared_conn = getattr(_SHARED_READ_CONN, "conn", None)
+    conn = shared_conn
     cursor = None
+    owns_conn = shared_conn is None
 
     try:
-        conn = get_connection()
+        if conn is None:
+            conn = get_connection()
         cursor = conn.cursor(as_dict=True)
 
         if params:
@@ -215,6 +253,12 @@ def execute_query(
             "[INTELIGENCIA] Falla SQL controlada type=%s",
             type(exc).__name__,
         )
+        if not owns_conn:
+            _SHARED_READ_CONN.conn = None
+            try:
+                conn.close()
+            except Exception:
+                pass
         raise InteligenciaSQLSourceError() from exc
 
     finally:
@@ -224,7 +268,7 @@ def execute_query(
             except Exception:
                 pass
 
-        if conn is not None:
+        if owns_conn and conn is not None:
             try:
                 conn.close()
             except Exception:
@@ -270,7 +314,7 @@ def _ultimo_dia_con_datos(unidad_db: Optional[str]) -> date:
     (Comercial_Inteligencia_VentasDetalleProducto) y no la vista KPI porque las
     tarjetas (horario/productos/casas/familias) se nutren del detalle; anclando
     aquí se evita que 'Día' caiga en una fecha con KPI pero sin detalle (vacío)."""
-    where = "ISNULL(activo,1)=1"
+    where = "activo = 1"
     params = ()
     unidad_codigo = _unidad_codigo_filtro(unidad_db)
     if unidad_codigo:
@@ -620,8 +664,9 @@ def _unidad_codigo_filtro(unidad_db: Optional[str]) -> Optional[str]:
 
 def _detalle_where(unidad_db: Optional[str], fecha_inicio: str, fecha_fin: str, alias: str = ""):
     a = (alias + ".") if alias else ""
-    parts = [f"ISNULL({a}activo,1)=1",
-             f"{a}fecha_operacion BETWEEN %s AND %s"]
+    parts = [f"{a}activo = 1",
+             f"{a}fecha_operacion >= %s",
+             f"{a}fecha_operacion <= %s"]
     params = [fecha_inicio, fecha_fin]
     unidad_codigo = _unidad_codigo_filtro(unidad_db)
     if unidad_codigo:
@@ -660,25 +705,47 @@ def _real_detalle_total(unidad_db, fecha_inicio, fecha_fin) -> float:
 
 def _real_top_productos(unidad_db, fecha_inicio, fecha_fin, limit=7):
     where, params = _detalle_where(unidad_db, fecha_inicio, fecha_fin)
+    where_d, params_d = _detalle_where(unidad_db, fecha_inicio, fecha_fin, alias="d")
     sql = f"""
-        SELECT TOP {int(limit)}
-               producto_nombre AS nombre,
-               MAX(producto_codigo_fuente) AS codigo,
-               MAX(familia_nombre) AS familia,
-               MAX(subfamilia_nombre) AS subfamilia,
-               MAX(ISNULL(casa, '')) AS casa,
-               MAX(porcentaje_alcohol) AS alcohol,
-               SUM(cantidad) AS cantidad,
-               SUM(importe_neto) AS ventas,
-               SUM(propina) AS propina
-        FROM {_DETALLE_TABLA}
-        WHERE {where}
-          AND producto_nombre IS NOT NULL AND producto_nombre <> ''
-        GROUP BY producto_nombre
-        ORDER BY SUM(importe_neto) DESC
+        WITH agg AS (
+            SELECT TOP {int(limit)}
+                   producto_nombre AS nombre,
+                   SUM(cantidad) AS cantidad,
+                   SUM(importe_neto) AS ventas,
+                   SUM(propina) AS propina
+            FROM {_DETALLE_TABLA}
+            WHERE {where}
+              AND producto_nombre IS NOT NULL AND producto_nombre <> ''
+            GROUP BY producto_nombre
+            ORDER BY SUM(importe_neto) DESC
+        ),
+        attrs AS (
+            SELECT d.producto_nombre AS nombre,
+                   MAX(d.producto_codigo_fuente) AS codigo,
+                   MAX(d.familia_nombre) AS familia,
+                   MAX(d.subfamilia_nombre) AS subfamilia,
+                   MAX(ISNULL(d.casa, '')) AS casa,
+                   MAX(d.porcentaje_alcohol) AS alcohol
+            FROM {_DETALLE_TABLA} d
+            WHERE {where_d}
+              AND d.producto_nombre IN (SELECT nombre FROM agg)
+            GROUP BY d.producto_nombre
+        )
+        SELECT a.nombre,
+               attr.codigo,
+               attr.familia,
+               attr.subfamilia,
+               attr.casa,
+               attr.alcohol,
+               a.cantidad,
+               a.ventas,
+               a.propina
+        FROM agg a
+        LEFT JOIN attrs attr ON attr.nombre = a.nombre
+        ORDER BY a.ventas DESC
     """
     out = []
-    for i, r in enumerate(execute_query(sql, params)):
+    for i, r in enumerate(execute_query(sql, params + params_d)):
         out.append({
             "id": i + 1,
             "producto": r["nombre"],
@@ -917,7 +984,7 @@ def _real_tickets(unidad_db, fecha_inicio, fecha_fin, limit=200):
 
 def _real_ticket_lineas(unidad_db, fecha, numero_ticket):
     """Líneas (productos) de un ticket — el nivel más bajo (reconstrucción)."""
-    where = ["ISNULL(d.activo,1)=1", "d.numero_ticket = %s"]
+    where = ["d.activo = 1", "d.numero_ticket = %s"]
     params = [numero_ticket]
     if fecha:
         where.append("d.fecha_operacion = %s")
@@ -994,12 +1061,12 @@ def _real_horario(unidad_db, fecha_inicio, fecha_fin):
     where_d, params = _detalle_where(unidad_db, fecha_inicio, fecha_fin)
     sql = f"""
         WITH tk AS (
-            SELECT unidad_negocio_nombre, fecha_operacion, numero_ticket,
+            SELECT unidad_negocio_id, fecha_operacion, numero_ticket,
                    MIN(fecha_hora) AS fh, MAX(pax) AS pax,
                    SUM(importe_neto) AS ventas, SUM(propina) AS propinas
             FROM {_DETALLE_TABLA}
             WHERE {where_d}
-            GROUP BY unidad_negocio_nombre, fecha_operacion, numero_ticket
+            GROUP BY unidad_negocio_id, fecha_operacion, numero_ticket
         )
         SELECT {case_expr} AS horario,
                SUM(ventas) AS ventas, SUM(pax) AS pax,
@@ -1206,12 +1273,36 @@ def _dashboard_sincrono(unidad, periodo, fecha_inicio, fecha_fin):
             ventas_horario, top_productos, casas_distribuidoras = [], [], []
             ventas_familia, ventas_clasificacion = [], []
         else:
-            det_total = _real_detalle_total(unidad_db, fecha_inicio, fecha_fin_detalle)
-            ventas_horario = _real_horario(unidad_db, fecha_inicio, fecha_fin_detalle)
-            top_productos = _real_top_productos(unidad_db, fecha_inicio, fecha_fin_detalle, limit=7)
-            casas_distribuidoras = _real_casas(unidad_db, fecha_inicio, fecha_fin_detalle, total_ventas=det_total)
-            ventas_familia = _real_familias(unidad_db, fecha_inicio, fecha_fin_detalle, total_ventas=det_total)
-            ventas_clasificacion = _real_clasificacion_nested(unidad_db, fecha_inicio, fecha_fin_detalle)
+            def _cargar_detalle():
+                total = _real_detalle_total(unidad_db, fecha_inicio, fecha_fin_detalle)
+                return (
+                    total,
+                    _real_horario(unidad_db, fecha_inicio, fecha_fin_detalle),
+                    _real_top_productos(unidad_db, fecha_inicio, fecha_fin_detalle, limit=7),
+                    _real_casas(unidad_db, fecha_inicio, fecha_fin_detalle, total_ventas=total),
+                    _real_familias(unidad_db, fecha_inicio, fecha_fin_detalle, total_ventas=total),
+                    _real_clasificacion_nested(unidad_db, fecha_inicio, fecha_fin_detalle),
+                )
+
+            if "_shared_read_connection" in globals():
+                with _shared_read_connection():
+                    (
+                        det_total,
+                        ventas_horario,
+                        top_productos,
+                        casas_distribuidoras,
+                        ventas_familia,
+                        ventas_clasificacion,
+                    ) = _cargar_detalle()
+            else:
+                (
+                    det_total,
+                    ventas_horario,
+                    top_productos,
+                    casas_distribuidoras,
+                    ventas_familia,
+                    ventas_clasificacion,
+                ) = _cargar_detalle()
 
         response = {
             "success": True,
