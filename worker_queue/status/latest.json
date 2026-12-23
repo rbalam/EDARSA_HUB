@@ -4,7 +4,7 @@
   "branch": "Edarsahub_Desarrollo",
   "convergence_status": "SYNC",
   "development_sha": "43a11f6ba594b3581c2b17a59ddf8c164a825371",
-  "generated_at_utc": "2026-12-23T08:11:42Z",
+  "generated_at_utc": "2026-12-23T08:13:31Z",
   "history": {
     "done_total_local": 4705,
     "pending_total_local": 0,
@@ -16,31 +16,25 @@
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 3523,
-      "job_id": "COMERCIAL-P0-RECOVERY-M7-FINAL-CERT-20261223",
-      "reason": null,
-      "state": "RESULT_READY"
-    },
-    {
-      "age_seconds": 2741,
+      "age_seconds": 2850,
       "job_id": "INC-P0-SHARED-SQL-RBAC-REVIEW-REQUESTS-R1-20261223",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 3389,
+      "age_seconds": 3499,
       "job_id": "P0-COMERCIAL-SR-KNOWLEDGE-LOOP-LESSON-R1-20261223",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 88,
+      "age_seconds": 197,
       "job_id": "P0-HANDOFF-DEPENDENCY-GOVERNANCE-MATRIX-R1-20261223",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 970,
+      "age_seconds": 1080,
       "job_id": "WORKER-CONSOLE-GOVERNANCE-REVIEW-R1-20261223",
       "reason": null,
       "state": "RESULT_READY"
@@ -54,14 +48,14 @@
   "queue_done_local_recent": 0,
   "queue_pending": 0,
   "queue_rejected_recent": 0,
-  "queue_result_ready_recent": 5,
+  "queue_result_ready_recent": 4,
   "queue_running": 0,
   "remote_development_sha": "43a11f6ba594b3581c2b17a59ddf8c164a825371",
   "runtime": {
     "current_job_id": null,
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-23T08:11:19Z",
-    "last_receive_utc": "2026-12-23T08:11:14Z",
+    "last_cycle_utc": "2026-12-23T08:12:51Z",
+    "last_receive_utc": "2026-12-23T08:13:29Z",
     "last_terminal_utc": "2026-12-23T08:10:13Z",
     "pid": "125109",
     "runtime_fingerprint": {
