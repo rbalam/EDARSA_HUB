@@ -154,13 +154,18 @@ async def crear_workflow(
         total_productos, valor_total_diferencias, usuario_creador_id
     )
     
+    from .repositories.workflow_insert_guard import insert_workflow, WorkflowConflict
     try:
-        await _execute_sql_async(query, params, fetch=False)
-        logger.info(f"[FASE2_SQL] Workflow creado: {workflow_id}")
-        return True
-    except Exception as e:
-        logger.error(f"[FASE2_SQL] Error creando workflow: {e}")
+        await asyncio.to_thread(
+            insert_workflow, _get_connection, query, params,
+            scope=(server_id, sucursal_id or '', almacen_id, folio_final_key),
+        )
+    except WorkflowConflict:
         return False
+    except Exception:
+        logger.error("[FASE2_SQL] No se pudo confirmar el alta del workflow")
+        return False
+    return True
 
 
 async def actualizar_workflow_estado(workflow_id: str, estado: str) -> bool:
@@ -512,41 +517,82 @@ async def actualizar_configuracion_sla(clave: str, valor: Any) -> bool:
 # CONFIG ASIGNACIONES
 # =============================================================================
 
-async def obtener_config_asignacion(server_id: str, almacen_id: str) -> Optional[Dict]:
+async def obtener_config_asignacion(
+    server_id: str,
+    almacen_id: str,
+    unidad_negocio_id: Optional[str] = None,
+    strict_unidad: bool = False,
+) -> Optional[Dict]:
     """
-    Obtiene la configuración de asignación para un servidor/almacén.
-    Busca primero específico, luego general.
+    Obtiene la configuración de asignación para un servidor/unidad/almacén.
+    En servidor compartido (strict_unidad=True) exige coincidencia exacta de UnidadNegocioID (fail-closed).
     """
-    query = """
+    unidad_clean = str(unidad_negocio_id or "").strip()
+    if strict_unidad and not unidad_clean:
+        return None
+
+    where_unidad = ""
+    order_unidad = ""
+    params_list = [server_id]
+    if strict_unidad:
+        where_unidad = " AND UnidadNegocioID = %s"
+        params_list.append(unidad_clean)
+    elif unidad_clean:
+        where_unidad = " AND (UnidadNegocioID = %s OR UnidadNegocioID IS NULL OR UnidadNegocioID = '')"
+        order_unidad = "CASE WHEN UnidadNegocioID = %s THEN 0 ELSE 1 END,"
+        params_list.append(unidad_clean)
+
+    params_list.append(almacen_id)
+    if order_unidad:
+        params_list.append(unidad_clean)
+    params_list.append(almacen_id)
+
+    query = f"""
         SELECT TOP 1
-            ConfigID as ID, ServerID as ServerID, AlmacenID as AlmacenID,
-            UsuarioResponsableID as usuario_responsable_id, Prioridad as Prioridad
+            ConfigID as id,
+            ConfigID as ID,
+            ServerID as ServerID,
+            UnidadNegocioID as unidad_negocio_id,
+            AlmacenID as AlmacenID,
+            UsuarioResponsableID as usuario_responsable_id,
+            UsuarioResponsableNombre as usuario_responsable_nombre,
+            UsuarioResponsableEmail as usuario_responsable_email,
+            Prioridad as Prioridad
         FROM Config_Asignaciones
         WHERE ServerID = %s
-          AND (AlmacenID = %s OR AlmacenID = '')
-          AND Activa = 1
-        ORDER BY 
+          {where_unidad}
+          AND (AlmacenID = %s OR AlmacenID = '' OR AlmacenID IS NULL OR LOWER(LTRIM(RTRIM(AlmacenID))) = 'todos')
+          AND ISNULL(Activa, 0) = 1
+        ORDER BY
+            {order_unidad}
             CASE WHEN AlmacenID = %s THEN 0 ELSE 1 END,
             Prioridad DESC
     """
-    params = (server_id, almacen_id, almacen_id)
-    
-    rows = await _execute_sql_async(query, params)
+    rows = await _execute_sql_async(query, tuple(params_list))
     return rows[0] if rows else None
 
 
 async def obtener_usuario_por_id(usuario_id: str) -> Optional[Dict]:
-    """Obtiene un usuario desde la tabla Usuarios."""
+    """Obtiene un usuario activo desde la tabla canónica dbo.Usuario_Catalogo."""
+    uid = str(usuario_id or '').strip()
+    if not uid:
+        return None
     query = """
-        SELECT 
+        SELECT TOP 1
             CAST(UsuarioID AS VARCHAR(50)) as id,
             NombreCompleto as name,
             Email as email
-        FROM Usuarios
-        WHERE UsuarioID = %s OR MongoLegacyID = %s
-          AND Activo = 1
+        FROM dbo.Usuario_Catalogo
+        WHERE (
+            CAST(UsuarioID AS VARCHAR(50)) = %s
+            OR CodigoUsuario = %s
+            OR Email = %s
+            OR Username = %s
+            OR CONVERT(VARCHAR(50), PublicUUID) = %s
+        )
+          AND ISNULL(Activo, 0) = 1
     """
-    rows = await _execute_sql_async(query, (usuario_id, usuario_id))
+    rows = await _execute_sql_async(query, (uid, uid, uid, uid, uid))
     return rows[0] if rows else None
 
 

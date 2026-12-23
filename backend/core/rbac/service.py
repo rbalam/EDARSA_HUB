@@ -121,8 +121,10 @@ class RBACService:
         user_email = user.get("email")
         user_role_legacy = user.get("role", "")
         
-        # BYPASS: roles legacy y canónicos con acceso total
-        if str(user_role_legacy).upper() in ("SUPERADMIN", "ADMIN") or user_role_legacy in ("SuperAdministrador", "Administrador"):
+        # BYPASS canónico: únicamente SUPERADMIN conserva autoridad global;
+        # ADMIN y cualquier otro rol deben pasar por permisos efectivos SQL.
+        normalized_role = str(user_role_legacy or "").strip().upper()
+        if normalized_role in ("SUPERADMIN", "SUPERADMINISTRADOR"):
             if audit:
                 self.repo.log_verificacion(
                     user_id=user_id,
@@ -135,18 +137,14 @@ class RBACService:
                 )
             logger.debug(f"RBAC: {user_role_legacy} {user_id} BYPASS para {permiso_requerido}")
             return True
-        
-        # 1. Obtener permisos del usuario desde RBAC
-        permisos_usuario = self.repo.get_permisos_usuario(user_id)
-        
-        # 2. Si no tiene roles RBAC asignados, mapear desde rol legacy
-        if not permisos_usuario and user_role_legacy:
-            permisos_usuario = self._get_permisos_from_legacy_role(user_role_legacy)
-        
-        # 3. Verificar permiso
+
+        # 1. Obtener permisos efectivos del usuario desde RBAC SQL (fail-closed, sin fallback legacy)
+        permisos_usuario = self.repo.get_permisos_usuario(user_id) or []
+
+        # 2. Verificar permiso explícito
         tiene_permiso = permiso_requerido in permisos_usuario
-        
-        # 4. Auditar
+
+        # 3. Auditar
         if audit:
             self.repo.log_verificacion(
                 user_id=user_id,
@@ -160,14 +158,14 @@ class RBACService:
                     "rol_legacy": user_role_legacy,
                 }
             )
-        
+
         if tiene_permiso:
             logger.debug(f"RBAC: Usuario {user_id} PERMITIDO para {permiso_requerido}")
         else:
             logger.warning(f"RBAC: Usuario {user_id} DENEGADO para {permiso_requerido}")
-        
+
         return tiene_permiso
-    
+
     def require_permission(
         self,
         user: Dict[str, Any],
@@ -177,7 +175,7 @@ class RBACService:
     ):
         """
         Verifica permiso y lanza excepción si no lo tiene.
-        
+
         Raises:
             PermisoDenegadoError: Si el usuario no tiene el permiso
         """
@@ -187,25 +185,24 @@ class RBACService:
                 permiso=permiso_requerido,
                 user_id=user.get("id", "")
             )
-    
+
     def check_any_permission(
         self,
         user: Dict[str, Any],
         permisos_requeridos: List[str],
         audit: bool = True
     ) -> bool:
-        """Verifica si el usuario tiene AL MENOS UNO de los permisos."""
+        """Verifica si el usuario tiene AL MENOS UNO de los permisos (fail-closed)."""
         self.ensure_initialized()
-        
+
         user_id = user.get("id", user.get("user_id", ""))
-        permisos_usuario = self.repo.get_permisos_usuario(user_id)
-        
-        if not permisos_usuario:
-            user_role_legacy = user.get("role", "")
-            permisos_usuario = self._get_permisos_from_legacy_role(user_role_legacy)
-        
-        tiene_alguno = any(p in permisos_usuario for p in permisos_requeridos)
-        
+        normalized_role = str(user.get("role", "") or "").strip().upper()
+        if normalized_role in ("SUPERADMIN", "SUPERADMINISTRADOR"):
+            tiene_alguno = True
+        else:
+            permisos_usuario = self.repo.get_permisos_usuario(user_id) or []
+            tiene_alguno = any(p in permisos_usuario for p in permisos_requeridos)
+
         if audit:
             self.repo.log_verificacion(
                 user_id=user_id,
@@ -213,27 +210,26 @@ class RBACService:
                 resultado="PERMITIDO" if tiene_alguno else "DENEGADO",
                 user_email=user.get("email"),
             )
-        
+
         return tiene_alguno
-    
+
     def check_all_permissions(
         self,
         user: Dict[str, Any],
         permisos_requeridos: List[str],
         audit: bool = True
     ) -> bool:
-        """Verifica si el usuario tiene TODOS los permisos."""
+        """Verifica si el usuario tiene TODOS los permisos (fail-closed)."""
         self.ensure_initialized()
-        
+
         user_id = user.get("id", user.get("user_id", ""))
-        permisos_usuario = self.repo.get_permisos_usuario(user_id)
-        
-        if not permisos_usuario:
-            user_role_legacy = user.get("role", "")
-            permisos_usuario = self._get_permisos_from_legacy_role(user_role_legacy)
-        
-        tiene_todos = all(p in permisos_usuario for p in permisos_requeridos)
-        
+        normalized_role = str(user.get("role", "") or "").strip().upper()
+        if normalized_role in ("SUPERADMIN", "SUPERADMINISTRADOR"):
+            tiene_todos = True
+        else:
+            permisos_usuario = self.repo.get_permisos_usuario(user_id) or []
+            tiene_todos = bool(permisos_requeridos) and all(p in permisos_usuario for p in permisos_requeridos)
+
         if audit:
             self.repo.log_verificacion(
                 user_id=user_id,
@@ -241,36 +237,28 @@ class RBACService:
                 resultado="PERMITIDO" if tiene_todos else "DENEGADO",
                 user_email=user.get("email"),
             )
-        
+
         return tiene_todos
-    
+
     def get_user_permissions(self, user: Dict[str, Any]) -> Dict[str, Any]:
         """
-        Obtiene todos los permisos efectivos de un usuario.
-        
+        Obtiene todos los permisos efectivos de un usuario desde RBAC SQL (fail-closed).
+
         Returns:
-            Dict con user_id, roles, permisos, nivel_jerarquia, es_admin
+            Dict con user_id, roles, permisos, nivel_jerarquia_max, es_admin
         """
         self.ensure_initialized()
-        
+
         user_id = user.get("id", user.get("user_id", ""))
-        user_role_legacy = user.get("role", "")
-        
-        # Obtener roles asignados
-        roles_data = self.repo.get_roles_usuario(user_id)
-        
-        # Si no tiene roles RBAC, crear uno virtual desde legacy
-        if not roles_data and user_role_legacy:
-            rol_rbac_nombre = self.LEGACY_ROLE_MAPPING.get(user_role_legacy, "OPERADOR")
-            rol_rbac = self.repo.get_rol_by_nombre(rol_rbac_nombre)
-            if rol_rbac:
-                roles_data = [{"rol": rol_rbac, "sucursal_id": None}]
-        
+
+        # Obtener roles asignados reales en SQL (sin sintetizar roles legacy)
+        roles_data = self.repo.get_roles_usuario(user_id) or []
+
         # Consolidar permisos
         permisos_set = set()
         nivel_max = 0
         roles_response = []
-        
+
         for rd in roles_data:
             rol = rd.get("rol", {})
             roles_response.append({
@@ -282,12 +270,12 @@ class RBACService:
                 "es_sistema": rol.get("es_sistema", False),
                 "activo": rol.get("activo", True),
             })
-            
+
             for permiso in rol.get("permisos", []):
                 permisos_set.add(permiso)
-            
+
             nivel_max = max(nivel_max, rol.get("nivel_jerarquia", 0))
-        
+
         return {
             "user_id": user_id,
             "roles": roles_response,
@@ -295,17 +283,10 @@ class RBACService:
             "nivel_jerarquia_max": nivel_max,
             "es_admin": nivel_max >= 100 or "RBAC_ADMIN" in permisos_set,
         }
-    
+
     def _get_permisos_from_legacy_role(self, role_legacy: str) -> List[str]:
-        """Mapea un rol legacy a permisos RBAC."""
-        rol_rbac_nombre = self.LEGACY_ROLE_MAPPING.get(role_legacy, "OPERADOR")
-        rol_rbac = self.repo.get_rol_by_nombre(rol_rbac_nombre)
-        
-        if rol_rbac:
-            return rol_rbac.get("permisos", [])
-        
-        # Fallback: permisos mínimos
-        return ["CARGOS_VER", "RESPONSABILIDAD_VER", "SLA_VER", "WORKFLOW_VER", "TAREAS_VER", "REPORTES_VER"]
+        """Fallback legacy deshabilitado (fail-closed): los permisos provienen solo de SQL."""
+        return []
     
     # =========================================================================
     # GESTIÓN DE ROLES

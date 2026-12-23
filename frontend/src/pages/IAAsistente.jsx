@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Sparkles, Plus, Send, Trash2, Loader2, Bot, User } from 'lucide-react';
 import { toast } from 'sonner';
+import IACapabilityCatalog from '../components/ia/IACapabilityCatalog';
 import {
   listarSesiones,
   crearSesion,
@@ -150,17 +151,25 @@ export default function IAAsistente() {
             sesiones.map((s) => (
               <div
                 key={s.sesion_id}
-                data-testid={`ia-sesion-${s.sesion_id}`}
-                onClick={() => abrirSesion(s.sesion_id)}
-                className={`group flex cursor-pointer items-center justify-between rounded-lg px-3 py-2.5 text-sm transition-colors ${
+                className={`group flex items-center justify-between rounded-lg text-sm transition-colors ${
                   sesionActiva === s.sesion_id ? 'bg-slate-100 text-slate-900' : 'text-slate-600 hover:bg-slate-50'
                 }`}
               >
-                <span className="truncate pr-2">{s.titulo}</span>
                 <button
+                  type="button"
+                  data-testid={`ia-sesion-${s.sesion_id}`}
+                  aria-current={sesionActiva === s.sesion_id ? 'true' : undefined}
+                  onClick={() => abrirSesion(s.sesion_id)}
+                  className="min-w-0 flex-1 rounded-l-lg px-3 py-2.5 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-600"
+                >
+                  <span className="block truncate">{s.titulo}</span>
+                </button>
+                <button
+                  type="button"
                   data-testid={`ia-eliminar-sesion-${s.sesion_id}`}
+                  aria-label={`Eliminar conversación ${s.titulo || ''}`}
                   onClick={(e) => borrarSesion(e, s.sesion_id)}
-                  className="opacity-0 group-hover:opacity-100 text-slate-400 hover:text-red-500 transition-opacity"
+                  className="rounded-r-lg px-3 py-2.5 opacity-0 group-hover:opacity-100 focus:opacity-100 group-focus-within:opacity-100 text-slate-400 hover:text-red-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-600 transition-opacity"
                 >
                   <Trash2 className="h-4 w-4" />
                 </button>
@@ -178,11 +187,12 @@ export default function IAAsistente() {
           </div>
           <div>
             <h1 className="text-base font-semibold text-slate-900">Asistente IA</h1>
-            <p className="text-xs text-slate-400">OpenAI GPT-5.5 · EDARSA HUB</p>
+            <p className="text-xs text-slate-400">EDARSAHUB · Modelo autorizado según contexto</p>
           </div>
         </header>
+        <IACapabilityCatalog />
 
-        <div ref={scrollRef} className="flex-1 overflow-y-auto px-6 py-6 space-y-6" data-testid="ia-mensajes">
+        <div ref={scrollRef} className="flex-1 overflow-y-auto px-6 py-6 space-y-6" data-testid="ia-mensajes" role="log" aria-label="Mensajes de la conversación" aria-live="polite" aria-relevant="additions">
           {mensajes.length === 0 && !enviando ? (
             <div className="flex h-full flex-col items-center justify-center text-center">
               <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600">
@@ -244,6 +254,7 @@ export default function IAAsistente() {
           <div className="flex items-end gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-2 focus-within:border-indigo-300">
             <textarea
               data-testid="ia-input"
+              aria-label="Escribe tu mensaje"
               rows={1}
               value={input}
               onChange={(e) => setInput(e.target.value)}
@@ -252,6 +263,8 @@ export default function IAAsistente() {
               className="flex-1 resize-none bg-transparent py-2 text-sm text-slate-800 outline-none placeholder:text-slate-400 max-h-40"
             />
             <button
+              type="button"
+              aria-label="Enviar mensaje"
               data-testid="ia-enviar-btn"
               onClick={() => enviar()}
               disabled={enviando || !input.trim()}

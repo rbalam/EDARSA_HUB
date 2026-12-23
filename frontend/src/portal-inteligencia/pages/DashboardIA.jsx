@@ -15,6 +15,7 @@ import { PeriodoSelector } from '../components/PeriodoSelector';
 import { ExportButtons } from '../components/ExportButtons';
 import { TicketDrilldownModal } from '../components/TicketDrilldownModal';
 import { SyncControlPanel } from '../components/SyncControlPanel';
+import PresupuestoVentasPanel from '@/components/comercial/PresupuestoVentasPanel';
 
 const fmtTrend = (t) => (t === null || t === undefined) ? null : `${t >= 0 ? '+' : ''}${Number(t).toFixed(1)}%`;
 
@@ -45,6 +46,7 @@ export default function DashboardIA({ unidadSeleccionada, onNavigate, periodo = 
   const [loading, setLoading] = useState(true);
   const [periodoLocal, setPeriodoLocal] = useState(periodo);
   const [drill, setDrill] = useState(false);
+  const [drillKpi, setDrillKpi] = useState(null);
   const reqRef = useRef(0);
   const [rangoInicio, setRangoInicio] = useState('');
   const [rangoFin, setRangoFin] = useState('');
@@ -55,6 +57,15 @@ export default function DashboardIA({ unidadSeleccionada, onNavigate, periodo = 
   const esCustom = periodoActivo === 'personalizado' && !!rangoInicio && !!rangoFin;
   const periodoParams = esCustom ? { fecha_inicio: rangoInicio, fecha_fin: rangoFin } : { periodo: periodoActivo };
   const listoP = periodoActivo !== 'personalizado' || esCustom;
+
+  React.useLayoutEffect(() => {
+    reqRef.current += 1;
+    setData(null);
+    setEstado(ESTADO.CARGANDO);
+    setLoading(true);
+    setDrill(false);
+    setDrillKpi(null);
+  }, [unidadSeleccionada, periodoActivo, rangoInicio, rangoFin]);
 
   useEffect(() => {
     fetchDashboardData();
@@ -85,6 +96,9 @@ export default function DashboardIA({ unidadSeleccionada, onNavigate, periodo = 
       chequePromedio: Number(kpis.cheque_promedio || 0),
       paxPromedio: Number(kpis.pax_promedio || 0),
       ventasDia: {
+        estado: result.ventas_dia_actual?.estado,
+        proyeccion: result.ventas_dia_actual?.proyeccion?.proyeccion_al_corte,
+        baseCorte: result.ventas_dia_actual?.proyeccion?.base_corte,
         ventas: Number(kpisDia.ventas_totales || 0),
         propinas: Number(kpisDia.propinas_total || 0),
         cheques: Number(kpisDia.cheques_total || 0),
@@ -116,14 +130,14 @@ export default function DashboardIA({ unidadSeleccionada, onNavigate, periodo = 
 
   // Fila superior: Ventas + los 2 promedios canónicos (lo que pidió el usuario arriba).
   const kpiPrincipales = [
-    { title: 'Acumulado cerrado', value: formatMoney(data.ventasTotales), icon: DollarSign, color: 'emerald', trend: data.trends?.ventas_totales },
-    { title: 'PAX Promedio', sub: 'Ventas ÷ PAX', value: money2(data.paxPromedio), icon: Users, color: 'cyan', trend: null },
-    { title: 'Cheque Promedio', sub: 'Ventas ÷ cheques', value: money2(data.chequePromedio), icon: Receipt, color: 'violet', trend: null },
+    { title: 'Acumulado cerrado', value: formatMoney(data.ventasTotales), rawValue: data.ventasTotales, metric: 'ventas', drillTitle: 'Ventas · Tickets del período', icon: DollarSign, color: 'emerald', trend: data.trends?.ventas_totales },
+    { title: 'PAX Promedio', sub: 'Ventas ÷ PAX', value: money2(data.paxPromedio), rawValue: data.paxPromedio, metric: 'pax_promedio', drillTitle: 'PAX Promedio · Consumo por persona', icon: Users, color: 'cyan', trend: null },
+    { title: 'Cheque Promedio', sub: 'Ventas ÷ cheques', value: money2(data.chequePromedio), rawValue: data.chequePromedio, metric: 'cheque_promedio', drillTitle: 'Cheque Promedio · Distribución por ticket', icon: Receipt, color: 'violet', trend: null },
   ];
   const kpiSecundarios = [
-    { title: 'PAX Total', value: data.paxTotal.toLocaleString(), icon: Users, color: 'blue', trend: data.trends?.pax_total },
-    { title: 'Cheques Emitidos', value: data.chequesTotal.toLocaleString(), icon: Receipt, color: 'purple', trend: data.trends?.cheques_total },
-    { title: 'Propinas', value: formatMoney(data.propinaTotal), icon: TrendingUp, color: 'amber', trend: data.trends?.propinas_total },
+    { title: 'PAX Total', value: data.paxTotal.toLocaleString(), rawValue: data.paxTotal, metric: 'pax_total', drillTitle: 'PAX Total · Comensales por ticket', icon: Users, color: 'blue', trend: data.trends?.pax_total },
+    { title: 'Cheques Emitidos', value: data.chequesTotal.toLocaleString(), rawValue: data.chequesTotal, metric: 'cheques', drillTitle: 'Cheques Emitidos · Relación de tickets', icon: Receipt, color: 'purple', trend: data.trends?.cheques_total },
+    { title: 'Propinas', value: formatMoney(data.propinaTotal), rawValue: data.propinaTotal, metric: 'propinas', drillTitle: 'Propinas · Detalle por ticket', icon: TrendingUp, color: 'amber', trend: data.trends?.propinas_total },
   ];
 
   // Datos para export del resumen
@@ -143,7 +157,7 @@ export default function DashboardIA({ unidadSeleccionada, onNavigate, periodo = 
     const trendStr = fmtTrend(kpi.trend);
     const trendUp = (kpi.trend ?? 0) >= 0;
     return (
-      <button onClick={() => setDrill(true)} data-testid={`kpi-card-${idx}`}
+      <button onClick={() => { setDrillKpi(kpi); setDrill(true); }} data-testid={`kpi-card-${idx}`}
         className={`text-left w-full bg-slate-800/50 backdrop-blur border rounded-xl p-5 ${c.hover} transition-all ${big ? `${c.bigBorder} ${c.bigBg}` : 'border-slate-700'}`}>
         <div className="flex items-start justify-between">
           <div className={`p-2 rounded-lg ${c.iconBg}`}>
@@ -161,7 +175,7 @@ export default function DashboardIA({ unidadSeleccionada, onNavigate, periodo = 
           <p className="text-sm text-slate-400">{kpi.title}</p>
           {kpi.sub && <p className="text-xs text-slate-500 mt-0.5">{kpi.sub}</p>}
         </div>
-        <p className="text-[10px] text-slate-500 mt-2 flex items-center gap-1"><Search className="h-3 w-3" /> Ver tickets</p>
+        <p className="text-[10px] text-slate-500 mt-2 flex items-center gap-1"><Search className="h-3 w-3" /> Ver detalle del KPI</p>
       </button>
     );
   };
@@ -178,7 +192,7 @@ export default function DashboardIA({ unidadSeleccionada, onNavigate, periodo = 
               <Loader2 className="h-4 w-4 animate-spin" /><span className="text-sm">Actualizando...</span>
             </div>
           )}
-          <button onClick={() => setDrill(true)} data-testid="dashboard-drilldown-btn"
+          <button onClick={() => { setDrillKpi(null); setDrill(true); }} data-testid="dashboard-drilldown-btn"
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-700 hover:bg-slate-600 text-white transition-colors">
             <Receipt className="h-3.5 w-3.5" /> Reconstruir Tickets
           </button>
@@ -211,12 +225,17 @@ export default function DashboardIA({ unidadSeleccionada, onNavigate, periodo = 
             <p className="text-xs text-slate-400">Separada del acumulado cerrado</p>
           </div>
         </div>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+        {data.ventasDia?.estado === 'EN_CONCILIACION' ? (
+          <p role="status">En conciliación. Falta validar el corte operativo.</p>
+        ) : (
+        <div className="grid grid-cols-2 md:grid-cols-5 gap-4 text-sm">
           <div><p className="text-slate-500">Ventas</p><p className="text-xl font-bold text-amber-400">{money2(data.ventasDia?.ventas)}</p></div>
           <div><p className="text-slate-500">Propinas</p><p className="text-xl font-bold text-white">{money2(data.ventasDia?.propinas)}</p></div>
           <div><p className="text-slate-500">Cheques</p><p className="text-xl font-bold text-white">{Number(data.ventasDia?.cheques || 0).toLocaleString()}</p></div>
           <div><p className="text-slate-500">PAX</p><p className="text-xl font-bold text-white">{Number(data.ventasDia?.pax || 0).toLocaleString()}</p></div>
+          <div><p className="text-slate-500">Proyección al corte</p><p className="text-xl font-bold text-white">{data.ventasDia?.proyeccion == null ? 'Sin base disponible' : money2(data.ventasDia.proyeccion)}</p><small>{data.ventasDia?.baseCorte}</small></div>
         </div>
+        )}
       </div>
 
       {/* Main Grid */}
@@ -313,10 +332,22 @@ export default function DashboardIA({ unidadSeleccionada, onNavigate, periodo = 
         </div>
       </div>
 
+      {/* Presupuestos de Ventas vs Reales (Macrolote A) */}
+      <PresupuestoVentasPanel
+        dark
+        compact
+        unidadNegocioPk={unidadSeleccionada}
+        fechaInicio={data.fechaInicio || (esCustom ? rangoInicio : null)}
+        fechaFin={data.fechaFin || (esCustom ? rangoFin : null)}
+      />
+
       <TicketDrilldownModal open={drill} onClose={() => setDrill(false)}
         unidad={unidadSeleccionada} periodo={periodoActivo}
-        fechaInicio={esCustom ? rangoInicio : undefined} fechaFin={esCustom ? rangoFin : undefined}
-        titulo="Reconstrucción de Tickets" />
+        fechaInicio={data.fechaInicio || (esCustom ? rangoInicio : undefined)}
+        fechaFin={data.fechaFin || (esCustom ? rangoFin : undefined)}
+        metric={drillKpi?.metric || 'tickets'}
+        kpiValor={drillKpi?.rawValue}
+        titulo={drillKpi?.drillTitle || 'Reconstrucción de Tickets'} />
     </div>
   );
 }

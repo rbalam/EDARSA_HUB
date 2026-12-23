@@ -14,6 +14,11 @@ export const iaHealth = () =>
     api.get('/ia/health')
   );
 
+export const listarCapacidades = () =>
+  unwrap(
+    api.get('/ia/capacidades')
+  );
+
 export const listarSesiones = () =>
   unwrap(
     api.get('/ia/sesiones')
@@ -53,7 +58,8 @@ export const eliminarSesion = (
 
 export const enviarMensaje = (
   sesionId,
-  mensaje
+  mensaje,
+  contextoVista = null
 ) =>
   unwrap(
     api.post(
@@ -61,6 +67,7 @@ export const enviarMensaje = (
       {
         sesion_id: sesionId,
         mensaje,
+        ...(contextoVista ? { contexto_vista: contextoVista } : {}),
       },
       {
         timeout: 70000,
@@ -70,6 +77,7 @@ export const enviarMensaje = (
 
 export default {
   iaHealth,
+  listarCapacidades,
   listarSesiones,
   crearSesion,
   obtenerMensajes,

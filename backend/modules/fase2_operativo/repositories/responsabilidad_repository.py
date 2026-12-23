@@ -44,90 +44,117 @@ class ResponsabilidadRepository(BaseRepository):
     def __init__(self, db):
         """
         Inicializa el repository.
-        
         Args:
             db: IGNORADO - Solo para compatibilidad. Todo va a SQL.
         """
         super().__init__(db, "responsabilidad_economica")
         logger.info(f"[RESPONSABILIDAD_REPO] Inicializado usando SQL: {self.table_name}")
-    
+
+    def _metadata_fields(self):
+        """Campos analiticos permitidos dentro de MetadatosJSON."""
+        return frozenset({
+            "tarea_id", "procesado_id", "total_diferencias",
+            "faltantes_unidades", "faltantes_valor_mxn", "faltantes_cantidad_items",
+            "sobrantes_unidades", "sobrantes_valor_mxn", "sobrantes_cantidad_items",
+            "tolerancia_aplicada_unidades", "tolerancia_aplicada_porcentaje",
+            "diferencias_dentro_tolerancia", "diferencias_fuera_tolerancia",
+            "valor_excluido_por_tolerancia_mxn", "monto_propuesto_mxn",
+            "calculado_por",
+        })
+
+    def _hydrate_metadata(self, document: Optional[Dict]) -> Optional[Dict]:
+        """Expone metadatos analiticos conocidos; las columnas fisicas prevalecen."""
+        if not isinstance(document, dict):
+            return document
+        hydrated = dict(document)
+        metadata = hydrated.get("metadatos")
+        if isinstance(metadata, dict):
+            for key, value in metadata.items():
+                if key in self._metadata_fields() and key not in hydrated:
+                    hydrated[key] = value
+        return hydrated
+
+    def _prepare_sql_payload(self, data: Dict, existing: Optional[Dict] = None) -> Dict:
+        """Separa columnas fisicas de detalle analitico almacenado en MetadatosJSON."""
+        if not isinstance(data, dict):
+            raise ValueError("RESPONSABILIDAD_PAYLOAD_INVALID")
+        physical_fields = {
+            "id", "_id", "workflow_id", "server_id", "sucursal_id", "sucursal_nombre",
+            "responsable_id", "responsable_nombre", "monto_total", "monto_justificado",
+            "monto_no_justificado", "estado", "excede_minimo", "umbral_minimo",
+            "fecha_calculo", "fecha_creacion", "fecha_actualizacion",
+            "fecha_ultima_actualizacion", "fecha_aprobacion", "aprobado_por_id",
+            "comentarios",
+        }
+        metadata_fields = self._metadata_fields()
+        allowed_fields = physical_fields | metadata_fields | {"metadatos", "cargo_minimo_configurado_mxn"}
+        unknown = set(data) - allowed_fields
+        if unknown:
+            raise ValueError("RESPONSABILIDAD_FIELDS_UNMAPPED:" + ",".join(sorted(unknown)))
+        if "cargo_minimo_configurado_mxn" in data and "umbral_minimo" in data:
+            if data["cargo_minimo_configurado_mxn"] != data["umbral_minimo"]:
+                raise ValueError("RESPONSABILIDAD_MINIMUM_AMOUNT_CONFLICT")
+
+        payload = {key: value for key, value in data.items() if key in physical_fields}
+        if "cargo_minimo_configurado_mxn" in data:
+            payload["umbral_minimo"] = data["cargo_minimo_configurado_mxn"]
+
+        existing_metadata = (existing or {}).get("metadatos")
+        supplied_metadata = data.get("metadatos")
+        if existing_metadata is not None and not isinstance(existing_metadata, dict):
+            raise ValueError("RESPONSABILIDAD_METADATA_INVALID")
+        if supplied_metadata is not None and not isinstance(supplied_metadata, dict):
+            raise ValueError("RESPONSABILIDAD_METADATA_INVALID")
+        if supplied_metadata and set(supplied_metadata) - metadata_fields:
+            raise ValueError("RESPONSABILIDAD_METADATA_FIELDS_UNMAPPED")
+        metadata = dict(existing_metadata or {})
+        metadata.update(supplied_metadata or {})
+        for key in metadata_fields:
+            if key in data:
+                metadata[key] = data[key]
+        if metadata:
+            payload["metadatos"] = metadata
+        return payload
+
     async def get_by_workflow(self, workflow_id: str) -> Optional[Dict]:
-        """
-        Obtiene el cálculo de responsabilidad de un workflow.
-        
-        MIGRADO A SQL: Usa find_one con filtro WorkflowID.
-        
-        Args:
-            workflow_id: ID del workflow
-            
-        Returns:
-            Registro de responsabilidad o None si no existe
-        """
         doc = self._sql_repo.find_one({"workflow_id": workflow_id})
-        return doc
-    
+        return self._hydrate_metadata(doc)
+
+    async def get_by_id(self, responsabilidad_id: str) -> Optional[Dict]:
+        doc = await self._sql_repo.get_by_id(responsabilidad_id)
+        return self._hydrate_metadata(doc)
+
+    def find_one(self, filters: Dict, projection: Optional[Dict] = None) -> Optional[Dict]:
+        doc = self._sql_repo.find_one(filters, projection)
+        return self._hydrate_metadata(doc)
+
     async def existe_calculo(self, workflow_id: str) -> bool:
-        """
-        Verifica si ya existe un cálculo para el workflow.
-        
-        MIGRADO A SQL: Usa count_documents de SQLBaseRepository.
-        
-        Args:
-            workflow_id: ID del workflow
-            
-        Returns:
-            True si existe, False si no
-        """
         count = self._sql_repo.count_documents({"workflow_id": workflow_id})
         return count > 0
-    
+
     async def crear_calculo(self, data: Dict) -> Dict:
-        """
-        Crea un nuevo registro de responsabilidad económica.
-        
-        MIGRADO A SQL: Usa create() de BaseRepository.
-        
-        Args:
-            data: Datos del cálculo
-            
-        Returns:
-            Registro creado con ID
-        """
         now = datetime.now(timezone.utc)
-        data["fecha_creacion"] = now
-        data["fecha_calculo"] = now
-        data["fecha_ultima_actualizacion"] = now
-        
-        return await self.create(data)
-    
+        payload = dict(data)
+        payload["fecha_creacion"] = now
+        payload["fecha_calculo"] = payload.get("fecha_calculo") or now
+        payload["fecha_ultima_actualizacion"] = now
+        payload = self._prepare_sql_payload(payload)
+        return self._hydrate_metadata(await self.create(payload))
+
     async def actualizar_calculo(self, workflow_id: str, data: Dict) -> Optional[Dict]:
-        """
-        Actualiza un cálculo existente.
-        
-        MIGRADO A SQL: Usa find_one_and_update de SQLBaseRepository.
-        
-        Args:
-            workflow_id: ID del workflow
-            data: Datos a actualizar
-            
-        Returns:
-            Registro actualizado o None si no existe
-        """
         existente = await self.get_by_workflow(workflow_id)
         if not existente:
             logger.warning(f"[RESPONSABILIDAD_REPO] No existe cálculo para workflow: {workflow_id}")
             return None
-        
-        data["fecha_ultima_actualizacion"] = datetime.now(timezone.utc)
-        
-        # Usar find_one_and_update de SQLBaseRepository
+        payload = self._prepare_sql_payload(data, existing=existente)
+        payload["fecha_ultima_actualizacion"] = datetime.now(timezone.utc)
         result = self._sql_repo.find_one_and_update(
             {"workflow_id": workflow_id},
-            {"$set": data},
-            return_document=True
+            {"$set": payload},
+            return_document=True,
         )
-        return result
-    
+        return self._hydrate_metadata(result)
+
     async def listar_por_sucursal(
         self, 
         sucursal_id: str, 
@@ -152,7 +179,7 @@ class ResponsabilidadRepository(BaseRepository):
         cursor = cursor.skip(skip)
         cursor = cursor.limit(limit)
         
-        return list(cursor)
+        return [self._hydrate_metadata(item) for item in list(cursor)]
     
     async def listar_por_estado(
         self, 
@@ -181,7 +208,7 @@ class ResponsabilidadRepository(BaseRepository):
         cursor = cursor.skip(skip)
         cursor = cursor.limit(limit)
         
-        return list(cursor)
+        return [self._hydrate_metadata(item) for item in list(cursor)]
     
     async def listar_con_filtros(
         self,
@@ -223,8 +250,10 @@ class ResponsabilidadRepository(BaseRepository):
         if excede_minimo is not None:
             filtro["excede_minimo"] = excede_minimo
         
-        if server_ids:
-            filtro["server_id"] = {"$in": server_ids}
+        if server_ids is not None:
+            if len(server_ids) == 0:
+                return {"items": [], "total": 0}
+            filtro["server_id"] = {"$in": list(server_ids)}
         
         if fecha_desde:
             if "fecha_calculo" not in filtro:
@@ -245,63 +274,76 @@ class ResponsabilidadRepository(BaseRepository):
         cursor = cursor.skip(skip)
         cursor = cursor.limit(limit)
         
-        items = list(cursor)
+        items = [self._hydrate_metadata(item) for item in list(cursor)]
         
         return {"items": items, "total": total}
     
+    async def listar_todos_para_metricas(
+        self,
+        server_ids: Optional[List[str]] = None,
+    ) -> List[Dict]:
+        """Lista registros hidratados de responsabilidad respetando fail-closed cuando server_ids=[]."""
+        filtro: Dict = {}
+        if server_ids is not None:
+            if len(server_ids) == 0:
+                return []
+            filtro["server_id"] = {"$in": list(server_ids)}
+        cursor = self._sql_repo.find(filtro)
+        cursor = cursor.sort("fecha_calculo", DESCENDING)
+        return [self._hydrate_metadata(item) for item in list(cursor)]
+
+    @staticmethod
+    def _agregar_metricas_desde_items(items: List[Dict]) -> Dict:
+        total_calculos = len(items)
+        total_monto_propuesto = 0.0
+        total_faltantes_valor = 0.0
+        total_sobrantes_valor = 0.0
+        total_monto_total = 0.0
+        total_monto_justificado = 0.0
+        total_monto_no_justificado = 0.0
+        calculos_exceden_minimo = 0
+        for item in items:
+            if not isinstance(item, dict):
+                continue
+            raw_prop = item.get("monto_propuesto_mxn")
+            if raw_prop is None:
+                raw_prop = item.get("monto_no_justificado") if item.get("monto_no_justificado") is not None else item.get("monto_total")
+            prop = float(raw_prop or 0.0)
+            falt = float(item.get("faltantes_valor_mxn") if item.get("faltantes_valor_mxn") is not None else prop or 0.0)
+            sobr = float(item.get("sobrantes_valor_mxn") or 0.0)
+            total_monto_propuesto += prop
+            total_faltantes_valor += falt
+            total_sobrantes_valor += sobr
+            total_monto_total += float(item.get("monto_total") if item.get("monto_total") is not None else prop)
+            total_monto_justificado += float(item.get("monto_justificado") or 0.0)
+            total_monto_no_justificado += float(item.get("monto_no_justificado") if item.get("monto_no_justificado") is not None else prop)
+            if bool(item.get("excede_minimo")):
+                calculos_exceden_minimo += 1
+        return {
+            "total_calculos": total_calculos,
+            "total_monto_propuesto": round(total_monto_propuesto, 2),
+            "total_faltantes_valor": round(total_faltantes_valor, 2),
+            "total_sobrantes_valor": round(total_sobrantes_valor, 2),
+            "total_monto_total": round(total_monto_total, 2),
+            "total_monto_justificado": round(total_monto_justificado, 2),
+            "total_monto_no_justificado": round(total_monto_no_justificado, 2),
+            "calculos_exceden_minimo": calculos_exceden_minimo,
+        }
+
     async def obtener_metricas_globales(
-        self, 
-        server_ids: Optional[List[str]] = None
+        self,
+        server_ids: Optional[List[str]] = None,
     ) -> Dict:
         """
-        Obtiene métricas globales de responsabilidad económica.
-        
-        MIGRADO A SQL: Usa aggregate() de SQLBaseRepository con GROUP BY.
-        
-        Args:
-            server_ids: Lista opcional de server_ids para filtro RBAC
-        
-        Returns:
-            Dict con métricas agregadas
+        Obtiene métricas globales de responsabilidad económica hidratando MetadatosJSON.
+        Falla cerrado (ceros) cuando server_ids == [].
         """
-        pipeline = []
-        
-        # Filtro RBAC si se especifica
-        if server_ids:
-            pipeline.append({"$match": {"server_id": {"$in": server_ids}}})
-        
-        # Agregación
-        pipeline.append({
-            "$group": {
-                "_id": None,
-                "total_calculos": {"$sum": 1},
-                "total_monto_total": {"$sum": "$monto_total"},
-                "total_monto_justificado": {"$sum": "$monto_justificado"},
-                "total_monto_no_justificado": {"$sum": "$monto_no_justificado"},
-                "calculos_exceden_minimo": {"$sum": 1}  # Simplificado
-            }
-        })
-        
         try:
-            result = self._sql_repo.aggregate(pipeline)
-            
-            if result and len(result) > 0:
-                metricas = result[0]
-                # Eliminar _id si existe
-                if "_id" in metricas:
-                    del metricas["_id"]
-                return metricas
+            items = await self.listar_todos_para_metricas(server_ids=server_ids)
+            return self._agregar_metricas_desde_items(items)
         except Exception as e:
             logger.error(f"[RESPONSABILIDAD_REPO] Error en obtener_metricas_globales: {e}")
-        
-        # Valores por defecto si no hay datos
-        return {
-            "total_calculos": 0,
-            "total_monto_total": 0.0,
-            "total_monto_justificado": 0.0,
-            "total_monto_no_justificado": 0.0,
-            "calculos_exceden_minimo": 0
-        }
+        return self._agregar_metricas_desde_items([])
     
     async def eliminar_por_workflow(self, workflow_id: str) -> bool:
         """
@@ -400,7 +442,7 @@ class ResponsabilidadRepository(BaseRepository):
         cursor = cursor.sort("fecha_calculo", DESCENDING)
         cursor = cursor.limit(limit)
         
-        return list(cursor)
+        return [self._hydrate_metadata(item) for item in list(cursor)]
     
     async def get_by_responsable(
         self, 
@@ -430,7 +472,7 @@ class ResponsabilidadRepository(BaseRepository):
         cursor = cursor.skip(skip)
         cursor = cursor.limit(limit)
         
-        items = list(cursor)
+        items = [self._hydrate_metadata(item) for item in list(cursor)]
         
         return {"items": items, "total": total}
     

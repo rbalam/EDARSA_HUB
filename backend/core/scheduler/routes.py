@@ -140,6 +140,25 @@ async def run_job_now(
     return result
 
 
+@router.post("/inventarios/retry-error/{record_id}")
+async def retry_inventario_error(
+    record_id: int,
+    current_user: dict = Depends(require_explicit_permission_dual("SCHEDULER_ADMIN"))
+):
+    """Reintenta exactamente un inventario en ERROR sin resetear el resto de la cola."""
+    from .scheduler_manager import get_scheduler_manager
+
+    manager = get_scheduler_manager()
+    result = await manager.retry_inventario_error_by_id(record_id)
+
+    if result.get("status") == "error":
+        raise HTTPException(status_code=409, detail=result.get("message"))
+    if result.get("status") == "NOT_ELIGIBLE":
+        raise HTTPException(status_code=404, detail=result.get("message"))
+
+    return result
+
+
 async def _run_netpay_manual_background(fecha_desde: date, fecha_hasta: date) -> None:
     """Ejecuta NetPay fuera del request HTTP para evitar timeouts de navegador/proxy."""
     from .jobs.netpay_sync_job import execute_netpay_sync_diario
@@ -230,6 +249,24 @@ async def resume_job(
 # =============================================================================
 # LOGS
 # =============================================================================
+
+@router.get("/logs/preview-history")
+async def preview_history(
+    start: datetime, end: datetime, job_name: Optional[str] = Query(None, max_length=128),
+    warnings_only: bool = False, current_user: dict = Depends(require_permission("SCHEDULER_VER"))
+):
+    import asyncio
+    from .job_logger import preview_events, _preview_source
+    if not _preview_source():
+        raise HTTPException(403, "Se requiere Preview verificable")
+    if not start.tzinfo or not end.tzinfo or not timedelta(0) < end - start <= timedelta(days=7):
+        raise HTTPException(422, "Indica zona horaria y un intervalo positivo de hasta siete días")
+    try:
+        rows = await asyncio.to_thread(preview_events, start, end, job_name, warnings_only)
+    except Exception:
+        raise HTTPException(503, "Historial no disponible") from None
+    return {"items": rows[:500], "truncated": len(rows) > 500, "verified_preview_only": True}
+
 
 @router.get("/logs")
 async def get_job_logs(
@@ -323,10 +360,9 @@ async def force_release_lock(
     
     ADVERTENCIA: Usar solo cuando sea absolutamente necesario.
     """
-    db = get_db()
-    from .locks import DistributedLock
-    
-    lock = DistributedLock(db, job_name)
+    from .locks import get_lock_manager
+
+    lock = get_lock_manager().get_lock(job_name)
     released = await lock.force_release()
     
     if not released:

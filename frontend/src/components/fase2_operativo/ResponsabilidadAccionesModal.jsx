@@ -6,7 +6,7 @@
  * Modal para ejecutar acciones sobre registros de responsabilidad económica.
  */
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 // FASE AUTH-V2-ALIGN: auth canónica vía Bearer (authedFetch) + cookie httpOnly
 import { authedFetch } from '../../services/operativoApi';
 import { 
@@ -98,10 +98,24 @@ const ResponsabilidadAccionesModal = ({
   onSuccess 
 }) => {
   const [comentario, setComentario] = useState('');
-  const [usuarioId, setUsuarioId] = useState('');
-  const [usuarioRol, setUsuarioRol] = useState('SUPERVISOR');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+
+  useEffect(() => {
+    if (isOpen) {
+      setComentario('');
+      setError(null);
+    }
+  }, [isOpen, responsabilidad?.id, accion]);
+
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape' && onClose) onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
 
   if (!isOpen || !responsabilidad || !accion) return null;
 
@@ -122,14 +136,9 @@ const ResponsabilidadAccionesModal = ({
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    
+
     if (comentario.trim().length < 10) {
       setError('El comentario debe tener al menos 10 caracteres');
-      return;
-    }
-
-    if (!usuarioId.trim()) {
-      setError('El ID de usuario es requerido');
       return;
     }
 
@@ -143,14 +152,12 @@ const ResponsabilidadAccionesModal = ({
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            usuario_id: usuarioId.trim(),
-            usuario_rol: usuarioRol,
             comentario: comentario.trim()
           })
         }
       );
 
-      const data = await response.json();
+      const data = await response.json().catch(() => ({}));
 
       if (!response.ok) {
         throw new Error(data.detail || 'Error al ejecutar la acción');
@@ -168,7 +175,13 @@ const ResponsabilidadAccionesModal = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50" data-testid="acciones-modal">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50"
+      role="dialog"
+      aria-modal="true"
+      aria-label={config.label}
+      data-testid="acciones-modal"
+    >
       <div className="bg-white rounded-xl shadow-xl w-full max-w-lg mx-4 max-h-[90vh] overflow-y-auto">
         {/* Header */}
         <div className={`p-4 border-b flex items-center justify-between ${colors.bg}`}>
@@ -213,41 +226,8 @@ const ResponsabilidadAccionesModal = ({
           </div>
         </div>
 
-        {/* Formulario */}
+        {/* Formulario (actor derivado de sesión autenticada en backend) */}
         <form onSubmit={handleSubmit} className="p-4 space-y-4">
-          {/* Usuario ID */}
-          <div>
-            <label className="block text-sm font-medium text-zinc-700 mb-1">
-              ID de Usuario *
-            </label>
-            <input
-              type="text"
-              value={usuarioId}
-              onChange={(e) => setUsuarioId(e.target.value)}
-              placeholder="Ej: admin-001"
-              className="w-full px-3 py-2 border border-zinc-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-              required
-              data-testid="input-usuario-id"
-            />
-          </div>
-
-          {/* Rol */}
-          <div>
-            <label className="block text-sm font-medium text-zinc-700 mb-1">
-              Rol *
-            </label>
-            <select
-              value={usuarioRol}
-              onChange={(e) => setUsuarioRol(e.target.value)}
-              className="w-full px-3 py-2 border border-zinc-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-              data-testid="select-usuario-rol"
-            >
-              {ROLES.map(rol => (
-                <option key={rol.value} value={rol.value}>{rol.label}</option>
-              ))}
-            </select>
-          </div>
-
           {/* Comentario */}
           <div>
             <label className="block text-sm font-medium text-zinc-700 mb-1">
@@ -288,7 +268,7 @@ const ResponsabilidadAccionesModal = ({
             <button
               type="submit"
               className={`px-4 py-2 text-sm font-medium text-white rounded-lg transition-colors flex items-center gap-2 ${colors.btn} disabled:opacity-50`}
-              disabled={loading || comentario.length < 10 || !usuarioId.trim()}
+              disabled={loading || comentario.trim().length < 10}
               data-testid="btn-confirmar-accion"
             >
               {loading ? (

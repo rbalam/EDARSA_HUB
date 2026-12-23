@@ -126,6 +126,7 @@ Detenerse de forma segura es preferible a introducir una regresión.
 7. Obtener aceptación funcional.
 8. Commit y push únicamente con autorización.
 9. Iniciar el siguiente objetivo desde una base limpia.
+10. Antes de cualquier publicación a Producción en Emergent, emitir y validar `edarsahub.release-manifest.v1` (`docs/operacion/GOBERNANZA_DESPLIEGUE_Y_MANIFIESTO_LIBERACION_P0.md`), recordando que republicar copia todo `/app` (incluso sin commit), `Edarsahub_Produccion` no acredita el deploy vivo, el rollback conserva secretos actuales, solo existen las últimas 3 publicaciones exitosas y el rollback de código no revierte efectos SQL.
 
 Esta máxima tiene precedencia sobre la velocidad, la conveniencia y los cambios
 masivos.

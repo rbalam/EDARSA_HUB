@@ -25,6 +25,7 @@ import InvoicesPage from './pages/InvoicesPage';
 import UploadInvoicePage from './pages/UploadInvoicePage';
 import BatchUploadPage from './pages/BatchUploadPage';
 import PaymentsPage from './pages/PaymentsPage';
+import AccountStatusPage from './pages/AccountStatusPage';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL || '';
 
@@ -120,7 +121,8 @@ export default function PortalProveedoresApp() {
     { id: 'invoices', label: 'Mis Facturas', icon: FileText },
     { id: 'upload', label: 'Subir Factura', icon: Upload },
     { id: 'batch', label: 'Carga Masiva', icon: FolderUp },
-    { id: 'payments', label: 'Mis Pagos', icon: CreditCard },
+    { id: 'payments', label: 'Mis Pagos / PPD', icon: CreditCard },
+    { id: 'account', label: 'Estado de Cuenta', icon: User },
   ];
 
   const renderPage = () => {
@@ -137,6 +139,8 @@ export default function PortalProveedoresApp() {
         return <BatchUploadPage supplier={supplier} onNavigate={setCurrentPage} />;
       case 'payments':
         return <PaymentsPage supplier={supplier} onNavigate={setCurrentPage} />;
+      case 'account':
+        return <AccountStatusPage supplier={supplier} onNavigate={setCurrentPage} />;
       default:
         return <DashboardPage supplier={supplier} onNavigate={setCurrentPage} />;
     }

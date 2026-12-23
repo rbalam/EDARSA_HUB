@@ -22,6 +22,8 @@ export default function AccountStatusPage({ supplier, onNavigate }) {
       if (response.ok) {
         const data = await response.json();
         setAccountData(data);
+      } else {
+        toast.error('No se pudo cargar el estado de cuenta');
       }
     } catch (error) {
       logger.error('Error cargando estado de cuenta:', error);
@@ -29,7 +31,7 @@ export default function AccountStatusPage({ supplier, onNavigate }) {
     } finally {
       setLoading(false);
     }
-  }, [token]);
+  }, []);
 
   useEffect(() => {
     loadAccountStatus();
@@ -129,9 +131,38 @@ export default function AccountStatusPage({ supplier, onNavigate }) {
         </div>
       </div>
 
+      {/* Aviso de complementos PPD vencidos */}
+      {resumen.bloqueado_nuevas_facturas && (
+        <div
+          className="bg-amber-50 border border-amber-300 rounded-xl p-4 flex flex-col md:flex-row md:items-center md:justify-between gap-3"
+          data-testid="account-ppd-blocked-banner"
+        >
+          <div>
+            <p className="font-semibold text-amber-900">
+              Carga de nuevas facturas pausada por {resumen.complementos_ppd_vencidos || 0} complemento(s) PPD vencido(s)
+            </p>
+            <p className="text-sm text-amber-800">
+              Puedes subir tus complementos de pago PPD en cualquier momento para regularizar tu cuenta.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => onNavigate('payments')}
+            className="px-4 py-2 rounded-lg bg-amber-700 text-white text-sm font-medium hover:bg-amber-800"
+          >
+            Cargar Complemento PPD
+          </button>
+        </div>
+      )}
+
       {/* Datos bancarios */}
       <div className="bg-white rounded-xl shadow-sm border p-6">
-        <h3 className="text-lg font-semibold text-zinc-800 mb-4">Datos Bancarios Registrados</h3>
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="text-lg font-semibold text-zinc-800">Datos Bancarios Registrados</h3>
+          <span className={`px-2.5 py-1 rounded-full text-xs font-medium ${supplier?.cuenta_bancaria_validada ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-800'}`}>
+            {supplier?.cuenta_bancaria_validada ? 'Cuenta validada' : 'Pendiente de validación'}
+          </span>
+        </div>
         
         {supplier?.banco || supplier?.clabe ? (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">

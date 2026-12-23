@@ -1,11 +1,11 @@
 /**
  * Servicio API para el Módulo Operativo Fase 2A
  * CAB-003 | EDARSA HUB
- * 
+ *
  * FASE AUTH-SECURITY-01 / FASE 4:
  * - Migrado a cookie httpOnly (credentials: 'include')
  * - getAccessToken ya no se usa
- * 
+ *
  * Centraliza las llamadas a los endpoints /api/v2/*
  */
 
@@ -65,7 +65,16 @@ async function apiRequest(url, options = {}) {
 
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({}));
-      throw new Error(errorData.detail || `Error ${response.status}`);
+      const detail = errorData?.detail;
+      const message =
+        typeof detail === 'string'
+          ? detail
+          : detail?.message || `Error ${response.status}`;
+      const apiError = new Error(message);
+      apiError.status = response.status;
+      apiError.payload = errorData;
+      apiError.detail = detail;
+      throw apiError;
     }
 
     return await response.json();
@@ -120,7 +129,7 @@ export async function getWorkflows(params = {}) {
   if (params.unidad) queryParams.append('unidad', params.unidad);
   if (params.skip) queryParams.append('skip', params.skip);
   if (params.limit) queryParams.append('limit', params.limit);
-  
+
   const query = queryParams.toString();
   return apiRequest(`${API_V2}/workflows${query ? `?${query}` : ''}`);
 }
@@ -167,7 +176,7 @@ export async function getTareas(params = {}) {
   if (params.pendientes) queryParams.append('pendientes', 'true');
   if (params.unidad) queryParams.append('unidad', params.unidad);
   if (params.limit) queryParams.append('limit', params.limit);
-  
+
   const query = queryParams.toString();
   return apiRequest(`${API_V2}/tareas${query ? `?${query}` : ''}`);
 }
@@ -192,6 +201,12 @@ export async function completarTarea(tareaId) {
   });
 }
 
+export async function marcarTareaEnProgreso(tareaId) {
+  return apiRequest(`${API_V2}/tareas/${tareaId}/en-progreso`, {
+    method: 'PATCH',
+  });
+}
+
 export async function getHistorialTarea(tareaId) {
   return apiRequest(`${API_V2}/tareas/${tareaId}/historial`);
 }
@@ -205,13 +220,20 @@ export async function getJustificaciones(params = {}) {
   if (params.workflow_id) queryParams.append('workflow_id', params.workflow_id);
   if (params.diferencia_id) queryParams.append('diferencia_id', params.diferencia_id);
   if (params.tipo) queryParams.append('tipo', params.tipo);
-  
+
   const query = queryParams.toString();
   return apiRequest(`${API_V2}/justificaciones${query ? `?${query}` : ''}`);
 }
 
 export async function getJustificacionesWorkflow(workflowId) {
   return apiRequest(`${API_V2}/justificaciones/workflow/${workflowId}`);
+}
+
+export async function registrarJustificacion(payload) {
+  return apiRequest(`${API_V2}/justificaciones`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
 }
 
 export async function verificarJustificacionesWorkflow(workflowId) {
@@ -232,12 +254,83 @@ export async function getAuditoriaPendientes() {
   return apiRequest(`${API_V2}/auditoria/pendientes`);
 }
 
+export async function getDecisionesWorkflow(workflowId) {
+  return apiRequest(`${API_V2}/auditoria/workflow/${workflowId}/decisiones`);
+}
+
 export async function getUltimaDecision(workflowId) {
   return apiRequest(`${API_V2}/auditoria/workflow/${workflowId}/ultima-decision`);
 }
 
 export async function getResumenAuditoria() {
   return apiRequest(`${API_V2}/auditoria/resumen`);
+}
+
+export async function registrarDecisionAuditoria(payload) {
+  return apiRequest(`${API_V2}/auditoria/decisiones`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function procesarDecisionAuditoria(tareaId, payload) {
+  const q = new URLSearchParams({ tarea_id: String(tareaId) }).toString();
+  return apiRequest(`${API_V2}/auditoria/decisiones/procesar?${q}`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+// ============================================
+// DOCUMENTOS Y NOTIFICACIONES (M4 Frente B/D)
+// ============================================
+
+export async function getHistorialDocumentos(params = {}) {
+  const queryParams = new URLSearchParams();
+  if (params.workflow_id) queryParams.append('workflow_id', params.workflow_id);
+  if (params.tipo) queryParams.append('tipo', params.tipo);
+  if (params.limit) queryParams.append('limit', params.limit);
+  const query = queryParams.toString();
+  return apiRequest(`${API_V2}/documentos/historial${query ? `?${query}` : ''}`);
+}
+
+export async function descargarDocumentoWorkflow(workflowId, tipo) {
+  const ext = tipo === 'excel' ? 'xlsx' : 'pdf';
+  const response = await authedFetch(`${API_V2}/documentos/workflow/${workflowId}/${tipo}`);
+  if (!response.ok) {
+    const errData = await response.json().catch(() => ({}));
+    throw new Error(errData.detail || `Error al descargar archivo ${tipo.toUpperCase()}`);
+  }
+  const blob = await response.blob();
+  const url = window.URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  const cd = response.headers.get('Content-Disposition');
+  let filename = `workflow_${workflowId}.${ext}`;
+  if (cd) {
+    const match = cd.match(/filename=([^;]+)/i);
+    if (match) filename = match[1].replace(/"/g, '').trim();
+  }
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  if (a.parentNode) a.parentNode.removeChild(a);
+  window.URL.revokeObjectURL(url);
+  return { filename };
+}
+
+export async function getNotificationStatus() {
+  return apiRequest(`${API_V2}/notificaciones/status`);
+}
+
+export async function getNotificationLog(params = {}) {
+  const queryParams = new URLSearchParams();
+  if (params.workflow_id) queryParams.append('workflow_id', params.workflow_id);
+  if (params.tipo_evento) queryParams.append('tipo_evento', params.tipo_evento);
+  if (params.estado) queryParams.append('estado', params.estado);
+  if (params.limit) queryParams.append('limit', params.limit);
+  const query = queryParams.toString();
+  return apiRequest(`${API_V2}/notificaciones/log${query ? `?${query}` : ''}`);
 }
 
 // ============================================
@@ -274,7 +367,7 @@ export async function getResponsabilidadLista(params = {}) {
   if (params.excede_minimo !== undefined) queryParams.append('excede_minimo', params.excede_minimo);
   if (params.skip) queryParams.append('skip', params.skip);
   if (params.limit) queryParams.append('limit', params.limit);
-  
+
   const query = queryParams.toString();
   return apiRequest(`${API_V2}/responsabilidad${query ? `?${query}` : ''}`);
 }
@@ -357,6 +450,108 @@ export async function getResponsabilidadHistorial(responsabilidadId) {
   return apiRequest(`${API_V2}/responsabilidad/${responsabilidadId}/historial`);
 }
 
+// ============================================
+// INVENTARIOS FÍSICOS M5-C: CAPTURA MÓVIL
+// ============================================
+
+export async function getCapturaAlmacenes(unidad) {
+  const q = new URLSearchParams({ unidad: String(unidad || '') }).toString();
+  return apiRequest(`${API_V2}/captura-movil/almacenes?${q}`);
+}
+
+export async function getCapturaProductos(params = {}) {
+  const queryParams = new URLSearchParams();
+  if (params.unidad) queryParams.append('unidad', params.unidad);
+  if (params.almacen_id) queryParams.append('almacen_id', params.almacen_id);
+  if (params.q) queryParams.append('q', params.q);
+  if (params.codigo_barras) queryParams.append('codigo_barras', params.codigo_barras);
+  if (params.limit) queryParams.append('limit', String(params.limit));
+  return apiRequest(`${API_V2}/captura-movil/productos?${queryParams.toString()}`);
+}
+
+export async function getCapturaSesiones(params = {}) {
+  const queryParams = new URLSearchParams();
+  if (params.unidad) queryParams.append('unidad', params.unidad);
+  if (params.almacen_id) queryParams.append('almacen_id', params.almacen_id);
+  if (params.solo_recuperables) queryParams.append('solo_recuperables', 'true');
+  const query = queryParams.toString();
+  return apiRequest(`${API_V2}/captura-movil/sesiones${query ? `?${query}` : ''}`);
+}
+
+export async function crearRecuperarSesionCaptura(payload) {
+  return apiRequest(`${API_V2}/captura-movil/sesiones`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function getSesionCapturaDetalle(sesionId) {
+  return apiRequest(`${API_V2}/captura-movil/sesiones/${encodeURIComponent(sesionId)}`);
+}
+
+export async function registrarCapturaItems(sesionId, payload) {
+  return apiRequest(`${API_V2}/captura-movil/sesiones/${encodeURIComponent(sesionId)}/capturas`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function registrarReconteoCaptura(sesionId, payload) {
+  return apiRequest(`${API_V2}/captura-movil/sesiones/${encodeURIComponent(sesionId)}/reconteos`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function cerrarSesionCaptura(sesionId, payload) {
+  return apiRequest(`${API_V2}/captura-movil/sesiones/${encodeURIComponent(sesionId)}/cerrar`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function conciliarSesionCapturaM4(sesionId, payload) {
+  return apiRequest(`${API_V2}/captura-movil/sesiones/${encodeURIComponent(sesionId)}/conciliar-m4`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function cancelarSesionCaptura(sesionId, payload) {
+  return apiRequest(`${API_V2}/captura-movil/sesiones/${encodeURIComponent(sesionId)}/cancelar`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+// ============================================
+// INVENTARIOS M6 OLA 2C: EXISTENCIAS SQL-FIRST
+// ============================================
+
+export async function getExistenciasAlmacenes(unidad) {
+  const q = new URLSearchParams({ unidad: String(unidad || '') }).toString();
+  return apiRequest(`${API_V2}/existencias/almacenes?${q}`);
+}
+
+export async function getExistencias(params = {}) {
+  const queryParams = new URLSearchParams();
+  if (params.unidad) queryParams.append('unidad', params.unidad);
+  if (params.almacen_id) queryParams.append('almacen_id', params.almacen_id);
+  if (params.q) queryParams.append('q', params.q);
+  if (params.incluir_cero !== undefined) queryParams.append('incluir_cero', String(Boolean(params.incluir_cero)));
+  if (params.solo_cero) queryParams.append('solo_cero', 'true');
+  if (params.solo_negativas) queryParams.append('solo_negativas', 'true');
+  if (params.limit) queryParams.append('limit', String(params.limit));
+  if (params.offset) queryParams.append('offset', String(params.offset));
+  return apiRequest(`${API_V2}/existencias?${queryParams.toString()}`);
+}
+
+export async function getExistenciasResumen(unidad, almacenId = null) {
+  const queryParams = new URLSearchParams({ unidad: String(unidad || '') });
+  if (almacenId) queryParams.append('almacen_id', almacenId);
+  return apiRequest(`${API_V2}/existencias/resumen?${queryParams.toString()}`);
+}
+
 // Export default para conveniencia
 export default {
   checkHealth,
@@ -375,4 +570,19 @@ export default {
   getResponsabilidadConfiguracion,
   actualizarResponsabilidadConfiguracion,
   calcularResponsabilidad,
+  // Captura Móvil M5-C
+  getCapturaAlmacenes,
+  getCapturaProductos,
+  getCapturaSesiones,
+  crearRecuperarSesionCaptura,
+  getSesionCapturaDetalle,
+  registrarCapturaItems,
+  registrarReconteoCaptura,
+  cerrarSesionCaptura,
+  conciliarSesionCapturaM4,
+  cancelarSesionCaptura,
+  // Existencias M6 Ola 2C
+  getExistenciasAlmacenes,
+  getExistencias,
+  getExistenciasResumen,
 };

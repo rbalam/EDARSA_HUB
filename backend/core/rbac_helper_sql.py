@@ -169,6 +169,13 @@ def has_full_access(user: Dict) -> bool:
     Returns:
         True si el usuario tiene un rol con acceso total (NivelJerarquia >= 80)
     """
+    from collections.abc import Mapping
+
+    if not isinstance(user, Mapping):
+        raise TypeError(
+            f"has_full_access requiere dict de usuario, recibido {type(user).__name__}"
+        )
+
     # Cargar roles dinámicamente desde SQL (cacheado)
     roles_full_access_codes = get_roles_with_full_access()
     roles_full_access_names = get_role_names_with_full_access()

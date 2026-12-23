@@ -192,6 +192,9 @@ class KPIsCanonicosService:
         ``corte_dia_operativo`` aplica la misma semántica a todos los
         consumidores: incluir, excluir o aislar el día operativo vigente.
         """
+        pk_filter = None if unidad_pks is None else {str(p) for p in unidad_pks}
+        if pk_filter is not None and not pk_filter:
+            return []
         filtro_corte = runtime_dia_operativo_actual_predicate(
             "k",
             corte_dia_operativo,
@@ -213,10 +216,9 @@ class KPIsCanonicosService:
             HAVING SUM(CAST(k.tickets_total AS float)) > 0
         """
         rows = execute_sql_query_params(*_conn(), sql, (desde, hasta))
-        pk_filter = {str(p) for p in unidad_pks} if unidad_pks else None
         out = []
         for r in rows:
-            if pk_filter and str(r["unidad_pk"]) not in pk_filter:
+            if pk_filter is not None and str(r["unidad_pk"]) not in pk_filter:
                 continue
             ident = KPIsCanonicosService._identidad(r["unidad_pk"])
             if not ident:
@@ -384,22 +386,24 @@ class KPIsCanonicosService:
         unidad_pks: Optional[Iterable[str]] = None,
     ) -> Dict:
         """Contrato único: acumulado cerrado, día actual y total informativo."""
+        # Fijar el mismo alcance para las tres lecturas, incluso si es un iterador.
+        scope = None if unidad_pks is None else tuple(unidad_pks)
         acumulado = KPIsCanonicosService.resumen_periodo(
             desde,
             hasta,
-            unidad_pks,
+            scope,
             "excluir",
         )
         dia_actual = KPIsCanonicosService.resumen_periodo(
             desde,
             hasta,
-            unidad_pks,
+            scope,
             "solo",
         )
         total = KPIsCanonicosService.resumen_periodo(
             desde,
             hasta,
-            unidad_pks,
+            scope,
             "incluir",
         )
         return {

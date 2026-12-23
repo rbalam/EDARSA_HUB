@@ -392,6 +392,32 @@ class NotificationService:
         return resultado
 
     
+    async def registrar_evento_workflow(
+        self,
+        tipo_evento: str,
+        workflow_id: str,
+        tarea_id: Optional[str],
+        asunto: str,
+        mensaje: str,
+        destinatario: str = "SISTEMA",
+        estado: str = "registrado",
+        metadata: Optional[Dict] = None,
+    ) -> Dict:
+        """Registra en Operativo_Notificaciones_Log eventos de aclaración/auditoría/cierre (no bloqueante)."""
+        await self._registrar_notificacion(
+            tipo_evento=tipo_evento,
+            workflow_id=workflow_id,
+            tarea_id=tarea_id,
+            destinatario=destinatario,
+            canal="sistema",
+            asunto=asunto,
+            estado=estado,
+            error=None,
+            metadata=metadata or {},
+            mensaje=mensaje,
+        )
+        return {"tipo_evento": tipo_evento, "workflow_id": workflow_id, "registrado": True}
+
     async def _registrar_notificacion(
         self,
         tipo_evento: str,
@@ -402,24 +428,27 @@ class NotificationService:
         asunto: str,
         estado: str,
         error: Optional[str],
-        metadata: Dict
+        metadata: Dict,
+        mensaje: Optional[str] = None,
     ):
         """Registra una notificación en el log (FASE B-P2: SQL)."""
         try:
+            dest = str(destinatario or "").strip()
             doc = {
                 "id": str(uuid.uuid4()).upper(),
                 "tipo_evento": tipo_evento,
                 "workflow_id": workflow_id,
                 "tarea_id": tarea_id,
-                "destinatario": destinatario,
+                "destinatario": dest,
+                "destinatario_email": dest if "@" in dest else None,
                 "canal": canal,
                 "asunto": asunto,
+                "mensaje": mensaje or asunto,
                 "estado": estado,
                 "error": error,
                 "metadata": metadata,
-                "fecha_envio": datetime.now(timezone.utc).isoformat()
+                "fecha_envio": datetime.now(timezone.utc),
             }
-            # FASE B-P2: Usar SQL repository en lugar de MongoDB
             self._log_repo.insert_one(doc)
         except Exception as e:
             logger.error(f"Error registrando notificación en log: {e}")
@@ -603,7 +632,7 @@ class NotificationService:
         <div class="task-box">
             <p style="margin: 0 0 10px 0;"><strong>Tipo:</strong> {tipo_tarea}</p>
             <p style="margin: 0 0 10px 0;"><strong>Título:</strong> {titulo}</p>
-            <p style="margin: 0;"><strong>Fecha límite:</strong> {fecha_limite[:10] if fecha_limite else 'No definida'}</p>
+            <p style="margin: 0;"><strong>Fecha límite:</strong> {(fecha_limite.isoformat()[:10] if hasattr(fecha_limite, 'isoformat') else str(fecha_limite)[:10]) if fecha_limite else 'No definida'}</p>
         </div>
         
         <p>Por favor atiende esta tarea de manera urgente para evitar escalamientos adicionales.</p>

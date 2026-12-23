@@ -1,6 +1,14 @@
 from core.config.edarsahub_config import get_edarsahub_sql_config
 
 ODBC_DRIVER_NAME = "ODBC Driver 17 for SQL Server"
+_PYODBC_DRIVERS_CACHE: set[str] | None = None
+
+
+def _get_installed_odbc_drivers(pyodbc_mod) -> set[str]:
+    global _PYODBC_DRIVERS_CACHE
+    if _PYODBC_DRIVERS_CACHE is None:
+        _PYODBC_DRIVERS_CACHE = set(pyodbc_mod.drivers())
+    return _PYODBC_DRIVERS_CACHE
 
 
 def _connect_edarsahub_pymssql(
@@ -49,7 +57,7 @@ def get_edarsahub_connection(profile: str = "default"):
             tds_version="7.0",
         )
 
-    installed_drivers = set(pyodbc.drivers())
+    installed_drivers = _get_installed_odbc_drivers(pyodbc)
 
     if ODBC_DRIVER_NAME not in installed_drivers:
         return _connect_edarsahub_pymssql(
@@ -57,14 +65,20 @@ def get_edarsahub_connection(profile: str = "default"):
             tds_version="7.0",
         )
 
-    return pyodbc.connect(
+    conn = pyodbc.connect(
         f"DRIVER={{{ODBC_DRIVER_NAME}}};"
         f"SERVER={cfg.host},{cfg.port};"
         f"DATABASE={cfg.database};"
         f"UID={cfg.user};"
         f"PWD={cfg.password};"
-        "TrustServerCertificate=yes;Encrypt=no;"
+        "TrustServerCertificate=yes;Encrypt=no;",
+        timeout=15,
     )
+    try:
+        conn.timeout = 30
+    except Exception:
+        pass
+    return conn
 
 
 def get_edarsahub_pymssql_connection(
@@ -161,7 +175,10 @@ def get_external_sql_connection(config: dict):
 
     try:
         import pymssql
+    except ImportError:
+        pymssql = None
 
+    if pymssql is not None:
         return pymssql.connect(
             server=host,
             port=port,
@@ -173,10 +190,10 @@ def get_external_sql_connection(config: dict):
             tds_version=tds_version,
             as_dict=as_dict,
         )
-    except Exception:
-        import pyodbc
 
-        return pyodbc.connect(
+    import pyodbc
+
+    return pyodbc.connect(
             "DRIVER={ODBC Driver 17 for SQL Server};"
             f"SERVER={host},{port};"
             f"DATABASE={database};"

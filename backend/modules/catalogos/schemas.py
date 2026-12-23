@@ -21,8 +21,9 @@ DOMINIOS_CATALOGOS = {
         "descripcion": "Catálogos globales compartidos por todos los módulos",
         "icono": "Globe",
         "catalogos": [
-            {"tabla": "Global_Cat_Empresas", "nombre": "Empresas", "nuevo": True},
-            {"tabla": "RH_Cat_Sucursales", "nombre": "Sucursales", "nuevo": False},
+            {"tabla": "Sistema_Empresas", "nombre": "Empresas", "nuevo": False},
+            {"tabla": "Sistema_Sucursales", "nombre": "Sucursales", "nuevo": False},
+            {"tabla": "RH_Cat_Sucursales", "nombre": "Sucursales RH", "nuevo": False},
             {"tabla": "RH_Cat_Departamentos", "nombre": "Departamentos", "nuevo": False},
             {"tabla": "RH_Cat_Puestos", "nombre": "Puestos", "nuevo": False},
             {"tabla": "Global_Cat_Bancos", "nombre": "Bancos", "nuevo": True},
@@ -79,6 +80,7 @@ DOMINIOS_CATALOGOS = {
         "descripcion": "Catálogos del módulo de Inventarios",
         "icono": "Package",
         "catalogos": [
+            {"tabla": "Inventario_Almacenes", "nombre": "Almacenes", "nuevo": False},
             {"tabla": "Inventario_TipoMovimiento", "nombre": "Tipos de Movimiento", "nuevo": False},
             {"tabla": "Producto_Familias", "nombre": "Familias", "nuevo": False},
             {"tabla": "Producto_SubFamilias", "nombre": "Subfamilias", "nuevo": False},
@@ -108,6 +110,9 @@ DOMINIOS_CATALOGOS = {
             {"tabla": "Finanzas_Cat_CuentasBancarias", "nombre": "Cuentas Bancarias", "nuevo": False},
             {"tabla": "Global_Cat_Bancos", "nombre": "Bancos", "nuevo": False},
             {"tabla": "Global_Cat_FormaPagoSAT", "nombre": "Formas de Pago SAT", "nuevo": False},
+            {"tabla": "Global_Cat_MetodoPagoSAT", "nombre": "Métodos de Pago SAT", "nuevo": True},
+            {"tabla": "Global_Cat_UsoCFDI", "nombre": "Uso de CFDI (SAT)", "nuevo": True},
+            {"tabla": "Global_Cat_RegimenFiscal", "nombre": "Régimen Fiscal (SAT)", "nuevo": True},
             {"tabla": "Finanzas_EstatusPago", "nombre": "Estatus de Pago", "nuevo": False},
             {"tabla": "Finanzas_EstatusCierre", "nombre": "Estatus de Cierre", "nuevo": False},
             {"tabla": "Finanzas_ConfiguracionTPV_Sucursal", "nombre": "Config. TPV por Sucursal", "nuevo": False},
@@ -159,11 +164,25 @@ DOMINIOS_CATALOGOS = {
 # Estructura de cada tabla para generar endpoints dinámicos
 ESTRUCTURA_TABLAS = {
     # === GENERALES ===
-    "Global_Cat_Empresas": {
+    "Sistema_Empresas": {
         "pk": "EmpresaID",
-        "campos": ["EmpresaID", "CodigoEmpresa", "RazonSocial", "NombreComercial", "RFC", "RegimenFiscalID", "Activo", "FechaAlta", "FechaModificacion"],
-        "campos_editables": ["CodigoEmpresa", "RazonSocial", "NombreComercial", "RFC", "RegimenFiscalID", "Activo"],
-        "campo_nombre": "RazonSocial",
+        "campos": ["EmpresaID", "CodigoEmpresa", "NombreEmpresa", "NombreComercial", "RFC", "Activo", "FechaAlta", "FechaModificacion"],
+        "campos_editables": ["CodigoEmpresa", "NombreEmpresa", "NombreComercial", "RFC", "Activo"],
+        "campo_nombre": "NombreEmpresa",
+        "campo_activo": "Activo",
+    },
+    "Sistema_Sucursales": {
+        "pk": "SucursalID",
+        "campos": ["SucursalID", "CodigoSucursal", "NombreSucursal", "EmpresaID", "Activo", "FechaAlta", "FechaModificacion"],
+        "campos_editables": ["CodigoSucursal", "NombreSucursal", "EmpresaID", "Activo"],
+        "campo_nombre": "NombreSucursal",
+        "campo_activo": "Activo",
+    },
+    "Inventario_Almacenes": {
+        "pk": "AlmacenID",
+        "campos": ["AlmacenID", "EmpresaID", "SucursalID", "CodigoAlmacen", "NombreAlmacen", "TipoAlmacen", "PermiteCompras", "PermiteVentas", "Activo", "FechaAlta", "FechaModificacion"],
+        "campos_editables": ["EmpresaID", "SucursalID", "CodigoAlmacen", "NombreAlmacen", "TipoAlmacen", "PermiteCompras", "PermiteVentas", "Activo"],
+        "campo_nombre": "NombreAlmacen",
         "campo_activo": "Activo",
     },
     "RH_Cat_Sucursales": {

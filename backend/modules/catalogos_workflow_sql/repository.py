@@ -44,47 +44,74 @@ class CatalogosWorkflowSQLRepository:
             return [dict(zip(cols, r)) for r in cur.fetchall()]
 
     def upsert_niveles_catalogo(self, catalogo_id, body, current_user):
-        sql_check = """
-        SELECT TOP 1 CatalogoConfigID
-        FROM Sistema_CatalogosConfig
-        WHERE CodigoCatalogo = %s AND TipoConfiguracion = 'NIVELES_APROBACION'
-        """
-        sql_insert = """
-        INSERT INTO Sistema_CatalogosConfig (
-            CodigoCatalogo, NombreCatalogo, Descripcion, TipoConfiguracion,
-            EmpresaID, UnidadNegocioID, SucursalID, ConfigJSON,
-            Activo, CreatedAt, CreatedBy
-        )
-        VALUES (%s, %s, %s, 'NIVELES_APROBACION', %s, %s, %s, %s, 1, GETDATE(), %s)
-        """
-        sql_update = """
-        UPDATE Sistema_CatalogosConfig
-        SET ConfigJSON = %s, UpdatedAt = GETDATE(), UpdatedBy = %s
-        WHERE CatalogoConfigID = %s
-        """
+        """Canonical SQL update: one 1..3-level configuration per existing catalog."""
+        from fastapi import HTTPException
+        import json
+
+        if not isinstance(body, dict):
+            raise HTTPException(status_code=400, detail="Configuración inválida")
+        codigo = str(catalogo_id or "").strip()
+        if not codigo:
+            raise HTTPException(status_code=400, detail="Código de catálogo requerido")
+        try:
+            if "niveles_aprobacion" in body:
+                raw = body["niveles_aprobacion"]
+            else:
+                legacy = body.get("config_json")
+                parsed = json.loads(legacy) if isinstance(legacy, str) else legacy
+                raw = parsed.get("niveles_aprobacion") if isinstance(parsed, dict) else None
+            if isinstance(raw, bool) or str(raw) not in {"1", "2", "3"}:
+                raise ValueError("invalid level")
+            nivel = int(raw)
+        except (ValueError, TypeError, json.JSONDecodeError):
+            raise HTTPException(status_code=400, detail="Niveles de aprobación: seleccione 1, 2 o 3")
+
+        config_json = json.dumps({"niveles_aprobacion": nivel}, separators=(",", ":"))
         with get_sql_connection() as conn:
             cur = conn.cursor()
-            cur.execute(sql_check, (catalogo_id,))
-            row = cur.fetchone()
-            if row:
-                cur.execute(sql_update, (
-                    body.get("config_json"),
-                    current_user.get("email") or str(ensure_sql_user_id(cur, current_user)),
-                    row[0]
-                ))
-            else:
-                cur.execute(sql_insert, (
-                    catalogo_id,
-                    body.get("nombre_catalogo") or catalogo_id,
-                    body.get("descripcion"),
-                    body.get("empresa_id"),
-                    body.get("unidad_negocio_id"),
-                    body.get("sucursal_id"),
-                    body.get("config_json"),
-                    current_user.get("email") or str(ensure_sql_user_id(cur, current_user))
-                ))
-            conn.commit()
-            return 1
+            try:
+                # Do not manufacture orphan catalog codes. Existing SQL catalog is authority.
+                cur.execute("""
+                    SELECT TOP 1 CatalogoConfigID
+                    FROM Sistema_CatalogosConfig
+                    WHERE CodigoCatalogo = %s AND ISNULL(Activo, 1) = 1
+                    ORDER BY CASE WHEN TipoConfiguracion = 'NIVELES_APROBACION' THEN 0 ELSE 1 END, CatalogoConfigID
+                """, (codigo,))
+                row = cur.fetchone()
+                if not row:
+                    raise HTTPException(status_code=404, detail="Catálogo no encontrado")
+                cur.execute("""
+                    SELECT TOP 1 CatalogoConfigID
+                    FROM Sistema_CatalogosConfig
+                    WHERE CodigoCatalogo = %s AND TipoConfiguracion = 'NIVELES_APROBACION'
+                      AND ISNULL(Activo, 1) = 1
+                """, (codigo,))
+                level_row = cur.fetchone()
+                actor = current_user.get("email") or str(ensure_sql_user_id(cur, current_user))
+                if level_row:
+                    cur.execute("""
+                        UPDATE Sistema_CatalogosConfig
+                        SET ConfigJSON = %s, UpdatedAt = GETDATE(), UpdatedBy = %s
+                        WHERE CatalogoConfigID = %s AND ISNULL(Activo, 1) = 1
+                    """, (config_json, actor, level_row[0]))
+                else:
+                    cur.execute("""
+                        INSERT INTO Sistema_CatalogosConfig (
+                            CodigoCatalogo, NombreCatalogo, Descripcion, TipoConfiguracion,
+                            EmpresaID, UnidadNegocioID, SucursalID, ConfigJSON,
+                            Activo, CreatedAt, CreatedBy
+                        )
+                        SELECT TOP 1 CodigoCatalogo, NombreCatalogo, Descripcion,
+                               'NIVELES_APROBACION', EmpresaID, UnidadNegocioID,
+                               SucursalID, %s, 1, GETDATE(), %s
+                        FROM Sistema_CatalogosConfig
+                        WHERE CatalogoConfigID = %s AND ISNULL(Activo, 1) = 1
+                    """, (config_json, actor, row[0]))
+                conn.commit()
+                return 1
+            except Exception:
+                conn.rollback()
+                raise
 
     # =========================================================
     # PERMISOS

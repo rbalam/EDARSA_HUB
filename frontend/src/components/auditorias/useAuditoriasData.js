@@ -19,6 +19,7 @@ export function useAuditoriasData(unidadNegocioPk = '', enabled = true) {
   });
 
   const [historialDias, setHistorialDias] = useState('30');
+  const [error, setError] = useState(null);
 
   const unidadParams = useMemo(() => {
     const value = String(unidadNegocioPk || '').trim();
@@ -39,8 +40,9 @@ export function useAuditoriasData(unidadNegocioPk = '', enabled = true) {
         params: unidadParams,
       });
       setAuditorias(response.data?.items || []);
-    } catch (error) {
-      logger.error('Error fetching auditorias:', error);
+    } catch (err) {
+      logger.error('Error fetching auditorias:', err);
+      setError('No se pudieron cargar las auditorías programadas.');
     }
   }, [enabled, unidadParams]);
 
@@ -94,15 +96,25 @@ export function useAuditoriasData(unidadNegocioPk = '', enabled = true) {
     const init = async () => {
       if (!enabled) {
         clearData();
+        setError(null);
         setLoading(false);
         return;
       }
       setLoading(true);
-      await loadAllData();
+      setError(null);
+      await Promise.all([fetchAuditorias(), fetchKpis()]);
       setLoading(false);
     };
     init();
-  }, [enabled, clearData, loadAllData]);
+  }, [enabled, clearData, fetchAuditorias, fetchKpis]);
+
+  useEffect(() => {
+    if (enabled) fetchCalendario();
+  }, [enabled, fetchCalendario]);
+
+  useEffect(() => {
+    if (enabled) fetchHistorial();
+  }, [enabled, fetchHistorial]);
 
   const handleRefresh = useCallback(async () => {
     if (!enabled) return;
@@ -126,6 +138,7 @@ export function useAuditoriasData(unidadNegocioPk = '', enabled = true) {
   return {
     loading,
     refreshing,
+    error,
     auditorias,
     kpis,
     historial,

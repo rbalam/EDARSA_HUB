@@ -13,6 +13,7 @@ IMPORTANTE:
 """
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import StreamingResponse
 from typing import Optional
 import math
@@ -30,6 +31,7 @@ from modules.costos_margenes.schemas import (
     InsumosProductoResponse,
     InsumoConsolidado,
     SyncStatusResponse,
+    FrescuraProceso,
     ConteoTabla,
     ConteoPorSistema,
     ConteoPorServidor,
@@ -136,6 +138,28 @@ def _verify_costos_margenes_access(
     return permission
 
 
+_ALL_UNITS_SENTINELS = {
+    "",
+    "ALL",
+    "__ALL__",
+    "TODAS",
+    "__TODAS__",
+    "TODOS",
+    "__TODOS__",
+    "TODAS LAS UNIDADES",
+    "*",
+}
+
+
+def _normalize_unit_selector(
+    value: Optional[str],
+) -> Optional[str]:
+    text = str(value or "").strip()
+    if not text or text.upper() in _ALL_UNITS_SENTINELS:
+        return None
+    return text
+
+
 def _resolve_configuracion_efectiva(
     current_user: dict,
     unidad_pk: Optional[str],
@@ -150,6 +174,10 @@ def _resolve_configuracion_efectiva(
     La ausencia de unidad o configuración no inventa defaults.
     """
     if not unidad_pk:
+        return None
+
+    unidad_norm = _normalize_unit_selector(unidad_pk)
+    if not unidad_norm:
         return None
 
     usuario_id = _get_sql_usuario_id(current_user)
@@ -168,7 +196,7 @@ def _resolve_configuracion_efectiva(
 
     try:
         return resolver_configuracion_efectiva(
-            str(unidad_pk),
+            str(unidad_norm),
             usuario_id=usuario_id,
         )
     except ValueError as exc:
@@ -196,6 +224,8 @@ async def _resolve_servidor_filtro(
     Returns: (servidor_id_filtro, servidores_ids_filtro, access_denied, unidad_pk)
     """
     permission = permission or _verify_costos_margenes_access(current_user)
+    unidad = _normalize_unit_selector(unidad)
+    servidor_id = _normalize_unit_selector(servidor_id)
 
     if unidad:
         scope = await resolve_authorized_unidad_scope(
@@ -428,10 +458,20 @@ async def actualizar_configuracion_personal(
         COSTOS_MARGENES_CONFIGURAR,
     )
 
+    unidad_norm = _normalize_unit_selector(unidad)
+    if not unidad_norm:
+        raise HTTPException(
+            status_code=422,
+            detail={
+                "error": "UNIDAD_CANONICA_REQUERIDA",
+                "mensaje": "Debe seleccionar una unidad de negocio específica para configurar preferencias personales",
+            },
+        )
+
     scope = await resolve_authorized_unidad_scope(
         current_user,
         COSTOS_MARGENES_CONFIGURAR,
-        unidad,
+        unidad_norm,
     )
 
     if scope.access_denied or not scope.unidad_pk:
@@ -519,10 +559,19 @@ async def actualizar_configuracion_personal(
             },
         ) from exc
 
-    efectiva = resolver_configuracion_efectiva(
-        str(scope.unidad_pk),
-        usuario_id=usuario_id,
-    )
+    try:
+        efectiva = resolver_configuracion_efectiva(
+            str(scope.unidad_pk),
+            usuario_id=usuario_id,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=409,
+            detail={
+                "error": "CONFIGURACION_EFECTIVA_NO_RESUELTA",
+                "mensaje": str(exc),
+            },
+        ) from exc
 
     return {
         "ok": True,
@@ -578,53 +627,45 @@ async def obtener_resumen(
         )
     
     try:
-        data = get_resumen_costos_margenes(
-            servidor_id=servidor_id_filtro
-        )
-
-        productos_margen_bajo = 0
-
-        if unidad_pk:
-            usuario_id = _get_sql_usuario_id(
-                current_user
+        usuario_id = _get_sql_usuario_id(current_user) if unidad_pk else None
+        if unidad_pk and usuario_id is None:
+            raise HTTPException(
+                status_code=401,
+                detail={
+                    "error": "SQL_USUARIO_NO_RESUELTO",
+                    "mensaje": (
+                        "No existe identidad SQL "
+                        "canonica para resolver margen"
+                    ),
+                },
             )
 
-            if usuario_id is None:
-                raise HTTPException(
-                    status_code=401,
-                    detail={
-                        "error":
-                            "SQL_USUARIO_NO_RESUELTO",
-                        "mensaje": (
-                            "No existe identidad SQL "
-                            "canonica para resolver margen"
-                        ),
-                    },
-                )
-
-            config_efectiva = (
-                _resolve_configuracion_efectiva(
+        def _load_resumen_sync():
+            resumen_data = get_resumen_costos_margenes(
+                servidor_id=servidor_id_filtro
+            )
+            bajos = 0
+            if unidad_pk:
+                config_efectiva = _resolve_configuracion_efectiva(
                     current_user,
                     unidad_pk,
                 )
-            )
-
-            empresa_id_margen = (
-                config_efectiva.get("empresa_id")
-                if config_efectiva
-                else None
-            )
-
-            productos_margen_bajo = (
-                _contar_productos_margen_bajo_canonico(
+                empresa_id_margen = (
+                    config_efectiva.get("empresa_id")
+                    if config_efectiva
+                    else None
+                )
+                bajos = _contar_productos_margen_bajo_canonico(
                     empresa_id=empresa_id_margen,
                     unidad_pk=unidad_pk,
                     servidor_id=servidor_id_filtro,
                     servidores_ids=None,
                     usuario_id=usuario_id,
                 )
-            )
-        
+            return resumen_data, bajos
+
+        data, productos_margen_bajo = await run_in_threadpool(_load_resumen_sync)
+
         return CostosMargenesResumen(
             total_productos=data.get('total_productos', 0),
             productos_con_receta=data.get('productos_con_receta', 0),
@@ -641,7 +682,10 @@ async def obtener_resumen(
             sync_run_id=data.get('sync_run_id'),
             source_type=SourceType.EDARSAHUB_SQL
         )
+    except HTTPException:
+        raise
     except Exception as e:
+        logger.error("[COSTOS_MARGENES_RESUMEN] Error obteniendo resumen: %s", e)
         raise HTTPException(status_code=500, detail=f"Error obteniendo resumen")
 
 
@@ -655,13 +699,14 @@ async def listar_productos(
     servidor_id: Optional[str] = Query(None, description="DEPRECATED: usar 'unidad'"),
     sistema_origen: Optional[str] = Query(None, description="Filtrar por sistema (SOFTRESTAURANT_PRO, MPRO)"),
     familia: Optional[str] = Query(None, description="Filtrar por familia"),
+    familia_exacta: bool = Query(False, description="Coincidencia exacta de familia para agrupación eficiente"),
     subfamilia: Optional[str] = Query(None, description="Filtrar por subfamilia"),
     busqueda: Optional[str] = Query(None, description="Buscar por nombre o código"),
     solo_con_receta: bool = Query(False, description="Solo productos con receta"),
     margen_bajo: bool = Query(False, description="Solo productos con margen bajo"),
     incluir_inactivos: bool = Query(False, description="Incluir productos inactivos/dados de baja"),
     page: int = Query(1, ge=1, description="Página"),
-    page_size: int = Query(50, ge=1, le=200, description="Tamaño de página"),
+    page_size: int = Query(50, ge=1, le=500, description="Tamaño de página"),
     current_user: dict = Depends(get_current_user)
 ):
     """
@@ -696,7 +741,8 @@ async def listar_productos(
         permission,
     )
 
-    config_efectiva = _resolve_configuracion_efectiva(
+    config_efectiva = await run_in_threadpool(
+        _resolve_configuracion_efectiva,
         current_user,
         unidad_pk_filtro,
     )
@@ -711,7 +757,7 @@ async def listar_productos(
             configuracion_efectiva=None,
             source_type=SourceType.EDARSAHUB_SQL,
         )
-    
+
     try:
         usuario_id_margen = _get_sql_usuario_id(
             current_user
@@ -740,6 +786,7 @@ async def listar_productos(
                 servidores_ids=servidores_ids_filtro,
                 sistema_origen=sistema_origen,
                 familia=familia,
+                familia_exacta=familia_exacta,
                 subfamilia=subfamilia,
                 busqueda=busqueda,
                 solo_con_receta=solo_con_receta,
@@ -761,75 +808,79 @@ async def listar_productos(
                 },
             )
 
-        if margen_bajo:
-            _, candidatos_total = _fetch_productos(
-                1,
-                1,
-            )
-
-            productos_data = []
-
-            if candidatos_total > 0:
-                productos_data, _ = _fetch_productos(
+        def _load_productos_sync():
+            if margen_bajo:
+                _, candidatos_total = _fetch_productos(
                     1,
-                    candidatos_total,
+                    1,
                 )
 
-            total = candidatos_total
+                productos_rows = []
 
-        else:
-            productos_data, total = _fetch_productos(
-                page,
-                page_size,
+                if candidatos_total > 0:
+                    productos_rows, _ = _fetch_productos(
+                        1,
+                        candidatos_total,
+                    )
+
+                total_rows = candidatos_total
+
+            else:
+                productos_rows, total_rows = _fetch_productos(
+                    page,
+                    page_size,
+                )
+
+            empresa_id_margen = (
+                empresa_id
+                or (
+                    config_efectiva.get("empresa_id")
+                    if config_efectiva
+                    else None
+                )
             )
 
-        empresa_id_margen = (
-            empresa_id
-            or (
-                config_efectiva.get("empresa_id")
-                if config_efectiva
-                else None
+            _resolver_margen_efectivo_productos(
+                productos_rows,
+                empresa_id=empresa_id_margen,
+                servidor_id=servidor_id_filtro,
+                unidad_pk=unidad_pk_filtro,
+                usuario_id=usuario_id_margen,
             )
-        )
 
-        _resolver_margen_efectivo_productos(
-            productos_data,
-            empresa_id=empresa_id_margen,
-            servidor_id=servidor_id_filtro,
-            unidad_pk=unidad_pk_filtro,
-            usuario_id=usuario_id_margen,
-        )
+            if margen_bajo:
+                filtrados = []
 
-        if margen_bajo:
-            filtrados = []
+                for item in productos_rows:
+                    margen_real = item.get(
+                        "margen_porcentaje"
+                    )
 
-            for item in productos_data:
-                margen_real = item.get(
-                    "margen_porcentaje"
-                )
+                    margen_efectivo = item.get(
+                        "margen_efectivo"
+                    )
 
-                margen_efectivo = item.get(
-                    "margen_efectivo"
-                )
+                    if (
+                        margen_real is not None
+                        and margen_efectivo is not None
+                        and float(margen_real)
+                            < float(margen_efectivo)
+                    ):
+                        filtrados.append(item)
 
-                if (
-                    margen_real is not None
-                    and margen_efectivo is not None
-                    and float(margen_real)
-                        < float(margen_efectivo)
-                ):
-                    filtrados.append(item)
+                total_rows = len(filtrados)
 
-            total = len(filtrados)
+                inicio = (
+                    page - 1
+                ) * page_size
 
-            inicio = (
-                page - 1
-            ) * page_size
+                productos_rows = filtrados[
+                    inicio:
+                    inicio + page_size
+                ]
+            return productos_rows, total_rows
 
-            productos_data = filtrados[
-                inicio:
-                inicio + page_size
-            ]
+        productos_data, total = await run_in_threadpool(_load_productos_sync)
         
         productos = [
             ProductoCostoMargen(
@@ -874,7 +925,10 @@ async def listar_productos(
             configuracion_efectiva=config_efectiva,
             source_type=SourceType.EDARSAHUB_SQL,
         )
+    except HTTPException:
+        raise
     except Exception as e:
+        logger.error("[COSTOS_MARGENES_PRODUCTOS] Error obteniendo productos: %s", e)
         raise HTTPException(status_code=500, detail=f"Error obteniendo productos")
 
 
@@ -949,10 +1003,21 @@ async def obtener_receta_producto(
                 unidad_medida=c['unidad_medida'],
                 costo_unitario=c.get('costo_unitario'),
                 costo_total=c.get('costo_total'),
+                costo_unitario_snapshot=c.get('costo_unitario_snapshot'),
+                costo_total_snapshot=c.get('costo_total_snapshot'),
                 porcentaje_costo_total=c.get('porcentaje_costo_total'),
                 nivel_jerarquico=c.get('nivel_jerarquico', 1),
                 es_elaborado=c.get('es_elaborado', False),
                 rendimiento_elaborado=c.get('rendimiento_elaborado'),
+                metodo_costo=c.get('metodo_costo'),
+                fuente_costo=c.get('fuente_costo'),
+                fecha_actualizacion_costo=c.get('fecha_actualizacion_costo'),
+                fecha_actualizacion_receta=c.get('fecha_actualizacion_receta'),
+                unidad_insumo=c.get('unidad_insumo'),
+                factor_conversion=c.get('factor_conversion'),
+                diferencia_homologacion=bool(c.get('diferencia_homologacion', False)),
+                motivo_homologacion=c.get('motivo_homologacion'),
+                alertas_componente=list(c.get('alertas_componente') or []),
             )
             for c in componentes
         ]
@@ -1055,30 +1120,46 @@ async def obtener_insumos_producto(
 
 @router.get("/sync-status", response_model=SyncStatusResponse)
 async def obtener_sync_status(
+    unidad: Optional[str] = Query(None, description="CANÓNICO: unidad de negocio (codigo o id)"),
+    unidad_negocio_pk: Optional[str] = Query(None, description="DEPRECATED: usar unidad"),
+    server_id: Optional[str] = Query(None, description="DEPRECATED: usar unidad"),
     current_user: dict = Depends(get_current_user)
 ):
     """
-    Obtiene estado de sincronización del módulo.
-    
-    **Fuente**: EDARSAHUB SQL
-    
-    **Permisos requeridos**: comercial.costos_margenes.ver_sync_status
-    
-    **Retorna**:
-    - Último sync_run_id
-    - Fecha última sincronización
-    - Conteos por tabla, sistema y servidor
-    - Estado general (EDARSAHUB_SQL, STALE, SIN_DATOS)
+    Obtiene estado de sincronización con frescura independiente por proceso y
+    aislamiento RBAC por unidad/servidor.
+
+    **Fuente**: EDARSAHUB SQL (NO-LIVE)
     """
-    # FASE 1C-3E: Verificar permisos
-    _verify_costos_margenes_access(current_user)
-    
+    permission = _verify_costos_margenes_access(current_user)
+    servidor_id_filtro, _, access_denied, _ = await _resolve_servidor_filtro(
+        current_user,
+        unidad or unidad_negocio_pk,
+        server_id,
+        permission,
+    )
+    if access_denied:
+        return SyncStatusResponse(
+            estado=SourceType.SIN_DATOS_EDARSAHUB,
+            costo_desactualizado=True,
+            advertencia_frescura="Sin acceso autorizado a la unidad solicitada.",
+        )
+
     try:
-        data = get_sync_status()
-        
+        data = await run_in_threadpool(lambda: get_sync_status(servidor_id=servidor_id_filtro))
+
         return SyncStatusResponse(
             ultimo_sync_run_id=data.get('ultimo_sync_run_id'),
             fecha_ultima_sincronizacion=data.get('fecha_ultima_sincronizacion'),
+            fecha_origen_dato=data.get('fecha_origen_dato'),
+            antiguedad_horas=data.get('antiguedad_horas'),
+            antiguedad_dias=data.get('antiguedad_dias'),
+            costo_desactualizado=bool(data.get('costo_desactualizado', False)),
+            advertencia_frescura=data.get('advertencia_frescura'),
+            servidor_id_filtro=data.get('servidor_id_filtro'),
+            procesos_frescura=[
+                FrescuraProceso(**p) for p in data.get('procesos_frescura', [])
+            ],
             registros_por_tabla=[
                 ConteoTabla(tabla=t['tabla'], registros=t['registros'])
                 for t in data.get('registros_por_tabla', [])
@@ -1101,8 +1182,10 @@ async def obtener_sync_status(
             warnings=data.get('warnings', []),
             estado=SourceType(data.get('estado', 'EDARSAHUB_SQL'))
         )
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error obteniendo sync status")
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(status_code=500, detail="Error obteniendo sync status")
 
 
 # ==================== UNIDADES DE NEGOCIO ====================
@@ -1146,13 +1229,17 @@ async def listar_unidades_negocio(
 async def listar_familias(
     current_user: dict = Depends(get_current_user),
     unidad: Optional[str] = Query(None, description="CANÓNICO: unidad de negocio (codigo o id)"),
-    servidor_id: Optional[str] = Query(None, description="DEPRECATED: usar 'unidad'")
+    servidor_id: Optional[str] = Query(None, description="DEPRECATED: usar 'unidad'"),
+    solo_con_receta: bool = Query(False, description="Solo familias con productos con receta"),
+    busqueda: Optional[str] = Query(None, description="Filtrar por nombre o código de producto"),
+    incluir_inactivos: bool = Query(False, description="Incluir productos inactivos/baja"),
 ):
     """
     Lista las familias de productos disponibles.
     
     **Parámetros**:
     - unidad: Filtrar familias por unidad de negocio (canónico)
+    - solo_con_receta, busqueda, incluir_inactivos: filtros para agrupación eficiente
     
     **Fuente**: EDARSAHUB SQL (NO-LIVE)
     
@@ -1169,12 +1256,16 @@ async def listar_familias(
     )
     if _acc:
         return {"familias": [], "total": 0, "source_type": "EDARSAHUB_SQL"}
-    
+
     try:
-        familias = get_familias_productos(
+        familias = await run_in_threadpool(
+            get_familias_productos,
             servidor_id_filtro,
             servidores_ids_filtro,
-            unidad_negocio_pk=unidad_pk,
+            unidad_pk,
+            solo_con_receta,
+            busqueda,
+            incluir_inactivos,
         )
         return {
             "familias": familias,
@@ -1182,6 +1273,7 @@ async def listar_familias(
             "source_type": "EDARSAHUB_SQL"
         }
     except Exception as e:
+        logger.error("[COSTOS_MARGENES_FAMILIAS] Error obteniendo familias: %s", e)
         raise HTTPException(status_code=500, detail=f"Error obteniendo familias")
 
 
@@ -1212,12 +1304,14 @@ async def listar_subfamilias(
     )
     if _acc:
         return {"subfamilias": [], "total": 0, "source_type": "EDARSAHUB_SQL"}
-    
+
     try:
-        subfamilias = get_subfamilias_productos(
+        subfamilias = await run_in_threadpool(
+            get_subfamilias_productos,
             familia,
             servidor_id_filtro,
-            unidad_negocio_pk=unidad_pk,
+            unidad_pk,
+            _sids,
         )
         return {
             "subfamilias": subfamilias,
@@ -1225,10 +1319,28 @@ async def listar_subfamilias(
             "source_type": "EDARSAHUB_SQL"
         }
     except Exception as e:
+        logger.error("[COSTOS_MARGENES_SUBFAMILIAS] Error obteniendo subfamilias: %s", e)
         raise HTTPException(status_code=500, detail=f"Error obteniendo subfamilias")
 
 
 # ==================== EXPORTACIÓN ====================
+
+COSTOS_MARGENES_EXPORTAR = "comercial.costos_margenes_EXPORTAR"
+_CSV_FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
+
+
+def _sanitize_csv_cell(value):
+    """Previene CSV Formula Injection neutralizando prefijos ejecutables en hojas de cálculo."""
+    if value is None:
+        return ""
+    if isinstance(value, (int, float)):
+        return value
+    text = str(value)
+    stripped = text.lstrip(" ")
+    if stripped and stripped[0] in _CSV_FORMULA_PREFIXES:
+        return "'" + text
+    return text
+
 
 @router.get("/exportar")
 async def exportar_productos_csv(
@@ -1237,29 +1349,21 @@ async def exportar_productos_csv(
     unidad_negocio_pk: Optional[str] = Query(None, description="DEPRECATED: usar unidad"),
     servidor_id: Optional[str] = Query(None, description="DEPRECATED: usar 'unidad'"),
     familia: Optional[str] = Query(None, description="Filtrar por familia"),
+    subfamilia: Optional[str] = Query(None, description="Filtrar por subfamilia"),
+    busqueda: Optional[str] = Query(None, description="Buscar por código o nombre"),
     sistema: Optional[str] = Query(None, description="Filtrar por sistema (SOFTRESTAURANT_PRO, MPRO)"),
-    solo_con_receta: bool = Query(False, description="Solo productos con receta"),
+    solo_con_receta: bool = Query(True, description="Solo productos con receta"),
+    margen_bajo: bool = Query(False, description="Solo productos con margen debajo del efectivo"),
+    incluir_inactivos: bool = Query(False, description="Incluir productos inactivos"),
+    solo_validar_permiso: bool = False,
 ):
     """
-    Exporta productos con costos y márgenes a CSV.
-    
+    Exporta productos con costos y márgenes a CSV (12/12 columnas).
+
     **Fuente**: EDARSAHUB SQL (NO-LIVE)
-    
-    **Permisos requeridos**: comercial.costos_margenes.exportar
-    
-    **FASE 1C-3E**: 
-    - Exportación de solo lectura
-    - No modifica datos
-    - Respeta filtros del usuario
-    - Límite de 10,000 registros por exportación
-    
-    **Formato CSV**:
-    - Codificación UTF-8 con BOM
-    - Separador: coma
-    - Incluye encabezados
+    **Permiso SQL canónico**: comercial.costos_margenes_EXPORTAR (Modulo=comercial.costos_margenes, Accion=EXPORTAR)
     """
-    # FASE 1C-3E: Verificar permisos
-    permission = _verify_costos_margenes_access(current_user)
+    permission = _verify_costos_margenes_access(current_user, COSTOS_MARGENES_EXPORTAR)
     servidor_id_filtro, servidores_ids_filtro, access_denied, unidad_pk_filtro = await _resolve_servidor_filtro(
         current_user,
         unidad or unidad_negocio_pk,
@@ -1274,9 +1378,13 @@ async def exportar_productos_csv(
                 "mensaje": "Use unidad o unidad_negocio_pk para validar alcance RBAC",
             },
         )
-    
+
+    if solo_validar_permiso is True:
+        if not unidad or not unidad_pk_filtro or not servidor_id_filtro:
+            raise HTTPException(status_code=403, detail="Unidad no autorizada para exportación")
+        return {"permitido": True}
+
     try:
-        # Obtener datos (máximo 10,000 para evitar sobrecarga)
         productos, total = get_productos_con_costos(
             unidad_negocio_pk=unidad_pk_filtro,
             servidor_id=servidor_id_filtro,
@@ -1284,47 +1392,58 @@ async def exportar_productos_csv(
             page=1,
             page_size=10000,
             familia=familia,
+            subfamilia=subfamilia,
+            busqueda=busqueda,
             sistema_origen=sistema,
-            solo_con_receta=solo_con_receta
+            solo_con_receta=solo_con_receta,
+            incluir_inactivos=incluir_inactivos,
         )
-        
+
+        if margen_bajo and productos:
+            resueltos = _resolver_margen_efectivo_productos(
+                productos,
+                unidad_pk=unidad_pk_filtro,
+                servidor_id=servidor_id_filtro,
+                current_user=current_user,
+            )
+            productos = [
+                p for p in resueltos
+                if p.get("margen_efectivo") is not None
+                and p.get("margen_porcentaje") is not None
+                and float(p["margen_porcentaje"]) < float(p["margen_efectivo"])
+            ]
+
         if not productos:
             raise HTTPException(
-                status_code=404, 
-                detail="No se encontraron productos con los filtros especificados"
+                status_code=404,
+                detail="No se encontraron productos con los filtros especificados",
             )
-        
-        # Crear archivo CSV en memoria
+
         output = io.StringIO()
-        
-        # Agregar BOM para Excel (UTF-8)
         output.write('\ufeff')
-        
-        # Encabezados
+
         fieldnames = [
-            'Código', 'Nombre', 'Familia', 'SubFamilia', 'Sistema', 
+            'Código', 'Nombre', 'Familia', 'SubFamilia', 'Sistema',
             'Precio Venta', 'Costo Receta', 'Margen Bruto $', 'Margen %',
-            'Tiene Receta', 'Componentes Receta', 'Insumos Directos'
+            'Tiene Receta', 'Componentes Receta', 'Insumos Directos',
         ]
-        
         writer = csv.DictWriter(output, fieldnames=fieldnames)
         writer.writeheader()
-        
-        # Escribir productos
+
         for p in productos:
             writer.writerow({
-                'Código': p.get('codigo', ''),
-                'Nombre': p.get('nombre', ''),
-                'Familia': p.get('familia', ''),
-                'SubFamilia': p.get('subfamilia', ''),
-                'Sistema': p.get('sistema', ''),
-                'Precio Venta': p.get('precio_venta', 0),
-                'Costo Receta': p.get('costo_receta', 0),
-                'Margen Bruto $': p.get('margen_bruto_pesos', 0),
-                'Margen %': p.get('margen_porcentaje', 0),
+                'Código': _sanitize_csv_cell(p.get('codigo', '')),
+                'Nombre': _sanitize_csv_cell(p.get('nombre', '')),
+                'Familia': _sanitize_csv_cell(p.get('familia', '')),
+                'SubFamilia': _sanitize_csv_cell(p.get('subfamilia', '')),
+                'Sistema': _sanitize_csv_cell(p.get('sistema', '')),
+                'Precio Venta': p.get('precio_venta', 0) if p.get('precio_venta') is not None else 0,
+                'Costo Receta': p.get('costo_receta', 0) if p.get('costo_receta') is not None else 0,
+                'Margen Bruto $': p.get('margen_bruto_pesos', 0) if p.get('margen_bruto_pesos') is not None else 0,
+                'Margen %': p.get('margen_porcentaje', 0) if p.get('margen_porcentaje') is not None else 0,
                 'Tiene Receta': 'Sí' if p.get('tiene_receta') else 'No',
-                'Componentes Receta': p.get('total_componentes_receta', 0),
-                'Insumos Directos': p.get('total_insumos_directos', 0),
+                'Componentes Receta': p.get('total_componentes_receta', 0) or 0,
+                'Insumos Directos': p.get('total_insumos_directos', 0) or 0,
             })
         
         # Preparar respuesta

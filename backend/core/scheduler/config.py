@@ -56,6 +56,12 @@ class SchedulerConfig(BaseModel):
         notif_interval = int(os.environ.get("SCHEDULER_NOTIFICATIONS_INTERVAL_SECONDS", "120"))
         notif_enabled = os.environ.get("SCHEDULER_NOTIFICATIONS_ENABLED", "false").lower() == "true"
         
+        # Catalogo Ampliado - alertas documentales
+        catalogo_alertas_interval = int(os.environ.get("SCHEDULER_CATALOGO_AMPLIADO_ALERTAS_INTERVAL_SECONDS", "3600"))
+        catalogo_alertas_enabled = os.environ.get("SCHEDULER_CATALOGO_AMPLIADO_ALERTAS_ENABLED", "true").lower() == "true"
+        if catalogo_alertas_interval < 60:
+            raise ValueError("SCHEDULER_CATALOGO_AMPLIADO_ALERTAS_INTERVAL_SECONDS must be >= 60")
+
         # Auditorías Programadas Job config
         audit_interval = int(os.environ.get("SCHEDULER_AUDITORIAS_INTERVAL_SECONDS", "3600"))  # 1 hora
         audit_enabled = os.environ.get("SCHEDULER_AUDITORIAS_ENABLED", "true").lower() == "true"
@@ -167,6 +173,15 @@ class SchedulerConfig(BaseModel):
                 interval_seconds=notif_interval,
                 batch_size=50,
                 timeout_seconds=180
+            ),
+            "catalogo_ampliado_alertas": JobConfig(
+                job_id="catalogo_ampliado_alertas",
+                job_name="Catalogo Ampliado - Alertas",
+                description="Planifica alertas documentales y materializa tareas canonicas; canales externos permanecen fail-closed",
+                enabled=catalogo_alertas_enabled,
+                interval_seconds=catalogo_alertas_interval,
+                batch_size=50,
+                timeout_seconds=300
             ),
             "auditorias_scheduler": JobConfig(
                 job_id="auditorias_scheduler",
@@ -392,7 +407,74 @@ class SchedulerConfig(BaseModel):
                 max_instances=1,
                 coalesce=True,
                 misfire_grace_time=300
-            )
+            ),
+            # Gate 3A / Macrolote C1: Jobs independientes por entidad con frecuencias/umbrales configurables
+            "sync_recetas_insumos_costos": JobConfig(
+                job_id="sync_recetas_insumos_costos",
+                job_name="SYNC Insumos y Costos (Costos y Margenes)",
+                description="Sincroniza exclusivamente Sync_Productos_Insumos por servidor con lock distribuido y heartbeat.",
+                enabled=os.environ.get("SCHEDULER_SYNC_INSUMOS_COSTOS_ENABLED", "true").lower() == "true",
+                interval_seconds=max(900, int(os.environ.get("SCHEDULER_SYNC_INSUMOS_COSTOS_INTERVAL_SECONDS", "21600"))),
+                timeout_seconds=1200,
+                max_instances=1,
+                coalesce=True,
+                misfire_grace_time=300,
+                freshness_threshold_hours=max(1, int(os.environ.get("COSTOS_STALE_HOURS_INSUMOS_COSTOS", "24"))),
+            ),
+            "sync_recetas_productos_precios": JobConfig(
+                job_id="sync_recetas_productos_precios",
+                job_name="SYNC Productos y Precios (Costos y Margenes)",
+                description="Sincroniza exclusivamente Sync_Productos y Familias por servidor con lock distribuido y heartbeat.",
+                enabled=os.environ.get("SCHEDULER_SYNC_PRODUCTOS_PRECIOS_ENABLED", "true").lower() == "true",
+                interval_seconds=max(1800, int(os.environ.get("SCHEDULER_SYNC_PRODUCTOS_PRECIOS_INTERVAL_SECONDS", "43200"))),
+                timeout_seconds=1200,
+                max_instances=1,
+                coalesce=True,
+                misfire_grace_time=300,
+                freshness_threshold_hours=max(1, int(os.environ.get("COSTOS_STALE_HOURS_PRODUCTOS", "24"))),
+            ),
+            "sync_recetas_estructura": JobConfig(
+                job_id="sync_recetas_estructura",
+                job_name="SYNC Recetas Estructura (Costos y Margenes)",
+                description="Sincroniza exclusivamente Sync_Productos_Recetas por servidor (nocturno configurable).",
+                enabled=os.environ.get("SCHEDULER_SYNC_RECETAS_ESTRUCTURA_ENABLED", "true").lower() == "true",
+                cron_expression=os.environ.get("SCHEDULER_SYNC_RECETAS_ESTRUCTURA_CRON", "0 4 * * *"),
+                interval_seconds=86400,
+                timeout_seconds=1800,
+                max_instances=1,
+                coalesce=True,
+                misfire_grace_time=600,
+                freshness_threshold_hours=max(1, int(os.environ.get("COSTOS_STALE_HOURS_RECETAS", "48"))),
+            ),
+            "sync_recetas_elaborados": JobConfig(
+                job_id="sync_recetas_elaborados",
+                job_name="SYNC Elaborados Subrecetas (Costos y Margenes)",
+                description="Sincroniza exclusivamente Sync_Productos_Elaborados por servidor (nocturno configurable).",
+                enabled=os.environ.get("SCHEDULER_SYNC_ELABORADOS_ENABLED", "true").lower() == "true",
+                cron_expression=os.environ.get("SCHEDULER_SYNC_ELABORADOS_CRON", "20 4 * * *"),
+                interval_seconds=86400,
+                timeout_seconds=1200,
+                max_instances=1,
+                coalesce=True,
+                misfire_grace_time=600,
+                freshness_threshold_hours=max(1, int(os.environ.get("COSTOS_STALE_HOURS_ELABORADOS", "48"))),
+            ),
+            # P0 Autonomous Continuity: reutiliza Scheduler canonico (30 min) sin crear schedulers paralelos
+            "jarvis_worker_continuity_watchdog": JobConfig(
+                job_id="jarvis_worker_continuity_watchdog",
+                job_name="Continuidad Autonoma JARVIS / Worker V4",
+                description=(
+                    "Ejecuta recuperacion persistente, activacion de sucesores autorizados, reconciliacion "
+                    "de handoffs y autocorreccion del Universal Worker V4 sin depender de ChatGPT ni AGY."
+                ),
+                enabled=os.environ.get("SCHEDULER_JARVIS_CONTINUITY_ENABLED", "true").lower() == "true",
+                interval_seconds=max(300, int(os.environ.get("SCHEDULER_JARVIS_CONTINUITY_INTERVAL_SECONDS", "1800"))),
+                batch_size=1,
+                timeout_seconds=300,
+                max_instances=1,
+                coalesce=True,
+                misfire_grace_time=300,
+            ),
         }
         
         return cls(

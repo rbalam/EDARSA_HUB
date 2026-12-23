@@ -25,6 +25,7 @@ from .locks import get_lock_manager
 from .job_logger import get_job_logger
 from .jobs.sla_job import create_sla_job
 from .jobs.notifications_job import create_notifications_job
+from .jobs.catalogo_ampliado_alertas_job import execute_catalogo_ampliado_alertas
 from .jobs.auditorias_job import create_auditorias_job
 from .jobs.pedidos_detector_job import create_pedidos_detector_job
 from .jobs.inventarios_detector_job import create_inventarios_detector_job
@@ -134,8 +135,24 @@ class SchedulerManager:
             self._scheduler: Optional[AsyncIOScheduler] = None
             self._jobs: Dict[str, Any] = {}
             self._running = False
+            self._run_now_semaphores: Dict[int, asyncio.Semaphore] = {}
+            self._max_concurrent_run_now = 2
             SchedulerManager._initialized = True
             logger.info("SchedulerManager inicializado")
+
+    def _get_run_now_semaphore(self) -> asyncio.Semaphore:
+        """Limita concurrencia de ejecuciones manuales/trigger por event loop (MB-P0-02)."""
+        loop_id = id(asyncio.get_running_loop())
+        semaphores = getattr(self, "_run_now_semaphores", None)
+        if semaphores is None:
+            semaphores = {}
+            self._run_now_semaphores = semaphores
+        sem = semaphores.get(loop_id)
+        if sem is None:
+            limit = max(1, int(getattr(self, "_max_concurrent_run_now", 2)))
+            sem = asyncio.Semaphore(limit)
+            semaphores[loop_id] = sem
+        return sem
     
     def _create_scheduler(self) -> AsyncIOScheduler:
         """Crea instancia del scheduler APScheduler."""
@@ -193,6 +210,34 @@ class SchedulerManager:
         
         job = create_notifications_job(self.db, job_config)
         await job.run()
+
+    async def _run_catalogo_ampliado_alertas_job(self):
+        job_config = self.config.jobs.get("catalogo_ampliado_alertas")
+        if not job_config or not job_config.enabled:
+            return
+        lock_manager = get_lock_manager(self.db)
+        lock = lock_manager.get_lock("catalogo_ampliado_alertas")
+        if not await lock.acquire(timeout_seconds=job_config.timeout_seconds):
+            logger.warning("[CATALOGO_AMPLIADO_ALERTAS] ejecucion omitida por lock activo")
+            return
+        job_logger = get_job_logger()
+        log_entry = await job_logger.start_execution("catalogo_ampliado_alertas")
+        try:
+            result = await execute_catalogo_ampliado_alertas(job_config.batch_size)
+            await job_logger.finish_execution(
+                log_entry=log_entry,
+                status="success",
+                processed_count=result.get("processed", 0),
+                success_count=result.get("processed", 0),
+                message=f"planned={result.get('planned', 0)} processed={result.get('processed', 0)}",
+                extra_metadata={"external_delivery_authorized": False},
+            )
+            return result
+        except Exception:
+            await job_logger.finish_execution(log_entry=log_entry, status="failed", error_detail="Error interno del servidor")
+            raise
+        finally:
+            await lock.release()
     
     async def _run_auditorias_job(self):
         """Wrapper async para ejecutar job de auditorías programadas."""
@@ -220,6 +265,23 @@ class SchedulerManager:
         
         job = create_inventarios_detector_job(self.db, job_config)
         await job.run()
+
+    async def retry_inventario_error_by_id(self, record_id: int) -> Dict[str, Any]:
+        """Recuperación administrativa de un único ERROR usando el job canónico."""
+        import os
+
+        if os.environ.get("SCHEDULER_INVENTARIOS_EMAIL_ENABLED", "false").lower() == "true":
+            return {
+                "status": "error",
+                "message": "Desactive SCHEDULER_INVENTARIOS_EMAIL_ENABLED antes del canario de recuperación",
+            }
+
+        job_config = self.config.jobs.get("inventarios_detector")
+        if not job_config or not job_config.enabled:
+            return {"status": "error", "message": "inventarios_detector está deshabilitado"}
+
+        job = create_inventarios_detector_job(self.db, job_config)
+        return await job.retry_error_by_id(record_id)
     
     async def _run_sync_short_comercial_job(self):
         """
@@ -393,16 +455,22 @@ class SchedulerManager:
         finally:
             await lock.release()
     
-    async def _run_sync_compras_job(self):
-        """Wrapper async para sincronización canónica de Compras."""
+    async def _run_sync_compras_job(self) -> Dict[str, Any]:
+        """Wrapper async para sincronización canónica de Compras.
+
+        Devuelve el resultado real del job para que callers externos y
+        diagnósticos no confundan una ejecución bloqueada con éxito.
+        """
         logger.warning("[SYNC_COMPRAS] Ejecución solicitada por scheduler")
         job_config = self.config.jobs.get("sync_compras")
         if not job_config or not job_config.enabled:
             logger.debug("[SYNC_COMPRAS] Deshabilitado por configuración")
-            return
+            return {
+                "status": "DISABLED",
+                "reason": "scheduler_config",
+            }
 
         try:
-            import asyncio
             result = await run_sync_compras_job()
             logger.warning(
                 "[SYNC_COMPRAS] Finalizado: status=%s procesados=%s errores=%s",
@@ -410,8 +478,13 @@ class SchedulerManager:
                 result.get("total_processed"),
                 result.get("total_errors"),
             )
+            return result
         except Exception as e:
             logger.error(f"[SYNC_COMPRAS] Error: {e}")
+            return {
+                "status": "FAILED",
+                "reason": "wrapper_exception",
+            }
 
     async def _run_sync_cxp_facturas_job(self):
         """Wrapper async: sincroniza Cuentas por Pagar hacia dbo.Finanzas_CxP_Sync (canónico)."""
@@ -528,12 +601,28 @@ class SchedulerManager:
             logger.warning("[SYNC_COMERCIAL_V2] No se pudo obtener lock - ya hay una ejecución en progreso")
             return
         
+        # Mantener el lock vivo durante ciclos largos, igual que la ejecución manual.
+        await lock.start_heartbeat_loop(
+            interval_seconds=30,
+            extend_seconds=600,
+        )
+
         job_logger = get_job_logger()
         log_entry = await job_logger.start_execution("sync_comercial_v2")
         
         try:
             logger.info("[SYNC_COMERCIAL_V2] Iniciando sincronización incremental de KPIs comerciales V2")
-            result = await execute_sync_comercial_v2(self.db)
+
+            # El sincronizador realiza I/O POS/SQL sincrono. Si corre directo
+            # dentro del AsyncIOScheduler bloquea el event loop del backend y
+            # puede disparar reinicios antes de completar las cinco unidades.
+            # Ejecutarlo en un thread dedicado mantiene health, scheduler y
+            # heartbeat del lock responsivos durante todo el ciclo.
+            result = await asyncio.to_thread(
+                lambda: asyncio.run(
+                    execute_sync_comercial_v2(isolated_headers=True)
+                )
+            )
             
             # Finalizar log con éxito
             await job_logger.finish_execution(
@@ -543,11 +632,18 @@ class SchedulerManager:
                 ),
                 processed_count=result.get("total_insertados", 0) + result.get("total_actualizados", 0) + result.get("total_omitidos", 0),
                 success_count=result.get("unidades_exitosas", 0),
+                failed_count=(
+                    int(result.get("unidades_fallidas", 0) or 0)
+                    + int(result.get("detalle_producto_fallidos", 0) or 0)
+                ),
                 skipped_count=result.get("total_omitidos", 0),
                 message=f"Unidades: {result.get('unidades_exitosas', 0)}/{result.get('unidades_procesadas', 0)}, "
                         f"Insertados: {result.get('total_insertados', 0)}, "
                         f"Actualizados: {result.get('total_actualizados', 0)}, "
-                        f"Omitidos: {result.get('total_omitidos', 0)}",
+                        f"Omitidos: {result.get('total_omitidos', 0)}, "
+                        f"Detalle OK: {result.get('detalle_producto_exitosos', 0)}, "
+                        f"Detalle fallido: {result.get('detalle_producto_fallidos', 0)}, "
+                        f"Detalle omitido: {result.get('detalle_producto_omitidos', 0)}",
                 extra_metadata={"result_summary": result}
             )
             
@@ -568,11 +664,11 @@ class SchedulerManager:
         finally:
             await lock.release()
     
-    async def _run_sync_comercial_abiertas_v2_job(self):
+    async def _run_sync_comercial_abiertas_v2_job(self) -> Dict[str, Any]:
         """
         Wrapper async para ejecutar sincronización de ventas abiertas Comercial V2.
         P0: Sincronización cada 5 minutos hacia EDARSAHUB.
-        
+
         Unidades:
         - SoftRestaurant: 130° MÉRIDA, CIENFUEGOS, LA ESTELAR
         - MPRO: 130° QRO, ORIGEN
@@ -580,26 +676,33 @@ class SchedulerManager:
         job_config = self.config.jobs.get("sync_comercial_abiertas_v2")
         if not job_config or not job_config.enabled:
             logger.debug("[SYNC_ABIERTAS_V2] Deshabilitado por configuración")
-            return
-        
+            return {"status": "disabled", "job_id": "sync_comercial_abiertas_v2"}
+
         # Obtener lock para evitar ejecución concurrente
         lock_manager = get_lock_manager(self.db)
         lock = lock_manager.get_lock("sync_comercial_abiertas_v2")
         lock_acquired = await lock.acquire(timeout_seconds=300)
-        
+
         if not lock_acquired:
             logger.warning("[SYNC_ABIERTAS_V2] No se pudo obtener lock - ya hay una ejecución en progreso")
-            return
-        
+            return {"status": "skipped_locked", "job_id": "sync_comercial_abiertas_v2"}
+
+        # MB-P0-02: Mantener heartbeat del lock distribuido para impedir solapamiento entre réplicas
+        if hasattr(lock, "start_heartbeat_loop"):
+            await lock.start_heartbeat_loop(
+                interval_seconds=30,
+                extend_seconds=300,
+            )
+
         job_logger = get_job_logger()
         log_entry = await job_logger.start_execution("sync_comercial_abiertas_v2")
-        
+
         try:
             logger.info("[SYNC_ABIERTAS_V2] Iniciando sincronización de ventas abiertas del día")
             result = await asyncio.to_thread(
                 run_sync_comercial_abiertas_v2_manual
             )
-            
+
             processed_count = int(
                 result.get("unidades_procesadas") or 0
             )
@@ -653,6 +756,15 @@ class SchedulerManager:
                 f"total_dia=${result.get('total_estimado_dia', 0):,.2f}, "
                 f"duracion={duracion_segundos:.3f}s"
             )
+            return {
+                "status": "executed" if final_status in {"success", "partial"} else final_status,
+                "execution_status": final_status,
+                "job_id": "sync_comercial_abiertas_v2",
+                "unidades_procesadas": processed_count,
+                "unidades_exitosas": success_count,
+                "unidades_fallidas": failed_count,
+                "duracion_segundos": duracion_segundos,
+            }
         except Exception as e:
             logger.error(f"[SYNC_ABIERTAS_V2] Error: {e}")
             await job_logger.finish_execution(
@@ -660,6 +772,11 @@ class SchedulerManager:
                 status="failed",
                 error_detail="Error interno del servidor"
             )
+            return {
+                "status": "failed",
+                "execution_status": "failed",
+                "job_id": "sync_comercial_abiertas_v2",
+            }
         finally:
             await lock.release()
     
@@ -923,7 +1040,8 @@ class SchedulerManager:
         errores = []
 
         try:
-            series = EconomiaService.listar_series(
+            series = await asyncio.to_thread(
+                EconomiaService.listar_series,
                 activo=True,
                 limite=job_config.batch_size,
             )
@@ -1004,8 +1122,11 @@ class SchedulerManager:
         try:
             logger.info("[INTELIGENCIA_SYNC] Iniciando sincronización de ventas desde POS")
             
-            # Ejecutar el job de sincronización
-            result = job_inteligencia_comercial_sync(dias_atras=1)
+            # Ejecutar el job de sincronización fuera del event loop (MB-P0-02)
+            result = await asyncio.to_thread(
+                job_inteligencia_comercial_sync,
+                dias_atras=1,
+            )
             
             status = "completed" if not result.get("errores") else "partial"
             
@@ -1176,6 +1297,149 @@ class SchedulerManager:
         finally:
             await lock.release()
 
+    async def _run_jarvis_worker_continuity_watchdog_job(self):
+        """Ejecuta ciclo canonico de continuidad autonoma JARVIS/Worker V4 reutilizando Scheduler."""
+        job_config = self.config.jobs.get("jarvis_worker_continuity_watchdog")
+        if not job_config or not job_config.enabled:
+            logger.debug("[JARVIS_WORKER_CONTINUITY] Deshabilitado por configuración")
+            return
+
+        lock_manager = get_lock_manager(self.db)
+        lock = lock_manager.get_lock("jarvis_worker_continuity_watchdog")
+        if not await lock.acquire(timeout_seconds=job_config.timeout_seconds):
+            logger.warning("[JARVIS_WORKER_CONTINUITY] Lock ocupado - ejecución en progreso")
+            return
+
+        job_logger = get_job_logger()
+        log_entry = await job_logger.start_execution("jarvis_worker_continuity_watchdog")
+        try:
+            from tools.mirror_sync.worker_autonomous_continuity import run_autonomous_continuity_cycle
+
+            result = await asyncio.to_thread(
+                run_autonomous_continuity_cycle,
+                trigger_source="scheduler_jarvis_worker_continuity_watchdog",
+                publish_ready_successors=True,
+                reconcile_handoffs=True,
+            )
+            successors_activated = int((result.get("successors") or {}).get("total_successors_activated") or 0)
+            reclaimed = int((result.get("recovery") or {}).get("expired_reservations_reclaimed_count") or 0)
+            healed = int((result.get("self_correction") or {}).get("recoverable_events_handled_count") or 0)
+            await job_logger.finish_execution(
+                log_entry=log_entry,
+                status="success" if result.get("healthy") is True else "failed",
+                processed_count=reclaimed + successors_activated + healed,
+                success_count=reclaimed + successors_activated + healed,
+                message=(
+                    f"Continuidad JARVIS/Worker ciclo #{result.get('cycle_number')}: "
+                    f"healthy={result.get('healthy')}, sucesores={successors_activated}, "
+                    f"reservas_recuperadas={reclaimed}, autocorregidos={healed}"
+                ),
+                extra_metadata={
+                    "at_utc": result.get("at_utc"),
+                    "cycle_number": result.get("cycle_number"),
+                    "independent_of_chat_agents": True,
+                    "production_touched": False,
+                },
+            )
+            logger.info("[JARVIS_WORKER_CONTINUITY] Ciclo #%s completado", result.get("cycle_number"))
+        except Exception as e:
+            logger.error("[JARVIS_WORKER_CONTINUITY] Error: %s", e)
+            await job_logger.finish_execution(
+                log_entry=log_entry,
+                status="failed",
+                error_detail="Error interno del servidor",
+            )
+            raise
+        finally:
+            await lock.release()
+
+    async def _run_sync_recetas_entidad_job(self, job_id: str, **sync_flags):
+        """Ejecuta sincronización independiente por entidad reutilizando DistributedLock, heartbeat y JobLogger."""
+        job_config = self.config.jobs.get(job_id)
+        if not job_config or not job_config.enabled:
+            logger.debug("[%s] Deshabilitado por configuración", job_id.upper())
+            return
+
+        lock_manager = get_lock_manager(self.db)
+        lock = lock_manager.get_lock(job_id)
+        if not await lock.acquire(timeout_seconds=job_config.timeout_seconds):
+            logger.warning("[%s] Lock distribuido ocupado (APScheduler/GitHub Actions) - ejecución omitida", job_id.upper())
+            return
+
+        await lock.start_heartbeat_loop(interval_seconds=max(30, min(120, job_config.timeout_seconds // 6)))
+        job_logger = get_job_logger()
+        log_entry = await job_logger.start_execution(job_id)
+        try:
+            from core.server_registry import _get_servers_from_sql
+            from modules.sync_recetas.sync_recetas import ejecutar_sync_recetas_real
+
+            servers = await asyncio.to_thread(_get_servers_from_sql, True)
+            server_ids = [
+                str(s.get("id"))
+                for s in (servers or [])
+                if s.get("id")
+                and str(s.get("system_type") or "").upper() in ("SOFTRESTAURANT", "SOFTRESTAURANT_PRO", "MPRO", "ENTERPRISE")
+            ]
+            if not server_ids:
+                await job_logger.finish_execution(
+                    log_entry=log_entry,
+                    status="failed",
+                    error_detail="NO_ACTIVE_POS_SERVERS",
+                )
+                return
+
+            result = await asyncio.to_thread(
+                ejecutar_sync_recetas_real,
+                server_ids=server_ids,
+                **sync_flags,
+            )
+            await job_logger.finish_execution(
+                log_entry=log_entry,
+                status="success" if result.success else "failed",
+                processed_count=int(
+                    result.total_productos + result.total_insumos + result.total_lineas_receta + result.total_elaborados
+                ),
+                success_count=int(result.servidores_exitosos),
+                error_count=int(result.servidores_con_error),
+                message=f"sync_run_id={result.sync_run_id} ok={result.servidores_exitosos}/{result.total_servidores}",
+                error_detail=" | ".join(result.errores[:3]) if result.errores else None,
+            )
+        except Exception as e:
+            logger.error("[%s] Error: %s", job_id.upper(), e)
+            await job_logger.finish_execution(
+                log_entry=log_entry,
+                status="failed",
+                error_detail=str(e)[:250],
+            )
+            raise
+        finally:
+            await lock.stop_heartbeat_loop()
+            await lock.release()
+
+    async def _run_sync_recetas_insumos_costos_job(self):
+        return await self._run_sync_recetas_entidad_job(
+            "sync_recetas_insumos_costos",
+            sync_familias=False, sync_productos=False, sync_insumos=True, sync_recetas=False, sync_elaborados=False,
+        )
+
+    async def _run_sync_recetas_productos_precios_job(self):
+        return await self._run_sync_recetas_entidad_job(
+            "sync_recetas_productos_precios",
+            sync_familias=True, sync_productos=True, sync_insumos=False, sync_recetas=False, sync_elaborados=False,
+        )
+
+    async def _run_sync_recetas_estructura_job(self):
+        return await self._run_sync_recetas_entidad_job(
+            "sync_recetas_estructura",
+            sync_familias=False, sync_productos=False, sync_insumos=False, sync_recetas=True, sync_elaborados=False,
+        )
+
+    async def _run_sync_recetas_elaborados_job(self):
+        return await self._run_sync_recetas_entidad_job(
+            "sync_recetas_elaborados",
+            sync_familias=False, sync_productos=False, sync_insumos=False, sync_recetas=False, sync_elaborados=True,
+        )
+
     def register_jobs(self):
         """Registra todos los jobs configurados."""
         if self._scheduler is None:
@@ -1220,6 +1484,21 @@ class SchedulerManager:
             )
             self._jobs["notifications_dispatcher"] = notif_config
             logger.info(f"Job Notificaciones registrado: intervalo={notif_config.interval_seconds}s")
+
+        catalogo_alertas_config = self.config.jobs.get("catalogo_ampliado_alertas")
+        if catalogo_alertas_config and catalogo_alertas_config.enabled:
+            trigger = IntervalTrigger(seconds=catalogo_alertas_config.interval_seconds)
+            self._scheduler.add_job(
+                self._run_catalogo_ampliado_alertas_job,
+                trigger=trigger,
+                id="catalogo_ampliado_alertas",
+                name="Catalogo Ampliado - Alertas",
+                replace_existing=True,
+                max_instances=1,
+                coalesce=True,
+            )
+            self._jobs["catalogo_ampliado_alertas"] = catalogo_alertas_config
+            logger.info(f"Job Catalogo Ampliado Alertas registrado: intervalo={catalogo_alertas_config.interval_seconds}s")
         
         # Job Auditorías Programadas
         audit_config = self.config.jobs.get("auditorias_scheduler")
@@ -1720,35 +1999,110 @@ class SchedulerManager:
                 "Job BOS_DIRECTION_STATUS registrado: intervalo=%ss",
                 bos_direction_config.interval_seconds,
             )
-    
-    async def start(self):
-        """Inicia el scheduler."""
+
+        # Gate 3A / Macrolote C1: Jobs independientes de Costos y Márgenes
+        for _rec_job_id, _rec_fn in (
+            ("sync_recetas_insumos_costos", self._run_sync_recetas_insumos_costos_job),
+            ("sync_recetas_productos_precios", self._run_sync_recetas_productos_precios_job),
+            ("sync_recetas_estructura", self._run_sync_recetas_estructura_job),
+            ("sync_recetas_elaborados", self._run_sync_recetas_elaborados_job),
+        ):
+            _rec_cfg = self.config.jobs.get(_rec_job_id)
+            if _rec_cfg and _rec_cfg.enabled:
+                _rec_trigger = (
+                    CronTrigger.from_crontab(_rec_cfg.cron_expression)
+                    if _rec_cfg.cron_expression
+                    else IntervalTrigger(seconds=_rec_cfg.interval_seconds)
+                )
+                self._scheduler.add_job(
+                    _rec_fn,
+                    trigger=_rec_trigger,
+                    id=_rec_job_id,
+                    name=_rec_cfg.job_name,
+                    replace_existing=True,
+                    max_instances=_rec_cfg.max_instances,
+                    coalesce=_rec_cfg.coalesce,
+                    misfire_grace_time=_rec_cfg.misfire_grace_time,
+                )
+                self._jobs[_rec_job_id] = _rec_cfg
+                logger.info(
+                    "Job %s registrado: cron=%s intervalo=%ss",
+                    _rec_job_id.upper(),
+                    _rec_cfg.cron_expression,
+                    _rec_cfg.interval_seconds,
+                )
+
+        # P0 Autonomous Continuity Watchdog (reutiliza Scheduler canonico cada 30 min)
+        jarvis_cont_cfg = self.config.jobs.get("jarvis_worker_continuity_watchdog")
+        if jarvis_cont_cfg and jarvis_cont_cfg.enabled:
+            self._scheduler.add_job(
+                self._run_jarvis_worker_continuity_watchdog_job,
+                # Keep the same UTC slots across restarts, without replaying missed runs.
+                trigger=IntervalTrigger(
+                    seconds=jarvis_cont_cfg.interval_seconds,
+                    start_date=datetime.fromtimestamp(0, tz=timezone.utc),
+                    timezone=timezone.utc,
+                ),
+                id="jarvis_worker_continuity_watchdog",
+                name=jarvis_cont_cfg.job_name,
+                replace_existing=True,
+                max_instances=jarvis_cont_cfg.max_instances,
+                coalesce=jarvis_cont_cfg.coalesce,
+                misfire_grace_time=jarvis_cont_cfg.misfire_grace_time,
+            )
+            self._jobs["jarvis_worker_continuity_watchdog"] = jarvis_cont_cfg
+            logger.info(
+                "Job JARVIS_WORKER_CONTINUITY_WATCHDOG registrado: intervalo=%ss",
+                jarvis_cont_cfg.interval_seconds,
+            )
+
+    async def start(self, exclude_job_ids=None):
+        """Inicia el scheduler con opcion de excluir owners externos."""
         if not self.config.enabled:
             logger.warning("Scheduler deshabilitado por configuración")
             return
-        
+
         if self._running:
             logger.warning("Scheduler ya está corriendo")
             return
-        
+
         # Asegurar índices
         lock_manager = get_lock_manager(self.db)
         await lock_manager.ensure_indexes()
-        
+
         job_logger = get_job_logger()
         await job_logger.ensure_indexes()
-        
+
         # Limpiar locks expirados
         await lock_manager.cleanup_expired()
-        
-        # Registrar jobs
+
+        # Registrar jobs usando el catalogo canonico existente.
         self.register_jobs()
+
+        excluded = {
+            str(job_id).strip()
+            for job_id in (exclude_job_ids or set())
+            if str(job_id).strip()
+        }
+
+        for job_id in sorted(excluded):
+            if self._scheduler.get_job(job_id) is not None:
+                self._scheduler.remove_job(job_id)
+            self._jobs.pop(job_id, None)
+
+        self._excluded_job_ids = excluded
+
+        if excluded:
+            logger.warning(
+                "Scheduler runtime acotado: jobs con owner externo excluidos=%s",
+                sorted(excluded),
+            )
 
         # Restaurar pausas administrativas persistentes antes de iniciar.
         # Fail-closed: si SQL no puede entregar el estado persistente,
         # el scheduler no debe arrancar ignorando decisiones administrativas.
-        paused_job_ids = (
-            SchedulerPersistentStateRepository.get_paused_job_ids()
+        paused_job_ids = await asyncio.to_thread(
+            lambda: SchedulerPersistentStateRepository.get_paused_job_ids()
         )
 
         registered_job_ids = {
@@ -1823,7 +2177,10 @@ class SchedulerManager:
             "enabled": self.config.enabled,
             "timezone": self.config.timezone,
             "jobs": jobs_status,
-            "jobs_count": len(jobs_status)
+            "jobs_count": len(jobs_status),
+            "excluded_external_owner_jobs": sorted(
+                getattr(self, "_excluded_job_ids", set())
+            ),
         }
     
     def get_job_info(self, job_id: str) -> Optional[Dict]:
@@ -1846,71 +2203,139 @@ class SchedulerManager:
         }
     
     async def run_job_now(self, job_id: str) -> Dict[str, Any]:
-        """Ejecuta un job inmediatamente."""
-        if job_id == "sla_processor":
-            await self._run_sla_job()
-            return {"status": "executed", "job_id": job_id}
-        elif job_id == "notifications_dispatcher":
-            await self._run_notifications_job()
-            return {"status": "executed", "job_id": job_id}
-        elif job_id == "auditorias_scheduler":
-            await self._run_auditorias_job()
-            return {"status": "executed", "job_id": job_id}
-        elif job_id == "pedidos_detector":
-            await self._run_pedidos_detector_job()
-            return {"status": "executed", "job_id": job_id}
-        elif job_id == "inventarios_detector":
-            await self._run_inventarios_detector_job()
-            return {"status": "executed", "job_id": job_id}
-        elif job_id == "sync_short_comercial":
-            await self._run_sync_short_comercial_job()
-            return {"status": "executed", "job_id": job_id}
-        elif job_id == "sync_nightly_comercial":
-            await self._run_sync_nightly_comercial_job()
-            return {"status": "executed", "job_id": job_id}
-        elif job_id == "sync_ingresos_incremental":
-            await self._run_sync_ingresos_incremental_job()
-            return {"status": "executed", "job_id": job_id}
-        elif job_id == "sync_propinas_tpv_incremental":
-            await self._run_sync_propinas_tpv_incremental_job()
-            return {"status": "executed", "job_id": job_id}
-        elif job_id == "sync_compras":
-            await self._run_sync_compras_job()
-            return {"status": "executed", "job_id": job_id}
-        elif job_id == "sync_cxp_facturas":
-            await self._run_sync_cxp_facturas_job()
-            return {"status": "executed", "job_id": job_id}
-        elif job_id == "sync_comercial_v2":
-            await self._run_sync_comercial_v2_job()
-            return {"status": "executed", "job_id": job_id}
-        elif job_id == "sync_comercial_abiertas_v2":
-            await self._run_sync_comercial_abiertas_v2_job()
-            return {"status": "executed", "job_id": job_id}
-        elif job_id == "cava_socios_monthly":
-            await self._run_cava_socios_monthly_job()
-            return {"status": "executed", "job_id": job_id}
-        elif job_id == "crm_sync":
-            await self._run_crm_sync_job()
-            return {"status": "executed", "job_id": job_id}
-        elif job_id == "crm_sla_check":
-            await self._run_crm_sla_check_job()
-            return {"status": "executed", "job_id": job_id}
-        elif job_id == "crm_actividades_vencidas":
-            await self._run_crm_actividades_vencidas_job()
-            return {"status": "executed", "job_id": job_id}
-        elif job_id == "vtiger_sync":
-            await self._run_vtiger_sync_job()
-            return {"status": "executed", "job_id": job_id}
-        elif job_id == "inteligencia_comercial_sync":
-            await self._run_inteligencia_comercial_sync_job()
-            return {"status": "executed", "job_id": job_id}
-        elif job_id == "economia_sync":
-            await self._run_economia_sync_job()
-            return {"status": "executed", "job_id": job_id}
-        elif job_id == "netpay_sync_diario":
-            await self._run_netpay_sync_diario_job()
-            return {"status": "executed", "job_id": job_id}
-        else:
+        """Ejecuta un job inmediatamente con concurrencia acotada y respeto a pausa persistente."""
+        known_jobs = {
+            "sla_processor",
+            "notifications_dispatcher",
+            "catalogo_ampliado_alertas",
+            "auditorias_scheduler",
+            "pedidos_detector",
+            "inventarios_detector",
+            "sync_short_comercial",
+            "sync_nightly_comercial",
+            "sync_ingresos_incremental",
+            "sync_propinas_tpv_incremental",
+            "sync_compras",
+            "sync_cxp_facturas",
+            "sync_comercial_v2",
+            "sync_comercial_abiertas_v2",
+            "cava_socios_monthly",
+            "crm_sync",
+            "crm_sla_check",
+            "crm_actividades_vencidas",
+            "vtiger_sync",
+            "inteligencia_comercial_sync",
+            "economia_sync",
+            "netpay_sync_diario",
+            "jarvis_worker_continuity_watchdog",
+        }
+        if job_id not in known_jobs:
+            return {"status": "error", "message": f"Job desconocido: {job_id}"}
+
+        try:
+            paused_job_ids = await asyncio.to_thread(
+                SchedulerPersistentStateRepository.get_paused_job_ids
+            )
+            if job_id in set(paused_job_ids or ()):
+                logger.warning(
+                    "[SCHEDULER] run_job_now omitido por pausa administrativa persistente: %s",
+                    job_id,
+                )
+                return {"status": "paused", "job_id": job_id}
+        except Exception as pause_err:
+            logger.error(
+                "[SCHEDULER] No se pudo verificar estado de pausa persistente para %s (fail-closed): %s",
+                job_id,
+                pause_err,
+            )
+            return {
+                "status": "error",
+                "job_id": job_id,
+                "message": "SCHEDULER_PAUSE_STATE_UNAVAILABLE",
+            }
+
+        semaphore = self._get_run_now_semaphore()
+        async with semaphore:
+            if job_id == "sla_processor":
+                await self._run_sla_job()
+                return {"status": "executed", "job_id": job_id}
+            elif job_id == "notifications_dispatcher":
+                await self._run_notifications_job()
+                return {"status": "executed", "job_id": job_id}
+            elif job_id == "catalogo_ampliado_alertas":
+                await self._run_catalogo_ampliado_alertas_job()
+                return {"status": "executed", "job_id": job_id}
+            elif job_id == "auditorias_scheduler":
+                await self._run_auditorias_job()
+                return {"status": "executed", "job_id": job_id}
+            elif job_id == "pedidos_detector":
+                await self._run_pedidos_detector_job()
+                return {"status": "executed", "job_id": job_id}
+            elif job_id == "inventarios_detector":
+                await self._run_inventarios_detector_job()
+                return {"status": "executed", "job_id": job_id}
+            elif job_id == "sync_short_comercial":
+                await self._run_sync_short_comercial_job()
+                return {"status": "executed", "job_id": job_id}
+            elif job_id == "sync_nightly_comercial":
+                await self._run_sync_nightly_comercial_job()
+                return {"status": "executed", "job_id": job_id}
+            elif job_id == "sync_ingresos_incremental":
+                await self._run_sync_ingresos_incremental_job()
+                return {"status": "executed", "job_id": job_id}
+            elif job_id == "sync_propinas_tpv_incremental":
+                await self._run_sync_propinas_tpv_incremental_job()
+                return {"status": "executed", "job_id": job_id}
+            elif job_id == "sync_compras":
+                result = await self._run_sync_compras_job()
+                if not isinstance(result, dict):
+                    return {
+                        "status": "error",
+                        "job_id": job_id,
+                        "message": "SYNC_COMPRAS_RESULT_INVALID",
+                    }
+                return {
+                    "job_id": job_id,
+                    **result,
+                }
+            elif job_id == "sync_cxp_facturas":
+                await self._run_sync_cxp_facturas_job()
+                return {"status": "executed", "job_id": job_id}
+            elif job_id == "sync_comercial_v2":
+                await self._run_sync_comercial_v2_job()
+                return {"status": "executed", "job_id": job_id}
+            elif job_id == "sync_comercial_abiertas_v2":
+                result = await self._run_sync_comercial_abiertas_v2_job()
+                if isinstance(result, dict):
+                    return {"job_id": job_id, **result}
+                return {"status": "executed", "job_id": job_id}
+            elif job_id == "cava_socios_monthly":
+                await self._run_cava_socios_monthly_job()
+                return {"status": "executed", "job_id": job_id}
+            elif job_id == "crm_sync":
+                await self._run_crm_sync_job()
+                return {"status": "executed", "job_id": job_id}
+            elif job_id == "crm_sla_check":
+                await self._run_crm_sla_check_job()
+                return {"status": "executed", "job_id": job_id}
+            elif job_id == "crm_actividades_vencidas":
+                await self._run_crm_actividades_vencidas_job()
+                return {"status": "executed", "job_id": job_id}
+            elif job_id == "vtiger_sync":
+                await self._run_vtiger_sync_job()
+                return {"status": "executed", "job_id": job_id}
+            elif job_id == "inteligencia_comercial_sync":
+                await self._run_inteligencia_comercial_sync_job()
+                return {"status": "executed", "job_id": job_id}
+            elif job_id == "economia_sync":
+                await self._run_economia_sync_job()
+                return {"status": "executed", "job_id": job_id}
+            elif job_id == "netpay_sync_diario":
+                await self._run_netpay_sync_diario_job()
+                return {"status": "executed", "job_id": job_id}
+            elif job_id == "jarvis_worker_continuity_watchdog":
+                await self._run_jarvis_worker_continuity_watchdog_job()
+                return {"status": "executed", "job_id": job_id}
             return {"status": "error", "message": f"Job desconocido: {job_id}"}
     
     def pause_job(self, job_id: str) -> bool:
@@ -2034,14 +2459,10 @@ def get_scheduler_manager(db=None) -> SchedulerManager:
     return _scheduler_manager
 
 
-async def start_scheduler(db) -> SchedulerManager:
-    """
-    Inicia el scheduler.
-    
-    Acepta db=None para modo SQL-only.
-    """
+async def start_scheduler(db, exclude_job_ids=None) -> SchedulerManager:
+    """Inicia el scheduler y permite excluir jobs con owner externo."""
     manager = get_scheduler_manager(db)
-    await manager.start()
+    await manager.start(exclude_job_ids=exclude_job_ids)
     return manager
 
 

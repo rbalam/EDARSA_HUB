@@ -18,10 +18,14 @@ def test_bypass_superadmin():
     assert r is True
 
 
-def test_bypass_admin_por_nombre():
-    # role = NombreRol 'Administrador' -> 'ADMINISTRADOR' en BYPASS_ROLES
+def test_admin_no_tiene_bypass_por_nombre(monkeypatch):
+    # P0-3: ADMIN / Administrador ya NO tiene bypass por nombre ni nivel; debe validar en SQL
+    from core import rbac_helper
+    assert "ADMIN" not in BYPASS_ROLES
+    assert "ADMINISTRADOR" not in BYPASS_ROLES
+    monkeypatch.setattr(rbac_helper, "_verificar_sql", lambda uid, perm: False)
     r = asyncio.run(verificar_permiso_rbac({"role": "Administrador", "UsuarioID": 1}, "SISTEMA_USUARIOS_VER"))
-    assert r is True
+    assert r is False
 
 
 def test_sin_usuario_es_false():

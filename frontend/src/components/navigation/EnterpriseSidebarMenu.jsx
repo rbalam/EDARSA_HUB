@@ -45,7 +45,7 @@ import {
   flattenEnterpriseMenu,
   defaultFavoriteMenuIds
 } from "../../config/enterpriseMenuConfig";
-import { fetchMenuFavoritos, saveMenuFavoritos } from "../../services/menuContextService";
+import { useMenuFavorites } from "../../hooks/useMenuFavorites";
 
 const ICONS = {
   Activity,
@@ -177,18 +177,7 @@ function normalizeSqlEnterpriseGroups(sqlMenus = []) {
     .filter(Boolean);
 }
 
-const MENU_FAVORITES_STORAGE_KEY = "edarsahub_menu_favorites";
-
-const cacheMenuFavorites = (rutas) => {
-  try {
-    localStorage.setItem(
-      MENU_FAVORITES_STORAGE_KEY,
-      JSON.stringify(Array.isArray(rutas) ? rutas : [])
-    );
-  } catch {
-    // cache local no disponible
-  }
-};
+// Persistencia ordenada, caché aislada por usuario y recuperación gestionadas por useMenuFavorites.
 
 export default function EnterpriseSidebarMenu({
   user,
@@ -212,36 +201,19 @@ export default function EnterpriseSidebarMenu({
     satelites: true
   });
 
-  const [favoriteIds, setFavoriteIds] = useState(() => {
-    try {
-      const stored = JSON.parse(localStorage.getItem(MENU_FAVORITES_STORAGE_KEY) || "null");
-      return Array.isArray(stored) && stored.length ? stored : defaultFavoriteMenuIds;
-    } catch {
-      return defaultFavoriteMenuIds;
-    }
+  const {
+    favoriteRoutes: favoriteIds,
+    loadStatus: favoritesLoadStatus,
+    saveStatus: favoritesSaveStatus,
+    errorMessage: favoritesErrorMessage,
+    toggleFavorite: toggleFavoriteRouteState,
+    retrySave: retrySaveFavorites,
+    discardPendingChanges: discardPendingFavorites,
+    reloadFavorites,
+  } = useMenuFavorites({
+    user,
+    defaultRoutes: defaultFavoriteMenuIds,
   });
-
-  useEffect(() => {
-    let cancelled = false;
-
-    fetchMenuFavoritos()
-      .then(result => {
-        if (cancelled) return;
-
-        const sqlFavorites = Array.isArray(result?.rutas) ? result.rutas : [];
-        if (result?.has_configuracion || sqlFavorites.length > 0) {
-          setFavoriteIds(sqlFavorites);
-          cacheMenuFavorites(sqlFavorites);
-        }
-      })
-      .catch(err => {
-        console.warn("[MENU_FAVORITES] No se pudieron cargar favoritos SQL:", err?.message || err);
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, []);
 
   const sqlMenusForRender = Array.isArray(sqlMenus) && sqlMenus.length > 0
     ? sqlMenus
@@ -305,7 +277,7 @@ export default function EnterpriseSidebarMenu({
   const toggleGroup = id => {
     setExpanded(prev => ({
       ...prev,
-      [id]: !prev[id]
+      [id]: prev[id] === false
     }));
   };
 
@@ -316,33 +288,14 @@ export default function EnterpriseSidebarMenu({
 
     if (!favoriteKey || item.comingSoon) return;
 
-    setFavoriteIds(prev => {
-      const current = Array.isArray(prev) ? prev : [];
-      const exists = current.includes(favoriteKey) || current.includes(item.id);
-      const next = exists
-        ? current.filter(id => id !== favoriteKey && id !== item.id)
-        : [favoriteKey, ...current].slice(0, 12);
-
-      cacheMenuFavorites(next);
-
-      saveMenuFavoritos(next)
-        .then(result => {
-          const sqlFavorites = Array.isArray(result?.rutas) ? result.rutas : [];
-          if (result?.has_configuracion || sqlFavorites.length > 0 || next.length === 0) {
-            setFavoriteIds(sqlFavorites);
-            cacheMenuFavorites(sqlFavorites);
-          }
-        })
-        .catch(err => {
-          console.warn("[MENU_FAVORITES] No se pudieron guardar favoritos SQL:", err?.message || err);
-        });
-      return next;
+    toggleFavoriteRouteState(favoriteKey, {
+      aliasKeys: item?.id ? [item.id] : [],
     });
   };
 
   const renderItem = (item, compact = false) => {
     const Icon = getIcon(item.icon);
-    const active = currentPath && item.path && currentPath.startsWith(item.path) && !item.comingSoon;
+    const active = currentPath && item.path && (currentPath === item.path || currentPath.startsWith(`${item.path.replace(/\/$/, '')}/`)) && !item.comingSoon;
     const comingSoon = !!item.comingSoon;
     const favoriteKey = getFavoriteKey(item);
     const isFavorite = favoriteIds.includes(favoriteKey) || favoriteIds.includes(item.id);
@@ -367,6 +320,8 @@ export default function EnterpriseSidebarMenu({
           onClick={() => go(item)}
           disabled={comingSoon}
           aria-disabled={comingSoon}
+          aria-label={item.label}
+          aria-current={active ? "page" : undefined}
           className="flex items-start gap-3 flex-1 min-w-0 text-left disabled:cursor-not-allowed"
         >
           <Icon size={compact ? 17 : 20} className="shrink-0 mt-0.5" />
@@ -392,6 +347,7 @@ export default function EnterpriseSidebarMenu({
             data-testid={`menu-favorite-${item.id}`}
             title={isFavorite ? "Quitar de favoritos" : "Agregar a favoritos"}
             aria-label={isFavorite ? "Quitar de favoritos" : "Agregar a favoritos"}
+            aria-pressed={isFavorite}
             className="shrink-0 p-1 rounded-lg text-zinc-600 hover:text-amber-400 hover:bg-white/10 transition-all"
           >
             <Star
@@ -416,6 +372,7 @@ export default function EnterpriseSidebarMenu({
               onClick={() => toggleGroup(group.id)}
               className="w-full h-11 flex items-center justify-center rounded-xl text-zinc-400 hover:bg-white/8 hover:text-white"
               title={group.label}
+              aria-label={group.label}
             >
               <Icon size={22} />
             </button>
@@ -436,10 +393,15 @@ export default function EnterpriseSidebarMenu({
           value={query}
           onChange={e => setQuery(e.target.value)}
           placeholder="Buscar módulo o tablero..."
+          aria-label="Buscar módulo o tablero"
           data-testid="enterprise-menu-search"
           className="w-full bg-zinc-900/80 border border-white/10 rounded-xl py-2.5 pl-10 pr-3 text-sm text-white placeholder:text-zinc-500 outline-none focus:border-amber-500/60 transition-all"
         />
       </div>
+
+      {query.trim() && searchResults.length === 0 && (
+        <p role="status" className="px-5 py-3 text-sm text-zinc-400">No se encontraron menús.</p>
+      )}
 
       {searchResults.length > 0 && (
         <div className="px-3 space-y-1">
@@ -450,11 +412,80 @@ export default function EnterpriseSidebarMenu({
         </div>
       )}
 
-      {!query && favorites.length > 0 && (
+      {!query && (favorites.length > 0 || favoritesSaveStatus !== "idle" || favoritesLoadStatus === "error") && (
         <div className="px-3 space-y-1">
-          <p className="px-2 text-[10px] font-semibold uppercase tracking-wide text-zinc-500">
-            Favoritos
-          </p>
+          <div className="flex items-center justify-between gap-2 px-2">
+            <p className="text-[10px] font-semibold uppercase tracking-wide text-zinc-500">
+              Favoritos
+            </p>
+            {favoritesSaveStatus === "saving" && (
+              <span
+                role="status"
+                aria-live="polite"
+                data-testid="favorites-sync-status"
+                data-sync-state="saving"
+                className="text-[10px] font-medium text-amber-400"
+              >
+                Guardando...
+              </span>
+            )}
+            {favoritesSaveStatus === "saved" && (
+              <span
+                role="status"
+                aria-live="polite"
+                data-testid="favorites-sync-status"
+                data-sync-state="saved"
+                className="text-[10px] font-medium text-emerald-400"
+              >
+                Guardado
+              </span>
+            )}
+          </div>
+          {favoritesSaveStatus === "error" && (
+            <div
+              role="alert"
+              data-testid="favorites-sync-status"
+              data-sync-state="error"
+              className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-2 text-[11px] text-amber-200"
+            >
+              <p>{favoritesErrorMessage || "No se pudieron guardar los favoritos."}</p>
+              <div className="mt-1.5 flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={retrySaveFavorites}
+                  data-testid="favorites-retry-save"
+                  className="rounded bg-amber-500/20 px-2 py-0.5 text-[10px] font-semibold text-amber-100 hover:bg-amber-500/30"
+                >
+                  Reintentar
+                </button>
+                <button
+                  type="button"
+                  onClick={discardPendingFavorites}
+                  data-testid="favorites-discard-pending"
+                  className="rounded px-2 py-0.5 text-[10px] text-zinc-300 hover:bg-white/10"
+                >
+                  Restaurar
+                </button>
+              </div>
+            </div>
+          )}
+          {favoritesSaveStatus !== "error" && favoritesLoadStatus === "error" && (
+            <div
+              role="alert"
+              data-testid="favorites-load-error"
+              className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-2 text-[11px] text-amber-200"
+            >
+              <p>{favoritesErrorMessage || "No se pudieron cargar los favoritos."}</p>
+              <button
+                type="button"
+                onClick={reloadFavorites}
+                data-testid="favorites-retry-load"
+                className="mt-1.5 rounded bg-amber-500/20 px-2 py-0.5 text-[10px] font-semibold text-amber-100 hover:bg-amber-500/30"
+              >
+                Reintentar
+              </button>
+            </div>
+          )}
           {favorites.map(item => renderItem(item, true))}
         </div>
       )}
@@ -470,6 +501,7 @@ export default function EnterpriseSidebarMenu({
               type="button"
               onClick={() => toggleGroup(group.id)}
               className="w-full flex items-center gap-2 px-2 py-2 text-left text-xs font-semibold uppercase tracking-wide text-zinc-500 hover:text-zinc-300 transition-all"
+              aria-expanded={isExpanded}
               data-testid={`menu-group-${group.id}`}
             >
               <Icon size={16} className="shrink-0" />

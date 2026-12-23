@@ -131,15 +131,15 @@ def listar_reglas(
         SubfamiliaCodigo as subfamilia_codigo,
         ProductoClave as producto_clave,
         ProductoID as producto_id,
-        EmpresaID as EmpresaID,
-        SucursalID as SucursalID,
-        CAST(ServerID AS NVARCHAR(36)) as ServerID,
+        EmpresaID as empresa_id,
+        SucursalID as sucursal_id,
+        CAST(ServerID AS NVARCHAR(36)) as server_id,
         MargenPorcentajeEsperado as margen_esperado,
         CostoMaximoPorcentaje as costo_maximo,
         UtilidadMinimaPorcentaje as utilidad_minima,
         SeveridadBase as severidad_base,
-        Descripcion as Descripcion,
-        Activo as Activo,
+        Descripcion as descripcion,
+        Activo as activo,
         FechaInicioVigencia as fecha_inicio,
         FechaFinVigencia as fecha_fin,
         FechaCreacion as fecha_creacion,
@@ -231,15 +231,15 @@ def obtener_regla_por_id(regla_id: str) -> Optional[Dict]:
         SubfamiliaCodigo as subfamilia_codigo,
         ProductoClave as producto_clave,
         ProductoID as producto_id,
-        EmpresaID as EmpresaID,
-        SucursalID as SucursalID,
-        CAST(ServerID AS NVARCHAR(36)) as ServerID,
+        EmpresaID as empresa_id,
+        SucursalID as sucursal_id,
+        CAST(ServerID AS NVARCHAR(36)) as server_id,
         MargenPorcentajeEsperado as margen_esperado,
         CostoMaximoPorcentaje as costo_maximo,
         UtilidadMinimaPorcentaje as utilidad_minima,
         SeveridadBase as severidad_base,
-        Descripcion as Descripcion,
-        Activo as Activo,
+        Descripcion as descripcion,
+        Activo as activo,
         FechaInicioVigencia as fecha_inicio,
         FechaFinVigencia as fecha_fin,
         FechaCreacion as fecha_creacion,
@@ -878,15 +878,15 @@ def obtener_umbrales_severidad() -> List[Dict]:
     query = """
     SELECT
         CAST(UmbralID AS NVARCHAR(36)) as umbral_id,
-        Severidad as Severidad,
+        Severidad as severidad,
         PuntosDesde as puntos_desde,
         PuntosHasta as puntos_hasta,
         IncluirUtilidadNegativa as incluir_utilidad_negativa,
         IncluirCostoMayorPrecio as incluir_costo_mayor_precio,
-        Descripcion as Descripcion,
+        Descripcion as descripcion,
         ColorHex as color,
-        Activo as Activo,
-        Orden as Orden
+        Activo as activo,
+        Orden as orden
     FROM Comercial_AlertasUmbralesSeveridad
     WHERE Activo = 1
     ORDER BY Orden
@@ -948,16 +948,30 @@ def determinar_severidad(diferencia_puntos: float, utilidad_negativa: bool = Fal
 # ESTADÍSTICAS Y CONTEOS
 # =============================================================================
 
-def obtener_estadisticas_reglas() -> Dict:
+def obtener_estadisticas_reglas(
+    empresa_id: Optional[int] = None,
+    sucursal_id: Optional[int] = None,
+    server_id: Optional[str] = None,
+) -> Dict:
     """
-    Obtiene estadísticas generales de las reglas configuradas.
-
-    Returns:
-        Dict con estadísticas
+    Obtiene estadísticas de las reglas configuradas respetando aislamiento de alcance.
     """
     conn = _get_conn()
 
-    query = """
+    where_clauses = ["1=1"]
+    params: List[Any] = []
+    if empresa_id is not None:
+        where_clauses.append("(EmpresaID IS NULL OR EmpresaID = %s)")
+        params.append(int(empresa_id))
+    if sucursal_id is not None:
+        where_clauses.append("(SucursalID IS NULL OR SucursalID = %s)")
+        params.append(int(sucursal_id))
+    if server_id:
+        where_clauses.append("(ServerID IS NULL OR ServerID = CAST(%s AS UNIQUEIDENTIFIER))")
+        params.append(str(server_id))
+    where_sql = " AND ".join(where_clauses)
+
+    query = f"""
     SELECT
         COUNT(*) as total_reglas,
         SUM(CASE WHEN Activo = 1 THEN 1 ELSE 0 END) as reglas_activas,
@@ -967,9 +981,10 @@ def obtener_estadisticas_reglas() -> Dict:
         SUM(CASE WHEN NivelAplicacion = 'PRODUCTO' AND Activo = 1 THEN 1 ELSE 0 END) as reglas_producto,
         AVG(CASE WHEN Activo = 1 THEN MargenPorcentajeEsperado ELSE NULL END) as margen_promedio
     FROM Comercial_AlertasMargenReglas
+    WHERE {where_sql}
     """
 
-    rows = execute_sql_query(*conn, query)
+    rows = execute_sql_query_params(*conn, query, tuple(params))
 
     if not rows:
         return {

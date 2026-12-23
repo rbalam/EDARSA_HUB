@@ -276,8 +276,8 @@ def run_validation() -> Tuple[int, int, List[str]]:
             errors.append("CRÍTICO: API_LOCAL aparece en sync_sales pero NO debe (no tiene query_ventas)")
         
         # Mostrar detalle
-        for sys in sync_systems:
-            print(f"         | {sys['codigo_sistema']}: {sys.get('sync_capabilities', [])}")
+        for sistema in sync_systems:
+            print(f"         | {sistema['codigo_sistema']}: {sistema.get('sync_capabilities', [])}")
             
     except Exception as e:
         print_result("Sistemas sync ventas", False, str(e))

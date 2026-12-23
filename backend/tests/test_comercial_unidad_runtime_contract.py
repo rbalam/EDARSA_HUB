@@ -201,3 +201,136 @@ def test_validation_020_bloquea_historicos_antes_del_reporte():
         assert f"{ratio} IS NULL" in block["condition"]
         assert f"ISNULL({denominator}, 0) > 0" in block["condition"]
         assert "ABS(" in block["condition"]
+
+
+def _dashboard_aislado():
+    """Ejecuta el contrato de la ruta sin inicializar conexiones de aplicación."""
+    from datetime import date, datetime, timedelta
+    from time import perf_counter
+
+    fecha = date(2026, 7, 17)
+    servicio = Mock()
+    servicio.resumen_periodo_desglosado.return_value = {
+        "acumulado_cerrado": {},
+        "dia_actual": {"atomos": {"dias": 1, "ventas": 300, "pax": 3, "cheques": 2}},
+        "total_incluyendo_dia": {"atomos": {"ventas": 300}},
+    }
+    servicio.resumen_periodo.return_value = {"atomos": {"ventas": 240}}
+    scope = _load_functions(
+        INTEL,
+        ["get_dashboard_data", "_dashboard_sincrono", "_fecha_fin_exclusiva",
+         "_resumen_periodo_canonico_portal", "_desglose_periodo_canonico_portal",
+         "_unidad_pks_canonicas_portal", "_unidad_pk_filtro", "_periodo_rango",
+         "_normalizar_resumen_kpi_portal", "_kpi_float", "_kpi_int", "_kpi_num",
+         "_trend_pct", "_ventas_por_unidad_desde_resumen", "_label_rango_personalizado"],
+        {"asyncio": asyncio, "perf_counter": perf_counter, "logger": Mock(),
+         "datetime": datetime, "timedelta": timedelta, "date": date,
+         "KPIsCanonicosService": servicio, "_DETALLE_TABLA": "detalle",
+         "_MESES_ES": [""] * 13,
+         "normalizar_unidad": Mock(return_value=CODIGO),
+         "_resolver_unidad_pk_runtime": Mock(return_value=UUID),
+         "_ultimo_dia_con_kpis": Mock(return_value=fecha)},
+    )
+    for parte in ("detalle_total", "horario", "top_productos", "casas", "familias", "clasificacion_nested"):
+        scope["_real_" + parte] = Mock(return_value=15.0 if parte == "detalle_total" else [])
+    return scope
+
+
+def test_dashboard_dia_unidad_conserva_operacion_y_evita_detalle_vacio():
+    import threading
+
+    scope = _dashboard_aislado()
+    hilos = []
+    ancla = scope["_ultimo_dia_con_kpis"]
+
+    def registrar_hilo(*args):
+        hilos.append(threading.get_ident())
+        return ancla.return_value
+
+    ancla.side_effect = registrar_hilo
+    resultado = asyncio.run(scope["get_dashboard_data"](UUID, "dia", None, None))
+    ancla.assert_called_once_with(CODIGO, "dia")
+    assert hilos[0] != threading.get_ident()
+    kpi = scope["KPIsCanonicosService"]
+    kpi.resumen_periodo_desglosado.assert_called_once_with("2026-07-17", "2026-07-18", [UUID])
+    kpi.resumen_periodo.assert_called_once_with(
+        "2026-07-16", "2026-07-17", [UUID], corte_dia_operativo="excluir"
+    )
+    assert resultado["ventas_dia_actual"]["kpis"]["ventas_totales"] == 300
+    assert resultado["ventas_dia_actual"]["kpis"]["pax_total"] == 3
+    assert resultado["ventas_dia_actual"]["kpis"]["cheques_total"] == 2
+    assert resultado["kpis"]["ventas_totales"] == 0
+    for nombre, lector in scope.items():
+        if nombre.startswith("_real_"):
+            lector.assert_not_called()
+
+
+def test_dashboard_rango_cerrado_recupera_detalle_sin_consultar_tendencias():
+    scope = _dashboard_aislado()
+    kpi = scope["KPIsCanonicosService"]
+    kpi.resumen_periodo_desglosado.return_value["dia_actual"] = {}
+    resultado = asyncio.run(scope["get_dashboard_data"]("todas", None, "2026-07-10", "2026-07-16"))
+    kpi.resumen_periodo_desglosado.assert_called_once_with("2026-07-10", "2026-07-17", None)
+    kpi.resumen_periodo.assert_not_called()
+    scope["_ultimo_dia_con_kpis"].assert_not_called()
+    scope["_real_horario"].assert_called_once_with(None, "2026-07-10", "2026-07-16")
+    assert resultado["_detalle_total"] == 15.0
+
+
+def test_dashboard_unidad_invalida_no_devuelve_consolidado():
+    scope = _dashboard_aislado()
+    scope["normalizar_unidad"].return_value = None
+    try:
+        asyncio.run(scope["get_dashboard_data"]("invalida", "dia", None, None))
+    except HTTPException as exc:
+        assert exc.status_code == 400
+    else:
+        raise AssertionError("Se esperaba rechazo de la unidad")
+    scope["_ultimo_dia_con_kpis"].assert_not_called()
+
+    scope["normalizar_unidad"].return_value = "invalida"
+    scope["_resolver_unidad_pk_runtime"].return_value = None
+    try:
+        asyncio.run(scope["get_dashboard_data"]("invalida", "dia", None, None))
+    except HTTPException as exc:
+        assert exc.status_code == 400
+    else:
+        raise AssertionError("Se esperaba rechazo de la unidad sin PK")
+    scope["KPIsCanonicosService"].resumen_periodo_desglosado.assert_not_called()
+    scope["_real_horario"].assert_not_called()
+
+
+def test_dashboard_mes_compara_solo_cerrado_y_conserva_detalle_hasta_ayer():
+    scope = _dashboard_aislado()
+    desglose = scope["KPIsCanonicosService"].resumen_periodo_desglosado.return_value
+    desglose["acumulado_cerrado"] = {"atomos": {"ventas": 360}}
+    resultado = asyncio.run(scope["get_dashboard_data"](UUID, "mes", None, None))
+    assert resultado["kpis_trends"]["ventas_totales"] == 50
+    scope["_real_horario"].assert_called_once_with(CODIGO, "2026-07-01", "2026-07-16")
+
+
+def test_dashboard_no_consulta_rangos_invalidos():
+    scope = _dashboard_aislado()
+    for inicio in ("2026-07-18", "2026-07-15texto"):
+        try:
+            asyncio.run(scope["get_dashboard_data"](UUID, None, inicio, "2026-07-17"))
+        except HTTPException as exc:
+            assert exc.status_code == 400
+        else:
+            raise AssertionError("Se esperaba rechazo del rango inválido")
+    scope["KPIsCanonicosService"].resumen_periodo_desglosado.assert_not_called()
+    scope["_real_horario"].assert_not_called()
+
+
+def test_dashboard_falla_de_fuente_no_publica_ceros_ni_excepciones_internas():
+    for fallo, estado in [(HTTPException(503, "Fuente no disponible"), 503),
+                          (ValueError("mensaje interno"), 500)]:
+        scope = _dashboard_aislado()
+        scope["KPIsCanonicosService"].resumen_periodo_desglosado.side_effect = fallo
+        try:
+            asyncio.run(scope["get_dashboard_data"](UUID, "dia", None, None))
+        except HTTPException as exc:
+            assert exc.status_code == estado
+            assert "mensaje interno" not in str(exc.detail)
+        else:
+            raise AssertionError("Una falla debe interrumpir el cálculo")

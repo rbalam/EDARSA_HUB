@@ -30,6 +30,8 @@ def _install_scope_mocks(
     branch_count=0,
     server_allowed=False,
     branch_allowed=False,
+    is_superadmin=False,
+    empresa_allowed=False,
 ):
     monkeypatch.setattr(
         RBACSQLService,
@@ -66,6 +68,18 @@ def _install_scope_mocks(
                 branch_allowed
             )
         ),
+    )
+
+    monkeypatch.setattr(
+        RBACSQLService,
+        "_has_superadmin_role",
+        staticmethod(lambda usuario_id: is_superadmin),
+    )
+
+    monkeypatch.setattr(
+        RBACSQLService,
+        "can_access_empresa",
+        staticmethod(lambda usuario_id, empresa_id: empresa_allowed),
     )
 
 
@@ -121,7 +135,7 @@ def test_missing_permission_fails_closed(monkeypatch):
     )
 
 
-def test_unrestricted_without_assignments_allows_canonical_unit(
+def test_unrestricted_without_assignments_denies_non_superadmin_and_allows_superadmin(
     monkeypatch,
 ):
     _install_scope_mocks(
@@ -130,6 +144,23 @@ def test_unrestricted_without_assignments_allows_canonical_unit(
             "permitido": True,
             "restriccion_sucursal": False,
         },
+        is_superadmin=False,
+        empresa_allowed=False,
+    )
+
+    assert not RBACSQLService.can_access_unit_metadata(
+        17,
+        "COMPRAS_FACT_VER",
+        _metadata(),
+    )
+
+    _install_scope_mocks(
+        monkeypatch,
+        permission={
+            "permitido": True,
+            "restriccion_sucursal": False,
+        },
+        is_superadmin=True,
     )
 
     assert RBACSQLService.can_access_unit_metadata(

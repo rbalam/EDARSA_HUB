@@ -1,50 +1,21 @@
-import { getToken } from "../lib/api";
+import api from "../lib/api";
 
-const API_URL = process.env.REACT_APP_BACKEND_URL;
-
-function getAuthHeaders() {
-  // FUENTE ÚNICA del token: getToken() de lib/api.js (sessionStorage
-  // 'edarsa_memory_token' / memoria). Antes leía la llave 'token' (inexistente),
-  // por lo que access-context viajaba SIN Bearer → 403 y forzaba logout al navegar.
-  const token = getToken();
-  return {
-    "Content-Type": "application/json",
-    ...(token ? { Authorization: `Bearer ${token}` } : {}),
-  };
-}
-
+// MB-P0-06: Usar cliente HTTP canónico `api` (axios) en lugar de solicitudes crudas.
+// Garantiza propagación de `error.response.status` (impidiendo que 401/403 reales
+// se clasifiquen como transitorios fail-open), envío de cookies/Bearer y refresh
+// coordinado sin romper URLs relativas.
 export async function fetchAccessContext(unidadNegocioId = null) {
-  const url = new URL(`${API_URL}/api/auth/access-context`);
+  const params = {};
   if (unidadNegocioId) {
-    url.searchParams.set("unidad_negocio_id", unidadNegocioId);
+    params.unidad_negocio_id = unidadNegocioId;
   }
-
-  const res = await fetch(url.toString(), {
-    method: "GET",
-    credentials: "include",
-    headers: getAuthHeaders(),
-  });
-
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
-    throw new Error(err.detail || "Error obteniendo contexto de acceso");
-  }
-
-  return res.json();
+  const response = await api.get("/auth/access-context", { params });
+  return response.data;
 }
 
 export async function selectAccessUnit(unidadNegocioId) {
-  const res = await fetch(`${API_URL}/api/auth/access-context/select-unit`, {
-    method: "POST",
-    credentials: "include",
-    headers: getAuthHeaders(),
-    body: JSON.stringify({ unidad_negocio_id: unidadNegocioId }),
+  const response = await api.post("/auth/access-context/select-unit", {
+    unidad_negocio_id: unidadNegocioId,
   });
-
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
-    throw new Error(err.detail || "Error seleccionando unidad");
-  }
-
-  return res.json();
+  return response.data;
 }

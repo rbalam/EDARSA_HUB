@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import api from '@/lib/api';
+import CavaNavHeader from './CavaNavHeader';
 import {
   Table,
   TableBody,
@@ -57,6 +58,16 @@ const TIPOS_MEMBRESIA = [
 ];
 
 function SociosListContent() {
+  const getEstatusColor = (estatus) => {
+    const colors = {
+      'ACTIVO': 'text-green-700 bg-green-100',
+      'INACTIVO': 'text-gray-600 bg-gray-100',
+      'VENCIDO': 'text-red-600 bg-red-100',
+      'PENDIENTE': 'text-yellow-600 bg-yellow-100',
+      'SUSPENDIDO': 'text-orange-600 bg-orange-100'
+    };
+    return colors[estatus] || 'text-gray-600 bg-gray-100';
+  };
   const navigate = useNavigate();
   const { selected, loading: filtersLoading } = useCorporateFilters();
   const { context, loading: contextLoading, error: contextError } = useAccessContext();
@@ -302,6 +313,7 @@ function SociosListContent() {
                     <TableHead>Socio</TableHead>
                     <TableHead>Contacto</TableHead>
                     <TableHead>Membresía</TableHead>
+                    <TableHead>Identidad BOS</TableHead>
                     <TableHead className="text-center">Botellas</TableHead>
                     <TableHead>Vencimiento</TableHead>
                     <TableHead>Estatus</TableHead>
@@ -337,6 +349,11 @@ function SociosListContent() {
                       </TableCell>
                       <TableCell>
                         <span className="text-sm font-medium">{socio.tipo_membresia}</span>
+                      </TableCell>
+                      <TableCell>
+                        <span className={`inline-flex rounded-full px-2 py-1 text-xs font-medium ${socio.persona_id ? 'bg-green-100 text-green-800' : 'bg-amber-100 text-amber-800'}`}>
+                          {socio.persona_id ? 'Vinculada' : 'Pendiente'}
+                        </span>
                       </TableCell>
                       <TableCell className="text-center">
                         <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-blue-100 text-blue-700 text-xs font-medium">

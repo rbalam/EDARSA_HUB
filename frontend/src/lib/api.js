@@ -11,6 +11,22 @@
 
 import axios from 'axios';
 import { clearSession } from '../services/authStorage';
+import {
+  isCanceledRequestError,
+  isTransientError,
+  isAuthRevokedError,
+  classifyAuthRecoveryOutcome,
+  markTransientPreservedError,
+  extractAuthErrorMessage,
+} from './authRecovery';
+
+export {
+  isCanceledRequestError,
+  isTransientError,
+  isAuthRevokedError,
+  classifyAuthRecoveryOutcome,
+  extractAuthErrorMessage,
+};
 
 const normalizeApiBaseUrl = (rawUrl) => {
   const baseUrl = String(rawUrl || '').trim().replace(/[/]+$/, '');
@@ -27,6 +43,7 @@ const TOKEN_STORAGE_KEY = 'edarsa_memory_token';
 
 // Token en memoria como fallback adicional
 let memoryToken = null;
+let authRedirectInProgress = false;
 
 // Fallback restringido a Preview/Emergent.
 // sessionStorage no se comparte entre ventanas; localStorage sí.
@@ -74,6 +91,7 @@ export const getToken = () => {
  * FASE TAB-FIX: Ahora también guarda en sessionStorage para nueva pestaña
  */
 export const setMemoryToken = (token) => {
+  authRedirectInProgress = false;
   memoryToken = token;
   try {
     if (token) {
@@ -128,8 +146,37 @@ const api = axios.create({
 });
 
 // Request interceptor - Agrega Authorization header si hay token
+/** Keep authorization mandatory; allow slow permission reads only on Servidores. */
+export function applyServerPermissionTimeout(request, defaultMs, pathname) {
+  if (!/^\/servidores\/?$/.test(pathname) ||
+      request.method?.toLowerCase() !== 'get') return request;
+
+  const path = (request.url || '').split(/[?#]/, 1)[0];
+  if (!/^\/?(?:api\/)?auth\/(?:effective-permissions|menu-permissions)\/?$/.test(path)) {
+    return request;
+  }
+
+  const maxWaitMs = 30_000;
+  if (Number.isFinite(defaultMs) && defaultMs > 0 &&
+      defaultMs < maxWaitMs && request.timeout === defaultMs) {
+    request.timeout = Math.min(defaultMs * 2, maxWaitMs);
+  }
+  return request;
+}
+
+api.interceptors.request.use((request) => applyServerPermissionTimeout(
+  request, api.defaults.timeout, typeof window === 'undefined' ? '' : window.location.pathname
+));
+
 api.interceptors.request.use(
   (config) => {
+    const reqUrl = config?.url || '';
+    if (authRedirectInProgress && !reqUrl.includes('/auth/login')) {
+      const cancelErr = new Error('Redirección de autenticación en curso');
+      cancelErr.code = 'ERR_CANCELED';
+      cancelErr.name = 'CanceledError';
+      return Promise.reject(cancelErr);
+    }
     // Obtener token (sessionStorage o memoria)
     const token = getToken();
     if (token) {
@@ -228,6 +275,7 @@ const redirectToLoginIfNeeded = () => {
   const isAuthFlowPage = currentPath.startsWith('/forgot-password') ||
                          currentPath.startsWith('/reset-password');
   if (!isInteligenciaPortal && !isPortalProveedores && !isLoginPage && !isAuthFlowPage) {
+    authRedirectInProgress = true;
     window.location.href = '/login';
   }
 };
@@ -243,17 +291,16 @@ api.interceptors.response.use(
     // Los propios endpoints de auth NO deben intentar refrescarse (evita bucles).
     const isAuthEndpoint = url.includes('/auth/login') ||
                            url.includes('/auth/refresh') ||
-                           url.includes('/auth/logout');
+                           url.includes('/auth/logout') ||
+                           url.includes('/auth/logout-all');
 
-    // Parche de estabilidad: Evitar cierre de sesión por errores 500/502.
-    // No debe convertir reportes en arreglos vacíos: eso oculta fallas reales
-    // como "Reporte generado: 0 registros" cuando el backend devolvió error.
-    if (status === 500 || status === 502) {
-      console.warn("[API] Fallo de red detectado (500/502), manteniendo sesión...");
-      if (url.includes('/reports/')) {
-        return Promise.reject(error);
-      }
-      return Promise.resolve({ data: [] });
+    // M3: Mantener la sesión ante fallas transitorias (500/502/503/504/429/red/timeout),
+    // propagando siempre el error real (fail-closed: nunca fabricar respuestas vacías).
+    if (isTransientError(error)) {
+      console.warn(
+        `[API] Fallo transitorio de backend/red (${status || error.code || 'NETWORK'}), manteniendo sesión y propagando error...`
+      );
+      return Promise.reject(markTransientPreservedError(error));
     }
 
     if (status === 401 && !isAuthEndpoint && !originalRequest._retry) {
@@ -287,6 +334,7 @@ api.interceptors.response.use(
         return api(originalRequest);
       }
 
+      let refreshFailureError = null;
       try {
         const newToken =
           await coordinatedRefresh(tokenAtFailure);
@@ -301,8 +349,8 @@ api.interceptors.response.use(
           return api(originalRequest);
         }
       } catch (refreshErr) {
-        // El refresh fallo. Antes de cerrar sesion se valida que
-        // ninguna operacion concurrente haya instalado un token nuevo.
+        // El refresh falló. Clasificar causa antes de decidir si revocar sesión.
+        refreshFailureError = refreshErr;
       }
 
       const tokenAfterRefreshFailure = getToken();
@@ -320,15 +368,28 @@ api.interceptors.response.use(
         return api(originalRequest);
       }
 
-      // Solo cerrar cuando el 401 pertenece a la sesion que sigue vigente.
+      // M3 FAIL-CLOSED + ZERO FALSE LOGOUTS:
+      // Si /auth/refresh falló por causa transitoria (502/503/504/500/red/timeout),
+      // rechazar la operación (fail-closed) SIN limpiar sesión ni cerrar otras pestañas.
+      if (refreshFailureError && isTransientError(refreshFailureError)) {
+        console.warn(
+          '[API] Refresh falló por error transitorio; preservando sesión y rechazando operación (fail-closed).'
+        );
+        return Promise.reject(markTransientPreservedError(refreshFailureError));
+      }
+
+      // Solo cerrar cuando /auth/refresh confirmó rechazo de autenticación (401/403)
+      // o no devolvió token para la sesión vigente.
+      clearMemoryToken();
       broadcastLogout();
       clearSession();
       redirectToLoginIfNeeded();
-      return Promise.reject(error);
+      return Promise.reject(refreshFailureError || error);
     }
 
-    if (status === 401) {
-      // 401 en endpoint de auth o tras un retry fallido → limpiar y redirigir.
+    if (status === 401 && !url.includes('/auth/login') && error?.authPreserved !== true) {
+      // 401 confirmado en /auth/refresh, /auth/logout o tras retry fallido -> limpiar y redirigir.
+      clearMemoryToken();
       clearSession();
       redirectToLoginIfNeeded();
     }
