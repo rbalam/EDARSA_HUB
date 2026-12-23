@@ -4,7 +4,7 @@
   "branch": "Edarsahub_Desarrollo",
   "convergence_status": "LOCAL_AHEAD_ONLY",
   "development_sha": "8df1c73dca65ad11fddd89eb640035734c0a6464",
-  "generated_at_utc": "2026-12-23T20:40:37Z",
+  "generated_at_utc": "2026-12-23T20:42:18Z",
   "history": {
     "done_total_local": 4715,
     "pending_total_local": 0,
@@ -16,13 +16,13 @@
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 513,
+      "age_seconds": 614,
       "job_id": "WORKER-MANDATORY-CHECKS-CONSUMER-TESTS-R1-20261223",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 76,
+      "age_seconds": 177,
       "job_id": "WORKER-MANDATORY-CHECKS-CONSUMER-TESTS-R2-20261223",
       "reason": null,
       "state": "RUNNING"
@@ -42,8 +42,8 @@
   "runtime": {
     "current_job_id": "WORKER-MANDATORY-CHECKS-CONSUMER-TESTS-R2-20261223",
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-23T20:40:21Z",
-    "last_receive_utc": "2026-12-23T20:40:16Z",
+    "last_cycle_utc": "2026-12-23T20:42:12Z",
+    "last_receive_utc": "2026-12-23T20:42:07Z",
     "last_terminal_utc": "2026-12-23T20:32:03Z",
     "pid": "88",
     "runtime_fingerprint": {
