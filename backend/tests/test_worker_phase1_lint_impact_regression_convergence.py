@@ -131,3 +131,10 @@ def test_convergence_lock_state(tmp_path):
     st = CV.lock_state(lock)
     assert st["state"] == "ABANDONADO_CANDIDATO" and "nunca borrar" in st["action"]
     assert json.dumps(st)
+
+
+def test_impact_analysis_ignores_documentation_mentions(repo):
+    (repo / "memory").mkdir()
+    (repo / "memory/NOTA.md").write_text("Se cambió dbo.Sistema_EmpresasServidores y /alpha/units")
+    res = IA.analyze(repo, ["memory/NOTA.md"])
+    assert res["consumer_matrix"] == {} and res["shared_contracts"] == []

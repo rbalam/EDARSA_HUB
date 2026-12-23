@@ -26,6 +26,7 @@ SHARED_CONTRACTS = {
     "FINANZAS_CONTABILIDAD": ("finanzas", "contab", "poliza", "costos", "cxp", "cxc"),
 }
 GIT_ENV = {"GIT_OPTIONAL_LOCKS": "0", "PATH": "/usr/bin:/bin"}
+CODE_SUFFIXES = {".py", ".js", ".jsx", ".ts", ".tsx"}
 
 
 def domain_of(path: str) -> str:
@@ -115,6 +116,8 @@ def analyze(repo: Path, changed: list[str]) -> dict[str, Any]:
         entry["reasons"].add(reason)
 
     for path in changed:
+        if Path(path).suffix not in CODE_SUFFIXES:
+            continue
         text = _read(repo / path)
         low = (path + "\n" + text).lower()
         shared |= {k for k, words in SHARED_CONTRACTS.items() if any(w in low for w in words)}
