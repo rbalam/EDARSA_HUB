@@ -1,0 +1,36 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "job_id": "SEM-REQUEST-E65BEA03B36642858460C76D"
+      },
+      "type": "worker_result_detail_read"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "COMERCIAL-P0-RECOVERY-M2-RECONCILE-E65BEA03-20261223",
+  "mode": "READ_ONLY",
+  "objective": "Reconciliar resultado bloqueado SEM-REQUEST-E65BEA03B36642858460C76D tras integracion 673dbb3f34: confirmar causa sanitizada (timeout SQL 30s) y clasificacion limpia FAILED_RESULT_NO_STRUCTURED_EVIDENCE sin falso REJECTED_UNSAFE_OR_OVERSIZED.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "GO COMERCIAL P0 RECOVERY",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "EMERGENT"
+  },
+  "scheduling": {
+    "bounded_context": "COMERCIAL_ANALYTICS",
+    "conflict_domains": [
+      "COMERCIAL_ANALYTICS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
