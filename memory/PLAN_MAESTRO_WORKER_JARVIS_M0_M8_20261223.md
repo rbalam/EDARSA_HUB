@@ -58,16 +58,21 @@ Regla de paralelismo: un bloque avanza en paralelo solo si no comparte archivos 
 2. Perfiles SQL de contratos (esquema, índices, FKs) sobre `HUB_Auditor_SQL`, reutilizando `sql_readonly_audit`.
 - Aceptación: pruebas herméticas de redacción (ningún valor de `.env` en salida) y de límites.
 
-### M2 — Calidad preventiva
-1. Integrar guard RBAC (job listo `RBAC-SUPERADMIN-CATALOG-GUARD-R1-20261223`).
-2. Agregar checks `ruff` (F821/F811/F402) y `oxlint` (no-undef) al catálogo de checks del bridge y dispatcher.
-3. Ejecutarlos en `FRONTEND_BUILD_CERTIFICATION` y en jobs de código.
-- Aceptación: un job con import faltante o variable no definida queda `NOT_CERTIFIED`.
+### M2 — Calidad preventiva y no regresión funcional transversal
+1. Integrar guard RBAC canónico (`scripts/agent_guardrails/validate_rbac_permission_coverage.py`, integrado en `ed5582cc4b`).
+2. Agregar checks `static_lint` (ruff `F,E9` + oxlint `no-undef`/`jsx-no-undef` comparando contra `base_sha`, fallando solo ante errores nuevos y fail-closed si falta la herramienta) e `impact_analysis` (consumidores por import, tabla SQL, endpoint backend→frontend y contratos compartidos, con suites sugeridas de regresión) al catálogo de checks del bridge y dispatcher (en curso vía `WORKER-PHASE1-LINT-IMPACT-REGRESSION-CONVERGENCE-R1-20261223`).
+3. Ejecutarlos en `FRONTEND_BUILD_CERTIFICATION` y en jobs de código según matriz de criticidad (CRÍTICA/ALTA exige lint + impacto + pytest de dominio y consumidores; MEDIA exige lint + build + `validate:navigation`; BAJA exige `git_diff_check`).
+4. Propuesta de obligatoriedad para revisión del propietario de `WORKER_CONTROL_PLANE`: exigir `static_lint` e `impact_analysis` en todo job `MUTATION` que modifique `.py`/`.js`/`.jsx` (actualmente opt-in para no interrumpir sesiones concurrentes).
+- Aceptación: un job con import faltante, variable no definida, error de lint nuevo o regresión en consumidores queda `NOT_CERTIFIED`.
 
-### M3 — Certificación funcional
+### M3 — Certificación funcional y compuerta de no regresión transversal (Máxima 19 candidata)
 1. Check HTTP autenticado contra QA aislado con cuenta de prueba de permisos mínimos (no SUPERADMIN).
-2. Check de interfaz (Playwright) para flujos definidos; primer caso: DOGHAUS 8017 en QA con datos sintéticos.
-3. `CERTIFIED_FUNCTIONAL` solo con evidencia HTTP/UI real.
+2. Check de interfaz (Playwright) para flujos definidos; primer caso: DOGHAUS 8017 + consumidores transversales (`comercial_v2` / Tablero Ejecutivo) en QA aislado con datos sintéticos.
+3. Compuerta obligatoria `regression_gate` en el resultado de toda integración: reporta pruebas aprobadas/fallidas/no ejecutadas, lint nuevo vs preexistente, consumidores sin validar y estado `functional_certification` (`REGRESION_NUEVA_SIN_RESOLVER`, `PRUEBAS_NO_EJECUTADAS`, `FUNCIONALIDAD_NO_VALIDADA`, `VALIDACION_FUNCIONAL_EJECUTADA`). La compilación y las pruebas unitarias **no constituyen certificación funcional**.
+4. `CERTIFIED_FUNCTIONAL` solo se permite con evidencia HTTP/UI real ejecutada en QA aislado, cero regresiones nuevas y cero consumidores pendientes de validar.
+5. **Propuesta de Máxima de Oro 19 (PREPARADA, NO incorporada aún al documento canónico):**
+   > **Máxima 19 — No regresión funcional transversal.** Ninguna mejora o reparación podrá considerarse certificada si provoca la pérdida, degradación o alteración no autorizada de otra funcionalidad. Toda modificación deberá preservar los contratos canónicos, declarar su impacto sobre los dominios consumidores y superar las pruebas de regresión correspondientes. La compilación y las pruebas unitarias no constituyen certificación funcional.
+   - Compuerta de promoción: se incorporará a `docs/EDARSAHUB_MAXIMAS_INQUEBRANTABLES.md` y pasará a estado certificado en el Knowledge Loop únicamente tras revisión independiente y validación funcional real en QA aislado (M3), respetando el orden normativo posterior a la compuerta de la Máxima 18 candidata.
 - Depende de: M0 (QA) y M4.
 
 ### M5 — Cambios SQL gobernados (diseño, no habilitación)
@@ -89,6 +94,7 @@ Regla de paralelismo: un bloque avanza en paralelo solo si no comparte archivos 
 ### M8 — Knowledge Loop
 1. Cada lección verificada enlaza su prueba de regresión.
 2. Máxima 17 como criterio de aceptación en M2 (guard RBAC).
+3. Compuerta de promoción de Máximas candidatas (sin adelantar incorporación al documento canónico): **Máxima 18** (gobierno por capas, sujeta a M0 QA aislado + revisiones `SEC_RBAC` y `WORKER_CONTROL_PLANE`) y **Máxima 19** (no regresión funcional transversal, ligada a `LESSON-P0-CROSS-DOMAIN-FUNCTIONAL-REGRESSION-DOGHAUS-TABLERO-20261223`, sujeta a revisión independiente y M3 en QA aislado).
 
 ## 4. Dependencias y propietarios
 | Bloque | Depende de | Dueño | Aprobación |
@@ -157,3 +163,33 @@ Regla de paralelismo: un bloque avanza en paralelo solo si no comparte archivos 
 - **Convergencia en vivo:** `HEAD = origin/Edarsahub_Desarrollo = origin/mirror/emergent-live` (`ab = 0 0`), `overall_autoconverged=true`, Worker/Mirror/Backend/MCP alineados; `/health` operativo; `/api/mcp` fail-closed `401` con `WWW-Authenticate` + `resource_metadata`.
 - **Cierre de brecha M4 verificada:** `test_mb_p0_07_system_deps_clean_for_production` valida el blob canónico `HEAD:.emergent/system_deps.txt` cuando existe el drift esperado de Preview mientras conserva el fallo cerrado en worktree vacío o contaminado con paquetes GUI (`release_manifest.py` intacto).
 - **Indicadores observados pendientes de atención gobernada (sin borrar manualmente):** `57` copias forenses `git-writer.lock.stale.*` (0 PIDs vivos, 0 lock activo), `/app` al `81.14%` (`WARNING` < umbral preventivo `85%`), `1055` expedientes de Control Plane (`186` `ESCALATED_HUMAN_REQUIRED`, `21` `UNASSIGNED_NO_EXECUTOR`, `8` bloqueantes de las revisiones preparadas), y `3` pruebas preexistentes con dueño identificado (`test_worker_gate19_sql_dispatch_authorization`, `test_worker_mcp_dev_ingress_gate_b`, `test_worker_operational_parity_rbac_knowledge_align3`).
+
+## 9. Corte de recuperación de sesión AGY, certificación recuperada y reconciliación concurrente (2026-12-23)
+
+- **Reglas del corte:** sin republicar jobs existentes ni repetir pruebas certificadas; preservación íntegra de todos los trabajos concurrentes; **cero modificaciones en SQL compartido, credenciales, DOGHAUS 8018 ni Producción** (`production_touched=false`, `doghaus_8018_touched=false`).
+
+### 9.1 Evidencia recuperada y certificación cerrada de `P0-M0-M4-M6-CONTINUITY-SECURITY-CONVERGENCE-R1-20261223`
+- **Commit integrado:** `ed5582cc4bd2868df8e3c865351defed9028ba25` en `origin/Edarsahub_Desarrollo` y `origin/mirror/emergent-live` (`quality_gate=PASS`, `tests=PASS` con `30 passed, 1 skipped`, `production_touched=false`).
+- **Causa del retraso temporal en `PENDING_AUDIT_EVIDENCE` (95%):** timeouts transitorios de 30s al clonar GitHub en `universal_job_result_publisher.py` entre `18:47Z` y `18:54Z` durante picos concurrentes de ejecución.
+- **Evidencia terminal recuperada sin republicar ni re-ejecutar pruebas:**
+  - Pasada 1 (`18:55:53Z`, `origin/worker/results` commit `365e9d735946e5a196be8569adb3ddd196a51622`): publicación inicial `PENDING_AUDIT_EVIDENCE` (95%) + atestación SHA-bound.
+  - Pasada 2 (`18:56:55Z`, `origin/worker/results` commit `c5fd6b9f908c00a34ea6e3a2dfa2873af329b100`): promoción automática a **`CERTIFIED`** (`percent_complete=100`, `work_completion=COMPLETE`, `certification_basis=SHA_BOUND_ATTESTATION_PLUS_ARTIFACT_CONVERGENCE`, `certified_source_sha=ed5582cc4bd2868df8e3c865351defed9028ba25`, `converged_head=ed5582cc4bd2868df8e3c865351defed9028ba25`).
+
+### 9.2 Reconciliación y estado real del trabajo concurrente `GOV-CONSOLIDATION-M1-M5-R1-20261223`
+- **Estado real verificado:** `BLOCKED` / `NOT_CERTIFIED` (`0%`), resultado publicado en `origin/worker/results` commit `f3eb823846fbe84f2459e31f180d30daf405085d`.
+- **Causa exacta verificada:** `CONCURRENT_SCOPE_CONFLICT:expected=c98ef5ada22ac3b71d97437afd21b64cfa29d0f7:actual=ed5582cc4bd2868df8e3c865351defed9028ba25:paths=memory/F3_HANDOFF_REQUESTS_DBA_SECRBAC_20261223.json,memory/PRD.md`.
+- **Trabajo preservado íntegro (0 pérdida):** los **15 archivos** (+1,695/−21 líneas) siguen intactos en la rama local `agent/worker/GOV-CONSOLIDATION-M1-M5-R1-20261223` (`3a6a81d24309ae89bb1b9a44c14f107ec7c84c66`) y en `.git/universal-worker-queue/rejected/GOV-CONSOLIDATION-M1-M5-R1-20261223.json`, cubriendo: evaluación `qa_isolation_readiness()` en 4 pilares (M1), solicitudes M2 de revisión independiente a `SEC_RBAC` y `WORKER_CONTROL_PLANE`, extensión del clasificador único `change_risk.py` a 9 dominios BOS en modo advisory (M3), `governance_notifications.py` reutilizando `NotificationOrchestratorService`/SLA/Scheduler (M4), compuerta `maxima_18_promotion_gate` + evidencia `memory/M1_M5_CONSOLIDACION_GOBIERNO_EVIDENCIA_20261223.md` + `backend/tests/test_governance_consolidation_m1_m5.py` (M5).
+- **Matriz de reconciliación 3-vías (sin sobrescribir trabajos concurrentes):**
+  - `ed5582cc4b` (`P0-M0-M4-M6`, `CERTIFIED` 100%): modificó `memory/F3_HANDOFF_REQUESTS_DBA_SECRBAC_20261223.json` y `memory/PRD.md`.
+  - `WORKER-PHASE1-LINT-IMPACT-REGRESSION-CONVERGENCE-R1-20261223` (sesión concurrente activa en `/app` con 16 archivos en borrador sobre `ed5582cc4b`, evidencia `memory/FASE1_NO_REGRESION_M1_M2_M4_20261223.md`): modifica `backend/modules/worker_console/governance_routes.py`, `docs/agent-governance/lessons/ARCHITECTURAL_FAILURES_AND_LESSONS.md`, `memory/PRD.md` y `tools/mirror_sync/worker_repair_auto_loop.py` además de los 12 archivos nuevos/propios de M1/M2/M4.
+  - `GOV-CONSOLIDATION-M1-M5-R1-20261223` (`3a6a81d243`): comparte **5 archivos** con los dos frentes anteriores (`F3_HANDOFF_REQUESTS_DBA_SECRBAC_20261223.json`, `PRD.md`, `governance_routes.py`, `ARCHITECTURAL_FAILURES_AND_LESSONS.md`, `worker_repair_auto_loop.py`) y tiene **10 archivos propios disjuntos** (`change_risk.py`, `governance_notifications.py`, `governance_review.py`, `PostReviewAlert.jsx`, `sla_job.py`, `notifications/schemas.py`, `template_service.py`, `test_governance_consolidation_m1_m5.py`, `M1_M5_CONSOLIDACION_GOBIERNO_EVIDENCIA_20261223.md`, `REVISION_MODELO_AUTORIZACIONES_R1_20261223.md`).
+- **Ruta segura de integración posterior (sin republicar R1):** (1) permitir el cierre de `WORKER-PHASE1-LINT-IMPACT-REGRESSION-CONVERGENCE-R1-20261223` preservando sus 16 archivos intactos; (2) construir sucesor reconciliado `GOV-CONSOLIDATION-M1-M5-R2` sobre el `HEAD` resultante integrando los 5 archivos compartidos sin perder ninguna solicitud de `F3_HANDOFF_REQUESTS_DBA_SECRBAC_20261223.json`, ninguna lección del Knowledge Loop ni ningún endpoint de `governance_routes.py`.
+
+### 9.3 Continuación P0 de M0 y M4 (estado verificado al corte)
+- **M0 (Prioridad #1 — Seguridad, QA aislado e identidades SQL):**
+  - `evaluate_dba_infra_runtime_readiness()` confirma en vivo: `runtime_environment=preview`, `development_executor_operational=false`, `shared_production_risk=true`, `canonical_dba_mount=MISSING`, `0/3` perfiles QA operativos (`ENVIRONMENT_MISMATCH`, `QA_DATABASE_UNVERIFIED`, `PRIVATE_ROUTE_NOT_PROVISIONED`).
+  - Las 3 solicitudes preparadas en `memory/F3_HANDOFF_REQUESTS_DBA_SECRBAC_20261223.json` permanecen `BLOQUEADA` en Worker Console → Revisiones por los 8 escalados previos (`HO-DBAINFRA-WORKERCONTROLP-C158D88EF0D10332` sobre `DBA_INFRA` y 7 escalados `SEC_RBAC -> WORKER_CONTROL_PLANE`), listos para decisión humana conforme a `memory/MATRIZ_HANDOFFS_ESCALADOS_Y_CICLOS_20261223.md`.
+  - Se mantiene bloqueo estricto fail-closed: **0 pruebas con escritura sobre SQL compartido**, **0 cambios de credenciales/privilegios**, `VIGENTE_PRODUCCION` activo en R1 y M3/M5 bloqueados hasta acreditación `LAB-EDARSAHUB-QA-DBA`.
+- **M4 (Prioridad #2 en paralelo — Convergencia Git, Worker, JARVIS y MCP):**
+  - Salud verificada: `/health` HTTP `200` (`build_sha=ed5582cc4bd2868df8e3c865351defed9028ba25`), `/api/mcp` HTTP `401` fail-closed, `active_lock=false` (escritor Git libre), `58` copias forenses `git-writer.lock.stale.*` (pendiente archivo gobernado por job, sin borrado manual), `/app` al `81.89%` (`WARNING` < `85%`), `187` expedientes `ESCALATED_HUMAN_REQUIRED` (`8` bloqueantes).
+  - Concurrencia preservada intacta: `WORKER-PHASE1-LINT-IMPACT-REGRESSION-CONVERGENCE-R1-20261223` (16 archivos locales en `/app`), rama `agent/worker/GOV-CONSOLIDATION-M1-M5-R1-20261223` (`3a6a81d243`), y claim activo externo `p0-comercial-opcion-a-builder` (`/tmp/edarsahub-p0-opcion-a-candidate-20261223`).
