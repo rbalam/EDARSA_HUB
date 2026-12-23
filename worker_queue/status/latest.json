@@ -4,7 +4,7 @@
   "branch": "Edarsahub_Desarrollo",
   "convergence_status": "LOCAL_AHEAD_ONLY",
   "development_sha": "8df1c73dca65ad11fddd89eb640035734c0a6464",
-  "generated_at_utc": "2026-12-23T19:55:13Z",
+  "generated_at_utc": "2026-12-23T20:12:34Z",
   "history": {
     "done_total_local": 4715,
     "pending_total_local": 0,
@@ -16,31 +16,13 @@
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 3118,
-      "job_id": "COMERCIAL-P0-RECOVERY-R4-RECONCILIATION-CERT-20261223-R1",
-      "reason": null,
-      "state": "RESULT_READY"
-    },
-    {
-      "age_seconds": 3277,
-      "job_id": "P0-M0-M4-PLAN-MAESTRO-NO-REGRESION-MAXIMA19-R1-20261223",
-      "reason": null,
-      "state": "RESULT_READY"
-    },
-    {
-      "age_seconds": 1978,
+      "age_seconds": 3018,
       "job_id": "WORKER-PHASE1-IMPACT-CODE-ONLY-R3-20261223",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 3129,
-      "job_id": "WORKER-PHASE1-LINT-IMPACT-REGRESSION-CONVERGENCE-R1-20261223",
-      "reason": null,
-      "state": "RESULT_READY"
-    },
-    {
-      "age_seconds": 2169,
+      "age_seconds": 3209,
       "job_id": "WORKER-PHASE1-LINT-IMPACT-REGRESSION-CONVERGENCE-R2-20261223",
       "reason": null,
       "state": "RESULT_READY"
@@ -54,16 +36,16 @@
   "queue_done_local_recent": 0,
   "queue_pending": 0,
   "queue_rejected_recent": 0,
-  "queue_result_ready_recent": 5,
+  "queue_result_ready_recent": 2,
   "queue_running": 0,
   "remote_development_sha": "8df1c73dca65ad11fddd89eb640035734c0a6464",
   "runtime": {
     "current_job_id": null,
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-23T19:54:49Z",
-    "last_receive_utc": "2026-12-23T19:54:44Z",
+    "last_cycle_utc": "2026-12-23T20:12:29Z",
+    "last_receive_utc": "2026-12-23T20:12:24Z",
     "last_terminal_utc": "2026-12-23T19:22:15Z",
-    "pid": "77",
+    "pid": "88",
     "runtime_fingerprint": {
       "active_mcp_backend_tree_sha": "b8eeeeff721635ecc7094fae61629b7922f5263e7aa644bf1c4c78245d6c13cc",
       "active_worker_code_tree_sha": "3a68d580e5616de7f25951130fa6b18b74cfc6ae",
@@ -80,6 +62,8 @@
         "schema": "edarsahub.mcp-backend-process-verification.v1",
         "status": "UNAUTHORIZED_LOCAL_DEPENDENCIES",
         "unauthorized_local_dependencies": [
+          "backend/modules/worker_console/escalated_recommendations.py",
+          "backend/modules/worker_console/governance_review.py",
           "tools/mirror_sync/consumer_regression_tests.py",
           "tools/mirror_sync/gate_chain_publisher.py",
           "tools/mirror_sync/regression_gate.py",
