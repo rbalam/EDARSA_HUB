@@ -1,34 +1,34 @@
 {
   "ahead_count": 0,
-  "behind_count": 0,
+  "behind_count": 1,
   "branch": "Edarsahub_Desarrollo",
-  "convergence_status": "SYNC",
-  "development_sha": "3948c0c9432f353159964fdba2cd2815e356599d",
-  "generated_at_utc": "2026-12-23T05:16:46Z",
+  "convergence_status": "REMOTE_AHEAD_ONLY",
+  "development_sha": "96c19263e9a989edfbd08e863ab763690d3e3724",
+  "generated_at_utc": "2026-12-23T05:18:21Z",
   "history": {
-    "done_total_local": 4687,
+    "done_total_local": 4688,
     "pending_total_local": 0,
-    "processing_total_local": 1,
+    "processing_total_local": 0,
     "rejected_total_local": 1625,
-    "results_total_local": 3355
+    "results_total_local": 3356
   },
   "intake_sla_breached": false,
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 242,
-      "job_id": "M4-M0-CONTINUATION-INTEGRATION-R2-20261223",
-      "reason": "El worker no termino esta orden dentro del tiempo esperado.",
-      "state": "BLOCKED"
-    },
-    {
-      "age_seconds": 839,
+      "age_seconds": 934,
       "job_id": "M4-M0-CONTINUATION-INTEGRATION-R1-20261223",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 841,
+      "age_seconds": 88,
+      "job_id": "M4-M0-CONTINUATION-INTEGRATION-R2-20261223",
+      "reason": null,
+      "state": "RESULT_READY"
+    },
+    {
+      "age_seconds": 937,
       "job_id": "SEM-REQUEST-E65BEA03B36642858460C76D",
       "reason": null,
       "state": "RESULT_READY"
@@ -37,20 +37,20 @@
   "local_development_sha": "3948c0c9432f353159964fdba2cd2815e356599d",
   "oldest_pending_age_seconds": 0,
   "production_touched": false,
-  "queue_blocked": 1,
-  "queue_depth": 1,
+  "queue_blocked": 0,
+  "queue_depth": 0,
   "queue_done_local_recent": 0,
   "queue_pending": 0,
   "queue_rejected_recent": 0,
-  "queue_result_ready_recent": 2,
+  "queue_result_ready_recent": 3,
   "queue_running": 0,
-  "remote_development_sha": "3948c0c9432f353159964fdba2cd2815e356599d",
+  "remote_development_sha": "96c19263e9a989edfbd08e863ab763690d3e3724",
   "runtime": {
-    "current_job_id": "M4-M0-CONTINUATION-INTEGRATION-R2-20261223",
+    "current_job_id": null,
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-23T05:16:04Z",
-    "last_receive_utc": "2026-12-23T05:16:43Z",
-    "last_terminal_utc": "2026-12-23T05:02:46Z",
+    "last_cycle_utc": "2026-12-23T05:17:55Z",
+    "last_receive_utc": "2026-12-23T05:17:50Z",
+    "last_terminal_utc": "2026-12-23T05:16:52Z",
     "pid": "315",
     "runtime_fingerprint": {
       "active_mcp_backend_tree_sha": "6d98483baf55b5ff804966710de045eb92a6229177f4db10075e8a66fb20f858",
