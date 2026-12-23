@@ -1,0 +1,32 @@
+{
+  "base_sha": "673dbb3f343e7b02f5eb120df425614aacd45bce",
+  "blockers": [],
+  "candidate_sha": "f893046225ad5717cb2c1109f1935c3ec4cc7c62",
+  "certification": "PENDING_AUDIT_EVIDENCE",
+  "completed_at_utc": "2026-12-23T06:57:03Z",
+  "development_sha": "f893046225ad5717cb2c1109f1935c3ec4cc7c62",
+  "execution_base_sha": "673dbb3f343e7b02f5eb120df425614aacd45bce",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [
+    "backend/core/connections/pos_runtime_resolver.py",
+    "backend/modules/comercial_v2/repository_comercial_edarsahub.py",
+    "backend/modules/comercial_v2/repository_readonly.py",
+    "backend/tests/test_p0_comercial_sr_pos_runtime_isolation.py"
+  ],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "P0-COMERCIAL-SR-POS-RUNTIME-ISOLATION-R1-20261223",
+  "percent_complete": 95,
+  "production_touched": false,
+  "published_at_utc": "2026-12-23T07:12:25Z",
+  "quality_gate": "PASS",
+  "requested_base_sha": "673dbb3f343e7b02f5eb120df425614aacd45bce",
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-23T06:56:48Z",
+  "status": "INTEGRATED",
+  "summary_es": "ChatGPT envio cambios exactos; el Worker uso worktree aislado, writer lock y compare-and-swap remoto, publico solo fast-forward y certifico topology 0/0 sin merge, rebase ni force. Produccion no fue tocada.",
+  "tests": "PASS",
+  "work_completion": "PENDING_CERTIFICATION"
+}
