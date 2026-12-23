@@ -4,7 +4,7 @@
   "branch": "Edarsahub_Desarrollo",
   "convergence_status": "LOCAL_AHEAD_ONLY",
   "development_sha": "8df1c73dca65ad11fddd89eb640035734c0a6464",
-  "generated_at_utc": "2026-12-23T19:32:14Z",
+  "generated_at_utc": "2026-12-23T19:36:23Z",
   "history": {
     "done_total_local": 4715,
     "pending_total_local": 0,
@@ -16,43 +16,43 @@
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 1738,
+      "age_seconds": 1987,
       "job_id": "COMERCIAL-P0-RECOVERY-R4-RECONCILIATION-CERT-20261223-R1",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 3183,
+      "age_seconds": 3432,
       "job_id": "GOV-CONSOLIDATION-M1-M5-R1-20261223",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 3216,
+      "age_seconds": 3465,
       "job_id": "P0-M0-M4-M6-CONTINUITY-SECURITY-CONVERGENCE-R1-20261223",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1898,
+      "age_seconds": 2147,
       "job_id": "P0-M0-M4-PLAN-MAESTRO-NO-REGRESION-MAXIMA19-R1-20261223",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 598,
+      "age_seconds": 848,
       "job_id": "WORKER-PHASE1-IMPACT-CODE-ONLY-R3-20261223",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1750,
+      "age_seconds": 1999,
       "job_id": "WORKER-PHASE1-LINT-IMPACT-REGRESSION-CONVERGENCE-R1-20261223",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 790,
+      "age_seconds": 1039,
       "job_id": "WORKER-PHASE1-LINT-IMPACT-REGRESSION-CONVERGENCE-R2-20261223",
       "reason": null,
       "state": "RESULT_READY"
@@ -72,10 +72,10 @@
   "runtime": {
     "current_job_id": null,
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-23T19:31:39Z",
+    "last_cycle_utc": "2026-12-23T19:35:34Z",
     "last_receive_utc": "2026-12-23T19:32:11Z",
     "last_terminal_utc": "2026-12-23T19:22:15Z",
-    "pid": "57794",
+    "pid": "77",
     "runtime_fingerprint": {
       "active_mcp_backend_tree_sha": "b8eeeeff721635ecc7094fae61629b7922f5263e7aa644bf1c4c78245d6c13cc",
       "active_worker_code_tree_sha": "3a68d580e5616de7f25951130fa6b18b74cfc6ae",
@@ -86,31 +86,24 @@
       "generation_aligned": true,
       "mcp_backend_process_identity": {
         "backend": {
-          "alive": true,
+          "alive": false,
           "attested_starttime_ticks": 56408436,
-          "cmdline_match": true,
-          "cwd_canonical": true,
-          "live_starttime_ticks": 56408436,
+          "cmdline_match": false,
+          "cwd_canonical": false,
+          "live_starttime_ticks": null,
           "pid": 60185
         },
-        "mcp": {
-          "alive": true,
-          "attested_starttime_ticks": 56410665,
-          "cmdline_match": true,
-          "cwd_canonical": true,
-          "live_starttime_ticks": 56410665,
-          "pid": 61413
-        },
+        "mcp": null,
         "production_touched": false,
-        "reason": null,
+        "reason": "BACKEND_PROCESS_NOT_RUNNING",
         "schema": "edarsahub.mcp-backend-process-verification.v1",
-        "status": "VERIFIED_LIVE_PROCESS_IDENTITY",
+        "status": "STALE_OR_MISMATCHED_BACKEND_MCP_PROCESS",
         "unauthorized_local_dependencies": [],
-        "verified": true,
+        "verified": false,
         "workspace_clean_for_identity_paths": true
       },
-      "mcp_backend_runtime_verified": true,
-      "mcp_backend_tree_aligned": true,
+      "mcp_backend_runtime_verified": false,
+      "mcp_backend_tree_aligned": false,
       "mcp_backend_tree_sha": "b8eeeeff721635ecc7094fae61629b7922f5263e7aa644bf1c4c78245d6c13cc",
       "production_touched": false,
       "required_capabilities": [
