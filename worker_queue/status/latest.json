@@ -1,10 +1,10 @@
 {
-  "ahead_count": 1,
-  "behind_count": 1,
+  "ahead_count": 0,
+  "behind_count": 0,
   "branch": "Edarsahub_Desarrollo",
-  "convergence_status": "DIVERGED",
+  "convergence_status": "SYNC",
   "development_sha": "657c152af29ae8ae0cd47d8d1e99507cbbf845a0",
-  "generated_at_utc": "2026-12-23T08:55:57Z",
+  "generated_at_utc": "2026-12-23T08:57:48Z",
   "history": {
     "done_total_local": 4707,
     "pending_total_local": 0,
@@ -16,31 +16,31 @@
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 438,
+      "age_seconds": 549,
       "job_id": "COMERCIAL-P0-MMB2-INTELIGENCIA-DASHBOARD-SARGABLE-R1-20261223",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 138,
+      "age_seconds": 249,
       "job_id": "GOV-LAYERED-AUTHORIZATION-MODEL-R1-20261223",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1738,
+      "age_seconds": 1849,
       "job_id": "P0-AUTHORIZATION-MODEL-REVIEW-R1-20261223",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2743,
+      "age_seconds": 2854,
       "job_id": "P0-HANDOFF-DEPENDENCY-GOVERNANCE-MATRIX-R1-20261223",
       "reason": null,
       "state": "RESULT_READY"
     }
   ],
-  "local_development_sha": "fca2ec4924306aed156bee82d73dd92ad1400346",
+  "local_development_sha": "657c152af29ae8ae0cd47d8d1e99507cbbf845a0",
   "oldest_pending_age_seconds": 0,
   "production_touched": false,
   "queue_blocked": 0,
@@ -54,8 +54,8 @@
   "runtime": {
     "current_job_id": null,
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-23T08:55:54Z",
-    "last_receive_utc": "2026-12-23T08:55:49Z",
+    "last_cycle_utc": "2026-12-23T08:57:09Z",
+    "last_receive_utc": "2026-12-23T08:57:44Z",
     "last_terminal_utc": "2026-12-23T08:53:38Z",
     "pid": "89",
     "runtime_fingerprint": {
@@ -63,23 +63,26 @@
       "active_worker_code_tree_sha": "0f5fa2682c93d72c293db057362b77f169729567",
       "actual_generation": "20261117-universal-job-worker-lifecycle-v4",
       "branch": "Edarsahub_Desarrollo",
-      "development_sha": "fca2ec4924306aed156bee82d73dd92ad1400346",
+      "development_sha": "657c152af29ae8ae0cd47d8d1e99507cbbf845a0",
       "expected_generation": "20261117-universal-job-worker-lifecycle-v4",
       "generation_aligned": true,
       "mcp_backend_process_identity": {
-        "backend": null,
+        "backend": {
+          "alive": false,
+          "attested_starttime_ticks": 58508318,
+          "cmdline_match": false,
+          "cwd_canonical": false,
+          "live_starttime_ticks": null,
+          "pid": 125155
+        },
         "mcp": null,
         "production_touched": false,
-        "reason": "UNAUTHORIZED_LOCAL_DEPENDENCIES_PRESENT",
+        "reason": "BACKEND_PROCESS_NOT_RUNNING",
         "schema": "edarsahub.mcp-backend-process-verification.v1",
-        "status": "UNAUTHORIZED_LOCAL_DEPENDENCIES",
-        "unauthorized_local_dependencies": [
-          "backend/modules/worker_console/change_risk.py",
-          "backend/modules/worker_console/governance_routes.py",
-          "backend/modules/worker_console/r1_restore.py"
-        ],
+        "status": "STALE_OR_MISMATCHED_BACKEND_MCP_PROCESS",
+        "unauthorized_local_dependencies": [],
         "verified": false,
-        "workspace_clean_for_identity_paths": false
+        "workspace_clean_for_identity_paths": true
       },
       "mcp_backend_runtime_verified": false,
       "mcp_backend_tree_aligned": false,
