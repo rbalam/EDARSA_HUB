@@ -1,0 +1,61 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "max_rows": 100,
+      "queries": [
+        {
+          "name": "sql_identity_and_clock",
+          "sql": "SELECT @@SERVERNAME AS server_name, DB_NAME() AS database_name, SUSER_SNAME() AS login_name, USER_NAME() AS database_user, SYSUTCDATETIME() AS utc_now, SYSDATETIMEOFFSET() AS server_now"
+        },
+        {
+          "name": "post_closure_kpis_runtime_ejecutivos_detalle_21_23",
+          "sql": "SELECT u.codigo, k.fecha_operacion, k.ventas_total, k.propinas_total, k.tickets_total, k.pax_total, k.es_corte_cerrado, k.es_venta_abierta, rt.ventas_total AS rt_ventas, rt.tickets_total AS rt_tickets, rt.pax_total AS rt_pax, ej.ventas_total AS ej_ventas, (SELECT COUNT(*) FROM dbo.Comercial_Inteligencia_VentasDetalleProducto d WITH (NOLOCK)  WHERE d.unidad_negocio_id = u.codigo AND d.fecha_operacion = k.fecha_operacion AND d.activo = 1) AS det_rows, (SELECT SUM(d.importe_neto) FROM dbo.Comercial_Inteligencia_VentasDetalleProducto d WITH (NOLOCK)  WHERE d.unidad_negocio_id = u.codigo AND d.fecha_operacion = k.fecha_operacion AND d.activo = 1) AS det_sum FROM dbo.Comercial_KPIs_Diarios_v2 k WITH (NOLOCK) JOIN dbo.Unidades_Negocio u WITH (NOLOCK) ON u.id = k.unidad_negocio_pk LEFT JOIN dbo.vw_Comercial_KPIs_Diarios_v2_Runtime rt WITH (NOLOCK)   ON rt.unidad_negocio_pk = k.unidad_negocio_pk AND rt.fecha_operacion = k.fecha_operacion LEFT JOIN dbo.Comercial_Inteligencia_VW_KPIsEjecutivos ej WITH (NOLOCK)   ON ej.unidad_negocio_id = u.codigo AND ej.fecha_operacion = k.fecha_operacion WHERE k.fecha_operacion >= '2026-12-21' AND k.fecha_operacion <= '2026-12-23' ORDER BY k.fecha_operacion DESC, u.codigo"
+        },
+        {
+          "name": "abiertas_v2_live_snapshot",
+          "sql": "SELECT unidad_negocio_id, fecha_operacion, snapshot_timestamp, ventas_abiertas, tickets_abiertos, pax_abiertos, ventas_cerradas_dia, tickets_cerrados_dia, pax_cerrados_dia, total_estimado_dia, propinas_total, fuente_original FROM dbo.Comercial_Ventas_Dia_Abiertas_v2 WITH (NOLOCK) ORDER BY unidad_negocio_id"
+        },
+        {
+          "name": "three_module_totals_parity_dec01_22",
+          "sql": "SELECT '2026-12-21' AS periodo, (SELECT SUM(ventas_total) FROM dbo.Comercial_KPIs_Diarios_v2 WITH (NOLOCK) WHERE fecha_operacion = '2026-12-21') AS base_ventas, (SELECT SUM(ventas_total) FROM dbo.vw_Comercial_KPIs_Diarios_v2_Runtime WITH (NOLOCK) WHERE fecha_operacion = '2026-12-21') AS rt_ventas, (SELECT SUM(ventas_total) FROM dbo.Comercial_Inteligencia_VW_KPIsEjecutivos WITH (NOLOCK) WHERE fecha_operacion = '2026-12-21') AS ej_ventas UNION ALL SELECT '2026-12-22', (SELECT SUM(ventas_total) FROM dbo.Comercial_KPIs_Diarios_v2 WITH (NOLOCK) WHERE fecha_operacion = '2026-12-22'), (SELECT SUM(ventas_total) FROM dbo.vw_Comercial_KPIs_Diarios_v2_Runtime WITH (NOLOCK) WHERE fecha_operacion = '2026-12-22'), (SELECT SUM(ventas_total) FROM dbo.Comercial_Inteligencia_VW_KPIsEjecutivos WITH (NOLOCK) WHERE fecha_operacion = '2026-12-22') UNION ALL SELECT '2026-12-01..2026-12-22', (SELECT SUM(ventas_total) FROM dbo.Comercial_KPIs_Diarios_v2 WITH (NOLOCK) WHERE fecha_operacion >= '2026-12-01' AND fecha_operacion <= '2026-12-22'), (SELECT SUM(ventas_total) FROM dbo.vw_Comercial_KPIs_Diarios_v2_Runtime WITH (NOLOCK) WHERE fecha_operacion >= '2026-12-01' AND fecha_operacion <= '2026-12-22'), (SELECT SUM(ventas_total) FROM dbo.Comercial_Inteligencia_VW_KPIsEjecutivos WITH (NOLOCK) WHERE fecha_operacion >= '2026-12-01' AND fecha_operacion <= '2026-12-22')"
+        },
+        {
+          "name": "duplicates_zero_check_dec2026",
+          "sql": "SELECT 'Comercial_KPIs_Diarios_v2' AS tabla, CAST(unidad_negocio_pk AS NVARCHAR(64)) AS unidad, fecha_operacion, COUNT(*) AS copias FROM dbo.Comercial_KPIs_Diarios_v2 WITH (NOLOCK) WHERE fecha_operacion >= '2026-12-01' GROUP BY unidad_negocio_pk, fecha_operacion HAVING COUNT(*) > 1 UNION ALL SELECT 'Comercial_Ventas_Dia_Abiertas_v2', unidad_negocio_id, fecha_operacion, COUNT(*) FROM dbo.Comercial_Ventas_Dia_Abiertas_v2 WITH (NOLOCK) GROUP BY unidad_negocio_id, fecha_operacion HAVING COUNT(*) > 1"
+        },
+        {
+          "name": "scheduler_dual_owner_locks_and_recent_runs",
+          "sql": "SELECT TOP 10 ID, JobName, RunID, FechaAccion, Exito, JSON_VALUE(DetallesJSON, '$.status') AS run_status, JSON_VALUE(DetallesJSON, '$.message') AS msg FROM dbo.Scheduler_BitacoraJobs WITH (NOLOCK) WHERE JobName IN ('sync_comercial_abiertas_v2', 'sync_comercial_v2') AND Accion = 'FINISH' ORDER BY ID DESC"
+        }
+      ],
+      "source": "EDARSAHUB",
+      "type": "sql_readonly_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "COMERCIAL-P0-RECOVERY-R4-RECONCILIATION-CERT-20261223-R1",
+  "mode": "READ_ONLY_SQL",
+  "objective": "M0 Comercial Recovery R4 READ_ONLY_SQL Certification: certificar via HRLectura la conciliacion post-cierre de CIENFUEGOS 2026-12-22 ($242,080.00), ESTELAR 2026-12-22 ($108,385.00), paridad exacta ($0.00) de los 3 modulos comerciales (Comercial, Tablero Ejecutivo, Inteligencia Comercial) para 21-22 dic y acumulado 01-22 dic, traza exacta de ORIGEN 2026-12-23 (NO_CUADRA_REVISAR en dia abierto), cero duplicados y evidencia vigente de doble propietario del Scheduler (Produccion sin parche 2/5 vs GitHub Actions 5/5) para respaldar la autorizacion consolidada del candidato aislado Opcion A (42133cbb67).",
+  "production_allowed": false,
+  "requester": {
+    "chat": "GO M0 COMERCIAL RECOVERY RESUME R4",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "ANTIGRAVITY"
+  },
+  "scheduling": {
+    "bounded_context": "COMERCIAL_ANALYTICS",
+    "conflict_domains": [
+      "COMERCIAL_ANALYTICS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "P0",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
