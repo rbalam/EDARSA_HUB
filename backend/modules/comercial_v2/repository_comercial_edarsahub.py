@@ -138,10 +138,13 @@ def get_unidades_negocio_config() -> List[UnidadNegocioConfig]:
         elif "MPRO" in system_type or "MANAG" in system_type:
             sistema = SistemaOrigen.MPRO
         else:
-            raise RuntimeError(
-                f"Sistema no soportado en catálogo: "
-                f"unidad={codigo}, system_type={system_type}"
+            logger.warning(
+                "[COMERCIAL_V2] Omitiendo unidad con sistema no POS SQL en catálogo: "
+                "unidad=%s, system_type=%s",
+                codigo,
+                system_type,
             )
+            continue
 
         if sistema == SistemaOrigen.MPRO and sucursal_id == "DEFAULT":
             raise RuntimeError(

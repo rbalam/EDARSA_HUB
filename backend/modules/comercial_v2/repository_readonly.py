@@ -865,7 +865,7 @@ def get_unidades_disponibles(
     if unidades_permitidas == []:
         return []
 
-    where_clauses = []
+    where_clauses = ["1=1"]
     
     if unidades_permitidas:
         ids_quoted = ','.join([f"'{u}'" for u in unidades_permitidas])
