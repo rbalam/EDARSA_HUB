@@ -4,7 +4,7 @@
   "branch": "Edarsahub_Desarrollo",
   "convergence_status": "LOCAL_AHEAD_ONLY",
   "development_sha": "8df1c73dca65ad11fddd89eb640035734c0a6464",
-  "generated_at_utc": "2026-12-23T19:53:23Z",
+  "generated_at_utc": "2026-12-23T19:55:13Z",
   "history": {
     "done_total_local": 4715,
     "pending_total_local": 0,
@@ -16,31 +16,31 @@
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 3007,
+      "age_seconds": 3118,
       "job_id": "COMERCIAL-P0-RECOVERY-R4-RECONCILIATION-CERT-20261223-R1",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 3167,
+      "age_seconds": 3277,
       "job_id": "P0-M0-M4-PLAN-MAESTRO-NO-REGRESION-MAXIMA19-R1-20261223",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1867,
+      "age_seconds": 1978,
       "job_id": "WORKER-PHASE1-IMPACT-CODE-ONLY-R3-20261223",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 3019,
+      "age_seconds": 3129,
       "job_id": "WORKER-PHASE1-LINT-IMPACT-REGRESSION-CONVERGENCE-R1-20261223",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2058,
+      "age_seconds": 2169,
       "job_id": "WORKER-PHASE1-LINT-IMPACT-REGRESSION-CONVERGENCE-R2-20261223",
       "reason": null,
       "state": "RESULT_READY"
@@ -60,8 +60,8 @@
   "runtime": {
     "current_job_id": null,
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-23T19:52:37Z",
-    "last_receive_utc": "2026-12-23T19:53:21Z",
+    "last_cycle_utc": "2026-12-23T19:54:49Z",
+    "last_receive_utc": "2026-12-23T19:54:44Z",
     "last_terminal_utc": "2026-12-23T19:22:15Z",
     "pid": "77",
     "runtime_fingerprint": {
@@ -84,7 +84,8 @@
           "tools/mirror_sync/gate_chain_publisher.py",
           "tools/mirror_sync/regression_gate.py",
           "tools/mirror_sync/universal_job_bridge.py",
-          "tools/mirror_sync/universal_job_dispatcher.py"
+          "tools/mirror_sync/universal_job_dispatcher.py",
+          "tools/mirror_sync/worker_repair_auto_loop.py"
         ],
         "verified": false,
         "workspace_clean_for_identity_paths": false
