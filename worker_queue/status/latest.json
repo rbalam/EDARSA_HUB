@@ -4,7 +4,7 @@
   "branch": "Edarsahub_Desarrollo",
   "convergence_status": "LOCAL_AHEAD_ONLY",
   "development_sha": "e6cc0145941d0631c833066cebefac490b543286",
-  "generated_at_utc": "2026-12-23T08:01:31Z",
+  "generated_at_utc": "2026-12-23T08:03:11Z",
   "history": {
     "done_total_local": 4704,
     "pending_total_local": 0,
@@ -16,43 +16,31 @@
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 3554,
-      "job_id": "COMERCIAL-P0-RECOVERY-M3-ZERO-SALES-PROYECCIONES-R2-20261223",
-      "reason": null,
-      "state": "RESULT_READY"
-    },
-    {
-      "age_seconds": 3426,
+      "age_seconds": 3526,
       "job_id": "COMERCIAL-P0-RECOVERY-M3-ZERO-SALES-PROYECCIONES-R3-20261223",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2911,
+      "age_seconds": 3012,
       "job_id": "COMERCIAL-P0-RECOVERY-M7-FINAL-CERT-20261223",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2130,
+      "age_seconds": 2230,
       "job_id": "INC-P0-SHARED-SQL-RBAC-REVIEW-REQUESTS-R1-20261223",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2778,
+      "age_seconds": 2879,
       "job_id": "P0-COMERCIAL-SR-KNOWLEDGE-LOOP-LESSON-R1-20261223",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 3580,
-      "job_id": "P0-COMERCIAL-SR-RECOVERY-RUNBOOK-AND-RELEASE-PKG-R2-20261223",
-      "reason": null,
-      "state": "RESULT_READY"
-    },
-    {
-      "age_seconds": 359,
+      "age_seconds": 460,
       "job_id": "WORKER-CONSOLE-GOVERNANCE-REVIEW-R1-20261223",
       "reason": null,
       "state": "RESULT_READY"
@@ -66,14 +54,14 @@
   "queue_done_local_recent": 0,
   "queue_pending": 0,
   "queue_rejected_recent": 0,
-  "queue_result_ready_recent": 7,
+  "queue_result_ready_recent": 5,
   "queue_running": 0,
   "remote_development_sha": "e6cc0145941d0631c833066cebefac490b543286",
   "runtime": {
     "current_job_id": null,
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-23T08:01:02Z",
-    "last_receive_utc": "2026-12-23T08:00:57Z",
+    "last_cycle_utc": "2026-12-23T08:03:05Z",
+    "last_receive_utc": "2026-12-23T08:03:00Z",
     "last_terminal_utc": "2026-12-23T07:55:31Z",
     "pid": "90",
     "runtime_fingerprint": {
