@@ -1,0 +1,117 @@
+{
+  "actions": [
+    {
+      "expected_count": 1,
+      "expected_sha256": "a1172957fa79f62f2dfdc7555c5ec0c9b9911517d2d9eebf42f8275e71a464a2",
+      "new": "import asyncio\nfrom contextlib import contextmanager\nimport logging\nimport threading\nfrom time import perf_counter",
+      "old": "import asyncio\nimport logging\nfrom time import perf_counter",
+      "path": "backend/modules/inteligencia_comercial/routes.py",
+      "type": "replace_text"
+    },
+    {
+      "expected_count": 1,
+      "new": "_SHARED_READ_CONN = threading.local()\n\n\n@contextmanager\ndef _shared_read_connection():\n    \"\"\"Reutiliza una sola conexion SQL read-only en un bloque de consultas del dashboard.\"\"\"\n    existing = getattr(_SHARED_READ_CONN, \"conn\", None)\n    if existing is not None:\n        yield existing\n        return\n\n    conn = None\n    try:\n        conn = get_connection()\n        _SHARED_READ_CONN.conn = conn\n        yield conn\n    except HTTPException:\n        raise\n    except Exception as exc:\n        logger.error(\n            \"[INTELIGENCIA] Falla SQL controlada type=%s\",\n            type(exc).__name__,\n        )\n        raise InteligenciaSQLSourceError() from exc\n    finally:\n        _SHARED_READ_CONN.conn = None\n        if conn is not None:\n            try:\n                conn.close()\n            except Exception:\n                pass\n\n\ndef execute_query(\n    sql: str,\n    params: tuple = None,\n) -> List[Dict]:\n    \"\"\"Distingue cero filas de una falla SQL.\"\"\"\n    shared_conn = getattr(_SHARED_READ_CONN, \"conn\", None)\n    conn = shared_conn\n    cursor = None\n    owns_conn = shared_conn is None\n\n    try:\n        if conn is None:\n            conn = get_connection()\n        cursor = conn.cursor(as_dict=True)\n\n        if params:\n            cursor.execute(sql, params)\n        else:\n            cursor.execute(sql)\n\n        return list(cursor.fetchall())\n\n    except HTTPException:\n        raise\n\n    except Exception as exc:\n        logger.error(\n            \"[INTELIGENCIA] Falla SQL controlada type=%s\",\n            type(exc).__name__,\n        )\n        if not owns_conn:\n            _SHARED_READ_CONN.conn = None\n            try:\n                conn.close()\n            except Exception:\n                pass\n        raise InteligenciaSQLSourceError() from exc\n\n    finally:\n        if cursor is not None:\n            try:\n                cursor.close()\n            except Exception:\n                pass\n\n        if owns_conn and conn is not None:\n            try:\n                conn.close()\n            except Exception:\n                pass",
+      "old": "def execute_query(\n    sql: str,\n    params: tuple = None,\n) -> List[Dict]:\n    \"\"\"Distingue cero filas de una falla SQL.\"\"\"\n    conn = None\n    cursor = None\n\n    try:\n        conn = get_connection()\n        cursor = conn.cursor(as_dict=True)\n\n        if params:\n            cursor.execute(sql, params)\n        else:\n            cursor.execute(sql)\n\n        return list(cursor.fetchall())\n\n    except HTTPException:\n        raise\n\n    except Exception as exc:\n        logger.error(\n            \"[INTELIGENCIA] Falla SQL controlada type=%s\",\n            type(exc).__name__,\n        )\n        raise InteligenciaSQLSourceError() from exc\n\n    finally:\n        if cursor is not None:\n            try:\n                cursor.close()\n            except Exception:\n                pass\n\n        if conn is not None:\n            try:\n                conn.close()\n            except Exception:\n                pass",
+      "path": "backend/modules/inteligencia_comercial/routes.py",
+      "type": "replace_text"
+    },
+    {
+      "expected_count": 1,
+      "new": "    where = \"activo = 1\"",
+      "old": "    where = \"ISNULL(activo,1)=1\"",
+      "path": "backend/modules/inteligencia_comercial/routes.py",
+      "type": "replace_text"
+    },
+    {
+      "expected_count": 1,
+      "new": "def _detalle_where(unidad_db: Optional[str], fecha_inicio: str, fecha_fin: str, alias: str = \"\"):\n    a = (alias + \".\") if alias else \"\"\n    parts = [f\"{a}activo = 1\",\n             f\"{a}fecha_operacion >= %s\",\n             f\"{a}fecha_operacion <= %s\"]\n    params = [fecha_inicio, fecha_fin]\n    unidad_codigo = _unidad_codigo_filtro(unidad_db)\n    if unidad_codigo:\n        parts.append(f\"{a}unidad_negocio_id = %s\")\n        params.append(unidad_codigo)\n    return \" AND \".join(parts), tuple(params)",
+      "old": "def _detalle_where(unidad_db: Optional[str], fecha_inicio: str, fecha_fin: str, alias: str = \"\"):\n    a = (alias + \".\") if alias else \"\"\n    parts = [f\"ISNULL({a}activo,1)=1\",\n             f\"{a}fecha_operacion BETWEEN %s AND %s\"]\n    params = [fecha_inicio, fecha_fin]\n    unidad_codigo = _unidad_codigo_filtro(unidad_db)\n    if unidad_codigo:\n        parts.append(f\"{a}unidad_negocio_id = %s\")\n        params.append(unidad_codigo)\n    return \" AND \".join(parts), tuple(params)",
+      "path": "backend/modules/inteligencia_comercial/routes.py",
+      "type": "replace_text"
+    },
+    {
+      "expected_count": 1,
+      "new": "def _real_top_productos(unidad_db, fecha_inicio, fecha_fin, limit=7):\n    where, params = _detalle_where(unidad_db, fecha_inicio, fecha_fin)\n    where_d, params_d = _detalle_where(unidad_db, fecha_inicio, fecha_fin, alias=\"d\")\n    sql = f\"\"\"\n        WITH agg AS (\n            SELECT TOP {int(limit)}\n                   producto_nombre AS nombre,\n                   SUM(cantidad) AS cantidad,\n                   SUM(importe_neto) AS ventas,\n                   SUM(propina) AS propina\n            FROM {_DETALLE_TABLA}\n            WHERE {where}\n              AND producto_nombre IS NOT NULL AND producto_nombre <> ''\n            GROUP BY producto_nombre\n            ORDER BY SUM(importe_neto) DESC\n        ),\n        attrs AS (\n            SELECT d.producto_nombre AS nombre,\n                   MAX(d.producto_codigo_fuente) AS codigo,\n                   MAX(d.familia_nombre) AS familia,\n                   MAX(d.subfamilia_nombre) AS subfamilia,\n                   MAX(ISNULL(d.casa, '')) AS casa,\n                   MAX(d.porcentaje_alcohol) AS alcohol\n            FROM {_DETALLE_TABLA} d\n            WHERE {where_d}\n              AND d.producto_nombre IN (SELECT nombre FROM agg)\n            GROUP BY d.producto_nombre\n        )\n        SELECT a.nombre,\n               attr.codigo,\n               attr.familia,\n               attr.subfamilia,\n               attr.casa,\n               attr.alcohol,\n               a.cantidad,\n               a.ventas,\n               a.propina\n        FROM agg a\n        LEFT JOIN attrs attr ON attr.nombre = a.nombre\n        ORDER BY a.ventas DESC\n    \"\"\"\n    out = []\n    for i, r in enumerate(execute_query(sql, params + params_d)):",
+      "old": "def _real_top_productos(unidad_db, fecha_inicio, fecha_fin, limit=7):\n    where, params = _detalle_where(unidad_db, fecha_inicio, fecha_fin)\n    sql = f\"\"\"\n        SELECT TOP {int(limit)}\n               producto_nombre AS nombre,\n               MAX(producto_codigo_fuente) AS codigo,\n               MAX(familia_nombre) AS familia,\n               MAX(subfamilia_nombre) AS subfamilia,\n               MAX(ISNULL(casa, '')) AS casa,\n               MAX(porcentaje_alcohol) AS alcohol,\n               SUM(cantidad) AS cantidad,\n               SUM(importe_neto) AS ventas,\n               SUM(propina) AS propina\n        FROM {_DETALLE_TABLA}\n        WHERE {where}\n          AND producto_nombre IS NOT NULL AND producto_nombre <> ''\n        GROUP BY producto_nombre\n        ORDER BY SUM(importe_neto) DESC\n    \"\"\"\n    out = []\n    for i, r in enumerate(execute_query(sql, params)):",
+      "path": "backend/modules/inteligencia_comercial/routes.py",
+      "type": "replace_text"
+    },
+    {
+      "expected_count": 1,
+      "new": "    where = [\"d.activo = 1\", \"d.numero_ticket = %s\"]",
+      "old": "    where = [\"ISNULL(d.activo,1)=1\", \"d.numero_ticket = %s\"]",
+      "path": "backend/modules/inteligencia_comercial/routes.py",
+      "type": "replace_text"
+    },
+    {
+      "expected_count": 1,
+      "new": "        WITH tk AS (\n            SELECT unidad_negocio_id, fecha_operacion, numero_ticket,\n                   MIN(fecha_hora) AS fh, MAX(pax) AS pax,\n                   SUM(importe_neto) AS ventas, SUM(propina) AS propinas\n            FROM {_DETALLE_TABLA}\n            WHERE {where_d}\n            GROUP BY unidad_negocio_id, fecha_operacion, numero_ticket\n        )",
+      "old": "        WITH tk AS (\n            SELECT unidad_negocio_nombre, fecha_operacion, numero_ticket,\n                   MIN(fecha_hora) AS fh, MAX(pax) AS pax,\n                   SUM(importe_neto) AS ventas, SUM(propina) AS propinas\n            FROM {_DETALLE_TABLA}\n            WHERE {where_d}\n            GROUP BY unidad_negocio_nombre, fecha_operacion, numero_ticket\n        )",
+      "path": "backend/modules/inteligencia_comercial/routes.py",
+      "type": "replace_text"
+    },
+    {
+      "expected_count": 1,
+      "new": "        else:\n            def _cargar_detalle():\n                total = _real_detalle_total(unidad_db, fecha_inicio, fecha_fin_detalle)\n                return (\n                    total,\n                    _real_horario(unidad_db, fecha_inicio, fecha_fin_detalle),\n                    _real_top_productos(unidad_db, fecha_inicio, fecha_fin_detalle, limit=7),\n                    _real_casas(unidad_db, fecha_inicio, fecha_fin_detalle, total_ventas=total),\n                    _real_familias(unidad_db, fecha_inicio, fecha_fin_detalle, total_ventas=total),\n                    _real_clasificacion_nested(unidad_db, fecha_inicio, fecha_fin_detalle),\n                )\n\n            if \"_shared_read_connection\" in globals():\n                with _shared_read_connection():\n                    (\n                        det_total,\n                        ventas_horario,\n                        top_productos,\n                        casas_distribuidoras,\n                        ventas_familia,\n                        ventas_clasificacion,\n                    ) = _cargar_detalle()\n            else:\n                (\n                    det_total,\n                    ventas_horario,\n                    top_productos,\n                    casas_distribuidoras,\n                    ventas_familia,\n                    ventas_clasificacion,\n                ) = _cargar_detalle()",
+      "old": "        else:\n            det_total = _real_detalle_total(unidad_db, fecha_inicio, fecha_fin_detalle)\n            ventas_horario = _real_horario(unidad_db, fecha_inicio, fecha_fin_detalle)\n            top_productos = _real_top_productos(unidad_db, fecha_inicio, fecha_fin_detalle, limit=7)\n            casas_distribuidoras = _real_casas(unidad_db, fecha_inicio, fecha_fin_detalle, total_ventas=det_total)\n            ventas_familia = _real_familias(unidad_db, fecha_inicio, fecha_fin_detalle, total_ventas=det_total)\n            ventas_clasificacion = _real_clasificacion_nested(unidad_db, fecha_inicio, fecha_fin_detalle)",
+      "path": "backend/modules/inteligencia_comercial/routes.py",
+      "type": "replace_text"
+    },
+    {
+      "content": "from pathlib import Path\nfrom unittest.mock import MagicMock\nimport pytest\n\nfrom fastapi import HTTPException\n\n\nROOT = Path(__file__).resolve().parents[2]\nROUTES = ROOT / \"backend/modules/inteligencia_comercial/routes.py\"\n\n\ndef test_mmb2_sargable_predicates_no_isnull_activo_in_detalle_queries():\n    src = ROUTES.read_text(encoding=\"utf-8\")\n    assert \"ISNULL({a}activo,1)=1\" not in src\n    assert 'where = \"ISNULL(activo,1)=1\"' not in src\n    assert 'where = [\"ISNULL(d.activo,1)=1\"' not in src\n    assert \"{a}activo = 1\" in src\n    assert \"{a}fecha_operacion >= %s\" in src\n    assert \"{a}fecha_operacion <= %s\" in src\n    assert \"GROUP BY unidad_negocio_id, fecha_operacion, numero_ticket\" in src\n    assert \"WITH agg AS (\" in src\n    assert \"attrs AS (\" in src\n    assert \"with _shared_read_connection():\" in src\n\n\ndef test_mmb2_detalle_where_returns_sargable_sql_and_canonical_params(monkeypatch):\n    from modules.inteligencia_comercial import routes as ic\n\n    monkeypatch.setattr(ic, \"_resolver_unidad_codigo_runtime\", lambda v: \"130MID\")\n    where, params = ic._detalle_where(\"a5547321-1139-4d2b-9d53-182ca737b6b6\", \"2026-12-01\", \"2026-12-22\", alias=\"d\")\n    assert where == \"d.activo = 1 AND d.fecha_operacion >= %s AND d.fecha_operacion <= %s AND d.unidad_negocio_id = %s\"\n    assert params == (\"2026-12-01\", \"2026-12-22\", \"130MID\")\n\n    where_all, params_all = ic._detalle_where(None, \"2026-12-01\", \"2026-12-22\")\n    assert where_all == \"activo = 1 AND fecha_operacion >= %s AND fecha_operacion <= %s\"\n    assert params_all == (\"2026-12-01\", \"2026-12-22\")\n\n\ndef test_mmb2_top_productos_two_stage_cte_params_and_schema(monkeypatch):\n    from modules.inteligencia_comercial import routes as ic\n\n    captured = {}\n\n    def fake_exec(sql, params=None):\n        captured[\"sql\"] = sql\n        captured[\"params\"] = params\n        return [\n            {\n                \"nombre\": \"RIB EYE OZ\",\n                \"codigo\": \"0000004723\",\n                \"familia\": \"CORTES\",\n                \"subfamilia\": \"RES\",\n                \"casa\": \"\",\n                \"alcohol\": 0.0,\n                \"cantidad\": 10,\n                \"ventas\": 12500.5,\n                \"propina\": 1250.0,\n            }\n        ]\n\n    monkeypatch.setattr(ic, \"execute_query\", fake_exec)\n    out = ic._real_top_productos(None, \"2026-12-01\", \"2026-12-22\", limit=7)\n    assert \"WITH agg AS\" in captured[\"sql\"]\n    assert \"IN (SELECT nombre FROM agg)\" in captured[\"sql\"]\n    assert captured[\"params\"] == (\"2026-12-01\", \"2026-12-22\", \"2026-12-01\", \"2026-12-22\")\n    assert len(out) == 1\n    assert out[0][\"producto\"] == \"RIB EYE OZ\"\n    assert out[0][\"ventas\"] == 12500.5\n    assert out[0][\"familia\"] == \"CORTES\"\n\n\ndef test_mmb2_shared_read_connection_reuses_and_closes_fail_closed(monkeypatch):\n    from modules.inteligencia_comercial import routes as ic\n\n    fake_cursor = MagicMock()\n    fake_cursor.fetchall.return_value = [{\"t\": 100.0}]\n    fake_conn = MagicMock()\n    fake_conn.cursor.return_value = fake_cursor\n    opener = MagicMock(return_value=fake_conn)\n    monkeypatch.setattr(ic, \"get_connection\", opener)\n\n    with ic._shared_read_connection():\n        r1 = ic.execute_query(\"SELECT 1 AS t\")\n        r2 = ic.execute_query(\"SELECT 2 AS t\")\n\n    assert r1 == [{\"t\": 100.0}]\n    assert r2 == [{\"t\": 100.0}]\n    opener.assert_called_once()\n    fake_conn.close.assert_called_once()\n    assert getattr(ic._SHARED_READ_CONN, \"conn\", None) is None\n\n\ndef test_mmb2_shared_read_connection_error_raises_503_and_cleans_up(monkeypatch):\n    from modules.inteligencia_comercial import routes as ic\n\n    fake_cursor = MagicMock()\n    fake_cursor.execute.side_effect = RuntimeError(\"SQL timeout\")\n    fake_conn = MagicMock()\n    fake_conn.cursor.return_value = fake_cursor\n    monkeypatch.setattr(ic, \"get_connection\", lambda: fake_conn)\n\n    with pytest.raises(HTTPException) as exc_info:\n        with ic._shared_read_connection():\n            ic.execute_query(\"SELECT 1\")\n\n    assert exc_info.value.status_code == 503\n    assert exc_info.value.detail[\"code\"] == \"INTELIGENCIA_SQL_UNAVAILABLE\"\n    assert getattr(ic._SHARED_READ_CONN, \"conn\", None) is None\n    assert fake_conn.close.call_count >= 1\n\n\ndef test_mmb2_dashboard_sincrono_reuses_single_shared_connection(monkeypatch):\n    from contextlib import contextmanager\n    from modules.inteligencia_comercial import routes as ic\n\n    entered = {\"count\": 0}\n\n    @contextmanager\n    def fake_shared():\n        entered[\"count\"] += 1\n        yield object()\n\n    monkeypatch.setattr(ic, \"_shared_read_connection\", fake_shared)\n    monkeypatch.setattr(\n        ic,\n        \"_desglose_periodo_canonico_portal\",\n        lambda fi, ff, u: {\n            \"acumulado_cerrado\": {\"atomos\": {\"dias\": 1, \"ventas\": 100.0, \"pax\": 2, \"cheques\": 1}},\n            \"dia_actual\": {},\n            \"total_incluyendo_dia\": {\"atomos\": {\"ventas\": 100.0}},\n        },\n    )\n    monkeypatch.setattr(ic, \"_real_detalle_total\", lambda *a, **k: 100.0)\n    monkeypatch.setattr(ic, \"_real_horario\", lambda *a, **k: [])\n    monkeypatch.setattr(ic, \"_real_top_productos\", lambda *a, **k: [])\n    monkeypatch.setattr(ic, \"_real_casas\", lambda *a, **k: [])\n    monkeypatch.setattr(ic, \"_real_familias\", lambda *a, **k: [])\n    monkeypatch.setattr(ic, \"_real_clasificacion_nested\", lambda *a, **k: [])\n\n    res = ic._dashboard_sincrono(\"todas\", None, \"2026-12-01\", \"2026-12-21\")\n    assert entered[\"count\"] == 1\n    assert res[\"_detalle_total\"] == 100.0\n",
+      "path": "backend/tests/test_comercial_p0_mmb2_inteligencia_dashboard_sargable.py",
+      "type": "write_file"
+    }
+  ],
+  "base_sha": "657c152af29ae8ae0cd47d8d1e99507cbbf845a0",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/inteligencia_comercial/routes.py",
+        "backend/tests/test_comercial_p0_mmb2_inteligencia_dashboard_sargable.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_comercial_p0_mmb2_inteligencia_dashboard_sargable.py",
+        "backend/tests/test_inteligencia_portal_closure_contract.py",
+        "backend/tests/test_comercial_unidad_runtime_contract.py",
+        "backend/tests/test_p0_comercial_sr_pos_runtime_isolation.py",
+        "backend/tests/test_comercial_p0_recovery_zero_sales_and_proyecciones.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "COMERCIAL-P0-MMB2-INTELIGENCIA-DASHBOARD-SARGABLE-R3-20261223",
+  "mode": "MUTATION",
+  "objective": "MMB2 P0 Comercial R3 (sucesor de R1 GIT_TESTS_FAILED y R2 LOCAL_AHEAD_OWNERSHIP_UNPROVEN tras recuperacion canonica platform-only SYNC): Eliminar timeout 503 INTELIGENCIA_SQL_UNAVAILABLE en GET /api/inteligencia/dashboard para rangos de 21 a 365 dias sin DDL ni aumentar timeouts.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "GO P0 COMERCIAL RECOVERY RESUME R3 2026-12-23",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "EMERGENT"
+  },
+  "scheduling": {
+    "bounded_context": "COMERCIAL_INTELIGENCIA",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER"
+    ],
+    "fairness_weight": 2,
+    "max_parallelism": 1,
+    "priority_class": "P0",
+    "project_id": "EDARSAHUB",
+    "resource_claims": [
+      "backend/modules/inteligencia_comercial/routes.py",
+      "backend/tests/test_comercial_p0_mmb2_inteligencia_dashboard_sargable.py"
+    ]
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
