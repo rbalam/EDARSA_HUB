@@ -4,7 +4,7 @@
   "branch": "Edarsahub_Desarrollo",
   "convergence_status": "SYNC",
   "development_sha": "ed5582cc4bd2868df8e3c865351defed9028ba25",
-  "generated_at_utc": "2026-12-23T18:41:41Z",
+  "generated_at_utc": "2026-12-23T18:43:44Z",
   "history": {
     "done_total_local": 4711,
     "pending_total_local": 0,
@@ -16,37 +16,37 @@
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 2021,
+      "age_seconds": 2144,
       "job_id": "COMERCIAL-P0-MMB2-INTELIGENCIA-DASHBOARD-SARGABLE-R2-20261223",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1583,
+      "age_seconds": 1706,
       "job_id": "COMERCIAL-P0-MMB2-INTELIGENCIA-DASHBOARD-SARGABLE-R3-20261223",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 150,
+      "age_seconds": 273,
       "job_id": "GOV-CONSOLIDATION-M1-M5-R1-20261223",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 971,
+      "age_seconds": 1094,
       "job_id": "P0-COMERCIAL-SCHEDULER-HEALTHCHECK-READONLY-20261223-R1",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 184,
+      "age_seconds": 307,
       "job_id": "P0-M0-M4-M6-CONTINUITY-SECURITY-CONVERGENCE-R1-20261223",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1680,
+      "age_seconds": 1803,
       "job_id": "SEM-REQUEST-1AB76B54B0CAA7CFDFFF698C",
       "reason": null,
       "state": "RESULT_READY"
@@ -66,8 +66,8 @@
   "runtime": {
     "current_job_id": null,
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-23T18:40:56Z",
-    "last_receive_utc": "2026-12-23T18:41:40Z",
+    "last_cycle_utc": "2026-12-23T18:43:06Z",
+    "last_receive_utc": "2026-12-23T18:43:01Z",
     "last_terminal_utc": "2026-12-23T18:39:11Z",
     "pid": "89",
     "runtime_fingerprint": {
@@ -86,6 +86,8 @@
         "schema": "edarsahub.mcp-backend-process-verification.v1",
         "status": "UNAUTHORIZED_LOCAL_DEPENDENCIES",
         "unauthorized_local_dependencies": [
+          "backend/modules/worker_console/convergence.py",
+          "backend/modules/worker_console/governance_routes.py",
           "tools/mirror_sync/impact_analysis.py",
           "tools/mirror_sync/regression_gate.py",
           "tools/mirror_sync/repository_contract_audit.py",
