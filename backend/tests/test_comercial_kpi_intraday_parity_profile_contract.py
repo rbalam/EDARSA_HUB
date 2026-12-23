@@ -42,6 +42,7 @@ ALLOWED_SQL_REFS = {
     "rt",
     "horarios",
     "abiertas",
+    "sync_ranked",
     "u",
     "vig",
     "win",

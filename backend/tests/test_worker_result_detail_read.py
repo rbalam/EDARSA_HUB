@@ -1214,3 +1214,83 @@ def test_legacy_repository_detail_projection_preserves_source_and_security(tmp_p
     original["evidence"][0]["routes"] = [f"/route/{i:03d}" for i in range(201)]
     source.write_text(json.dumps(payload), encoding="utf-8")
     assert detail.collect(job_id)["evidence_status"] == "REJECTED_UNSAFE_OR_OVERSIZED"
+
+
+def test_clean_failed_sql_timeout_distinguished_without_weakening_security(tmp_path, monkeypatch):
+    from modules.worker_ingress import service as ingress_service
+
+    state_root = tmp_path / ".git" / "universal-worker-queue"
+    results = state_root / "results"
+    results.mkdir(parents=True)
+    monkeypatch.setattr(detail, "RESULTS", results)
+    monkeypatch.setattr(ingress_service, "STATE_ROOT", state_root)
+
+    # 1. Clean SQL timeout failure (like SEM-REQUEST-E65BEA03B36642858460C76D) -> FAILED_RESULT_NO_STRUCTURED_EVIDENCE
+    timeout_id = "SEM-COMERCIAL_ANALYTICS-SQL-TIMEOUT-001"
+    timeout_err = "OperationalError:(20047, b'Adaptive Server connection timed out')"
+    (results / f"{timeout_id}.json").write_text(
+        json.dumps({
+            "schema": "edarsahub.worker-result.v2",
+            "job_id": timeout_id,
+            "status": "BLOCKED",
+            "quality_gate": "FAIL",
+            "tests": "FAIL",
+            "certification": "NOT_CERTIFIED",
+            "work_completion": "NOT_CERTIFIED",
+            "started_at_utc": "2026-12-23T05:02:13Z",
+            "completed_at_utc": "2026-12-23T05:02:44Z",
+            "percent_complete": 0,
+            "blockers": ["check_failed:sql_readonly_audit"],
+            "files_changed": [],
+            "production_touched": False,
+            "checks": [{
+                "type": "sql_readonly_audit",
+                "status": "FAIL",
+                "returncode": 2,
+                "output": json.dumps({"error": timeout_err, "status": "FAIL"}),
+                "sql_evidence": {"error": timeout_err, "status": "FAIL"},
+            }],
+        }),
+        encoding="utf-8",
+    )
+    rep = detail.collect(timeout_id)
+    assert rep["evidence_status"] == "FAILED_RESULT_NO_STRUCTURED_EVIDENCE"
+    assert rep["evidence_availability"]["sql_readonly_evidence"] == "FAILED_RESULT_NO_STRUCTURED_EVIDENCE"
+    st = ingress_service.get_job_status(timeout_id)
+    assert st["evidence_status"] == "FAILED_RESULT_NO_STRUCTURED_EVIDENCE"
+    assert st["evidence_availability"]["sql_readonly_evidence"] == "FAILED_RESULT_NO_STRUCTURED_EVIDENCE"
+
+    # 2. Failed SQL check containing a secret or extra unexpected key -> STILL REJECTED_UNSAFE_OR_OVERSIZED
+    for suffix, bad_ev in (
+        ("SECRET", {"error": "password=LEAKED_999", "status": "FAIL"}),
+        ("EXTRAKEY", {"error": "timeout", "status": "FAIL", "rows": [["x"]]}),
+        ("OVERSIZED", {"error": "E" * 9000, "status": "FAIL"}),
+    ):
+        bad_id = f"SEM-COMERCIAL_ANALYTICS-SQL-BADFAIL-{suffix}"
+        (results / f"{bad_id}.json").write_text(
+            json.dumps({
+                "schema": "edarsahub.worker-result.v2",
+                "job_id": bad_id,
+                "status": "BLOCKED",
+                "quality_gate": "FAIL",
+                "tests": "FAIL",
+                "certification": "NOT_CERTIFIED",
+                "work_completion": "NOT_CERTIFIED",
+                "started_at_utc": "2026-12-23T05:02:13Z",
+                "completed_at_utc": "2026-12-23T05:02:44Z",
+                "percent_complete": 0,
+                "blockers": ["check_failed:sql_readonly_audit"],
+                "files_changed": [],
+                "production_touched": False,
+                "checks": [{
+                    "type": "sql_readonly_audit",
+                    "status": "FAIL",
+                    "returncode": 2,
+                    "output": json.dumps(bad_ev),
+                    "sql_evidence": bad_ev,
+                }],
+            }),
+            encoding="utf-8",
+        )
+        assert detail.collect(bad_id)["evidence_status"] == "REJECTED_UNSAFE_OR_OVERSIZED", suffix
+        assert ingress_service.get_job_status(bad_id)["evidence_status"] == "REJECTED_UNSAFE_OR_OVERSIZED", suffix

@@ -13,7 +13,7 @@ import os
 from pathlib import Path
 import re
 import subprocess
-from typing import Any
+from typing import Any, Mapping
 
 try:
     from tools.mirror_sync.worker_result_integrity import (
@@ -326,6 +326,48 @@ def _read_published_result_fallback(job_id: str) -> dict[str, Any] | None:
     return loaded
 
 
+def is_clean_failed_sql_audit_only(
+    payload: Any,
+    checks: list[Any],
+) -> bool:
+    """Return True only when every sql_readonly_audit check failed cleanly without unsafe or oversized payloads."""
+    if not isinstance(payload, Mapping) or payload.get("sql_readonly_evidence") is not None:
+        return False
+    sql_checks = [
+        c for c in checks
+        if isinstance(c, Mapping) and c.get("type") == "sql_readonly_audit"
+    ]
+    if not sql_checks:
+        return False
+    for chk in sql_checks:
+        if str(chk.get("status") or "").strip().upper() != "FAIL":
+            return False
+        raw_output = chk.get("output")
+        if raw_output is not None:
+            if not isinstance(raw_output, str):
+                return False
+            if len(raw_output.encode("utf-8")) > MAX_OUTPUT_BYTES or has_sensitive_marker(raw_output):
+                return False
+        raw_ev = chk.get("sql_evidence")
+        if raw_ev is None and isinstance(raw_output, str) and raw_output.strip():
+            try:
+                raw_ev = json.loads(raw_output.strip())
+            except (json.JSONDecodeError, TypeError):
+                return False
+        if not isinstance(raw_ev, Mapping):
+            return False
+        if not set(raw_ev.keys()).issubset({"status", "error"}):
+            return False
+        if str(raw_ev.get("status") or "").strip().upper() != "FAIL":
+            return False
+        err = raw_ev.get("error")
+        if not isinstance(err, str) or not err.strip() or len(err) > 4096:
+            return False
+        if has_sensitive_marker(err):
+            return False
+    return True
+
+
 def _extract_typed_evidence(
     payload: dict[str, Any],
     checks: list[Any],
@@ -363,6 +405,11 @@ def _extract_typed_evidence(
         )
     )
     sql_ev = sanitize_readonly_evidence(payload) if sql_applicable else None
+    sql_clean_failed = (
+        sql_ev is None
+        and sql_raw_seen
+        and is_clean_failed_sql_audit_only(payload, checks)
+    )
     sql_truncated = bool(
         isinstance(sql_ev, dict)
         and any(
@@ -482,11 +529,14 @@ def _extract_typed_evidence(
         applicable: bool,
         raw_seen: bool,
         truncated: bool = False,
+        clean_failed_no_evidence: bool = False,
     ) -> str:
         if ev is not None:
             if source_failed:
                 return "PARTIAL_WITH_FAILURES"
             return "TRUNCATED" if truncated else "COMPLETE"
+        if clean_failed_no_evidence:
+            return "FAILED_RESULT_NO_STRUCTURED_EVIDENCE"
         if raw_seen:
             return "REJECTED_UNSAFE_OR_OVERSIZED"
         if applicable:
@@ -498,7 +548,11 @@ def _extract_typed_evidence(
             repo_ev, applicable=repo_applicable, raw_seen=raw_repo_seen, truncated=repo_truncated
         ),
         "sql_readonly_evidence": _channel_state(
-            sql_ev, applicable=sql_applicable, raw_seen=sql_raw_seen, truncated=sql_truncated
+            sql_ev,
+            applicable=sql_applicable,
+            raw_seen=sql_raw_seen,
+            truncated=sql_truncated,
+            clean_failed_no_evidence=sql_clean_failed,
         ),
         "worker_result_semantic_evidence": _channel_state(
             sem_ev, applicable=sem_applicable, raw_seen=sem_raw_seen, truncated=False

@@ -1280,6 +1280,9 @@ def _safe_terminal_fields(payload: Mapping[str, Any]) -> dict[str, Any]:
         sanitize_result_detail_evidence,
         sanitize_semantic_evidence,
     )
+    from tools.mirror_sync.worker_result_detail_read import (
+        is_clean_failed_sql_audit_only,
+    )
     from tools.mirror_sync.worker_result_semantic_extract import (
         sanitize_repository_contract_payload,
     )
@@ -1439,9 +1442,24 @@ def _safe_terminal_fields(payload: Mapping[str, Any]) -> dict[str, Any]:
     if sem_ev is not None:
         fields["worker_result_semantic_evidence"] = sem_ev
 
-    def _ev_channel(ev: dict[str, Any] | None, *, applicable: bool, raw_seen: bool, truncated: bool = False) -> str:
+    sql_clean_failed = (
+        sql_ev is None
+        and sql_raw_seen
+        and is_clean_failed_sql_audit_only(payload_dict, checks_list)
+    )
+
+    def _ev_channel(
+        ev: dict[str, Any] | None,
+        *,
+        applicable: bool,
+        raw_seen: bool,
+        truncated: bool = False,
+        clean_failed_no_evidence: bool = False,
+    ) -> str:
         if ev is not None:
             return "TRUNCATED" if truncated else "COMPLETE"
+        if clean_failed_no_evidence:
+            return "FAILED_RESULT_NO_STRUCTURED_EVIDENCE"
         if raw_seen:
             return "REJECTED_UNSAFE_OR_OVERSIZED"
         if applicable:
@@ -1453,7 +1471,11 @@ def _safe_terminal_fields(payload: Mapping[str, Any]) -> dict[str, Any]:
             repo_ev, applicable=repo_applicable, raw_seen=repo_raw_seen, truncated=repo_truncated
         ),
         "sql_readonly_evidence": _ev_channel(
-            sql_ev, applicable=sql_applicable, raw_seen=sql_raw_seen, truncated=sql_truncated
+            sql_ev,
+            applicable=sql_applicable,
+            raw_seen=sql_raw_seen,
+            truncated=sql_truncated,
+            clean_failed_no_evidence=sql_clean_failed,
         ),
         "worker_result_semantic_evidence": _ev_channel(
             sem_ev, applicable=sem_applicable, raw_seen=sem_raw_seen, truncated=False
@@ -1466,6 +1488,7 @@ def _safe_terminal_fields(payload: Mapping[str, Any]) -> dict[str, Any]:
 
     any_recovered = any(x is not None for x in (repo_ev, sql_ev, sem_ev, maintenance))
     any_rejected = any(v == "REJECTED_UNSAFE_OR_OVERSIZED" for v in availability.values())
+    any_failed_no_ev = any(v == "FAILED_RESULT_NO_STRUCTURED_EVIDENCE" for v in availability.values())
     any_absent = any(v == "ABSENT" for v in availability.values())
     any_truncated = bool(repo_truncated or sql_truncated)
 
@@ -1479,6 +1502,9 @@ def _safe_terminal_fields(payload: Mapping[str, Any]) -> dict[str, Any]:
             if any_rejected
             else ("TRUNCATED" if any_truncated else "COMPLETE")
         )
+    elif any_failed_no_ev:
+        fields["evidence_status"] = "FAILED_RESULT_NO_STRUCTURED_EVIDENCE"
+        fields["evidence_truncated"] = False
     elif isinstance(fields.get("result_detail_evidence"), dict):
         detail_checks = fields["result_detail_evidence"].get("checks") or []
         if detail_checks and isinstance(detail_checks[0], dict):
