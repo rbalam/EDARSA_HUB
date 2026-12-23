@@ -1,5 +1,5 @@
 {
- "nota": "Listas para presentar con sesion humana autorizada via POST /api/internal/worker/objectives (capability CROSS_DOMAIN_HANDOFF_REGISTER). Incluyen prioridades 1-6 del GO P0 de presentacion.",
+ "nota": "Listas para presentar con sesion humana autorizada via Worker Console -> Revisiones (POST /api/internal/worker/objectives, capability CROSS_DOMAIN_HANDOFF_REGISTER). Incluyen prioridades M0 (DBA_INFRA), R1-R5 (SEC_RBAC) y revision del modelo de gobierno por capas (M0 y M6).",
  "requests": [
   {
    "bounded_context": "WORKER_CONTROL_PLANE",
@@ -39,6 +39,26 @@
     ]
    },
    "request_key": "INC-P0-SHARED-SQL-RBAC-INTEGRITY-20261223-R1R5-SECRBAC-REVIEW",
+   "capability": "CROSS_DOMAIN_HANDOFF_REGISTER"
+  },
+  {
+   "bounded_context": "WORKER_CONTROL_PLANE",
+   "mode": "READ_ONLY",
+   "objective": "Revisar y validar el modelo de gobierno por capas como parte de M0 y M6 (GOV-LAYERED-AUTHORIZATION-MODEL-R1-20261223, commit 657c152af2): (1) clasificador advisory change_risk.py y regla de no rebajar requisitos minimos; (2) seleccion fail-closed del contrato por entorno en r1_restore.py (VIGENTE_PRODUCCION en SQL compartido y CAPAS solo tras acreditacion canonica DBA_INFRA de EDARSAHUB_QA); (3) texto candidato de Maxima 18 en memory/REVISION_MODELO_AUTORIZACIONES_R1_20261223.md (preparado, sin incorporar); (4) propuesta M6 de granularidad del guard de ciclos en memory/MATRIZ_HANDOFFS_ESCALADOS_Y_CICLOS_20261223.md. Solo revision: sin habilitar nuevas capacidades de escritura, sin credenciales y sin tocar Produccion.",
+   "constraints": {
+    "target_domain": "SEC_RBAC",
+    "incident_id": "INC-P0-SHARED-SQL-RBAC-INTEGRITY-20261223",
+    "priority_class": "HIGH",
+    "auto_dispatch": false,
+    "acceptance_criteria": [
+     "Dictamen independiente SEC_RBAC y propietario WORKER_CONTROL_PLANE sobre el modelo por capas (change_risk.py y r1_restore.py)",
+     "Confirmacion fail-closed: MODEL_CAPAS permanece inactivo hasta acreditar EDARSAHUB_QA aislado (M0)",
+     "Validacion del texto candidato de Maxima 18 previo a su incorporacion formal y al Knowledge Loop",
+     "Revision de la propuesta M6 de granularidad del guard de ciclos de handoffs conservando bloqueo para mutaciones y linaje comun",
+     "Confirmacion de cero nuevas capacidades de escritura habilitadas antes de acreditar M0"
+    ]
+   },
+   "request_key": "M0-M6-LAYERED-GOVERNANCE-MODEL-SECRBAC-REVIEW",
    "capability": "CROSS_DOMAIN_HANDOFF_REGISTER"
   }
  ]

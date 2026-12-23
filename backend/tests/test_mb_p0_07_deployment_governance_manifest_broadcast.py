@@ -22,13 +22,43 @@ from tools.mirror_sync.worker_repair_auto_loop import CANONICAL_KNOWLEDGE_LESSON
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
-def test_mb_p0_07_system_deps_clean_for_production():
-    info = inspect_system_deps(REPO_ROOT)
+def test_mb_p0_07_system_deps_clean_for_production(tmp_path: Path):
+    import subprocess
+    from tools.mirror_sync.git_divergence_guard import _expected_platform_system_deps_drift
+
+    if _expected_platform_system_deps_drift(REPO_ROOT):
+        # Preview platform empties .emergent/system_deps.txt in worktree while HEAD keeps canonical `git`.
+        # Release manifest MUST still fail closed on the empty worktree, while canonical HEAD stays clean.
+        worktree_info = inspect_system_deps(REPO_ROOT)
+        assert worktree_info["clean_for_production"] is False
+        canonical = subprocess.run(
+            ["git", "-C", str(REPO_ROOT), "show", "HEAD:.emergent/system_deps.txt"],
+            capture_output=True,
+            check=True,
+        ).stdout
+        canonical_repo = tmp_path / "canonical_head"
+        (canonical_repo / ".emergent").mkdir(parents=True)
+        (canonical_repo / ".emergent" / "system_deps.txt").write_bytes(canonical)
+        info = inspect_system_deps(canonical_repo)
+    else:
+        info = inspect_system_deps(REPO_ROOT)
+
     assert info["exists"] is True
     assert info["has_git"] is True
     assert info["prohibited_packages"] == []
     assert info["pinned_versions_count"] == 0
     assert info["clean_for_production"] is True
+
+    # Fail-closed regression: GUI/Playwright packages MUST always be rejected.
+    dirty_repo = tmp_path / "dirty_gui"
+    (dirty_repo / ".emergent").mkdir(parents=True)
+    (dirty_repo / ".emergent" / "system_deps.txt").write_text(
+        "git\nlibwebkit2gtk-4.1-0\n",
+        encoding="utf-8",
+    )
+    dirty_info = inspect_system_deps(dirty_repo)
+    assert dirty_info["clean_for_production"] is False
+    assert "libwebkit2gtk-4.1-0" in dirty_info["prohibited_packages"]
 
 
 def test_mb_p0_07_release_manifest_fail_closed_and_ready_transitions():

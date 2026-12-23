@@ -131,3 +131,29 @@ Regla de paralelismo: un bloque avanza en paralelo solo si no comparte archivos 
 | Git | Bloqueos por autor y commits automáticos | Reconciliación por contenido atestado |
 | JARVIS | Asesor | Planificador de jobs validados, sin ejecución |
 | Coordinación | 184 escalados, 21 sin ejecutor | Escalados con causa/dueño/acción; 0 sin ejecutor |
+
+## 8. Corte de continuidad P0 M0–M8 (2026-12-23 · M0 prioritario, M4 en paralelo, modelo por capas en M0 y M6)
+
+- **Reglas del corte:** se conserva la numeración original **M0–M8**; se reutilizan evidencias y expedientes existentes sin duplicidades; **cero modificaciones en Producción** (`production_touched=false`); **no se habilitan nuevas capacidades de escritura** (M3/M5 permanecen bloqueados) hasta acreditar los requisitos de seguridad y aislamiento de **M0**.
+
+### 8.1 Estado verificado de M0 (Prioridad #1 — Seguridad, identidades técnicas SQL y QA aislado)
+- **Aislamiento `EDARSAHUB_QA` (verificado en vivo en `ns559627` vía `HRLectura`, solo lectura):** `EDARSAHUB_QA` **no existe** (`EDARSAHUB`, `HR2020`, `MODELO`, `TESTINVENTARIO` coexisten en la instancia compartida). `evaluate_dba_infra_runtime_readiness()` confirma `development_executor_operational=false`, `shared_production_risk=true`, `0/3` perfiles QA operativos (`ENVIRONMENT_MISMATCH`, `QA_DATABASE_UNVERIFIED`, `PRIVATE_ROUTE_NOT_PROVISIONED`) y `/run/secrets/edarsahub_dba_registry_host=MISSING`.
+- **Privilegios SQL efectivos (verificado en vivo):** `HRLectura` sigue en `db_owner`/`db_securityadmin`/`db_ddladmin`/`db_accessadmin`/`db_backupoperator`/`db_datawriter`/`db_datareader` en `EDARSAHUB` (y `db_owner` en `HR2020`); `HUB_Escritura` sigue en `db_owner`/`db_securityadmin`/`db_ddladmin`/`db_accessadmin`/`db_datawriter`; `HUB_Auditor_SQL` conserva únicamente `db_datareader`; `HUB_App` aún no existe.
+- **Inventario estático de dependencias por identidad SQL para revisión DBA (M0 criterio #3):**
+  - `34` archivos referencian literalmente `HRLectura` (guards, auditorías solo lectura, fábricas de conexión y `agent_harness`) que transicionarán a identidad configurable (`HUB_Auditor_SQL` por defecto cuando DBA entregue credenciales).
+  - `16` archivos usan el perfil `writer` (`edarsahub_writer_connection` / `EDARSAHUB_SQL_WRITER_*`).
+  - `11` archivos ejecutan procedimientos almacenados (`EXEC dbo.sp_*`), confirmando que `HUB_App` requerirá `GRANT EXECUTE` en Fase A de `M0_PROPUESTA_NORMALIZACION_CUENTAS_20261223.sql`.
+  - `0` archivos del backend escriben en `HR2020` (`4` referencias son exclusiones de staging `WHERE Fuente != 'MPro_HR2020'`, mapeo de empresa o lecciones), respaldando el retiro de `db_owner`/`db_datawriter` de `HRLectura` en `HR2020` (Fase B, sujeto a confirmación DBA de procesos externos).
+  - `59` archivos contienen patrones DDL (mayoritariamente scripts históricos en `backend/migrations/*`; el DDL en runtime queda bloqueado por `sql_environment_isolation.is_runtime_ddl_allowed()`).
+- **Guard preventivo RBAC endurecido en solo lectura (`scripts/agent_guardrails/validate_rbac_permission_coverage.py`):** acepta `HUB_Auditor_SQL` y `HRLectura` vía allowlist configurable (`EDARSAHUB_RBAC_GUARD_ALLOWED_LOGINS`), consulta `IS_ROLEMEMBER` en solo lectura para reportar `privileged_roles_detected` y `least_privilege_compliant`, e incorpora compuerta `--strict-least-privilege` fail-closed para acreditación M0. Hoy verifica `86/86` PASS en catálogo `SUPERADMIN` con `least_privilege_compliant=false` evidenciado.
+- **Incidente `INC-P0-SHARED-SQL-RBAC-INTEGRITY-20261223` (ABIERTO):** los 7 controles de doble autorización de R1 (`101, 112, 123, 130, 138, 300, 325`) siguen pendientes de restauración en `EDARSAHUB`.
+
+### 8.2 Revisión del modelo de gobierno por capas (parte de M0 y M6)
+- Implementado en `657c152af2` (`GOV-LAYERED-AUTHORIZATION-MODEL-R1-20261223`, `change_risk.py`, `r1_restore.py`, `R1Panel.jsx`), probado en entorno controlado (`23/23` PASS), **NO certificado** y con **Máxima 18 preparada y no incorporada** (`memory/REVISION_MODELO_AUTORIZACIONES_R1_20261223.md`).
+- Fail-closed verificado: en SQL compartido rige exclusivamente `VIGENTE_PRODUCCION`; `CAPAS` solo se activa cuando `evaluate_dba_infra_runtime_readiness()` acredita `EDARSAHUB_QA` aislado (M0).
+- Se incorpora la solicitud preparada `M0-M6-LAYERED-GOVERNANCE-MODEL-SECRBAC-REVIEW` (solo lectura, `auto_dispatch=false`) en `memory/F3_HANDOFF_REQUESTS_DBA_SECRBAC_20261223.json` para su presentación desde **Worker Console → Revisiones** junto con `M0-DBA-REVIEW` y `R1R5-SECRBAC-REVIEW`, cubriendo tanto el modelo por capas (M0) como la granularidad del guard de ciclos de handoffs (M6, `memory/MATRIZ_HANDOFFS_ESCALADOS_Y_CICLOS_20261223.md`).
+
+### 8.3 Estado verificado de M4 (en paralelo — Convergencia Git, Worker, JARVIS y MCP)
+- **Convergencia en vivo:** `HEAD = origin/Edarsahub_Desarrollo = origin/mirror/emergent-live` (`ab = 0 0`), `overall_autoconverged=true`, Worker/Mirror/Backend/MCP alineados; `/health` operativo; `/api/mcp` fail-closed `401` con `WWW-Authenticate` + `resource_metadata`.
+- **Cierre de brecha M4 verificada:** `test_mb_p0_07_system_deps_clean_for_production` valida el blob canónico `HEAD:.emergent/system_deps.txt` cuando existe el drift esperado de Preview mientras conserva el fallo cerrado en worktree vacío o contaminado con paquetes GUI (`release_manifest.py` intacto).
+- **Indicadores observados pendientes de atención gobernada (sin borrar manualmente):** `57` copias forenses `git-writer.lock.stale.*` (0 PIDs vivos, 0 lock activo), `/app` al `81.14%` (`WARNING` < umbral preventivo `85%`), `1055` expedientes de Control Plane (`186` `ESCALATED_HUMAN_REQUIRED`, `21` `UNASSIGNED_NO_EXECUTOR`, `8` bloqueantes de las revisiones preparadas), y `3` pruebas preexistentes con dueño identificado (`test_worker_gate19_sql_dispatch_authorization`, `test_worker_mcp_dev_ingress_gate_b`, `test_worker_operational_parity_rbac_knowledge_align3`).
