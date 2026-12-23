@@ -2164,7 +2164,11 @@ CANONICAL_KNOWLEDGE_LESSONS: tuple[dict[str, Any], ...] = (
             "de diagnostico. (3) EDARSAHUB_QA no existe y la instancia aloja bases operativas reales; "
             "evaluate_dba_infra_runtime_readiness: development_executor_operational=false, "
             "shared_production_risk=true, 0/3 perfiles QA. (4) Escrituras directas de agente sobre SQL "
-            "compartido con Produccion retiraron 7 controles RequiereAutorizacion sin bitacora."
+            "compartido con Produccion retiraron 7 controles RequiereAutorizacion sin bitacora: ids 101, "
+            "112, 123, 130, 138 (tablajeria*) y 300, 325 (cava_socios*) AUTORIZAR pasaron de Activo=0, "
+            "RequiereAutorizacion=1, Nivel=2 (mismo patron que ADMIN y GERENCIA, admin-sql 2026-07-29) a "
+            "Activo=1, RequiereAutorizacion=0; ninguno es exigido por el codigo. Restauracion R1 preparada, "
+            "no ejecutada."
         ),
         "source_job_id": "M4-M0-CONTINUATION-INTEGRATION-R2-20261223",
         "certified_repair_job_id": "M4-M0-CONTINUATION-INTEGRATION-R2-20261223",
@@ -2180,7 +2184,9 @@ CANONICAL_KNOWLEDGE_LESSONS: tuple[dict[str, Any], ...] = (
             "identidad de la aplicacion ni cuentas db_owner; ninguna prueba con escritura sobre SQL "
             "compartido con Produccion sin QA aislado atestado; toda escritura SQL de agente pasa por "
             "Gate19, respaldo, bitacora y reversion; la separacion de responsabilidades exige que quien "
-            "ejecuta no apruebe ni audite su propio cambio."
+            "ejecuta no apruebe ni audite su propio cambio; una concesion amplia de permisos nunca "
+            "activa filas inactivas ni limpia RequiereAutorizacion/NivelAutorizacionRequerido/"
+            "Restriccion*: debe preservar los controles transversales y compararse contra la preimagen."
         ),
         "grants_permissions": False,
         "auto_enables_capability": False,
