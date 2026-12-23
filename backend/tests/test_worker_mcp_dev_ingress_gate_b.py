@@ -322,7 +322,6 @@ def test_development_mutation_rejects_stale_sha_forbidden_paths_ops_and_rbac(tmp
 def test_write_file_overwrite_emits_expected_sha256_for_dispatcher_and_guards_large_shrink(
     tmp_path, monkeypatch
 ):
-    from pathlib import Path
     monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[2] / "tools" / "mirror_sync"))
     import universal_job_dispatcher as dispatcher
 

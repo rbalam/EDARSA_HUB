@@ -557,14 +557,53 @@ def build_canonical_domain_communication_plan(
     }
 
 
+_SUBMODE_ALLOWED_KEYS: dict[str, tuple[str, ...]] = {
+    "CONTINUE_PENDING_BY_ID": (
+        "existing_handoff_id",
+        "target_domain",
+        "dependency_id",
+        "source_job_id",
+        "requested_capability",
+        "requested_constraints",
+        "auto_dispatch",
+        "resolution_job_id",
+        "authorization_ref",
+    ),
+    "CLAIM_SEMANTIC_OWNER": (
+        "existing_handoff_id",
+        "dependency_id",
+        "target_domain",
+        "resolution_job_id",
+        "assign_semantic_owner",
+    ),
+    "RECORD_SEMANTIC_ASSESSMENT_BY_ID": (
+        "existing_handoff_id",
+        "semantic_assessment",
+        "resolution_job_id",
+        "target_domain",
+        "dependency_id",
+    ),
+    "REGISTER_SUCCESSOR_BY_ID": (
+        "existing_handoff_id",
+        "successor_spec",
+        "target_domain",
+        "dependency_id",
+    ),
+}
+
+
 def plan_jarvis_handoff(record: Mapping[str, Any]) -> dict[str, Any]:
     """JARVIS continuity V1. Pure planning over a single canonical handoff.
 
     This is advisory. Ownership, RBAC, idempotency, publication and certification
     stay with the existing handoff engine. Never turn text into executable scope.
     """
+    hid = _clean(record.get("handoff_id"))
+    dep_id = _clean(record.get("dependency_id")) or (f"DEP-{hid}" if hid else None)
     target = _clean(record.get("target_domain")).upper()
     state = _clean(record.get("lifecycle_state")).upper()
+    exec_status = _clean(record.get("executor_status")).upper()
+    exc_code = _clean(record.get("exception_code")).upper()
     requested = _clean(record.get("requested_capability")).upper()
     assigned = _clean(record.get("assigned_capability")).upper()
     semantic = record.get("semantic_validation") or {}
@@ -572,29 +611,120 @@ def plan_jarvis_handoff(record: Mapping[str, Any]) -> dict[str, Any]:
     unmet = semantic.get("unmet_criteria") or criteria
     pending = [x for x in unmet if x not in handoff_mod._GENERIC_ACCEPTANCE_CRITERIA]
 
-    def decision(step: str, candidate: str | None = None) -> dict[str, Any]:
+    def decision(
+        step: str,
+        candidate: str | None = None,
+        *,
+        reason_code: str | None = None,
+        verified_cause: str | None = None,
+        required_action: str | None = None,
+        recommended_sub_mode: str = "NONE",
+    ) -> dict[str, Any]:
+        allowed_keys = list(_SUBMODE_ALLOWED_KEYS.get(recommended_sub_mode, ()))
         return {
-            "schema": COORDINATION_SCHEMA, "owner_domain": target,
-            "action": step, "candidate": candidate, "grants_target_permissions": False,
-            "source_job_id": record.get("source_job_id"), "pending_criteria": pending,
+            "schema": COORDINATION_SCHEMA,
+            "owner_domain": target,
+            "action": step,
+            "candidate": candidate,
+            "grants_target_permissions": False,
+            "source_job_id": record.get("source_job_id"),
+            "pending_criteria": pending,
+            "reason_code": reason_code or step,
+            "affected_component": f"handoff:{hid}" if hid else f"domain:{target or 'UNKNOWN'}",
+            "verified_cause": verified_cause or f"Handoff en estado {state or 'UNKNOWN'} ({exc_code or exec_status or step}).",
+            "pending_dependency": dep_id,
+            "required_action": required_action or step,
+            "required_evidence_to_close": list(pending),
+            "recommended_sub_mode": recommended_sub_mode,
+            "exact_allowed_constraint_keys": allowed_keys,
         }
 
     if record.get("dependency_satisfied") is True or state in handoff_mod._CLOSED_NON_BLOCKING_STATES:
         pending = []
-        return decision("PRESERVE_EXISTING_STATE")
+        return decision(
+            "PRESERVE_EXISTING_STATE",
+            reason_code="HANDOFF_ALREADY_CLOSED_OR_SATISFIED",
+            verified_cause=f"Handoff ya resuelto o no bloqueante ({state}).",
+            required_action="NONE",
+            recommended_sub_mode="REGISTER_SUCCESSOR_BY_ID" if (record.get("dependency_satisfied") is True and not record.get("successor_spec")) else "NONE",
+        )
     if (record.get("production_allowed") is not False or record.get("production_touched") is not False
             or record.get("grants_target_permissions") is not False
             or state in {"BLOCKED_POLICY", "WAITING_AUTHORIZATION"}
             or record.get("handoff_mode") != "READ_ONLY"):
-        return decision("REQUIRE_POLICY_REVIEW")
+        return decision(
+            "REQUIRE_POLICY_REVIEW",
+            reason_code="POLICY_OR_AUTHORIZATION_BOUNDARY",
+            verified_cause=f"El handoff requiere revisión de política o autorización explícita en {target} ({state or record.get('handoff_mode')}).",
+            required_action="OBTAIN_OWNER_AUTHORIZATION_OR_POLICY_REVIEW",
+        )
     if semantic.get("satisfied") is False:
-        return decision("REQUIRE_DOMAIN_EVIDENCE")
+        can_claim_owner = (
+            state == "ESCALATED_HUMAN_REQUIRED"
+            and exc_code == "HANDOFF_SEMANTIC_CRITERIA_UNMET"
+            and bool(_clean(record.get("resolution_job_id")))
+            and not record.get("has_executor")
+        )
+        return decision(
+            "REQUIRE_DOMAIN_EVIDENCE",
+            reason_code="SEMANTIC_CRITERIA_UNMET_AWAITING_DOMAIN_DELIVERY",
+            verified_cause=(
+                f"La auditoría previa ({_clean(record.get('resolution_job_id')) or 'sin job'}) no acreditó "
+                f"{len(pending)} criterio(s) específicos del dominio propietario {target}."
+            ),
+            required_action=(
+                "CLAIM_SEMANTIC_OWNER_OR_LINK_DOMAIN_EVIDENCE"
+                if can_claim_owner
+                else "DELIVER_DOMAIN_SPECIFIC_EVIDENCE_OR_REASSIGN_CAPABILITY"
+            ),
+            recommended_sub_mode="CLAIM_SEMANTIC_OWNER" if can_claim_owner else "CONTINUE_PENDING_BY_ID",
+        )
     if record.get("resolution_job_id"):
-        return decision("FOLLOW_EXISTING_RESULT")
+        return decision(
+            "FOLLOW_EXISTING_RESULT",
+            reason_code="RESOLUTION_JOB_BOUND",
+            verified_cause=f"Existe trabajo vinculado ({record.get('resolution_job_id')}); seguir resultado terminal sin duplicar.",
+            required_action="WAIT_OR_RECONCILE_BOUND_RESULT",
+        )
     if requested:
-        return decision("FOLLOW_DECLARED_CONTRACT" if record.get("auto_dispatch") is True else "PRESERVE_DISABLED_DISPATCH", requested)
+        is_auto = record.get("auto_dispatch") is True
+        return decision(
+            "FOLLOW_DECLARED_CONTRACT" if is_auto else "PRESERVE_DISABLED_DISPATCH",
+            requested,
+            reason_code="DECLARED_CAPABILITY_AUTO_DISPATCH" if is_auto else "DECLARED_CAPABILITY_DISPATCH_DISABLED",
+            verified_cause=(
+                f"Capacidad {requested} declarada con auto_dispatch activo."
+                if is_auto
+                else f"Capacidad {requested} declarada pero auto_dispatch=false; requiere activación explícita por {target}."
+            ),
+            required_action="DISPATCH_DECLARED_CAPABILITY" if is_auto else "ACTIVATE_AUTO_DISPATCH_BY_ID",
+            recommended_sub_mode="NONE" if is_auto else "CONTINUE_PENDING_BY_ID",
+        )
     if not criteria or pending or set(criteria) != handoff_mod._GENERIC_ACCEPTANCE_CRITERIA:
-        return decision("REQUIRE_DOMAIN_CONTRACT")
+        stalled_reason = (
+            "NO_EXECUTOR_STALLED_REQUIRES_OWNER_CONTRACT"
+            if exc_code == "HANDOFF_NO_EXECUTOR_STALLED"
+            else (
+                "TECHNICAL_PLAN_REQUIRED_IN_INFRA_DOMAIN"
+                if exc_code == "TECHNICAL_RESOLUTION_PLAN_REQUIRED"
+                else "DOMAIN_SPECIFIC_CRITERIA_WITHOUT_CAPABILITY"
+            )
+        )
+        return decision(
+            "REQUIRE_DOMAIN_CONTRACT",
+            reason_code=stalled_reason,
+            verified_cause=(
+                f"Handoff sin capacidad/ejecutor asignado ({exec_status or 'UNASSIGNED_NO_EXECUTOR'}) y con "
+                f"{len(pending)} criterio(s) específicos de {target}; JARVIS no infiere capacidades desde texto libre. "
+                "No usar assign_semantic_owner (requiere resolution_job_id con HANDOFF_SEMANTIC_CRITERIA_UNMET)."
+            ),
+            required_action=(
+                f"El propietario {target} debe continuar este handoff existente mediante CONTINUE_PENDING_BY_ID "
+                "(existing_handoff_id + requested_capability + requested_constraints + auto_dispatch o resolution_job_id certificado), "
+                "sin incluir acceptance_criteria ni duplicar el handoff."
+            ),
+            recommended_sub_mode="CONTINUE_PENDING_BY_ID",
+        )
     if (record.get("auto_dispatch") is not True or record.get("requires_human_intervention")
             or state not in {"REGISTERED", "CLASSIFIED", "QUEUED_IN_TARGET_DOMAIN"}
             or record.get("exception_code") not in (None, "TECHNICAL_RESOLUTION_PLAN_REQUIRED")
@@ -604,12 +734,24 @@ def plan_jarvis_handoff(record: Mapping[str, Any]) -> dict[str, Any]:
             or record.get("successor_spec") or record.get("authorization_ref")
             or record.get("incident_id") or record.get("evidence_link")
             or not target or _clean(record.get("owner_domain")).upper() != target):
-        return decision("PRESERVE_EXISTING_STATE")
+        return decision(
+            "PRESERVE_EXISTING_STATE",
+            reason_code="PRECONDITIONS_NOT_ELIGIBLE_FOR_AUTO_BINDING",
+            verified_cause=f"El estado actual ({state}) o auto_dispatch=false impide vinculación automática sin intervención del propietario {target}.",
+            required_action="CONTINUE_PENDING_BY_ID_IF_AUTHORIZED",
+            recommended_sub_mode="CONTINUE_PENDING_BY_ID",
+        )
 
     # No unbounded reads, inferred SQL, canaries or selection by free-text ranking.
     scope = record.get("requested_constraints")
     if not isinstance(scope, Mapping) or not scope:
-        return decision("REQUIRE_EXPLICIT_SCOPE")
+        return decision(
+            "REQUIRE_EXPLICIT_SCOPE",
+            reason_code="EXPLICIT_CONSTRAINTS_REQUIRED",
+            verified_cause="Faltan requested_constraints explícitos; JARVIS no ejecuta lecturas sin alcance acotado.",
+            required_action="PROVIDE_EXPLICIT_REQUESTED_CONSTRAINTS_BY_ID",
+            recommended_sub_mode="CONTINUE_PENDING_BY_ID",
+        )
     options = []
     for cap in record.get("compatible_capabilities") or ():
         required = set(cap.get("required_constraints") or ())
@@ -623,13 +765,44 @@ def plan_jarvis_handoff(record: Mapping[str, Any]) -> dict[str, Any]:
         if (record.get("executor_status") != "EXECUTOR_ASSIGNED_GOVERNED"
                 or record.get("assigned_executor") != f"universal-worker-v4:{target}:{assigned}"
                 or assigned not in options):
-            return decision("REQUIRE_OWNER_REVIEW")
+            return decision(
+                "REQUIRE_OWNER_REVIEW",
+                reason_code="ASSIGNED_EXECUTOR_CONTRACT_MISMATCH",
+                verified_cause=f"El ejecutor asignado no coincide con una capacidad READ_ONLY compatible en {target}.",
+                required_action="REVIEW_AND_BIND_COMPATIBLE_CAPABILITY",
+                recommended_sub_mode="CONTINUE_PENDING_BY_ID",
+            )
         options = [assigned]
     if len(options) != 1:
-        return decision("REQUIRE_UNAMBIGUOUS_CAPABILITY")
+        return decision(
+            "REQUIRE_UNAMBIGUOUS_CAPABILITY",
+            reason_code="AMBIGUOUS_COMPATIBLE_CAPABILITIES",
+            verified_cause=f"Se encontraron {len(options)} capacidades candidatas; se requiere selección explícita sin ambigüedad.",
+            required_action="SPECIFY_SINGLE_REQUESTED_CAPABILITY_BY_ID",
+            recommended_sub_mode="CONTINUE_PENDING_BY_ID",
+        )
     if "source_job_id" in scope and scope["source_job_id"] != record.get("source_job_id"):
-        return decision("REQUIRE_OWNER_REVIEW")
+        return decision(
+            "REQUIRE_OWNER_REVIEW",
+            reason_code="SOURCE_JOB_ID_SCOPE_MISMATCH",
+            verified_cause="source_job_id en requested_constraints no coincide con el handoff.",
+            required_action="RECONCILE_SOURCE_JOB_ID_WITH_OWNER",
+            recommended_sub_mode="CONTINUE_PENDING_BY_ID",
+        )
     choice = resolve_executor_for_handoff({**record, "requested_capability": options[0]})
     if choice.get("resolved") is not True or choice.get("auto_dispatch_allowed") is not True:
-        return decision("REQUIRE_OWNER_REVIEW")
-    return decision("VALIDATE_READONLY_BINDING", options[0])
+        return decision(
+            "REQUIRE_OWNER_REVIEW",
+            reason_code="EXECUTOR_RESOLUTION_NOT_AUTO_DISPATCHABLE",
+            verified_cause=f"La capacidad candidata {options[0]} no es auto-despachable sin revisión del propietario {target}.",
+            required_action="OWNER_CONFIRM_OR_EXECUTE_CAPABILITY",
+            recommended_sub_mode="CONTINUE_PENDING_BY_ID",
+        )
+    return decision(
+        "VALIDATE_READONLY_BINDING",
+        options[0],
+        reason_code="UNAMBIGUOUS_READONLY_BINDING_READY",
+        verified_cause=f"Capacidad READ_ONLY unívoca {options[0]} lista para vinculación gobernada.",
+        required_action="BIND_AND_DISPATCH_READONLY",
+        recommended_sub_mode="CONTINUE_PENDING_BY_ID",
+    )

@@ -802,3 +802,13 @@ del inventario inicial; (4) el detalle de ventas de Análisis SÍ funciona y Aud
 - Si un valor no puede venir de SQL/env/config canónica, DETENERSE y pedir autorización escrita explícita; nunca hardcodear por defecto.
 - Preferir siempre fuente canónica: EDARSAHUB SQL (p.ej. catálogos como dbo.Servidores_Conexiones) o variables de entorno.
 - Si se detecta hardcoding pre-existente, reportarlo (no asumir que es propio) y proponer migración a fuente canónica, también con autorización.
+
+## 2026-12-23 — SUPERADMIN acceso total + catálogo RBAC completo (SQL compartido Preview/Prod)
+- SERVIDORES_EJECUTAR→SUPERADMIN (fila 11041). Rollback: /root/reconcile/ROLLBACK_SERVIDORES_EJECUTAR_SUPERADMIN_20261223.sql
+- SUPERADMIN matriz completa: 104 filas reactivadas, 2560 insertadas, restricciones en 0 (tag P0-SUPERADMIN-FULL-ACCESS-20261223). Backup+rollback: /root/reconcile/ROLLBACK_SUPERADMIN_FULL_ACCESS_20261223.py
+- Catálogo: acciones LEER/ADMINISTRAR/CREAR_ORDEN/CERRAR_ORDEN (39-42), módulos economia.* y production_quality.* (147-159, EsVisibleMenu=0), +818 grants SUPERADMIN (tag P0-RBAC-CATALOG-COMPLETION-20261223). Rollback (ejecutar primero): /root/reconcile/ROLLBACK_RBAC_CATALOG_COMPLETION_20261223.py
+- Resultado: SUPERADMIN 3600/3600 combinaciones; 100% de permisos exigidos por código resueltos.
+- Guard pytest (AST) listo: /root/reconcile/RBAC-SUPERADMIN-CATALOG-GUARD-R1-20261223.json (validate PASS, 2/2 PASS local). NO publicado: Preview 2 commits auto-plataforma adelante + escritor concurrente editando worker_ingress/service.py y worker_cross_domain_handoff.py.
+- Pendiente: certificación UI DOGHAUS 8017 (guardar DOGHAUS MERIDA, recargar, probar consulta); decidir cuentas QA con SUPERADMIN.
+- Política SQL del Worker (usuario, 2026-12-23): escritura solo en Desarrollo/QA aislado (SQL_MIGRATION_DEVELOPMENT + Gate19); base canónica compartida solo lectura; Producción por cambio controlado con DBA; JARVIS coordina sin autoampliarse. Inventario: memory/INVENTARIO_CAPACIDADES_WORKER_JARVIS_20261223.md. Bloqueo: EDARSAHUB_QA no existe; HRLectura es db_owner.
+- Fix RhNominas.jsx: CapturaView recibía variables no pasadas (colaboradoresFiltrados, totalesPorColaborador, totalesGlobales).

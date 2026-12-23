@@ -746,6 +746,7 @@ def submit_objective_tool(
     - REPOSITORY_CONTRACT_AUDIT (mode=READ_ONLY, bounded_context="RH" only): constraints={}
     - SQL_CONNECTIONS_BOOTSTRAP_READONLY (mode=READ_ONLY, bounded_context="SQL_CONNECTIONS_8OF10"): constraints={}
     - SEC_RBAC_SQL_PERMISSION_MATRIX_READONLY (mode=READ_ONLY_SQL, bounded_context="SEC_RBAC"): constraints={}
+      Fixed Gate 1B matrix covering ONLY CARGOS_*, RESPONSABILIDAD_*, NOTIFICACIONES_*, RBAC_ADMIN (does NOT verify SERVIDORES_EJECUTAR or other module permissions).
     - SQL_READONLY_PROFILE_AUDIT (mode=READ_ONLY_SQL, any authorized domain for profile):
       constraints={"profile_code": "..."} selecting an audited HRLectura READ_ONLY SQL profile from list_capabilities.
     - SQL_LAB_METADATA_PROFILE_AUDIT (mode=READ_ONLY_SQL, authorized domain for accredited non-production lab profile):
@@ -769,8 +770,13 @@ def submit_objective_tool(
       Allowed operations: replace_text, insert_before, insert_after, append_once, write_file (no delete_file, shell or SQL).
       Requires live source_sha256 for existing files and authorized admin/worker:submit RBAC.
     - CROSS_DOMAIN_HANDOFF_REGISTER (mode=READ_ONLY|MUTATION, any valid source bounded_context, requires request_key):
-      constraints={"target_domain": "...", "requested_capability": "...", "requested_constraints": {...}, "source_job_id": "...", "incident_id": "...", "dependency_id": "...", "authorization_ref": "...", "acceptance_criteria": [...], "delegation_chain": [...], "priority_class": "...", "auto_dispatch": true|false, "resolution_job_id": "..."}
-      Registers a structured cross-domain need without granting permissions to target_domain; classifies, deduplicates, and returns certified evidence in get_go_context.
+      Supports 5 mutually-exclusive sub-modes (see list_capabilities sub_modes):
+      (1) REGISTER_NEW: constraints={"target_domain": "...", "requested_capability": "...", "requested_constraints": {...}, "source_job_id": "...", "incident_id": "...", "dependency_id": "...", "authorization_ref": "...", "acceptance_criteria": [...], "delegation_chain": [...], "priority_class": "...", "auto_dispatch": true|false, "resolution_job_id": "..."}
+      (2) CONTINUE_PENDING_BY_ID (mode=READ_ONLY): constraints={"existing_handoff_id": "...", "target_domain": "...", "dependency_id": "...", "source_job_id": "...", plus >=1 of requested_capability|requested_constraints|auto_dispatch|resolution_job_id|authorization_ref} (do NOT pass acceptance_criteria/priority_class).
+      (3) CLAIM_SEMANTIC_OWNER (mode=READ_ONLY, target_domain only, ESCALATED_HUMAN_REQUIRED + HANDOFF_SEMANTIC_CRITERIA_UNMET): EXACT 5 keys {"existing_handoff_id", "dependency_id", "target_domain", "resolution_job_id", "assign_semantic_owner": true}.
+      (4) RECORD_SEMANTIC_ASSESSMENT_BY_ID (mode=READ_ONLY): {"existing_handoff_id", "semantic_assessment", "resolution_job_id", optional "target_domain"/"dependency_id"}.
+      (5) REGISTER_SUCCESSOR_BY_ID (mode=READ_ONLY, after RETURNED_TO_SOURCE): {"existing_handoff_id", "successor_spec", optional "target_domain"/"dependency_id"}.
+      Registers or advances a structured cross-domain need without granting permissions to target_domain; classifies, deduplicates, and returns certified evidence in get_go_context.
     - CROSS_DOMAIN_HANDOFF_SUPERSEDE (mode=MUTATION, any valid domain bounded_context):
       constraints={"handoff_id": "...", "superseded_by_job_id": "...", "expected_source_job_id": "...", "authorization_ref": "...", "reason": "...", "notification_only": true|false, "expected_notice_request_key": "...", "expected_notice_gate_id": "...", "certified_job_authorization_ref": "..."}
       Applies governed handoff supersession; does not certify repair or grant permissions.
@@ -1021,6 +1027,8 @@ def get_job_status_tool(
         "evidence_status": result.get("evidence_status"),
         "evidence_truncated": result.get("evidence_truncated"),
         "lifecycle_stage": result.get("lifecycle_stage"),
+        "certification_stage": result.get("certification_stage"),
+        "functional_certification_verified": result.get("functional_certification_verified"),
         "code_certified": result.get("code_certified"),
         "operational_validated": result.get("operational_validated"),
         "operational_validation_status": result.get("operational_validation_status"),

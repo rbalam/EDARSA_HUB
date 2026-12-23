@@ -270,6 +270,7 @@ async def marcar_tareas_vencidas(
     """Marca tareas vencidas dentro del alcance de unidad autorizado (fail-closed)."""
     try:
         db = get_db()
+        from core.corporate_filters.request_resolver import resolve_unidad_scope
         scope = await resolve_unidad_scope(current_user, unidad=unidad)
         if getattr(scope, "access_denied", False):
             workflow_uuids = []

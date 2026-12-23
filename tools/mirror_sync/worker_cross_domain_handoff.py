@@ -2674,6 +2674,7 @@ def validate_handoff_constraints(
             "HANDOFF_RESULT_EVIDENCE_CONTRADICTORY",
             "TECHNICAL_RESOLUTION_PLAN_REQUIRED",
             "HANDOFF_SEMANTIC_CRITERIA_UNMET",
+            "HANDOFF_NO_EXECUTOR_STALLED",
         }
         if existing_state not in UPDATABLE_HANDOFF_STATES and not semantic_reassignable and not recoverable_unsatisfied:
             raise HandoffConflictError(f"HANDOFF_UPDATE_NOT_ALLOWED_IN_STATE:{existing_state}")
@@ -3061,6 +3062,7 @@ def validate_handoff_constraints(
             "HANDOFF_RESULT_EVIDENCE_CONTRADICTORY",
             "TECHNICAL_RESOLUTION_PLAN_REQUIRED",
             "HANDOFF_SEMANTIC_CRITERIA_UNMET",
+            "HANDOFF_NO_EXECUTOR_STALLED",
         }
         can_update_pending = (
             existing_core_fp == core_fp
@@ -7569,13 +7571,235 @@ def _jarvis_domain_adoption(items, domain, *, now_dt):
     return {**counts, "windows": windows, "as_of_utc": now_dt.strftime("%Y-%m-%dT%H:%M:%SZ")}
 
 
-def _compact_handoff_view(h: Mapping[str, Any]) -> dict[str, Any]:
+_ANTECEDENT_STOPWORDS = frozenset({
+    "PARA", "COMO", "CONFORME", "CONTRATO", "EXISTENTE", "SIN", "CAMBIAR",
+    "DATOS", "PROPIETARIO", "OTRO", "PERFIL", "SELLADO", "SOLO", "LECTURA",
+    "VERIFICAR", "PERMISO", "PERMISOS", "AUDITORIA", "AUDITORIAS", "GENERAL",
+    "CERTIFICADA", "CERTIFICADAS", "COORDINAR", "RECONCILIAR", "PREPARAR",
+    "PROPUESTA", "DOMINIO", "PRODUCCION", "READ", "ONLY", "HANDOFF", "WORKER",
+    "CONTROL", "PLANE", "DOMAIN", "ALCANCE", "AUTORIZACION", "REQUERIDA",
+    "REUTILIZAR", "IDENTIFICAR", "PERSONALES", "SECRETOS", "ESPECIFICO",
+    "ALTERAR", "CONTROLES", "REGISTRO", "BAJO", "EXACT", "PROFILE", "HRLECTURA",
+    "SEC_RBAC", "WORKER_CONTROL_PLANE", "CONEXIONES_COMUNICACIONES",
+})
+_ANTECEDENT_TOKEN_RE = re.compile(r"[A-Z0-9][A-Z0-9_]{3,48}")
+
+
+def _extract_topic_tokens(record: Mapping[str, Any], *, include_evidence: bool = False) -> set[str]:
+    import unicodedata
+
+    text_parts = [
+        str(record.get("source_objective") or ""),
+        str(record.get("request_key") or ""),
+        " ".join(str(c) for c in (record.get("acceptance_criteria") or ())),
+    ]
+    if include_evidence:
+        sem = record.get("semantic_validation") if isinstance(record.get("semantic_validation"), Mapping) else {}
+        text_parts.append(str(sem.get("summary") or ""))
+        text_parts.append(str(record.get("exception_reason") or ""))
+    normalized = "".join(
+        ch for ch in unicodedata.normalize("NFKD", " ".join(text_parts))
+        if not unicodedata.combining(ch)
+    ).upper()
+    return {
+        tok
+        for tok in _ANTECEDENT_TOKEN_RE.findall(normalized)
+        if tok not in _ANTECEDENT_STOPWORDS and not tok.isdigit()
+    }
+
+
+def _extract_technical_identifiers(record: Mapping[str, Any], *, include_evidence: bool = False) -> set[str]:
+    """Extract high-signal technical identifiers (e.g. SERVIDORES_EJECUTAR, DOGHAUS, 8017)."""
+    tokens = _extract_topic_tokens(record, include_evidence=include_evidence)
+    tech = {t for t in tokens if "_" in t and not t.startswith("HANDOFF_")}
+    raw_parts = [str(record.get("source_objective") or ""), str(record.get("request_key") or "")]
+    if include_evidence:
+        sem = record.get("semantic_validation") if isinstance(record.get("semantic_validation"), Mapping) else {}
+        raw_parts.append(str(sem.get("summary") or ""))
+        raw_parts.append(str(record.get("exception_reason") or ""))
+    raw = " ".join(raw_parts).upper()
+    for m in re.findall(r"\b(?:DOGHAUS|8017|SERVIDORES_EJECUTAR|API_LOCAL)\b", raw):
+        tech.add(m)
+    return tech
+
+
+def _build_certified_antecedent_index(
+    all_handoffs: Iterable[Mapping[str, Any]],
+) -> list[dict[str, Any]]:
+    """Pre-index certified handoffs once for O(1)-amortized antecedent lookups."""
+    indexed: list[dict[str, Any]] = []
+    for other in all_handoffs:
+        ohid = _clean(other.get("handoff_id"))
+        if not ohid or other.get("production_touched") is not False:
+            continue
+        o_res = _clean(other.get("resolution_job_id"))
+        o_cert = _clean(other.get("certification")).upper()
+        if not o_res or o_cert not in TERMINAL_CERTIFICATIONS:
+            continue
+        sem = other.get("semantic_validation") if isinstance(other.get("semantic_validation"), Mapping) else {}
+        indexed.append({
+            "handoff_id": ohid,
+            "source_domain": _clean(other.get("source_domain")).upper(),
+            "target_domain": _clean(other.get("target_domain") or other.get("owner_domain")).upper(),
+            "source_job_id": _clean(other.get("source_job_id")),
+            "resolution_job_id": o_res,
+            "certification": o_cert,
+            "dependency_satisfied": bool(other.get("dependency_satisfied", False)),
+            "exception_code": other.get("exception_code"),
+            "updated_at_utc": _clean(other.get("updated_at_utc")),
+            "summary": _clean(sem.get("summary") or other.get("exception_reason"))[:320] or None,
+            "tokens": _extract_topic_tokens(other, include_evidence=True),
+            "tech": _extract_technical_identifiers(other, include_evidence=True),
+        })
+    return indexed
+
+
+def find_related_certified_domain_antecedents(
+    handoff: Mapping[str, Any],
+    *,
+    state_root: Path | None = None,
+    all_handoffs: Iterable[Mapping[str, Any]] | None = None,
+    certified_index: list[dict[str, Any]] | None = None,
+    limit: int = 5,
+) -> list[dict[str, Any]]:
+    """Read-only advisory lookup of prior certified evidence in the same domain/topic.
+
+    Never mutates handoff state, never auto-certifies, and never grants permissions.
+    """
+    qroot = state_root or _default_state_root()
+    hid = _clean(handoff.get("handoff_id"))
+    src = _clean(handoff.get("source_domain")).upper()
+    tgt = _clean(handoff.get("target_domain") or handoff.get("owner_domain")).upper()
+    src_jid = _clean(handoff.get("source_job_id"))
+    tokens = _extract_topic_tokens(handoff, include_evidence=False)
+    tech_tokens = _extract_technical_identifiers(handoff, include_evidence=False)
+    index = (
+        certified_index
+        if certified_index is not None
+        else _build_certified_antecedent_index(
+            all_handoffs if all_handoffs is not None else list_handoffs(state_root=qroot)
+        )
+    )
+
+    scored: list[tuple[int, str, dict[str, Any]]] = []
+    for entry in index:
+        ohid = entry["handoff_id"]
+        if ohid == hid:
+            continue
+        o_src = entry["source_domain"]
+        o_tgt = entry["target_domain"]
+        same_pair = (o_src == src and o_tgt == tgt)
+        same_target = (o_tgt == tgt)
+        tech_overlap = sorted(tech_tokens & entry["tech"])
+        overlap = sorted((tokens & entry["tokens"]) | set(tech_overlap))
+        same_source_job = bool(src_jid and entry["source_job_id"] == src_jid)
+        if not (same_target or tech_overlap or same_source_job):
+            continue
+        score = (
+            len(tech_overlap) * 35
+            + len(overlap) * 8
+            + (25 if same_pair else 0)
+            + (10 if same_target else 0)
+            + (25 if same_source_job else 0)
+        )
+        if entry["dependency_satisfied"]:
+            score += 5
+        if score < 30 or (not tech_overlap and not same_source_job and not (same_pair and overlap)):
+            continue
+        scored.append((
+            score,
+            entry["updated_at_utc"],
+            {
+                "handoff_id": ohid,
+                "source_domain": o_src,
+                "target_domain": o_tgt,
+                "resolution_job_id": entry["resolution_job_id"],
+                "certification": entry["certification"],
+                "dependency_satisfied": entry["dependency_satisfied"],
+                "exception_code": entry["exception_code"],
+                "matched_tokens": overlap[:8],
+                "summary": entry["summary"],
+                "advisory_only": True,
+                "production_touched": False,
+            },
+        ))
+
+    scored.sort(key=lambda row: (row[0], row[1]), reverse=True)
+    return [row[2] for row in scored[: max(1, int(limit))]]
+
+
+def build_actionable_handoff_blocker(
+    handoff: Mapping[str, Any],
+    *,
+    jarvis_plan: Mapping[str, Any] | None = None,
+    reusable_antecedents: list[dict[str, Any]] | None = None,
+) -> dict[str, Any] | None:
+    """Return a structured 6-field actionable blocker card for open/blocked handoffs."""
+    st = _clean(handoff.get("lifecycle_state")).upper()
+    if handoff.get("dependency_satisfied") is True or st in _CLOSED_NON_BLOCKING_STATES:
+        return None
+    plan = dict(jarvis_plan) if isinstance(jarvis_plan, Mapping) else _jarvis_plan(handoff)
+    hid = _clean(handoff.get("handoff_id"))
+    owner = _clean(handoff.get("owner_domain") or handoff.get("target_domain")).upper()
+    dep_id = _clean(handoff.get("dependency_id")) or (f"DEP-{hid}" if hid else None)
+    sem = handoff.get("semantic_validation") if isinstance(handoff.get("semantic_validation"), Mapping) else {}
+    criteria = [str(c).strip() for c in (handoff.get("acceptance_criteria") or ()) if str(c).strip()]
+    unmet = [str(c).strip() for c in (sem.get("unmet_criteria") or criteria) if str(c).strip() and str(c).strip() not in _GENERIC_ACCEPTANCE_CRITERIA]
+    if not unmet:
+        unmet = list(criteria)
+    verified_cause = (
+        _clean(plan.get("verified_cause"))
+        or _clean(handoff.get("exception_reason"))
+        or _clean(handoff.get("human_intervention_reason"))
+        or f"Handoff bloqueado en {st} ({_clean(handoff.get('exception_code') or handoff.get('executor_status') or 'PENDING')})."
+    )
+    required_action = (
+        _clean(plan.get("required_action"))
+        or _clean(handoff.get("next_allowed_action"))
+        or "ASSIGN_COMPATIBLE_CAPABILITY"
+    )
+    return {
+        "affected_component": _clean(plan.get("affected_component")) or f"handoff:{hid}",
+        "verified_cause": verified_cause,
+        "owner_domain": owner,
+        "pending_dependency": dep_id,
+        "required_action": required_action,
+        "required_evidence_to_close": unmet,
+        "lifecycle_state": st,
+        "executor_status": _clean(handoff.get("executor_status")) or "UNASSIGNED_NO_EXECUTOR",
+        "exception_code": handoff.get("exception_code"),
+        "jarvis_action": plan.get("action"),
+        "exact_contract": {
+            "capability": "CROSS_DOMAIN_HANDOFF_REGISTER",
+            "mode": "READ_ONLY",
+            "sub_mode": plan.get("recommended_sub_mode") or "CONTINUE_PENDING_BY_ID",
+            "allowed_constraint_keys": list(plan.get("exact_allowed_constraint_keys") or []),
+            "grants_target_permissions": False,
+        },
+        "reusable_antecedents": list(reusable_antecedents or []),
+        "production_touched": False,
+    }
+
+
+def _compact_handoff_view(
+    h: Mapping[str, Any],
+    *,
+    reusable_antecedents: list[dict[str, Any]] | None = None,
+) -> dict[str, Any]:
     res_jid = h.get("resolution_job_id")
     st = _clean(h.get("lifecycle_state")).upper()
     default_has_exec = bool(res_jid) or st == "RETURNED_TO_SOURCE"
+    plan = _jarvis_plan(h)
+    blocker = build_actionable_handoff_blocker(
+        h,
+        jarvis_plan=plan,
+        reusable_antecedents=reusable_antecedents,
+    )
     return {
         "handoff_id": h.get("handoff_id"),
-        "jarvis_plan": _jarvis_plan(h),
+        "jarvis_plan": plan,
+        "actionable_blocker": blocker,
+        "reusable_antecedents": list(reusable_antecedents or []),
         "source_domain": h.get("source_domain"),
         "target_domain": h.get("target_domain"),
         "owner_domain": h.get("owner_domain") or h.get("target_domain"),
@@ -7630,6 +7854,7 @@ def summarize_handoffs_for_domain(
     qroot = state_root or _default_state_root()
     dom = _clean(domain).upper()
     all_items = list_handoffs(state_root=qroot)
+    cert_ant_index = _build_certified_antecedent_index(all_items)
 
     outgoing: list[dict[str, Any]] = []
     incoming: list[dict[str, Any]] = []
@@ -7642,7 +7867,12 @@ def summarize_handoffs_for_domain(
         state = _clean(item.get("lifecycle_state")).upper()
         if dom not in (src, tgt):
             continue
-        view = _compact_handoff_view(item)
+        antecedents = (
+            find_related_certified_domain_antecedents(item, state_root=qroot, certified_index=cert_ant_index)
+            if (not item.get("dependency_satisfied") and state not in _CLOSED_NON_BLOCKING_STATES)
+            else []
+        )
+        view = _compact_handoff_view(item, reusable_antecedents=antecedents)
         monitor_key = _jarvis_monitor_key(item, state_root=qroot)
         if monitor_key:
             view["jarvis_monitoring"] = _jarvis_monitor_view(monitor_key, qroot, datetime.now(timezone.utc))
@@ -7675,6 +7905,7 @@ def summarize_handoffs_for_domain(
                     "dependency_id": view["dependency_id"],
                     "target_domain": tgt,
                     "lifecycle_state": state,
+                    "executor_status": view["executor_status"],
                     "resolution_job_id": view["resolution_job_id"],
                     "resolution_stage": view.get("resolution_stage"),
                     "exception_code": view.get("exception_code"),
@@ -7682,6 +7913,9 @@ def summarize_handoffs_for_domain(
                     "evidence_link": view.get("evidence_link"),
                     "next_allowed_action": view["next_allowed_action"],
                     "requires_human_intervention": view["requires_human_intervention"],
+                    "jarvis_plan": view.get("jarvis_plan"),
+                    "actionable_blocker": view.get("actionable_blocker"),
+                    "reusable_antecedents": view.get("reusable_antecedents") or [],
                 })
         elif tgt == dom:
             incoming.append(view)
@@ -7988,6 +8222,7 @@ def build_control_center_handoffs_summary(
         else None
     )
 
+    cert_ant_index = _build_certified_antecedent_index(all_items)
     filtered: list[dict[str, Any]] = []
     for item in all_items:
         src = _clean(item.get("source_domain")).upper()
@@ -8000,7 +8235,12 @@ def build_control_center_handoffs_summary(
             continue
         if state_filter and st != state_filter:
             continue
-        view = _compact_handoff_view(item)
+        antecedents = (
+            find_related_certified_domain_antecedents(item, state_root=qroot, certified_index=cert_ant_index)
+            if (not item.get("dependency_satisfied") and st not in _CLOSED_NON_BLOCKING_STATES)
+            else []
+        )
+        view = _compact_handoff_view(item, reusable_antecedents=antecedents)
         diagnostic = _margenes_catalog_diagnostic(item, qroot)
         if diagnostic is not None:
             view["catalog_diagnostic"] = diagnostic

@@ -299,6 +299,7 @@ def build_differentiated_evidence(
 
     if not terminal_valid:
         lifecycle_stage = "INVALID"
+        certification_stage = "SUBMITTED" if raw_status in {"DRAFT", "PENDING", "PROCESSING", "SUBMITTED"} else "COMPLETE"
         op_status = "NOT_APPLICABLE"
         op_validated = False
         preview_act = "NOT_APPLICABLE"
@@ -308,6 +309,7 @@ def build_differentiated_evidence(
         sanitized_preview = None
     elif is_readonly:
         lifecycle_stage = "CERTIFIED" if code_certified else "REJECTED"
+        certification_stage = "CERTIFIED_CODE" if code_certified else "COMPLETE"
         op_status = "NOT_APPLICABLE"
         op_validated = False
         preview_act = "NOT_APPLICABLE"
@@ -324,6 +326,7 @@ def build_differentiated_evidence(
         sanitized_preview = preview_eval.get("sanitized")
         if code_certified and preview_eval["valid"]:
             lifecycle_stage = "ACTIVE_IN_PREVIEW"
+            certification_stage = "CERTIFIED_FUNCTIONAL"
             op_status = "ACTIVE_IN_PREVIEW"
             op_validated = True
             preview_act = "ACTIVE"
@@ -332,6 +335,7 @@ def build_differentiated_evidence(
             preview_reason = preview_eval["reason"]
         elif preview_eval["present"] and not preview_eval["valid"]:
             lifecycle_stage = "CERTIFIED" if code_certified else "INTEGRATED"
+            certification_stage = "CERTIFIED_CODE" if code_certified else "INTEGRATED"
             op_status = "PREVIEW_VALIDATION_FAILED"
             op_validated = False
             preview_act = "ACTIVE" if preview_eval["preview_activated"] else "UNVERIFIED"
@@ -339,8 +343,9 @@ def build_differentiated_evidence(
             func_res = preview_eval["functional_result"]
             preview_reason = preview_eval["reason"]
         else:
-            # Code certification NEVER auto-declares ACTIVE_IN_PREVIEW
+            # Code certification NEVER auto-declares ACTIVE_IN_PREVIEW or CERTIFIED_FUNCTIONAL
             lifecycle_stage = "CERTIFIED" if code_certified else "INTEGRATED"
+            certification_stage = "CERTIFIED_CODE" if code_certified else "INTEGRATED"
             op_status = "PENDING_PREVIEW_VALIDATION"
             op_validated = False
             preview_act = "UNVERIFIED"
@@ -349,6 +354,7 @@ def build_differentiated_evidence(
             preview_reason = "CODE_CERTIFIED_AWAITING_PREVIEW_VALIDATION" if code_certified else "INTEGRATED_AWAITING_CERTIFICATION_AND_PREVIEW"
     elif code_certified:
         lifecycle_stage = "CERTIFIED"
+        certification_stage = "CERTIFIED_FUNCTIONAL" if cert == "CERTIFIED_OPERATIONAL" else "CERTIFIED_CODE"
         op_status = "PENDING_PREVIEW_VALIDATION"
         op_validated = False
         preview_act = "UNVERIFIED"
@@ -358,6 +364,7 @@ def build_differentiated_evidence(
         sanitized_preview = None
     else:
         lifecycle_stage = "REJECTED"
+        certification_stage = "COMPLETE"
         op_status = "NOT_APPLICABLE"
         op_validated = False
         preview_act = "NOT_APPLICABLE"
@@ -368,6 +375,8 @@ def build_differentiated_evidence(
 
     return {
         "lifecycle_stage": lifecycle_stage,
+        "certification_stage": certification_stage,
+        "functional_certification_verified": certification_stage == "CERTIFIED_FUNCTIONAL",
         "code_certified": code_certified,
         "operational_validated": op_validated,
         "operational_validation_status": op_status,
@@ -451,6 +460,8 @@ def build_job_status(
             "reconciliation_status": reconciliation_val,
             "completed_at_utc": payload.get("completed_at_utc"),
             "lifecycle_stage": "INVALID",
+            "certification_stage": "SUBMITTED" if state == "RESULT_ABSENT" else "COMPLETE",
+            "functional_certification_verified": False,
             "code_certified": False,
             "operational_validated": False,
             "operational_validation_status": "NOT_APPLICABLE",
@@ -521,6 +532,8 @@ def build_job_status(
         preview_evidence=preview_evidence,
     )
     status_dict["lifecycle_stage"] = diff_ev["lifecycle_stage"]
+    status_dict["certification_stage"] = diff_ev["certification_stage"]
+    status_dict["functional_certification_verified"] = diff_ev["functional_certification_verified"]
     status_dict["code_certified"] = diff_ev["code_certified"]
     status_dict["operational_validated"] = diff_ev["operational_validated"]
     status_dict["operational_validation_status"] = diff_ev["operational_validation_status"]

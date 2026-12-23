@@ -580,7 +580,6 @@ class ResponsabilidadService:
         from ..access import (
             _workflow_matches_allowed_units,
             filter_records_by_workflow_scope,
-            UnidadesService,
         )
 
         items = await self.responsabilidad_repo.listar_todos_para_metricas(server_ids=server_ids)

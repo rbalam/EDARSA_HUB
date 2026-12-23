@@ -1989,6 +1989,163 @@ CANONICAL_KNOWLEDGE_LESSONS: tuple[dict[str, Any], ...] = (
         "prevention_rule": "Cablear la recuperacion persistente, la activacion automatica de sucesores previamente autorizados (gate_package y successor_spec) y la autocorreccion integrada con Repair Planner/Execution Bridge/Capability Registry/Knowledge Loop exclusivamente dentro de worker_control_plane.py y del Scheduler canonico (jarvis_worker_continuity_watchdog, 30 min) sin crear Workers, colas ni Schedulers paralelos; validar verification_tests mediante _dev_validate_verification_test_path sin ampliar permisos de escritura ni debilitar RBAC; preservar production_allowed=False y production_touched=False; y mostrar avances, bloqueos y autorizaciones vigentes en Centro de Control.",
         "production_touched": False,
     },
+    {
+        "lesson_id": "LESSON-P0-DOGHAUS-8017-RBAC-PERSISTENCE-COORDINATION",
+        "incident_id": "INC-P0-DOGHAUS-8017-20261223",
+        "failure_class": "RBAC_PERMISSION_GAP_PERSISTENCE_AND_HANDOFF_COORDINATION",
+        "problem_signature": "DOGHAUS_8017_SERVIDORES_EJECUTAR_403_PERSISTENCE_AND_HANDOFF_STALL",
+        "resolution_status": "RESOLUCION_PENDIENTE",
+        "certification": "PENDING_FUNCTIONAL_CERTIFICATION",
+        "operational_validation": "PENDING_PREVIEW_VALIDATION",
+        "gold_maxim_ref": "MAXIMA_17_RBAC_BY_DESIGN_AND_SUPERADMIN_COVERAGE",
+        "gold_maxim_summary": (
+            "Toda funcionalidad nueva debe incluir desde su implementacion los permisos correspondientes, "
+            "la matriz de roles, la validacion efectiva de acceso y las pruebas RBAC. SUPERADMIN es la "
+            "maxima autoridad del sistema y su cobertura debe validarse conforme a la politica de "
+            "seguridad canonica. No liberar funcionalidades con permisos inexistentes o incompletos."
+        ),
+        "root_cause": (
+            "Incidente multifactorial en DOGHAUS 8017: (1) brecha RBAC comprobada por auditoria "
+            "certificada previa (HO-CONEXIONESCOMU-SECRBAC-92A7F066EC367426 / SEM-REQUEST-D465ABCFD025D7D77059A87D) "
+            "donde el permiso explicito SERVIDORES_EJECUTAR exigido por universal-query-test y rutas de "
+            "prueba en api_connections tenia 0 filas en dbo.Usuario_PermisosRolModulo (403 fail-closed); "
+            "(2) persistencia incompleta de asignacion de unidad antes de los parches 5df949e874 y 6de07d6674; "
+            "y (3) brecha transversal de coordinacion JARVIS/Control Plane/Capability Registry: "
+            "CROSS_DOMAIN_HANDOFF_REGISTER sin sub-modos publicados (HANDOFF_OWNER_REQUEST_INVALID / "
+            "HANDOFF_SUCCESSOR_ID_FIELDS_INVALID), handoffs HO-CONEXIONESCOMU-SECRBAC-465E3FBFAEB5691D y "
+            "HO-CONEXIONESCOMU-WORKERCONTROLP-4F37E46B24DA0535 estancados en REQUIRE_DOMAIN_CONTRACT / "
+            "UNASSIGNED_NO_EXECUTOR / ESCALATED_HUMAN_REQUIRED, y auditoria fija "
+            "SEC_RBAC_SQL_PERMISSION_MATRIX_READONLY (SEM-REQUEST-79AC616D37C0BE138E9882AF) certificando "
+            "CERTIFIED_READ_ONLY sin consultar SERVIDORES_EJECUTAR."
+        ),
+        "source_job_id": "SEM-REQUEST-79AC616D37C0BE138E9882AF",
+        "certified_repair_job_id": "SEM-REQUEST-06002E84A9E7371AC7E4CE56",
+        "certified_commit_sha": "6de07d66748ee885e81d99735ff0837b1251504a",
+        "related_handoffs": (
+            "HO-CONEXIONESCOMU-SECRBAC-465E3FBFAEB5691D",
+            "HO-CONEXIONESCOMU-WORKERCONTROLP-4F37E46B24DA0535",
+            "HO-CONEXIONESCOMU-SECRBAC-92A7F066EC367426",
+        ),
+        "lessons_learned": (
+            "1. No confirmar guardados sin persistencia comprobada.",
+            "2. Verificar lectura posterior y recarga.",
+            "3. Validar los contratos de permisos antes de liberar.",
+            "4. Separar certificacion de codigo y funcional.",
+            "5. Detectar dependencias de coordinacion estancadas.",
+            "6. Evitar repetir auditorias certificadas.",
+            "7. Verificar el aislamiento de SQL antes de cualquier prueba que implique escritura.",
+            "8. Incorporar pruebas preventivas de regresion.",
+        ),
+        "evidence_separation": {
+            "independently_verified_evidence": {
+                "verification_status": "VERIFIED_CODE_AND_CONTRACTS_ONLY_NOT_FUNCTIONAL",
+                "integrated_code_commits_origin_dev": (
+                    "291b3e8ec9c2bab019a0b8349345067facd4eb32",
+                    "f9005c8edeefb5c8134a4064b05c229387eaf8ab",
+                    "5df949e8741a90c10458fab0292f9bbf6422a29a",
+                    "6de07d66748ee885e81d99735ff0837b1251504a",
+                ),
+                "certified_readonly_antecedents": (
+                    "HO-CONEXIONESCOMU-SECRBAC-92A7F066EC367426",
+                    "SEM-REQUEST-D465ABCFD025D7D77059A87D",
+                    "SEM-REQUEST-8B76F74FD9B324052C7E3629",
+                    "SEM-REQUEST-79AC616D37C0BE138E9882AF",
+                ),
+                "verified_regression_suites": (
+                    "backend/tests/test_p0_jarvis_control_plane_coordination_doghaus8017.py",
+                    "backend/tests/test_servidores_ejecutar_permission_discrepancy.py",
+                    "tools/tests/test_worker_mcp_gate2b.py",
+                ),
+            },
+            "reported_agy_diagnosis_evidence": {
+                "verification_status": "REPORTED_BY_AGY_PENDING_INDEPENDENT_VERIFICATION",
+                "reported_commits_local": (
+                    "e99f622305ce2d964033dbbbb625ddaee76cb36c",
+                    "613088890a5c1191bbe3bde1a32e3b1a436bdc91",
+                    "54542429f082f99fc029c2b137ddaca2605640ad",
+                ),
+                "reported_findings": (
+                    "Reporte AGY: fila 8 de Sistema_EmpresasServidores (DOGHAUS 8017 -> Empresa 6) con "
+                    "NombreSucursalSistema en NULL previo al re-guardado en Preview.",
+                    "Reporte AGY: insercion autorizada de fila #11041 en dbo.Usuario_PermisosRolModulo "
+                    "(SUPERADMIN + servidores + EJECUTAR, CreatedBy=P0-DOGHAUS8017-SERVIDORES_EJECUTAR-20261223) "
+                    "y relevamiento de 55 permisos explicitos del backend con brechas de catalogo/SUPERADMIN.",
+                    "Reporte AGY: base compartida entre Preview y Produccion; pendiente confirmacion "
+                    "humana en pantalla Preview y re-auditoria independiente read-only HRLectura.",
+                ),
+                "counts_as_functional_certification": False,
+            },
+        },
+        "pending_for_functional_certification": (
+            "Confirmar en pantalla Preview (DOGHAUS 8017 -> DOGHAUS MERIDA -> Guardar Cambios -> recargar -> reabrir -> Probar consulta).",
+            "Verificar de forma independiente mediante HRLectura persistencia real de DOGHAUS 8017 e integridad intacta de DOGHAUS 8018.",
+            "Publicar evidencia operativa SHA-bound (preview_validations/<job_id>.json) para promover de CERTIFIED_CODE a CERTIFIED_FUNCTIONAL.",
+        ),
+        "reusable_guardrail": (
+            "docs/EDARSAHUB_MAXIMAS_INQUEBRANTABLES.md (MAXIMA 17) + "
+            "backend/modules/worker_ingress/semantic_capabilities.py + "
+            "backend/modules/worker_ingress/service.py + "
+            "tools/mirror_sync/worker_cross_domain_handoff.py + "
+            "tools/mirror_sync/worker_v43_coordination.py + "
+            "tools/mirror_sync/worker_result_status.py + "
+            "backend/tests/test_p0_jarvis_control_plane_coordination_doghaus8017.py"
+        ),
+        "prevention_rule": (
+            "Exigir Maxima 17 en toda funcionalidad nueva (permisos en catalogo, matriz de roles, "
+            "cobertura canonica de SUPERADMIN, validacion efectiva y pruebas RBAC antes de liberar); "
+            "no confirmar guardados sin persistencia y lectura posterior tras recarga; diferenciar "
+            "SUBMITTED/COMPLETE/INTEGRATED/CERTIFIED_CODE/CERTIFIED_FUNCTIONAL; detectar handoffs "
+            "estancados con fichas accionables y antecedentes reutilizables; y verificar aislamiento SQL "
+            "antes de cualquier prueba con escritura."
+        ),
+        "grants_permissions": False,
+        "auto_enables_capability": False,
+        "doghaus_8018_touched": False,
+        "production_touched": False,
+    },
+    {
+        "lesson_id": "LESSON-P0-SHARED-SQL-RBAC-INTEGRITY-AND-SUPERADMIN-GOVERNANCE",
+        "incident_id": "INC-P0-SHARED-SQL-RBAC-INTEGRITY-20261223",
+        "failure_class": "SHARED_SQL_DIRECT_RBAC_MUTATION_AND_SUPERADMIN_ACCOUNT_HYGIENE",
+        "problem_signature": "SHARED_SQL_BULK_SUPERADMIN_GRANTS_CLEARED_AUTH_FLAGS_AND_QA_SUPERADMIN_IN_PROD",
+        "resolution_status": "RESOLUCION_PENDIENTE",
+        "certification": "PENDING_HUMAN_GOVERNANCE_DECISION",
+        "operational_validation": "PENDING_PREVIEW_VALIDATION",
+        "gold_maxim_ref": "MAXIMA_17_RBAC_BY_DESIGN_AND_SUPERADMIN_COVERAGE",
+        "root_cause": (
+            "La auditoria independiente read-only via HRLectura sobre EDARSAHUB compartido "
+            "(Preview/Produccion) confirmo: (1) 3,483 filas de dbo.Usuario_PermisosRolModulo "
+            "modificadas para RolID=6 SUPERADMIN (1 fila SERVIDORES_EJECUTAR + 2,560 insertadas + "
+            "104 reactivadas + 818 de 13 modulos y 4 acciones nuevas -> 3,600/3,600), con 0 cambios "
+            "en los demas roles y 0 cambios en DOGHAUS 8018; (2) 7 filas de SUPERADMIN que tenian "
+            "RequiereAutorizacion=True/Nivel=2 (TABLAJERIA* y CAVA_SOCIOS*) quedaron en 0/NULL y "
+            "dbo.Usuario_RBAC_Bitacora no registro las escrituras SQL directas; (3) 3 de las 5 "
+            "cuentas SUPERADMIN activas en SQL compartido son cuentas de prueba/legacy "
+            "(admin@edarsa.com, qa.superadmin@edarsa.com, qa9882@e.mx sin PublicUUID), todas con "
+            "RequiereMFA=False; y (4) 4 commits locales quedaron adelante de origin/Edarsahub_Desarrollo "
+            "por edicion concurrente en Preview."
+        ),
+        "source_job_id": "SEM-REQUEST-79AC616D37C0BE138E9882AF",
+        "certified_repair_job_id": "RBAC-SUPERADMIN-CATALOG-GUARD-R1-20261223",
+        "certified_commit_sha": None,
+        "reusable_guardrail": (
+            "scripts/agent_guardrails/validate_rbac_permission_coverage.py + "
+            "backend/tests/test_rbac_superadmin_permission_catalog_guard.py + "
+            "docs/EDARSAHUB_MAXIMAS_INQUEBRANTABLES.md (MAXIMA 17)"
+        ),
+        "prevention_rule": (
+            "Ejecutar validate_rbac_permission_coverage.py en certificacion de codigo para bloquear "
+            "permisos inexistentes/incompletos (Maxima 17); diferenciar permisos funcionales, "
+            "restricciones operativas y controles transversales; prohibir cuentas QA activas con rol "
+            "SUPERADMIN en SQL compartido con Produccion; preservar RequiereAutorizacion y registrar "
+            "cambios de catalogo en dbo.Usuario_RBAC_Bitacora; y conservar respaldos/rollbacks "
+            "verificados sin ejecutarlos sin autorizacion expresa."
+        ),
+        "grants_permissions": False,
+        "auto_enables_capability": False,
+        "doghaus_8018_touched": False,
+        "production_touched": False,
+    },
 )
 
 

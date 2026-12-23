@@ -1660,6 +1660,8 @@ def get_job_status(
             "job_id": value,
             "lifecycle": lifecycle,
             "lifecycle_stage": "SUBMITTED",
+            "certification_stage": "SUBMITTED",
+            "functional_certification_verified": False,
             "status": lifecycle,
             "certification": "NOT_CERTIFIED",
             "code_certified": False,
@@ -2238,17 +2240,31 @@ def _load_certified_domain_results(
         cert_dt = _parse_utc_timestamp(certified_at_utc)
         comp_dt = _parse_utc_timestamp(completed_at_utc)
         req_entry = request_index.get(jid) or {}
+        commit_sha_val = (
+            payload.get("certified_source_sha")
+            or payload.get("development_sha")
+            or payload.get("candidate_sha")
+            or payload.get("commit_sha")
+        )
+        preview_ev_path = state_root / "preview_validations" / f"{jid}.json"
+        preview_ev_raw = _read_json_if_object(preview_ev_path) if preview_ev_path.is_file() else None
+        from tools.mirror_sync.worker_result_status import validate_operational_preview_evidence
+
+        preview_eval = validate_operational_preview_evidence(
+            preview_ev_raw,
+            expected_job_id=jid,
+            expected_commit_sha=str(commit_sha_val) if commit_sha_val else None,
+        )
+        func_verified = bool(preview_eval.get("valid") is True or cert == "CERTIFIED_OPERATIONAL")
         record = {
             "job_id": jid,
             "status": payload.get("status"),
             "certification": cert,
+            "certification_stage": "CERTIFIED_FUNCTIONAL" if func_verified else "CERTIFIED_CODE",
+            "functional_certification_verified": func_verified,
+            "operational_validation_status": preview_eval.get("status"),
             "certification_source": cert_source,
-            "commit_sha": (
-                payload.get("certified_source_sha")
-                or payload.get("development_sha")
-                or payload.get("candidate_sha")
-                or payload.get("commit_sha")
-            ),
+            "commit_sha": commit_sha_val,
             "published_result_commit": published_commit,
             "completed_at_utc": completed_at_utc,
             "certified_at_utc": certified_at_utc,
@@ -2693,6 +2709,61 @@ def resolve_go_context(
     if policy_tier != "DEVELOPMENT_MUTATION" or not (identity_verified and rbac_mutation_ok and effective_explicit_mutation):
         mutation_allowed = False
 
+    # Reusable active authorizations summary across classes for this domain (prevents repetitive human GO loops)
+    reusable_auth_entries: list[dict[str, Any]] = []
+    covered_paths_set: set[str] = set()
+    try:
+        from tools.mirror_sync.worker_lifecycle_recovery import list_active_gate_authorizations
+
+        for raw_auth in list_active_gate_authorizations(state_root=STATE_ROOT):
+            scope = raw_auth.get("scope") if isinstance(raw_auth.get("scope"), Mapping) else {}
+            doms = {_clean(d).upper() for d in (scope.get("domains") or ()) if _clean(d)}
+            if domain_upper not in doms or "*" in doms:
+                continue
+            auth_paths = sorted({_clean(p).lstrip("./") for p in (scope.get("allowed_paths") or ()) if _clean(p)})
+            covered_paths_set.update(auth_paths)
+            reusable_auth_entries.append({
+                "authorization_id": _clean(raw_auth.get("authorization_id") or raw_auth.get("authorization_ref")),
+                "gate_id": _clean(raw_auth.get("gate_id")) or None,
+                "authorization_classes": list(raw_auth.get("authorization_classes") or []),
+                "expires_at_utc": raw_auth.get("expires_at_utc"),
+                "allowed_paths": auth_paths,
+                "production_allowed": False,
+            })
+    except Exception:
+        reusable_auth_entries = []
+
+    earliest_expiry = min(
+        (e["expires_at_utc"] for e in reusable_auth_entries if e.get("expires_at_utc")),
+        default=None,
+    )
+    existing_go_covers_scope = bool(effective_explicit_mutation or reusable_auth_entries)
+    reusable_authorization_summary = {
+        "existing_go_covers_authorized_scope": existing_go_covers_scope,
+        "repeat_go_not_required": existing_go_covers_scope,
+        "active_count": len(reusable_auth_entries),
+        "active_authorization_ids": [e["authorization_id"] for e in reusable_auth_entries if e.get("authorization_id")],
+        "active_authorizations": reusable_auth_entries,
+        "covered_paths": sorted(covered_paths_set),
+        "earliest_expires_at_utc": earliest_expiry,
+        "production_allowed": False,
+    }
+
+    actionable_blockers: list[dict[str, Any]] = []
+    for dep in (cross_domain_handoffs.get("unsatisfied_dependencies") or ()):
+        if isinstance(dep, Mapping) and isinstance(dep.get("actionable_blocker"), Mapping):
+            actionable_blockers.append(dict(dep["actionable_blocker"]))
+    for draft in pending_drafts:
+        actionable_blockers.append({
+            "affected_component": f"draft:{draft['job_id']}",
+            "verified_cause": "Existe un borrador no publicado pendiente de recuperación idempotente en el dominio.",
+            "owner_domain": domain_upper,
+            "pending_dependency": draft["job_id"],
+            "required_action": "RECOVER_PENDING_DRAFT",
+            "required_evidence_to_close": ["published_marker_or_reconciled_terminal_result"],
+            "production_touched": False,
+        })
+
     resolution_ms = round((time.monotonic() - t_start) * 1000.0, 2)
     resume_from_job_id = (
         pending_jobs[0]["job_id"]
@@ -2708,6 +2779,13 @@ def resolve_go_context(
         "isolated_from_other_domains": True,
         "recommended_next_step": next_action,
         "resume_from_job_id": resume_from_job_id,
+        "repeat_go_not_required": existing_go_covers_scope,
+        "authorization_guidance": (
+            f"Autorización vigente activa ({', '.join(reusable_authorization_summary['active_authorization_ids']) or explicit_auth_id}); "
+            "reutilizar sin solicitar otro GO humano para el mismo alcance."
+            if existing_go_covers_scope
+            else "Sin autorización de mutación activa para el dominio; las operaciones READ_ONLY pueden continuar sin GO adicional."
+        ),
         "cache_hit": cache_hit,
         "disk_index_reused": bool(snapshot.get("disk_index_reused", False)),
         "resolution_ms": resolution_ms,
@@ -2743,6 +2821,7 @@ def resolve_go_context(
             ),
             "explicit_authorization_id": explicit_auth_id,
             "materialized_gate_authorization": materialized_gate_auth,
+            "reusable_authorization_summary": reusable_authorization_summary,
             "chain_authorization_status": chain_auth_reason,
             "consent_bridge": {
                 "available": True,
@@ -2776,6 +2855,7 @@ def resolve_go_context(
         },
         "gate_dependencies": gate_dependencies,
         "cross_domain_handoffs": cross_domain_handoffs,
+        "actionable_blockers": actionable_blockers,
         "prepared_changes": (
             __import__("tools.mirror_sync.worker_lifecycle_recovery", fromlist=["list_active_prepared_changes_for_domain"])
             .list_active_prepared_changes_for_domain(domain_upper, state_root=STATE_ROOT)
@@ -3160,10 +3240,40 @@ def build_semantic_diagnostic(
         rejected_field = "constraints.authorization_ref"
         http_status = 403
         allowed_correction = "Provide a valid, non-expired, non-revoked materialized authorization scoped to the domain."
+    elif code == "HANDOFF_OWNER_REQUEST_INVALID":
+        rejected_field = "constraints"
+        http_status = 422
+        allowed_correction = (
+            "CLAIM_SEMANTIC_OWNER (assign_semantic_owner=true) requiere mode=READ_ONLY y el conjunto EXACTO de 5 claves: "
+            "{existing_handoff_id, dependency_id, target_domain, resolution_job_id, assign_semantic_owner: true}, "
+            "solo sobre un handoff en ESCALATED_HUMAN_REQUIRED con HANDOFF_SEMANTIC_CRITERIA_UNMET y resolution_job_id. "
+            "Si el handoff está en UNASSIGNED_NO_EXECUTOR / HANDOFF_NO_EXECUTOR_STALLED sin resolution_job_id, "
+            "use CONTINUE_PENDING_BY_ID (existing_handoff_id + requested_capability/requested_constraints/auto_dispatch/resolution_job_id)."
+        )
+    elif code == "HANDOFF_OWNER_STATE_FORBIDDEN":
+        rejected_field = "constraints.existing_handoff_id"
+        http_status = 409
+        allowed_correction = (
+            "assign_semantic_owner solo aplica a handoffs READ_ONLY en ESCALATED_HUMAN_REQUIRED con "
+            "exception_code=HANDOFF_SEMANTIC_CRITERIA_UNMET. Para handoffs en UNASSIGNED_NO_EXECUTOR / "
+            "HANDOFF_NO_EXECUTOR_STALLED o TECHNICAL_RESOLUTION_PLAN_REQUIRED, use CONTINUE_PENDING_BY_ID."
+        )
+    elif code == "HANDOFF_SUCCESSOR_ID_FIELDS_INVALID":
+        rejected_field = "constraints"
+        http_status = 422
+        allowed_correction = (
+            "Al enviar existing_handoff_id en CROSS_DOMAIN_HANDOFF_REGISTER (mode=READ_ONLY), use solo las claves "
+            "permitidas del sub-modo exacto (ver list_capabilities -> sub_modes): "
+            "CONTINUE_PENDING_BY_ID permite {existing_handoff_id, target_domain, dependency_id, source_job_id, "
+            "requested_capability, requested_constraints, auto_dispatch, resolution_job_id, authorization_ref} "
+            "(con al menos una clave accionable; NO incluir acceptance_criteria, priority_class, incident_id ni delegation_chain); "
+            "RECORD_SEMANTIC_ASSESSMENT_BY_ID permite {existing_handoff_id, semantic_assessment, resolution_job_id, target_domain, dependency_id}; "
+            "REGISTER_SUCCESSOR_BY_ID permite {existing_handoff_id, successor_spec, target_domain, dependency_id}."
+        )
     elif code.startswith("HANDOFF_"):
         rejected_field = "constraints"
         http_status = 422
-        allowed_correction = "Validate target_domain, request_key, acceptance_criteria, and constraints against list_capabilities (CROSS_DOMAIN_HANDOFF_REGISTER)."
+        allowed_correction = "Validate target_domain, request_key, sub_mode, and constraints against list_capabilities (CROSS_DOMAIN_HANDOFF_REGISTER)."
     elif code == "SEMANTIC_REQUIRED_CONSTRAINTS_MISSING":
         rejected_field = "constraints"
         http_status = 422
@@ -3777,6 +3887,17 @@ def preflight_semantic_objective(
             "production_allowed": False,
             "production_touched": False,
         }
+        from .semantic_capabilities import evaluate_fixed_sql_profile_objective_scope
+
+        scope_check = evaluate_fixed_sql_profile_objective_scope(
+            capability_code=capability.code,
+            objective=_clean(payload.get("objective")),
+            profile_code=_clean((payload.get("constraints") or {}).get("profile_code")) or None,
+        )
+        if scope_check is not None:
+            preflight_ready["objective_scope_check"] = scope_check
+            if scope_check.get("warning"):
+                preflight_ready["scope_warning"] = scope_check["warning"]
         if draft_recovery is not None:
             preflight_ready.update(draft_recovery)
         return preflight_ready

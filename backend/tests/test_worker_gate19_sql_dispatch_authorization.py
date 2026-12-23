@@ -35,7 +35,7 @@ def _write_json(path, payload):
 
 
 @pytest.fixture
-def dispatch_env(sql_authorization_env, monkeypatch):
+def dispatch_env(sql_authorization_env, monkeypatch):  # noqa: F811
     env = sql_authorization_env
     materialize_sql_authorization(env)
     repo, qroot = env["repo"], env["qroot"]

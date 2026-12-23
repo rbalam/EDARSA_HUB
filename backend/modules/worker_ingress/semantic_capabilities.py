@@ -1806,7 +1806,14 @@ def _capability_contract_details(code: str, meta: Mapping[str, Any]) -> dict[str
             "required_constraints": [],
             "allowed_operations": [],
             "formats": {},
-            "limits": {"fixed_readonly_sql_queries": len(_SEC_RBAC_GATE1B_QUERIES)},
+            "limits": {
+                "fixed_readonly_sql_queries": len(_SEC_RBAC_GATE1B_QUERIES),
+                "covered_permissions": list(_SEC_RBAC_GATE1B_COVERED_PERMISSIONS),
+                "scope_note": (
+                    "Perfil fijo Gate 1B: solo consulta CARGOS_*, RESPONSABILIDAD_*, "
+                    "NOTIFICACIONES_* y RBAC_ADMIN. NO acredita otros permisos como SERVIDORES_EJECUTAR."
+                ),
+            },
             "ownership": ownership,
             "safe_example": {
                 "objective": "Auditar matriz RBAC SQL en modo READ_ONLY_SQL.",
@@ -1939,6 +1946,93 @@ def _capability_contract_details(code: str, meta: Mapping[str, Any]) -> dict[str
             "required_fields": [*_BASE_REQUIRED_OBJECTIVE_FIELDS, "request_key"],
             "required_constraints": ["target_domain"],
             "allowed_operations": [],
+            "sub_modes": {
+                "REGISTER_NEW": {
+                    "mode": ["READ_ONLY", "MUTATION"],
+                    "required_constraints": ["target_domain"],
+                    "optional_constraints": [
+                        "source_job_id",
+                        "incident_id",
+                        "dependency_id",
+                        "authorization_ref",
+                        "acceptance_criteria",
+                        "requested_capability",
+                        "requested_constraints",
+                        "delegation_chain",
+                        "priority_class",
+                        "auto_dispatch",
+                        "resolution_job_id",
+                        "successor_spec",
+                    ],
+                    "forbidden_constraints": ["existing_handoff_id", "assign_semantic_owner", "semantic_assessment"],
+                },
+                "CONTINUE_PENDING_BY_ID": {
+                    "mode": ["READ_ONLY"],
+                    "required_constraints": ["existing_handoff_id"],
+                    "requires_at_least_one_of": [
+                        "requested_capability",
+                        "requested_constraints",
+                        "auto_dispatch",
+                        "resolution_job_id",
+                        "authorization_ref",
+                    ],
+                    "allowed_constraints": [
+                        "existing_handoff_id",
+                        "target_domain",
+                        "dependency_id",
+                        "source_job_id",
+                        "requested_capability",
+                        "requested_constraints",
+                        "auto_dispatch",
+                        "resolution_job_id",
+                        "authorization_ref",
+                    ],
+                    "forbidden_constraints": [
+                        "acceptance_criteria",
+                        "priority_class",
+                        "incident_id",
+                        "delegation_chain",
+                        "assign_semantic_owner",
+                        "semantic_assessment",
+                        "successor_spec",
+                    ],
+                    "preconditions": "Handoff existente en estado actualizable (incluye UNASSIGNED_NO_EXECUTOR / HANDOFF_NO_EXECUTOR_STALLED / TECHNICAL_RESOLUTION_PLAN_REQUIRED); bounded_context debe ser source_domain o target_domain.",
+                },
+                "CLAIM_SEMANTIC_OWNER": {
+                    "mode": ["READ_ONLY"],
+                    "exact_required_constraints": [
+                        "existing_handoff_id",
+                        "dependency_id",
+                        "target_domain",
+                        "resolution_job_id",
+                        "assign_semantic_owner",
+                    ],
+                    "preconditions": "Solo target_domain sobre handoff ESCALATED_HUMAN_REQUIRED con exception_code=HANDOFF_SEMANTIC_CRITERIA_UNMET y resolution_job_id certificado; NO usar en HANDOFF_NO_EXECUTOR_STALLED (usar CONTINUE_PENDING_BY_ID).",
+                },
+                "RECORD_SEMANTIC_ASSESSMENT_BY_ID": {
+                    "mode": ["READ_ONLY"],
+                    "required_constraints": ["existing_handoff_id", "semantic_assessment"],
+                    "allowed_constraints": [
+                        "existing_handoff_id",
+                        "semantic_assessment",
+                        "resolution_job_id",
+                        "target_domain",
+                        "dependency_id",
+                    ],
+                    "preconditions": "Documenta bloqueadores (satisfied=false) vinculados a un resolution_job_id certificado; nunca certifica cierre positivo sin verificador canónico.",
+                },
+                "REGISTER_SUCCESSOR_BY_ID": {
+                    "mode": ["READ_ONLY"],
+                    "required_constraints": ["existing_handoff_id", "successor_spec"],
+                    "allowed_constraints": [
+                        "existing_handoff_id",
+                        "successor_spec",
+                        "target_domain",
+                        "dependency_id",
+                    ],
+                    "preconditions": "Solo source_domain cuando el handoff ya está en RETURNED_TO_SOURCE con dependency_satisfied=true.",
+                },
+            },
             "formats": {
                 "target_domain": r"^[A-Z0-9][A-Z0-9._-]{1,119}$",
                 "source_job_id": _G3_JOB_ID.pattern,
@@ -2325,6 +2419,66 @@ _CAPABILITY_METADATA[_COA_GATE6F_CAPABILITY] = {
 
 # SEC_RBAC Gate 1B: sealed audit of effective role permissions and JWT identity
 # cardinality. No externally selected SQL, paths, users or write actions.
+_SEC_RBAC_GATE1B_COVERED_PERMISSIONS: tuple[str, ...] = (
+    "CARGOS_CREAR",
+    "CARGOS_AUTORIZAR",
+    "CARGOS_APLICAR",
+    "CARGOS_RECHAZAR",
+    "CARGOS_REVERTIR",
+    "CARGOS_CANCELAR",
+    "RESPONSABILIDAD_CALCULAR",
+    "RESPONSABILIDAD_PROPONER",
+    "RESPONSABILIDAD_APROBAR",
+    "RESPONSABILIDAD_GESTIONAR",
+    "NOTIFICACIONES_ENVIAR",
+    "NOTIFICACIONES_CONFIGURAR",
+    "RBAC_ADMIN",
+)
+_EXPLICIT_RBAC_PERMISSION_TOKEN_RE = _g3_re.compile(
+    r"\b([A-Z]{3,}(?:_[A-Z0-9]{2,})*_(?:VER|CREAR|EDITAR|ELIMINAR|EJECUTAR|AUTORIZAR|APROBAR|APLICAR|RECHAZAR|REVERTIR|CANCELAR|CALCULAR|PROPONER|CONFIGURAR|GESTIONAR|VALIDAR|EXPORTAR|ENVIAR|ADMIN))\b"
+)
+
+
+def evaluate_fixed_sql_profile_objective_scope(
+    *,
+    capability_code: str,
+    objective: str,
+    profile_code: str | None = None,
+) -> dict[str, Any] | None:
+    """Detect early when a fixed SEC_RBAC Gate 1B audit does not cover an explicit permission requested in objective."""
+    cap = str(capability_code or "").strip().upper()
+    prof = str(profile_code or "").strip().upper()
+    if cap != "SEC_RBAC_SQL_PERMISSION_MATRIX_READONLY" and not (
+        cap == "SQL_READONLY_PROFILE_AUDIT" and prof == "SEC_RBAC_PERMISSION_MATRIX"
+    ):
+        return None
+    mentioned = sorted({
+        m.group(1).upper()
+        for m in _EXPLICIT_RBAC_PERMISSION_TOKEN_RE.finditer(str(objective or ""))
+    })
+    if not mentioned:
+        return None
+    covered = set(_SEC_RBAC_GATE1B_COVERED_PERMISSIONS)
+    uncovered = [tok for tok in mentioned if tok not in covered]
+    if not uncovered:
+        return {
+            "scope_coverage": "COVERED_BY_FIXED_PROFILE",
+            "covered_permissions": list(_SEC_RBAC_GATE1B_COVERED_PERMISSIONS),
+            "uncovered_permissions": [],
+            "warning": None,
+        }
+    return {
+        "scope_coverage": "UNCOVERED_PERMISSION_IN_FIXED_PROFILE",
+        "covered_permissions": list(_SEC_RBAC_GATE1B_COVERED_PERMISSIONS),
+        "uncovered_permissions": uncovered,
+        "warning": (
+            f"El perfil fijo SEC_RBAC_PERMISSION_MATRIX NO consulta {', '.join(uncovered)}; "
+            "ejecutarlo devolvería CERTIFIED_READ_ONLY sin demostrar ese permiso. "
+            "Reutilice auditorías certificadas existentes o solicite propuesta/autorización de perfil sellado específico."
+        ),
+    }
+
+
 _SEC_RBAC_GATE1B_QUERIES = (
     {
         "name": "sensitive_role_permissions",
@@ -4438,7 +4592,7 @@ def _validate_lab_metadata_only_query(raw_query: Mapping[str, Any]) -> dict[str,
 def register_sql_lab_metadata_profile(
     profile: SqlLabMetadataProfile,
     *,
-    state_root: Path | None = None,
+    state_root: _gate_b_Path | None = None,
 ) -> SqlLabMetadataProfile:
     """Register one immutable, metadata-only, non-production lab SQL profile under HRLectura."""
     if not isinstance(profile, SqlLabMetadataProfile):

@@ -45,7 +45,7 @@ def _forbidden_io(*args, **kwargs):
 
 
 @pytest.fixture
-def env(sql_authorization_env, monkeypatch):
+def env(sql_authorization_env, monkeypatch):  # noqa: F811
     local = sql_authorization_env
     materialize_sql_authorization(local)
     monkeypatch.setattr(service, "REPO_ROOT", local["repo"])

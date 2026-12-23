@@ -65,7 +65,7 @@ def test_sql_review_escapes_untrusted_values_and_keeps_other_classes_separate():
         assert render({"authorization_class": cls, "sql_migration_scope": SCOPE}) == ""
 
 
-def test_pending_real_sql_consent_page_shows_signed_scope_before_approval(sql_authorization_env):
+def test_pending_real_sql_consent_page_shows_signed_scope_before_approval(sql_authorization_env):  # noqa: F811
     env = sql_authorization_env
     consent = create_sql_consent(env)
     ns = _actual_functions(
