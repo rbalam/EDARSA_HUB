@@ -1,10 +1,10 @@
 {
-  "ahead_count": 0,
+  "ahead_count": 1,
   "behind_count": 0,
   "branch": "Edarsahub_Desarrollo",
-  "convergence_status": "SYNC",
+  "convergence_status": "LOCAL_AHEAD_ONLY",
   "development_sha": "657c152af29ae8ae0cd47d8d1e99507cbbf845a0",
-  "generated_at_utc": "2026-12-23T09:01:17Z",
+  "generated_at_utc": "2026-12-23T09:03:13Z",
   "history": {
     "done_total_local": 4707,
     "pending_total_local": 0,
@@ -16,31 +16,31 @@
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 758,
+      "age_seconds": 875,
       "job_id": "COMERCIAL-P0-MMB2-INTELIGENCIA-DASHBOARD-SARGABLE-R1-20261223",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 458,
+      "age_seconds": 575,
       "job_id": "GOV-LAYERED-AUTHORIZATION-MODEL-R1-20261223",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2058,
+      "age_seconds": 2175,
       "job_id": "P0-AUTHORIZATION-MODEL-REVIEW-R1-20261223",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 3063,
+      "age_seconds": 3180,
       "job_id": "P0-HANDOFF-DEPENDENCY-GOVERNANCE-MATRIX-R1-20261223",
       "reason": null,
       "state": "RESULT_READY"
     }
   ],
-  "local_development_sha": "657c152af29ae8ae0cd47d8d1e99507cbbf845a0",
+  "local_development_sha": "c80e31b20fe4d88c5531cc41112c5655b7548bbc",
   "oldest_pending_age_seconds": 0,
   "production_touched": false,
   "queue_blocked": 0,
@@ -54,8 +54,8 @@
   "runtime": {
     "current_job_id": null,
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-23T09:01:04Z",
-    "last_receive_utc": "2026-12-23T09:00:59Z",
+    "last_cycle_utc": "2026-12-23T09:02:49Z",
+    "last_receive_utc": "2026-12-23T09:02:43Z",
     "last_terminal_utc": "2026-12-23T08:53:38Z",
     "pid": "89",
     "runtime_fingerprint": {
@@ -63,7 +63,7 @@
       "active_worker_code_tree_sha": "0f5fa2682c93d72c293db057362b77f169729567",
       "actual_generation": "20261117-universal-job-worker-lifecycle-v4",
       "branch": "Edarsahub_Desarrollo",
-      "development_sha": "657c152af29ae8ae0cd47d8d1e99507cbbf845a0",
+      "development_sha": "c80e31b20fe4d88c5531cc41112c5655b7548bbc",
       "expected_generation": "20261117-universal-job-worker-lifecycle-v4",
       "generation_aligned": true,
       "mcp_backend_process_identity": {
