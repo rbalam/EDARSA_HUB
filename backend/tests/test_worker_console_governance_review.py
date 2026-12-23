@@ -224,3 +224,14 @@ def test_r1_not_pending_blocks_approval_and_execution(r1env):
     with pytest.raises(G.GovernanceError) as exc:
         R1.approve("SEC_RBAC", {"email": "a1@edarsa.com.mx", "rol": "SUPERADMIN"})
     assert exc.value.status == 409
+
+
+def test_escalated_recommendations_cover_the_eight_and_never_decide():
+    from modules.worker_console import escalated_recommendations as ER
+    from modules.worker_console.governance_review import DECISIONS
+    assert len(ER.RECOMMENDATIONS) == 8
+    for hid, rec in ER.RECOMMENDATIONS.items():
+        assert rec["action"] in (*DECISIONS, "MANTENER")
+        assert 12 <= len(rec["reason"]) <= 500 and rec["requires"]
+    assert ER.recommendation_for("HO-NO-EXISTE") is None
+    assert "MANTENER" not in DECISIONS

@@ -10,7 +10,8 @@ const HELP = {
 };
 
 export const DecisionForm = ({ handoff, action, onDone, onCancel }) => {
-  const [reason, setReason] = useState("");
+  const rec = handoff.recommendation;
+  const [reason, setReason] = useState(rec && rec.action === action ? rec.reason : "");
   const [jobId, setJobId] = useState("");
   const [authRef, setAuthRef] = useState("");
   const [busy, setBusy] = useState(false);

@@ -67,6 +67,7 @@ ALLOWED_CHECKS = {
     "autonomous_engineering_audit",
     "static_lint",
     "impact_analysis",
+    "consumer_regression_tests",
 }
 
 FORBIDDEN_KEYS = {

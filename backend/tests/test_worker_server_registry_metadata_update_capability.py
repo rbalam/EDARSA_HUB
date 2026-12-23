@@ -1,5 +1,7 @@
 from pathlib import Path
 
+from tools.mirror_sync import universal_job_bridge as bridge_module
+
 ROOT = Path(__file__).resolve().parents[2]
 BRIDGE = ROOT / "tools" / "mirror_sync" / "universal_job_bridge.py"
 DISPATCHER = ROOT / "tools" / "mirror_sync" / "universal_job_dispatcher.py"
@@ -92,7 +94,7 @@ def test_bridge_accepts_governed_api_local_health_test():
         "preflight_checks": [],
         "checks": [],
     }
-    assert BRIDGE.validate(job) == []
+    assert bridge_module.validate(job) == []
 
 
 def test_bridge_rejects_secret_or_inline_execution_fields_for_api_local_health_test():
@@ -116,7 +118,7 @@ def test_bridge_rejects_secret_or_inline_execution_fields_for_api_local_health_t
     for field in ("sql", "url", "api_key", "password", "secret", "username"):
         job = dict(base)
         job[field] = "forbidden"
-        errors = BRIDGE.validate(job)
+        errors = bridge_module.validate(job)
         assert f"API_LOCAL_HEALTH_TEST_FORBIDDEN_FIELD:{field}" in errors
 
 

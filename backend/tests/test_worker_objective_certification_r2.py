@@ -195,6 +195,7 @@ def test_g3_result_valid():
     assert result["checks"][0]["request"]["source_result"] == {
         "branch": "worker/results",
         "path": "worker_queue/results/BOS-GATE1-TEST.json",
+        "job_id": "BOS-GATE1-TEST",
     }
 
 @_g3_pytest.mark.parametrize("job_id", [

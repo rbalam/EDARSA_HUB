@@ -94,6 +94,12 @@ def isolated_queue_dirs(tmp_path, monkeypatch):
     return dirs
 
 
+@pytest.fixture(autouse=True)
+def _isolated_publisher_lock(tmp_path, monkeypatch):
+    lock = tmp_path / "publisher-lock" / "publisher.lock"
+    monkeypatch.setattr(publisher, "_publisher_lock_path", lambda: lock)
+
+
 # ---------------------------------------------------------------------------
 # 1. Flujo real: canonicalize_job -> validate -> authorize_requester -> publish
 # ---------------------------------------------------------------------------
@@ -182,7 +188,7 @@ def test_flow_step_by_step_canonicalize_to_publish_success(tmp_path, monkeypatch
     monkeypatch.setattr(
         publisher,
         "_prepare_queue_worktree",
-        lambda job_id, queue_base, rel: (mock_wt, f"agent/queue-publisher/{job_id}", f"agent-{job_id}", f"task-{job_id}"),
+        lambda job_id, queue_base, rel, expected_payload=None: (mock_wt, f"agent/queue-publisher/{job_id}", f"agent-{job_id}", f"task-{job_id}"),
     )
     monkeypatch.setattr(
         publisher,
@@ -771,7 +777,7 @@ def test_git_concurrency_staged_scope_mismatch(tmp_path, monkeypatch):
     monkeypatch.setattr(
         publisher,
         "_prepare_queue_worktree",
-        lambda job_id, queue_base, rel: (mock_wt, f"agent/{job_id}", f"agent-{job_id}", f"task-{job_id}"),
+        lambda job_id, queue_base, rel, expected_payload=None: (mock_wt, f"agent/{job_id}", f"agent-{job_id}", f"task-{job_id}"),
     )
     monkeypatch.setattr(publisher, "_cleanup_queue_worktree", lambda **kw: [])
 
@@ -823,7 +829,7 @@ def test_git_concurrency_lineage_invalid(tmp_path, monkeypatch):
     monkeypatch.setattr(
         publisher,
         "_prepare_queue_worktree",
-        lambda job_id, queue_base, rel: (mock_wt, f"agent/{job_id}", f"agent-{job_id}", f"task-{job_id}"),
+        lambda job_id, queue_base, rel, expected_payload=None: (mock_wt, f"agent/{job_id}", f"agent-{job_id}", f"task-{job_id}"),
     )
     monkeypatch.setattr(publisher, "_cleanup_queue_worktree", lambda **kw: [])
 

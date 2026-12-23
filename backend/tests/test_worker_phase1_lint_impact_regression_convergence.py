@@ -138,3 +138,61 @@ def test_impact_analysis_ignores_documentation_mentions(repo):
     (repo / "memory/NOTA.md").write_text("Se cambió dbo.Sistema_EmpresasServidores y /alpha/units")
     res = IA.analyze(repo, ["memory/NOTA.md"])
     assert res["consumer_matrix"] == {} and res["shared_contracts"] == []
+
+
+from tools.mirror_sync import consumer_regression_tests as CRT
+
+
+def test_mandatory_checks_are_added_only_to_code_changes_without_duplicates():
+    out = RG.augment_mandatory_checks([{"type": "py_compile", "paths": ["a.py"]}, {"type": "frontend_build"}, {"type": "git_diff_check"}], ["backend/a.py"])
+    assert [c["type"] for c in out] == ["py_compile", "static_lint", "impact_analysis", "consumer_regression_tests", "frontend_build", "git_diff_check"]
+    assert all(c.get("auto_added") for c in out[1:4])
+    assert RG.augment_mandatory_checks([{"type": "git_diff_check"}], ["memory/NOTA.md"]) == [{"type": "git_diff_check"}]
+    kept = RG.augment_mandatory_checks([{"type": "static_lint", "paths": ["x.py"]}, {"type": "impact_analysis"}, {"type": "consumer_regression_tests", "paths": []}], ["x.py"])
+    assert len(kept) == 3 and not any(c.get("auto_added") for c in kept)
+
+
+def test_consumer_paths_come_from_impact_and_skip_tests_already_requested():
+    results = [{"type": "impact_analysis", "impact_evidence": {"suggested_regression_tests": ["backend/tests/test_a.py", "backend/tests/test_b.py"]}}]
+    requested = [{"type": "pytest", "paths": ["backend/tests/test_a.py"]}]
+    filled = RG.fill_consumer_test_paths({"type": "consumer_regression_tests"}, results, requested)
+    assert filled["paths"] == ["backend/tests/test_b.py"]
+    assert RG.fill_consumer_test_paths({"type": "pytest", "paths": ["x"]}, results, requested) == {"type": "pytest", "paths": ["x"]}
+
+
+def _consumer_repo(tmp_path):
+    (tmp_path / "backend/tests").mkdir(parents=True)
+    (tmp_path / "backend/calc.py").write_text("def total():\n    return 10\n")
+    (tmp_path / "backend/tests/test_consumer.py").write_text(
+        "from calc import total\n\ndef test_total():\n    assert total() == 10\n\ndef test_old_bug():\n    assert False\n")
+    _git(tmp_path, "init", "-q")
+    _git(tmp_path, "add", "-A")
+    _git(tmp_path, "commit", "-q", "-m", "base")
+    return tmp_path, _git(tmp_path, "rev-parse", "HEAD")
+
+
+def test_consumer_tests_block_new_failures_and_tolerate_preexisting(tmp_path):
+    repo, base = _consumer_repo(tmp_path)
+    (repo / "backend/calc.py").write_text("def total():\n    return 11\n")
+    _git(repo, "commit", "-qam", "rompe consumidor")
+    res = CRT.run(repo, base, ["backend/tests/test_consumer.py"], timeout=120)
+    assert res["status"] == "FAIL" and res["result"] == "NEW_FAILURES"
+    assert res["new_failures"] == ["tests/test_consumer.py::test_total"]
+    assert res["preexisting_failures"] == ["tests/test_consumer.py::test_old_bug"]
+    gate = RG.build_regression_gate([{"type": "consumer_regression_tests", "status": "FAIL", "consumer_tests_evidence": res}], ["consumer_regression_tests"])
+    assert gate["functional_certification"] == "REGRESION_NUEVA_SIN_RESOLVER" and gate["consumer_tests_new_failures"] == res["new_failures"]
+
+
+def test_consumer_tests_pass_when_only_preexisting_failures(tmp_path):
+    repo, base = _consumer_repo(tmp_path)
+    (repo / "backend/calc.py").write_text("def total():\n    return 10  # sin cambio funcional\n")
+    _git(repo, "commit", "-qam", "comentario")
+    res = CRT.run(repo, base, ["backend/tests/test_consumer.py"], timeout=120)
+    assert res["status"] == "PASS" and res["result"] == "ONLY_PREEXISTING_FAILURES"
+    assert CRT.run(repo, base, [], timeout=60)["result"] == "NOT_REQUIRED"
+
+
+def test_bridge_and_publisher_register_consumer_check():
+    from tools.mirror_sync.gate_chain_publisher import ALLOWED_CHECKS as PUB
+    assert B.validate_check({"type": "consumer_regression_tests"}, 0) == []
+    assert "consumer_regression_tests" in PUB and "consumer_regression_tests" in B.READ_ONLY_CHECKS

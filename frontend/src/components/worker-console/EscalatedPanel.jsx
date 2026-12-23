@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { AlertTriangle } from "lucide-react";
 import { govGet } from "./governanceApi";
 import { DecisionForm, DECISION_LABELS } from "./DecisionForm";
+import { RecommendationNote } from "./RecommendationNote";
 
 const EscalatedRow = ({ item, onChanged }) => {
   const [action, setAction] = useState(null);
@@ -23,6 +24,7 @@ const EscalatedRow = ({ item, onChanged }) => {
         {item.source_domain} → {item.target_domain} · {item.requested_capability || "sin capacidad"} · {String(item.created_at_utc || "").slice(0, 10)}
       </p>
       {item.reason && <p className="text-sm text-zinc-300 mb-2">{item.reason}</p>}
+      <RecommendationNote item={item} />
       <div className="flex flex-wrap gap-2">
         {Object.keys(DECISION_LABELS).map((a) => (
           <button
@@ -31,7 +33,7 @@ const EscalatedRow = ({ item, onChanged }) => {
             onClick={() => setAction(action === a ? null : a)}
             aria-pressed={action === a}
             data-testid={`wc-escalated-${a.toLowerCase()}-${item.handoff_id}`}
-            className={`px-3 py-1 rounded-lg text-xs transition-colors ${action === a ? "bg-emerald-600 text-white" : "bg-zinc-800 text-zinc-200 hover:bg-zinc-700"}`}
+            className={`px-3 py-1 rounded-lg text-xs transition-colors ${action === a ? "bg-emerald-600 text-white" : "bg-zinc-800 text-zinc-200 hover:bg-zinc-700"} ${item.recommendation?.action === a ? "ring-1 ring-sky-400" : ""}`}
           >
             {DECISION_LABELS[a]}
           </button>

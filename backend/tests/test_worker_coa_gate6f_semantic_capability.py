@@ -3,7 +3,16 @@ from __future__ import annotations
 import pytest
 
 from modules.worker_ingress import service
+from modules.worker_ingress import semantic_capabilities as sem_caps
 from modules.worker_ingress.semantic_capabilities import registered_capabilities
+
+
+
+_GATE6F_CONSUMED = (sem_caps._DEV_REPO_ROOT / sem_caps._COA_GATE6F_TRIGGER).exists()
+consumed_skip = pytest.mark.skipif(
+    _GATE6F_CONSUMED,
+    reason="COA Gate 6F es de un solo uso y ya fue consumido en este repositorio; se valida su rechazo en test_coa_gate6f_real_repo_state_refuses_second_trigger",
+)
 
 
 def _user():
@@ -29,6 +38,7 @@ def _payload(**overrides):
     return payload
 
 
+@consumed_skip
 def test_coa_gate6f_capability_registered_and_fixed_scope():
     assert "COA_FISCAL_STATUS_SEED_DEVELOPMENT" in registered_capabilities()
     job = service.build_semantic_job(_payload(), current_user=_user())
@@ -74,6 +84,7 @@ def test_coa_gate6f_rejects_wrong_context_and_unknown_constraints():
         )
 
 
+@consumed_skip
 def test_coa_gate6f_workflow_write_file_emits_matching_source_and_expected_sha256(
     tmp_path, monkeypatch
 ):
@@ -110,3 +121,10 @@ def test_coa_gate6f_workflow_write_file_emits_matching_source_and_expected_sha25
 
     dispatcher.apply_action(isolated_repo, workflow_action)
     assert isolated_wf.read_text(encoding="utf-8") == workflow_action["content"]
+
+
+def test_coa_gate6f_real_repo_state_refuses_second_trigger():
+    if not (sem_caps._DEV_REPO_ROOT / sem_caps._COA_GATE6F_TRIGGER).exists():
+        pytest.skip("Gate 6F aún no disparado en este repositorio")
+    with pytest.raises(Exception, match="SEMANTIC_COA_GATE6F_ALREADY_TRIGGERED"):
+        service.build_semantic_job(_payload(), current_user=_user())

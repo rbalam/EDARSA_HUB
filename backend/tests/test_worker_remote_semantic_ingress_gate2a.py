@@ -14,6 +14,13 @@ ROOT = Path(__file__).resolve().parents[2]
 ROUTES = (ROOT / "backend/modules/worker_ingress/routes.py").read_text(encoding="utf-8")
 
 
+
+
+@pytest.fixture(autouse=True)
+def _runtime_converged(monkeypatch):
+    from tools.mirror_sync import worker_runtime_fingerprint
+    monkeypatch.setattr(worker_runtime_fingerprint, "build_mcp_runtime_convergence_report", lambda: {"overall_converged": True})
+
 def _user():
     return {
         "id": "1",

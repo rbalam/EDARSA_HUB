@@ -16,6 +16,8 @@ REPO_ROOT = Path(os.environ.get("EDARSAHUB_ROOT", "/app"))
 STATE_ROOT = REPO_ROOT / ".git" / "universal-worker-queue"
 REQUESTS_FILE = REPO_ROOT / "memory" / "F3_HANDOFF_REQUESTS_DBA_SECRBAC_20261223.json"
 ESCALATED = "ESCALATED_HUMAN_REQUIRED"
+from modules.worker_console.escalated_recommendations import recommendation_for
+
 DECISIONS = ("RESOLVER", "DEVOLVER", "REEMPLAZAR")
 
 
@@ -148,6 +150,7 @@ def list_escalated() -> Dict[str, Any]:
             "exception_code": h.get("exception_code"),
             "acceptance_criteria": h.get("acceptance_criteria") or [],
             "blocks_requests": blocking.get(h["handoff_id"], []),
+            "recommendation": recommendation_for(h["handoff_id"]),
         })
     items.sort(key=lambda x: (not x["blocks_requests"], str(x.get("created_at_utc") or "")))
     return {"items": items, "blocking_count": sum(1 for i in items if i["blocks_requests"]), "production_touched": False}
