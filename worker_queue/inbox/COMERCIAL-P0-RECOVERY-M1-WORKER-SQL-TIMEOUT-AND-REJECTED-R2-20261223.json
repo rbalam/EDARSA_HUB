@@ -1,0 +1,135 @@
+{
+  "actions": [
+    {
+      "expected_count": 1,
+      "expected_sha256": "0d4977b86813e85f9eb46cc6400d10bae7c14567c5f83f969728a2aada427389",
+      "new": "                        \"FROM dbo.Comercial_Ventas_Dia_Abiertas_v2 a\"\n                        \"), sync_ranked AS (\"\n                        \"SELECT s.unidad_negocio_id,s.run_type,s.run_timestamp,s.status,s.error_code,\"\n                        \"ROW_NUMBER() OVER(PARTITION BY s.unidad_negocio_id,s.run_type ORDER BY s.run_timestamp DESC) AS rn \"\n                        \"FROM dbo.Comercial_SyncLog_v2 s WHERE s.run_type IN ('VENTAS_DIA','INCREMENTAL')\"\n                        \") \"\n                        \"SELECT CONVERT(varchar(36),u.unidad_negocio_pk) AS unidad_pk,u.unidad_negocio_id,u.system_type,\"\n                        \"ISNULL(h.horarios_dias_activos,0) AS horarios_dias_activos,h.hora_inicio_min,h.hora_fin_max,\"\n                        \"ISNULL(h.dias_cruza_medianoche,0) AS dias_cruza_medianoche,\"\n                        \"av.fecha_operativa_vigente,av.snapshot_timestamp,av.fecha_ultima_actualizacion,\"\n                        \"sv.run_timestamp AS last_sync_ventas_dia_ts,sv.status AS last_sync_ventas_dia_status,sv.error_code AS last_sync_ventas_dia_error,\"\n                        \"si.run_timestamp AS last_sync_incremental_ts,si.status AS last_sync_incremental_status,si.error_code AS last_sync_incremental_error,\"\n                        \"COUNT(*) OVER() AS total_rows \"\n                        \"FROM unidades u \"\n                        \"LEFT JOIN horarios h ON h.unidad_negocio_id=u.unidad_negocio_id \"\n                        \"LEFT JOIN abiertas av ON av.unidad_negocio_id=u.unidad_negocio_id AND av.rn=1 \"\n                        \"LEFT JOIN sync_ranked sv ON sv.unidad_negocio_id=CONVERT(varchar(36),u.unidad_negocio_pk) AND sv.run_type='VENTAS_DIA' AND sv.rn=1 \"\n                        \"LEFT JOIN sync_ranked si ON si.unidad_negocio_id=CONVERT(varchar(36),u.unidad_negocio_pk) AND si.run_type='INCREMENTAL' AND si.rn=1 \"\n                        \"ORDER BY u.unidad_negocio_id\"",
+      "old": "                        \"FROM dbo.Comercial_Ventas_Dia_Abiertas_v2 a) \"\n                        \"SELECT CONVERT(varchar(36),u.unidad_negocio_pk) AS unidad_pk,u.unidad_negocio_id,u.system_type,\"\n                        \"ISNULL(h.horarios_dias_activos,0) AS horarios_dias_activos,h.hora_inicio_min,h.hora_fin_max,\"\n                        \"ISNULL(h.dias_cruza_medianoche,0) AS dias_cruza_medianoche,\"\n                        \"av.fecha_operativa_vigente,av.snapshot_timestamp,av.fecha_ultima_actualizacion,\"\n                        \"sv.run_timestamp AS last_sync_ventas_dia_ts,sv.status AS last_sync_ventas_dia_status,sv.error_code AS last_sync_ventas_dia_error,\"\n                        \"si.run_timestamp AS last_sync_incremental_ts,si.status AS last_sync_incremental_status,si.error_code AS last_sync_incremental_error,\"\n                        \"COUNT(*) OVER() AS total_rows \"\n                        \"FROM unidades u \"\n                        \"LEFT JOIN horarios h ON h.unidad_negocio_id=u.unidad_negocio_id \"\n                        \"LEFT JOIN abiertas av ON av.unidad_negocio_id=u.unidad_negocio_id AND av.rn=1 \"\n                        \"OUTER APPLY (SELECT TOP 1 run_timestamp,status,error_code FROM dbo.Comercial_SyncLog_v2 s \"\n                        \"WHERE s.unidad_negocio_id=CONVERT(varchar(36),u.unidad_negocio_pk) AND s.run_type='VENTAS_DIA' \"\n                        \"ORDER BY s.run_timestamp DESC) sv \"\n                        \"OUTER APPLY (SELECT TOP 1 run_timestamp,status,error_code FROM dbo.Comercial_SyncLog_v2 s \"\n                        \"WHERE s.unidad_negocio_id=CONVERT(varchar(36),u.unidad_negocio_pk) AND s.run_type='INCREMENTAL' \"\n                        \"ORDER BY s.run_timestamp DESC) si \"\n                        \"ORDER BY u.unidad_negocio_id\"",
+      "path": "tools/mirror_sync/readonly_audit_profiles.py",
+      "type": "replace_text"
+    },
+    {
+      "expected_count": 1,
+      "expected_sha256": "7dfd26a721ff5302f7bf632dfc04f3a0c2c6680573a53b01ed060234e6e7796d",
+      "new": "    \"horarios\",\n    \"abiertas\",\n    \"sync_ranked\",\n",
+      "old": "    \"horarios\",\n    \"abiertas\",\n",
+      "path": "backend/tests/test_comercial_kpi_intraday_parity_profile_contract.py",
+      "type": "replace_text"
+    },
+    {
+      "expected_count": 1,
+      "expected_sha256": "00c9ddbc50f69f67a7559b5a26e351cc011e46f727494341a99c165ba5acde51",
+      "new": "from typing import Any, Mapping\n",
+      "old": "from typing import Any\n",
+      "path": "tools/mirror_sync/worker_result_detail_read.py",
+      "type": "replace_text"
+    },
+    {
+      "expected_count": 1,
+      "new": "    sql_ev = sanitize_readonly_evidence(payload) if sql_applicable else None\n    sql_clean_failed = (\n        sql_ev is None\n        and sql_raw_seen\n        and is_clean_failed_sql_audit_only(payload, checks)\n    )",
+      "old": "    sql_ev = sanitize_readonly_evidence(payload) if sql_applicable else None",
+      "path": "tools/mirror_sync/worker_result_detail_read.py",
+      "type": "replace_text"
+    },
+    {
+      "expected_count": 1,
+      "new": "    def _channel_state(\n        ev: dict[str, Any] | None,\n        *,\n        applicable: bool,\n        raw_seen: bool,\n        truncated: bool = False,\n        clean_failed_no_evidence: bool = False,\n    ) -> str:\n        if ev is not None:\n            if source_failed:\n                return \"PARTIAL_WITH_FAILURES\"\n            return \"TRUNCATED\" if truncated else \"COMPLETE\"\n        if clean_failed_no_evidence:\n            return \"FAILED_RESULT_NO_STRUCTURED_EVIDENCE\"\n        if raw_seen:\n            return \"REJECTED_UNSAFE_OR_OVERSIZED\"\n        if applicable:\n            return \"ABSENT\"\n        return \"NOT_APPLICABLE\"\n\n    availability = {\n        \"repository_contract_evidence\": _channel_state(\n            repo_ev, applicable=repo_applicable, raw_seen=raw_repo_seen, truncated=repo_truncated\n        ),\n        \"sql_readonly_evidence\": _channel_state(\n            sql_ev,\n            applicable=sql_applicable,\n            raw_seen=sql_raw_seen,\n            truncated=sql_truncated,\n            clean_failed_no_evidence=sql_clean_failed,\n        ),",
+      "old": "    def _channel_state(\n        ev: dict[str, Any] | None,\n        *,\n        applicable: bool,\n        raw_seen: bool,\n        truncated: bool = False,\n    ) -> str:\n        if ev is not None:\n            if source_failed:\n                return \"PARTIAL_WITH_FAILURES\"\n            return \"TRUNCATED\" if truncated else \"COMPLETE\"\n        if raw_seen:\n            return \"REJECTED_UNSAFE_OR_OVERSIZED\"\n        if applicable:\n            return \"ABSENT\"\n        return \"NOT_APPLICABLE\"\n\n    availability = {\n        \"repository_contract_evidence\": _channel_state(\n            repo_ev, applicable=repo_applicable, raw_seen=raw_repo_seen, truncated=repo_truncated\n        ),\n        \"sql_readonly_evidence\": _channel_state(\n            sql_ev, applicable=sql_applicable, raw_seen=sql_raw_seen, truncated=sql_truncated\n        ),",
+      "path": "tools/mirror_sync/worker_result_detail_read.py",
+      "type": "replace_text"
+    },
+    {
+      "expected_count": 1,
+      "new": "def is_clean_failed_sql_audit_only(\n    payload: Any,\n    checks: list[Any],\n) -> bool:\n    \"\"\"Return True only when every sql_readonly_audit check failed cleanly without unsafe or oversized payloads.\"\"\"\n    if not isinstance(payload, Mapping) or payload.get(\"sql_readonly_evidence\") is not None:\n        return False\n    sql_checks = [\n        c for c in checks\n        if isinstance(c, Mapping) and c.get(\"type\") == \"sql_readonly_audit\"\n    ]\n    if not sql_checks:\n        return False\n    for chk in sql_checks:\n        if str(chk.get(\"status\") or \"\").strip().upper() != \"FAIL\":\n            return False\n        raw_output = chk.get(\"output\")\n        if raw_output is not None:\n            if not isinstance(raw_output, str):\n                return False\n            if len(raw_output.encode(\"utf-8\")) > MAX_OUTPUT_BYTES or has_sensitive_marker(raw_output):\n                return False\n        raw_ev = chk.get(\"sql_evidence\")\n        if raw_ev is None and isinstance(raw_output, str) and raw_output.strip():\n            try:\n                raw_ev = json.loads(raw_output.strip())\n            except (json.JSONDecodeError, TypeError):\n                return False\n        if not isinstance(raw_ev, Mapping):\n            return False\n        if not set(raw_ev.keys()).issubset({\"status\", \"error\"}):\n            return False\n        if str(raw_ev.get(\"status\") or \"\").strip().upper() != \"FAIL\":\n            return False\n        err = raw_ev.get(\"error\")\n        if not isinstance(err, str) or not err.strip() or len(err) > 4096:\n            return False\n        if has_sensitive_marker(err):\n            return False\n    return True\n\n\ndef _extract_typed_evidence(",
+      "old": "def _extract_typed_evidence(",
+      "path": "tools/mirror_sync/worker_result_detail_read.py",
+      "type": "replace_text"
+    },
+    {
+      "expected_count": 1,
+      "expected_sha256": "8296d4560a777a8b4878e1006a888fab3b44a4b1130b55145cd25337957202d5",
+      "new": "    from tools.mirror_sync.worker_result_detail_read import (\n        is_clean_failed_sql_audit_only,\n    )\n    from tools.mirror_sync.worker_result_semantic_extract import (\n        sanitize_repository_contract_payload,\n    )",
+      "old": "    from tools.mirror_sync.worker_result_semantic_extract import (\n        sanitize_repository_contract_payload,\n    )",
+      "path": "backend/modules/worker_ingress/service.py",
+      "type": "replace_text"
+    },
+    {
+      "expected_count": 1,
+      "new": "    sql_clean_failed = (\n        sql_ev is None\n        and sql_raw_seen\n        and is_clean_failed_sql_audit_only(payload_dict, checks_list)\n    )\n\n    def _ev_channel(\n        ev: dict[str, Any] | None,\n        *,\n        applicable: bool,\n        raw_seen: bool,\n        truncated: bool = False,\n        clean_failed_no_evidence: bool = False,\n    ) -> str:\n        if ev is not None:\n            return \"TRUNCATED\" if truncated else \"COMPLETE\"\n        if clean_failed_no_evidence:\n            return \"FAILED_RESULT_NO_STRUCTURED_EVIDENCE\"\n        if raw_seen:\n            return \"REJECTED_UNSAFE_OR_OVERSIZED\"\n        if applicable:\n            return \"ABSENT\"\n        return \"NOT_APPLICABLE\"\n\n    availability = {\n        \"repository_contract_evidence\": _ev_channel(\n            repo_ev, applicable=repo_applicable, raw_seen=repo_raw_seen, truncated=repo_truncated\n        ),\n        \"sql_readonly_evidence\": _ev_channel(\n            sql_ev,\n            applicable=sql_applicable,\n            raw_seen=sql_raw_seen,\n            truncated=sql_truncated,\n            clean_failed_no_evidence=sql_clean_failed,\n        ),",
+      "old": "    def _ev_channel(ev: dict[str, Any] | None, *, applicable: bool, raw_seen: bool, truncated: bool = False) -> str:\n        if ev is not None:\n            return \"TRUNCATED\" if truncated else \"COMPLETE\"\n        if raw_seen:\n            return \"REJECTED_UNSAFE_OR_OVERSIZED\"\n        if applicable:\n            return \"ABSENT\"\n        return \"NOT_APPLICABLE\"\n\n    availability = {\n        \"repository_contract_evidence\": _ev_channel(\n            repo_ev, applicable=repo_applicable, raw_seen=repo_raw_seen, truncated=repo_truncated\n        ),\n        \"sql_readonly_evidence\": _ev_channel(\n            sql_ev, applicable=sql_applicable, raw_seen=sql_raw_seen, truncated=sql_truncated\n        ),",
+      "path": "backend/modules/worker_ingress/service.py",
+      "type": "replace_text"
+    },
+    {
+      "expected_count": 1,
+      "new": "    any_recovered = any(x is not None for x in (repo_ev, sql_ev, sem_ev, maintenance))\n    any_rejected = any(v == \"REJECTED_UNSAFE_OR_OVERSIZED\" for v in availability.values())\n    any_failed_no_ev = any(v == \"FAILED_RESULT_NO_STRUCTURED_EVIDENCE\" for v in availability.values())\n    any_absent = any(v == \"ABSENT\" for v in availability.values())\n    any_truncated = bool(repo_truncated or sql_truncated)\n\n    if any_rejected and not any_recovered:\n        fields[\"evidence_status\"] = \"REJECTED_UNSAFE_OR_OVERSIZED\"\n        fields[\"evidence_truncated\"] = False\n    elif any_recovered:",
+      "old": "    any_recovered = any(x is not None for x in (repo_ev, sql_ev, sem_ev, maintenance))\n    any_rejected = any(v == \"REJECTED_UNSAFE_OR_OVERSIZED\" for v in availability.values())\n    any_absent = any(v == \"ABSENT\" for v in availability.values())\n    any_truncated = bool(repo_truncated or sql_truncated)\n\n    if any_rejected and not any_recovered:\n        fields[\"evidence_status\"] = \"REJECTED_UNSAFE_OR_OVERSIZED\"\n        fields[\"evidence_truncated\"] = False\n    elif any_recovered:",
+      "path": "backend/modules/worker_ingress/service.py",
+      "type": "replace_text"
+    },
+    {
+      "expected_count": 1,
+      "new": "    elif any_failed_no_ev:\n        fields[\"evidence_status\"] = \"FAILED_RESULT_NO_STRUCTURED_EVIDENCE\"\n        fields[\"evidence_truncated\"] = False\n    elif isinstance(fields.get(\"result_detail_evidence\"), dict):",
+      "old": "    elif isinstance(fields.get(\"result_detail_evidence\"), dict):",
+      "path": "backend/modules/worker_ingress/service.py",
+      "type": "replace_text"
+    },
+    {
+      "expected_count": 1,
+      "expected_sha256": "09c568f2a7b8b4ed3c7d374ab057e396a1563786d58ec2730eed1840b091e14a",
+      "new": "    original[\"evidence\"][0][\"routes\"] = [f\"/route/{i:03d}\" for i in range(201)]\n    source.write_text(json.dumps(payload), encoding=\"utf-8\")\n    assert detail.collect(job_id)[\"evidence_status\"] == \"REJECTED_UNSAFE_OR_OVERSIZED\"\n\n\ndef test_clean_failed_sql_timeout_distinguished_without_weakening_security(tmp_path, monkeypatch):\n    from modules.worker_ingress import service as ingress_service\n\n    state_root = tmp_path / \".git\" / \"universal-worker-queue\"\n    results = state_root / \"results\"\n    results.mkdir(parents=True)\n    monkeypatch.setattr(detail, \"RESULTS\", results)\n    monkeypatch.setattr(ingress_service, \"STATE_ROOT\", state_root)\n\n    # 1. Clean SQL timeout failure (like SEM-REQUEST-E65BEA03B36642858460C76D) -> FAILED_RESULT_NO_STRUCTURED_EVIDENCE\n    timeout_id = \"SEM-COMERCIAL_ANALYTICS-SQL-TIMEOUT-001\"\n    timeout_err = \"OperationalError:(20047, b'Adaptive Server connection timed out')\"\n    (results / f\"{timeout_id}.json\").write_text(\n        json.dumps({\n            \"schema\": \"edarsahub.worker-result.v2\",\n            \"job_id\": timeout_id,\n            \"status\": \"BLOCKED\",\n            \"quality_gate\": \"FAIL\",\n            \"tests\": \"FAIL\",\n            \"certification\": \"NOT_CERTIFIED\",\n            \"percent_complete\": 0,\n            \"blockers\": [\"check_failed:sql_readonly_audit\"],\n            \"files_changed\": [],\n            \"production_touched\": False,\n            \"checks\": [{\n                \"type\": \"sql_readonly_audit\",\n                \"status\": \"FAIL\",\n                \"returncode\": 2,\n                \"output\": json.dumps({\"error\": timeout_err, \"status\": \"FAIL\"}),\n                \"sql_evidence\": {\"error\": timeout_err, \"status\": \"FAIL\"},\n            }],\n        }),\n        encoding=\"utf-8\",\n    )\n    rep = detail.collect(timeout_id)\n    assert rep[\"evidence_status\"] == \"FAILED_RESULT_NO_STRUCTURED_EVIDENCE\"\n    assert rep[\"evidence_availability\"][\"sql_readonly_evidence\"] == \"FAILED_RESULT_NO_STRUCTURED_EVIDENCE\"\n    st = ingress_service.get_job_status(timeout_id)\n    assert st[\"evidence_status\"] == \"FAILED_RESULT_NO_STRUCTURED_EVIDENCE\"\n    assert st[\"evidence_availability\"][\"sql_readonly_evidence\"] == \"FAILED_RESULT_NO_STRUCTURED_EVIDENCE\"\n\n    # 2. Failed SQL check containing a secret or extra unexpected key -> STILL REJECTED_UNSAFE_OR_OVERSIZED\n    for suffix, bad_ev in (\n        (\"SECRET\", {\"error\": \"password=LEAKED_999\", \"status\": \"FAIL\"}),\n        (\"EXTRAKEY\", {\"error\": \"timeout\", \"status\": \"FAIL\", \"rows\": [[\"x\"]]}),\n        (\"OVERSIZED\", {\"error\": \"E\" * 9000, \"status\": \"FAIL\"}),\n    ):\n        bad_id = f\"SEM-COMERCIAL_ANALYTICS-SQL-BADFAIL-{suffix}\"\n        (results / f\"{bad_id}.json\").write_text(\n            json.dumps({\n                \"schema\": \"edarsahub.worker-result.v2\",\n                \"job_id\": bad_id,\n                \"status\": \"BLOCKED\",\n                \"quality_gate\": \"FAIL\",\n                \"tests\": \"FAIL\",\n                \"certification\": \"NOT_CERTIFIED\",\n                \"percent_complete\": 0,\n                \"blockers\": [\"check_failed:sql_readonly_audit\"],\n                \"files_changed\": [],\n                \"production_touched\": False,\n                \"checks\": [{\n                    \"type\": \"sql_readonly_audit\",\n                    \"status\": \"FAIL\",\n                    \"returncode\": 2,\n                    \"output\": json.dumps(bad_ev),\n                    \"sql_evidence\": bad_ev,\n                }],\n            }),\n            encoding=\"utf-8\",\n        )\n        assert detail.collect(bad_id)[\"evidence_status\"] == \"REJECTED_UNSAFE_OR_OVERSIZED\", suffix\n        assert ingress_service.get_job_status(bad_id)[\"evidence_status\"] == \"REJECTED_UNSAFE_OR_OVERSIZED\", suffix",
+      "old": "    original[\"evidence\"][0][\"routes\"] = [f\"/route/{i:03d}\" for i in range(201)]\n    source.write_text(json.dumps(payload), encoding=\"utf-8\")\n    assert detail.collect(job_id)[\"evidence_status\"] == \"REJECTED_UNSAFE_OR_OVERSIZED\"",
+      "path": "backend/tests/test_worker_result_detail_read.py",
+      "type": "replace_text"
+    }
+  ],
+  "base_sha": "9538881cc4d8709b5348aadd85674f07e7c6a86b",
+  "checks": [
+    {
+      "paths": [
+        "tools/mirror_sync/readonly_audit_profiles.py",
+        "tools/mirror_sync/worker_result_detail_read.py",
+        "backend/modules/worker_ingress/service.py",
+        "backend/tests/test_comercial_kpi_intraday_parity_profile_contract.py",
+        "backend/tests/test_worker_result_detail_read.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_comercial_kpi_intraday_parity_profile_contract.py",
+        "backend/tests/test_worker_result_detail_read.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "COMERCIAL-P0-RECOVERY-M1-WORKER-SQL-TIMEOUT-AND-REJECTED-R2-20261223",
+  "mode": "MUTATION",
+  "objective": "GO COMERCIAL P0 RECOVERY M1: optimizar comercial_intraday_turnos_and_freshness en COMERCIAL_KPI_INTRADAY_PARITY_V1 (CTE single-pass en lugar de OUTER APPLY que excedio 30s en SEM-REQUEST-E65BEA03B36642858460C76D) y distinguir fallos SQL limpios como FAILED_RESULT_NO_STRUCTURED_EVIDENCE sin reducir controles de seguridad REJECTED_UNSAFE_OR_OVERSIZED. Sin tocar DOGHAUS 8018, credenciales, privilegios ni Produccion.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "GO COMERCIAL P0 RECOVERY",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "EMERGENT"
+  },
+  "scheduling": {
+    "bounded_context": "COMERCIAL_ANALYTICS",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "COMERCIAL_ANALYTICS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
