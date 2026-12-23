@@ -4,7 +4,7 @@
   "branch": "Edarsahub_Desarrollo",
   "convergence_status": "LOCAL_AHEAD_ONLY",
   "development_sha": "d512b9419944a0ccf92da5969acd75a91a70ba01",
-  "generated_at_utc": "2026-12-23T07:44:11Z",
+  "generated_at_utc": "2026-12-23T07:45:44Z",
   "history": {
     "done_total_local": 4703,
     "pending_total_local": 0,
@@ -16,97 +16,97 @@
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 3263,
+      "age_seconds": 3356,
       "job_id": "COMERCIAL-P0-RECOVERY-M1-WORKER-SQL-TIMEOUT-AND-REJECTED-20261223",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 3072,
+      "age_seconds": 3166,
       "job_id": "COMERCIAL-P0-RECOVERY-M1-WORKER-SQL-TIMEOUT-AND-REJECTED-R2-20261223",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2996,
+      "age_seconds": 3090,
       "job_id": "COMERCIAL-P0-RECOVERY-M1-WORKER-SQL-TIMEOUT-AND-REJECTED-R3-20261223",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2751,
+      "age_seconds": 2845,
       "job_id": "COMERCIAL-P0-RECOVERY-M2-RECONCILE-E65BEA03-20261223",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2785,
+      "age_seconds": 2878,
       "job_id": "COMERCIAL-P0-RECOVERY-M2-SQL-PARITY-COMPARATIVOS-20261223",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2514,
+      "age_seconds": 2608,
       "job_id": "COMERCIAL-P0-RECOVERY-M3-ZERO-SALES-PROYECCIONES-R2-20261223",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2386,
+      "age_seconds": 2480,
       "job_id": "COMERCIAL-P0-RECOVERY-M3-ZERO-SALES-PROYECCIONES-R3-20261223",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1871,
+      "age_seconds": 1965,
       "job_id": "COMERCIAL-P0-RECOVERY-M7-FINAL-CERT-20261223",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1090,
+      "age_seconds": 1183,
       "job_id": "INC-P0-SHARED-SQL-RBAC-REVIEW-REQUESTS-R1-20261223",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2616,
+      "age_seconds": 2710,
       "job_id": "INC-P0-SHARED-SQL-RBAC-VALIDATION-R1R5-20261223",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1738,
+      "age_seconds": 1832,
       "job_id": "P0-COMERCIAL-SR-KNOWLEDGE-LOOP-LESSON-R1-20261223",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2827,
+      "age_seconds": 2921,
       "job_id": "P0-COMERCIAL-SR-POS-RUNTIME-ISOLATION-R1-20261223",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2692,
+      "age_seconds": 2786,
       "job_id": "P0-COMERCIAL-SR-RECOVERY-RUNBOOK-AND-RELEASE-PKG-R1-20261223",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2540,
+      "age_seconds": 2633,
       "job_id": "P0-COMERCIAL-SR-RECOVERY-RUNBOOK-AND-RELEASE-PKG-R2-20261223",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2907,
+      "age_seconds": 3001,
       "job_id": "SEM-REQUEST-4724133C33168A50F2F707A4",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2904,
+      "age_seconds": 2998,
       "job_id": "SEM-REQUEST-6527214B40488DDA167A917D",
       "reason": null,
       "state": "RESULT_READY"
@@ -126,8 +126,8 @@
   "runtime": {
     "current_job_id": null,
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-23T07:43:47Z",
-    "last_receive_utc": "2026-12-23T07:44:08Z",
+    "last_cycle_utc": "2026-12-23T07:45:26Z",
+    "last_receive_utc": "2026-12-23T07:45:21Z",
     "last_terminal_utc": "2026-12-23T07:26:00Z",
     "pid": "79",
     "runtime_fingerprint": {
