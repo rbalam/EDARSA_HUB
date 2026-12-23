@@ -1,0 +1,52 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 30,
+        "paths": [
+          "tools/mirror_sync/git_divergence_guard.py",
+          "tools/mirror_sync/worker_control_plane.py",
+          "tools/mirror_sync/universal_job_dispatcher.py",
+          "backend/tests/test_universal_worker_scope_concurrency_policy.py"
+        ],
+        "search_terms": [
+          "dirty_non_platform_paths",
+          "preserved_branch",
+          "recover_authorized_local_ahead",
+          "writer_lock",
+          "readonly_mutation_evidence",
+          "scope_conflicts",
+          "ownership",
+          "freeze"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-1AB76B54B0CAA7CFDFFF698C",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-ARQCOMMITS-WORKERRUNTIMEC-01FB7049C7D70F80 ARQ_COMMITS->WORKER_RUNTIME_CONVERGENCE] P0. Coordinar con el responsable del workspace /app la pausa temporal de escrituras directas AGY/Emergent en Edarsahub_Desarrollo y verificar la preservación del historial local deef7aa2bf4afd6d8e21058f28fea9f7fbc35453 respecto a 3948c0c9432f353159964fdba2cd2815e356599d. Comprobar propietarios, ascendencia de d9c28ad9dc y caf0603148, diffs y respaldo verificable antes de integrar. Reutilizar INC-CONV-caf060314868-3948c0c9432f como antecedente y SEM-REQUEST-DE85644EA3FB0A9D47A47A40 como evidencia del bloqueo, sin repetir pruebas. Devolver evidencia al origen. Solo coordinación y verificación sin despacho, cambios, reset, liberación de locks, SQL, 8018 ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_RUNTIME_CONVERGENCE",
+    "conflict_domains": [
+      "WORKER_RUNTIME_CONVERGENCE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "P0",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
