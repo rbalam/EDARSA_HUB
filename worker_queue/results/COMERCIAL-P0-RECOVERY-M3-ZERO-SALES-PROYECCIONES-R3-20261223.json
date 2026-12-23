@@ -2,8 +2,11 @@
   "base_sha": "620da59db165feeb29a51e1b3719f44e73c18292",
   "blockers": [],
   "candidate_sha": "50b52b7cfa4012b963160cfda7b8609542be8484",
-  "certification": "PENDING_AUDIT_EVIDENCE",
+  "certification": "CERTIFIED",
+  "certification_basis": "SHA_BOUND_ATTESTATION_PLUS_ARTIFACT_CONVERGENCE",
+  "certified_source_sha": "50b52b7cfa4012b963160cfda7b8609542be8484",
   "completed_at_utc": "2026-12-23T07:04:24Z",
+  "converged_head": "50b52b7cfa4012b963160cfda7b8609542be8484",
   "development_sha": "50b52b7cfa4012b963160cfda7b8609542be8484",
   "execution_base_sha": "620da59db165feeb29a51e1b3719f44e73c18292",
   "executor": "chatgpt-deterministic",
@@ -15,9 +18,9 @@
   "human_summary_language": "es",
   "human_summary_level": "13yo-non-programmer",
   "job_id": "COMERCIAL-P0-RECOVERY-M3-ZERO-SALES-PROYECCIONES-R3-20261223",
-  "percent_complete": 95,
+  "percent_complete": 100,
   "production_touched": false,
-  "published_at_utc": "2026-12-23T07:05:44Z",
+  "published_at_utc": "2026-12-23T07:07:38Z",
   "quality_gate": "PASS",
   "requested_base_sha": "620da59db165feeb29a51e1b3719f44e73c18292",
   "schema": "edarsahub.worker-result.v2",
@@ -27,5 +30,5 @@
   "status": "INTEGRATED",
   "summary_es": "ChatGPT envio cambios exactos; el Worker uso worktree aislado, writer lock y compare-and-swap remoto, publico solo fast-forward y certifico topology 0/0 sin merge, rebase ni force. Produccion no fue tocada.",
   "tests": "PASS",
-  "work_completion": "PENDING_CERTIFICATION"
+  "work_completion": "COMPLETE"
 }
