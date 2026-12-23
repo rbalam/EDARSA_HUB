@@ -1,0 +1,45 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "backend/modules/api_connections/assignment_repository.py",
+          "backend/modules/comercial_v2/repository_comercial_edarsahub.py"
+        ],
+        "search_terms": [
+          "Unidades_Negocio",
+          "get_unidades_negocio_config",
+          "ENTERPRISE"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-6527214B40488DDA167A917D",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-COMERCIALANALY-SERVERREGISTRY-83C2FC66172C8423 COMERCIAL_ANALYTICS->SERVER_REGISTRY] Contrastar asignaciones canonicas empresa unidad servidor de 130MID CIENFUEGOS ESTELAR frente a MPRO, recuperar historial 21-22 diciembre y filtros de sincronizacion. Reutilizar evidencia existente de Server Registry y coordinar handoff Scheduler 52156032A88F195A. No modificar datos ni 8018 ni produccion.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SERVER_REGISTRY",
+    "conflict_domains": [
+      "SERVER_REGISTRY"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "P0",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
