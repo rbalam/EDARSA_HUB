@@ -4,52 +4,64 @@
   "branch": "Edarsahub_Desarrollo",
   "convergence_status": "LOCAL_AHEAD_ONLY",
   "development_sha": "61cb9e7843c350c677df921a87949420e2c98717",
-  "generated_at_utc": "2026-12-23T08:41:36Z",
+  "generated_at_utc": "2026-12-23T08:43:25Z",
   "history": {
     "done_total_local": 4706,
-    "pending_total_local": 0,
-    "processing_total_local": 0,
+    "pending_total_local": 1,
+    "processing_total_local": 1,
     "rejected_total_local": 1629,
     "results_total_local": 3378
   },
-  "intake_sla_breached": false,
+  "intake_sla_breached": true,
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 878,
+      "age_seconds": 78,
+      "job_id": "COMERCIAL-P0-MMB2-INTELIGENCIA-DASHBOARD-SARGABLE-R1-20261223",
+      "reason": null,
+      "state": "PENDING"
+    },
+    {
+      "age_seconds": 986,
       "job_id": "P0-AUTHORIZATION-MODEL-REVIEW-R1-20261223",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1883,
+      "age_seconds": 1991,
       "job_id": "P0-HANDOFF-DEPENDENCY-GOVERNANCE-MATRIX-R1-20261223",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2765,
+      "age_seconds": 2873,
       "job_id": "WORKER-CONSOLE-GOVERNANCE-REVIEW-R1-20261223",
       "reason": null,
       "state": "RESULT_READY"
+    },
+    {
+      "age_seconds": 91,
+      "job_id": "GOV-LAYERED-AUTHORIZATION-MODEL-R1-20261223",
+      "reason": null,
+      "state": "RUNNING"
     }
   ],
   "local_development_sha": "fca2ec4924306aed156bee82d73dd92ad1400346",
-  "oldest_pending_age_seconds": 0,
+  "oldest_pending_age_seconds": 78,
   "production_touched": false,
   "queue_blocked": 0,
-  "queue_depth": 0,
+  "queue_depth": 2,
   "queue_done_local_recent": 0,
-  "queue_pending": 0,
+  "queue_pending": 1,
   "queue_rejected_recent": 0,
   "queue_result_ready_recent": 3,
-  "queue_running": 0,
+  "queue_running": 1,
   "remote_development_sha": "61cb9e7843c350c677df921a87949420e2c98717",
   "runtime": {
-    "current_job_id": null,
+    "current_job_id": "GOV-LAYERED-AUTHORIZATION-MODEL-R1-20261223",
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-23T08:41:18Z",
-    "last_receive_utc": "2026-12-23T08:41:13Z",
+    "last_cycle_utc": "2026-12-23T08:43:13Z",
+    "last_receive_utc": "2026-12-23T08:43:08Z",
     "last_terminal_utc": "2026-12-23T08:26:58Z",
     "pid": "125109",
     "runtime_fingerprint": {
