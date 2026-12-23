@@ -4,26 +4,32 @@
   "branch": "Edarsahub_Desarrollo",
   "convergence_status": "LOCAL_AHEAD_ONLY",
   "development_sha": "9538881cc4d8709b5348aadd85674f07e7c6a86b",
-  "generated_at_utc": "2026-12-23T06:32:32Z",
+  "generated_at_utc": "2026-12-23T06:34:19Z",
   "history": {
-    "done_total_local": 4690,
+    "done_total_local": 4691,
     "pending_total_local": 0,
     "processing_total_local": 0,
     "rejected_total_local": 1625,
-    "results_total_local": 3358
+    "results_total_local": 3359
   },
   "intake_sla_breached": false,
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 2729,
+      "age_seconds": 2835,
       "job_id": "INC-P0-SHARED-SQL-RBAC-RECONCILIATION-R1-20261223",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 48,
+      "age_seconds": 154,
       "job_id": "SEM-REQUEST-2098D9B7342AE2140167182E",
+      "reason": null,
+      "state": "RESULT_READY"
+    },
+    {
+      "age_seconds": 65,
+      "job_id": "SEM-REQUEST-22EDD57AC257574A1D07F912",
       "reason": null,
       "state": "RESULT_READY"
     }
@@ -36,15 +42,15 @@
   "queue_done_local_recent": 0,
   "queue_pending": 0,
   "queue_rejected_recent": 0,
-  "queue_result_ready_recent": 2,
+  "queue_result_ready_recent": 3,
   "queue_running": 0,
   "remote_development_sha": "9538881cc4d8709b5348aadd85674f07e7c6a86b",
   "runtime": {
     "current_job_id": null,
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-23T06:32:09Z",
-    "last_receive_utc": "2026-12-23T06:32:04Z",
-    "last_terminal_utc": "2026-12-23T06:31:44Z",
+    "last_cycle_utc": "2026-12-23T06:33:44Z",
+    "last_receive_utc": "2026-12-23T06:33:39Z",
+    "last_terminal_utc": "2026-12-23T06:33:13Z",
     "pid": "298125",
     "runtime_fingerprint": {
       "active_mcp_backend_tree_sha": "27dc69abe47dc7ddaabbd302d8be5c72dd6843e3af8747cdef1dab4b62b46d4f",
