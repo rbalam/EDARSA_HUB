@@ -2,8 +2,11 @@
   "base_sha": "6de07d66748ee885e81d99735ff0837b1251504a",
   "blockers": [],
   "candidate_sha": "3948c0c9432f353159964fdba2cd2815e356599d",
-  "certification": "PENDING_AUDIT_EVIDENCE",
+  "certification": "CERTIFIED",
+  "certification_basis": "SHA_BOUND_ATTESTATION_PLUS_ARTIFACT_CONVERGENCE",
+  "certified_source_sha": "3948c0c9432f353159964fdba2cd2815e356599d",
   "completed_at_utc": "2026-12-23T03:49:45Z",
+  "converged_head": "3948c0c9432f353159964fdba2cd2815e356599d",
   "development_sha": "3948c0c9432f353159964fdba2cd2815e356599d",
   "execution_base_sha": "6de07d66748ee885e81d99735ff0837b1251504a",
   "executor": "chatgpt-deterministic",
@@ -36,9 +39,9 @@
   "human_summary_language": "es",
   "human_summary_level": "13yo-non-programmer",
   "job_id": "P0-JARVIS-CONTROL-PLANE-RECONCILE-INTEGRATE-20261223-R1",
-  "percent_complete": 95,
+  "percent_complete": 100,
   "production_touched": false,
-  "published_at_utc": "2026-12-23T03:49:54Z",
+  "published_at_utc": "2026-12-23T03:53:22Z",
   "quality_gate": "PASS",
   "requested_base_sha": "6de07d66748ee885e81d99735ff0837b1251504a",
   "schema": "edarsahub.worker-result.v2",
@@ -48,5 +51,5 @@
   "status": "INTEGRATED",
   "summary_es": "ChatGPT envio cambios exactos; el Worker uso worktree aislado, writer lock y compare-and-swap remoto, publico solo fast-forward y certifico topology 0/0 sin merge, rebase ni force. Produccion no fue tocada.",
   "tests": "PASS",
-  "work_completion": "PENDING_CERTIFICATION"
+  "work_completion": "COMPLETE"
 }
