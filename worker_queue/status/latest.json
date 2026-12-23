@@ -4,7 +4,7 @@
   "branch": "Edarsahub_Desarrollo",
   "convergence_status": "LOCAL_AHEAD_ONLY",
   "development_sha": "8df1c73dca65ad11fddd89eb640035734c0a6464",
-  "generated_at_utc": "2026-12-23T19:36:23Z",
+  "generated_at_utc": "2026-12-23T19:53:23Z",
   "history": {
     "done_total_local": 4715,
     "pending_total_local": 0,
@@ -16,43 +16,31 @@
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 1987,
+      "age_seconds": 3007,
       "job_id": "COMERCIAL-P0-RECOVERY-R4-RECONCILIATION-CERT-20261223-R1",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 3432,
-      "job_id": "GOV-CONSOLIDATION-M1-M5-R1-20261223",
-      "reason": null,
-      "state": "RESULT_READY"
-    },
-    {
-      "age_seconds": 3465,
-      "job_id": "P0-M0-M4-M6-CONTINUITY-SECURITY-CONVERGENCE-R1-20261223",
-      "reason": null,
-      "state": "RESULT_READY"
-    },
-    {
-      "age_seconds": 2147,
+      "age_seconds": 3167,
       "job_id": "P0-M0-M4-PLAN-MAESTRO-NO-REGRESION-MAXIMA19-R1-20261223",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 848,
+      "age_seconds": 1867,
       "job_id": "WORKER-PHASE1-IMPACT-CODE-ONLY-R3-20261223",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1999,
+      "age_seconds": 3019,
       "job_id": "WORKER-PHASE1-LINT-IMPACT-REGRESSION-CONVERGENCE-R1-20261223",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1039,
+      "age_seconds": 2058,
       "job_id": "WORKER-PHASE1-LINT-IMPACT-REGRESSION-CONVERGENCE-R2-20261223",
       "reason": null,
       "state": "RESULT_READY"
@@ -66,14 +54,14 @@
   "queue_done_local_recent": 0,
   "queue_pending": 0,
   "queue_rejected_recent": 0,
-  "queue_result_ready_recent": 7,
+  "queue_result_ready_recent": 5,
   "queue_running": 0,
   "remote_development_sha": "8df1c73dca65ad11fddd89eb640035734c0a6464",
   "runtime": {
     "current_job_id": null,
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-23T19:35:34Z",
-    "last_receive_utc": "2026-12-23T19:32:11Z",
+    "last_cycle_utc": "2026-12-23T19:52:37Z",
+    "last_receive_utc": "2026-12-23T19:53:21Z",
     "last_terminal_utc": "2026-12-23T19:22:15Z",
     "pid": "77",
     "runtime_fingerprint": {
@@ -85,22 +73,21 @@
       "expected_generation": "20261117-universal-job-worker-lifecycle-v4",
       "generation_aligned": true,
       "mcp_backend_process_identity": {
-        "backend": {
-          "alive": false,
-          "attested_starttime_ticks": 56408436,
-          "cmdline_match": false,
-          "cwd_canonical": false,
-          "live_starttime_ticks": null,
-          "pid": 60185
-        },
+        "backend": null,
         "mcp": null,
         "production_touched": false,
-        "reason": "BACKEND_PROCESS_NOT_RUNNING",
+        "reason": "UNAUTHORIZED_LOCAL_DEPENDENCIES_PRESENT",
         "schema": "edarsahub.mcp-backend-process-verification.v1",
-        "status": "STALE_OR_MISMATCHED_BACKEND_MCP_PROCESS",
-        "unauthorized_local_dependencies": [],
+        "status": "UNAUTHORIZED_LOCAL_DEPENDENCIES",
+        "unauthorized_local_dependencies": [
+          "tools/mirror_sync/consumer_regression_tests.py",
+          "tools/mirror_sync/gate_chain_publisher.py",
+          "tools/mirror_sync/regression_gate.py",
+          "tools/mirror_sync/universal_job_bridge.py",
+          "tools/mirror_sync/universal_job_dispatcher.py"
+        ],
         "verified": false,
-        "workspace_clean_for_identity_paths": true
+        "workspace_clean_for_identity_paths": false
       },
       "mcp_backend_runtime_verified": false,
       "mcp_backend_tree_aligned": false,
