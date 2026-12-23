@@ -2193,6 +2193,47 @@ CANONICAL_KNOWLEDGE_LESSONS: tuple[dict[str, Any], ...] = (
         "doghaus_8018_touched": False,
         "production_touched": False,
     },
+    {
+        "lesson_id": "LESSON-P0-POS-RUNTIME-RESOLVER-API-LOCAL-BLAST-RADIUS-20261223",
+        "incident_id": "INC-P0-COMERCIAL-SR-REGRESSION-20261223",
+        "failure_class": "POS_RUNTIME_RESOLVER_API_LOCAL_BLAST_RADIUS",
+        "problem_signature": "API_LOCAL_OR_ENTERPRISE_UNIT_BREAKS_LIST_POS_RUNTIME_CONTEXTS_FOR_SR_AND_MPRO",
+        "resolution_status": "CERTIFIED_CODE_PENDING_PRODUCTION_RELEASE",
+        "certification": "CERTIFIED_CODE",
+        "operational_validation": "ACTIVE_IN_PREVIEW_BLOCKED_ON_PROD_CONTROL_3",
+        "gold_maxim_ref": "MAXIMA_16_EMERGENT_RELEASE_GOVERNANCE_AND_ISOLATION",
+        "root_cause": (
+            "El 2026-12-22 05:06:41.067 UTC (2026-12-21 23:06:41.067 MX), el alta canonica de "
+            "DOGHAUS_MERIDA en dbo.Unidades_Negocio (system_type='ENTERPRISE', server_id="
+            "c834810b-9425-48d1-8304-4dce8da96f98 tipo_conexion='API_LOCAL' con host/database_name/"
+            "username/password_encrypted=NULL) provoco PosRuntimeMappingError global en "
+            "list_pos_runtime_contexts() de backend/core/connections/pos_runtime_resolver.py antes de "
+            "filtrar tipo_conexion o system_types solicitados, deteniendo 12s despues la sincronizacion "
+            "SoftRestaurant (130MID, CIENFUEGOS, ESTELAR) y pagos_iscam de MPRO (130QRO, ORIGEN). En "
+            "paralelo get_unidades_negocio_config() lanzaba RuntimeError global ante ENTERPRISE. El "
+            "commit 246c20e80fb33044059042877c0f00ac2ea50f66 quedo exonerado (>52h sin errores previos)."
+        ),
+        "source_job_id": "P0-COMERCIAL-SR-POS-RUNTIME-ISOLATION-R1-20261223",
+        "certified_repair_job_id": "P0-COMERCIAL-SR-POS-RUNTIME-ISOLATION-R1-20261223",
+        "certified_commit_sha": "f893046225ad5717cb2c1109f1935c3ec4cc7c62",
+        "reusable_guardrail": (
+            "backend/core/connections/pos_runtime_resolver.py + "
+            "backend/tests/test_p0_comercial_sr_pos_runtime_isolation.py + "
+            "memory/M6_RECUPERACION_VENTAS_SOFTRESTAURANT_20261223.md + "
+            "memory/M8_PAQUETE_LIBERACION_CORRECTIVA_COMERCIAL_P0_20261223.md"
+        ),
+        "prevention_rule": (
+            "PosRuntimeResolver.list_pos_runtime_contexts() debe excluir tipo_conexion='API_LOCAL' "
+            "desde SQL y en memoria, filtrar por system_types solicitados antes de invocar "
+            "_row_to_context() y aislar fallas de configuracion por unidad manteniendo fail-closed "
+            "individual; get_unidades_negocio_config() debe omitir con advertencia sistemas no POS SQL "
+            "sin derribar unidades SR/MPRO saludables."
+        ),
+        "grants_permissions": False,
+        "auto_enables_capability": False,
+        "doghaus_8018_touched": False,
+        "production_touched": False,
+    },
 
 )
 
