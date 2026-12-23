@@ -1,146 +1,136 @@
 {
-  "ahead_count": 1,
+  "ahead_count": 0,
   "behind_count": 0,
   "branch": "Edarsahub_Desarrollo",
-  "convergence_status": "LOCAL_AHEAD_ONLY",
-  "development_sha": "d512b9419944a0ccf92da5969acd75a91a70ba01",
-  "generated_at_utc": "2026-12-23T07:54:43Z",
+  "convergence_status": "SYNC",
+  "development_sha": "e6cc0145941d0631c833066cebefac490b543286",
+  "generated_at_utc": "2026-12-23T07:56:28Z",
   "history": {
-    "done_total_local": 4703,
+    "done_total_local": 4704,
     "pending_total_local": 0,
-    "processing_total_local": 1,
+    "processing_total_local": 0,
     "rejected_total_local": 1629,
-    "results_total_local": 3375
+    "results_total_local": 3376
   },
   "intake_sla_breached": false,
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 197,
-      "job_id": "WORKER-CONSOLE-GOVERNANCE-REVIEW-R1-20261223",
-      "reason": "El worker no termino esta orden dentro del tiempo esperado.",
-      "state": "BLOCKED"
-    },
-    {
-      "age_seconds": 3383,
+      "age_seconds": 3488,
       "job_id": "COMERCIAL-P0-RECOVERY-M2-RECONCILE-E65BEA03-20261223",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 3417,
+      "age_seconds": 3521,
       "job_id": "COMERCIAL-P0-RECOVERY-M2-SQL-PARITY-COMPARATIVOS-20261223",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 3146,
+      "age_seconds": 3251,
       "job_id": "COMERCIAL-P0-RECOVERY-M3-ZERO-SALES-PROYECCIONES-R2-20261223",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 3018,
+      "age_seconds": 3123,
       "job_id": "COMERCIAL-P0-RECOVERY-M3-ZERO-SALES-PROYECCIONES-R3-20261223",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2504,
+      "age_seconds": 2608,
       "job_id": "COMERCIAL-P0-RECOVERY-M7-FINAL-CERT-20261223",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1722,
+      "age_seconds": 1827,
       "job_id": "INC-P0-SHARED-SQL-RBAC-REVIEW-REQUESTS-R1-20261223",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 3248,
+      "age_seconds": 3353,
       "job_id": "INC-P0-SHARED-SQL-RBAC-VALIDATION-R1R5-20261223",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2370,
+      "age_seconds": 2475,
       "job_id": "P0-COMERCIAL-SR-KNOWLEDGE-LOOP-LESSON-R1-20261223",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 3459,
+      "age_seconds": 3564,
       "job_id": "P0-COMERCIAL-SR-POS-RUNTIME-ISOLATION-R1-20261223",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 3324,
+      "age_seconds": 3429,
       "job_id": "P0-COMERCIAL-SR-RECOVERY-RUNBOOK-AND-RELEASE-PKG-R1-20261223",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 3172,
+      "age_seconds": 3277,
       "job_id": "P0-COMERCIAL-SR-RECOVERY-RUNBOOK-AND-RELEASE-PKG-R2-20261223",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 3539,
-      "job_id": "SEM-REQUEST-4724133C33168A50F2F707A4",
-      "reason": null,
-      "state": "RESULT_READY"
-    },
-    {
-      "age_seconds": 3536,
-      "job_id": "SEM-REQUEST-6527214B40488DDA167A917D",
+      "age_seconds": 56,
+      "job_id": "WORKER-CONSOLE-GOVERNANCE-REVIEW-R1-20261223",
       "reason": null,
       "state": "RESULT_READY"
     }
   ],
-  "local_development_sha": "e3964bee227bda0036c845169a301707473c4fa9",
+  "local_development_sha": "e6cc0145941d0631c833066cebefac490b543286",
   "oldest_pending_age_seconds": 0,
   "production_touched": false,
-  "queue_blocked": 1,
-  "queue_depth": 1,
+  "queue_blocked": 0,
+  "queue_depth": 0,
   "queue_done_local_recent": 0,
   "queue_pending": 0,
   "queue_rejected_recent": 0,
-  "queue_result_ready_recent": 13,
+  "queue_result_ready_recent": 12,
   "queue_running": 0,
-  "remote_development_sha": "d512b9419944a0ccf92da5969acd75a91a70ba01",
+  "remote_development_sha": "e6cc0145941d0631c833066cebefac490b543286",
   "runtime": {
-    "current_job_id": "WORKER-CONSOLE-GOVERNANCE-REVIEW-R1-20261223",
+    "current_job_id": null,
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-23T07:54:03Z",
-    "last_receive_utc": "2026-12-23T07:54:38Z",
-    "last_terminal_utc": "2026-12-23T07:26:00Z",
+    "last_cycle_utc": "2026-12-23T07:56:27Z",
+    "last_receive_utc": "2026-12-23T07:56:22Z",
+    "last_terminal_utc": "2026-12-23T07:55:31Z",
     "pid": "90",
     "runtime_fingerprint": {
       "active_mcp_backend_tree_sha": "9775ae82d73f59ad31ba19388288d67c46bcb1c189121a83e68405cc768ccf06",
       "active_worker_code_tree_sha": "85636a9f4bba439fefb72764d95197a705012e39",
       "actual_generation": "20261117-universal-job-worker-lifecycle-v4",
       "branch": "Edarsahub_Desarrollo",
-      "development_sha": "e3964bee227bda0036c845169a301707473c4fa9",
+      "development_sha": "e6cc0145941d0631c833066cebefac490b543286",
       "expected_generation": "20261117-universal-job-worker-lifecycle-v4",
       "generation_aligned": true,
       "mcp_backend_process_identity": {
-        "backend": null,
+        "backend": {
+          "alive": false,
+          "attested_starttime_ticks": 17532847,
+          "cmdline_match": false,
+          "cwd_canonical": false,
+          "live_starttime_ticks": null,
+          "pid": 737
+        },
         "mcp": null,
         "production_touched": false,
-        "reason": "UNAUTHORIZED_LOCAL_DEPENDENCIES_PRESENT",
+        "reason": "BACKEND_PROCESS_NOT_RUNNING",
         "schema": "edarsahub.mcp-backend-process-verification.v1",
-        "status": "UNAUTHORIZED_LOCAL_DEPENDENCIES",
-        "unauthorized_local_dependencies": [
-          "backend/modules/worker_console/governance_review.py",
-          "backend/modules/worker_console/governance_routes.py",
-          "backend/modules/worker_console/r1_restore.py",
-          "backend/server.py"
-        ],
+        "status": "STALE_OR_MISMATCHED_BACKEND_MCP_PROCESS",
+        "unauthorized_local_dependencies": [],
         "verified": false,
-        "workspace_clean_for_identity_paths": false
+        "workspace_clean_for_identity_paths": true
       },
       "mcp_backend_runtime_verified": false,
       "mcp_backend_tree_aligned": false,
