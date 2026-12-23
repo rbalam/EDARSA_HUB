@@ -4,7 +4,7 @@
   "branch": "Edarsahub_Desarrollo",
   "convergence_status": "LOCAL_AHEAD_ONLY",
   "development_sha": "6de07d66748ee885e81d99735ff0837b1251504a",
-  "generated_at_utc": "2026-12-23T03:39:46Z",
+  "generated_at_utc": "2026-12-23T03:41:26Z",
   "history": {
     "done_total_local": 4685,
     "pending_total_local": 0,
@@ -16,25 +16,25 @@
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 697,
+      "age_seconds": 797,
       "job_id": "SEM-WORKER_CONSOLE-REPOSITORY_CONTRACT_AUDIT_BOUNDE-63A7B95422E9D2E16D38",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 970,
+      "age_seconds": 1071,
       "job_id": "SEM-WORKER_CONSOLE-SQL_READONLY_PROFILE_AUDIT-6E06A268606C234E2C93",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1163,
+      "age_seconds": 1263,
       "job_id": "SEM-WORKER_RUNTIME_CONVERGENCE-AUTONOMOUS_ENGINEERING_SELF_DIAG-274D02B918B47930C2B6",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1103,
+      "age_seconds": 1203,
       "job_id": "SEM-WORKER_RUNTIME_CONVERGENCE-WORKER_RESULT_DETAIL_READ-9A5D1ABB19FDC90C7E39",
       "reason": null,
       "state": "RESULT_READY"
@@ -54,8 +54,8 @@
   "runtime": {
     "current_job_id": null,
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-23T03:39:31Z",
-    "last_receive_utc": "2026-12-23T03:39:26Z",
+    "last_cycle_utc": "2026-12-23T03:41:09Z",
+    "last_receive_utc": "2026-12-23T03:41:04Z",
     "last_terminal_utc": "2026-12-23T03:28:08Z",
     "pid": "82",
     "runtime_fingerprint": {
@@ -70,12 +70,14 @@
         "backend": null,
         "mcp": null,
         "production_touched": false,
-        "reason": "RUNTIME_ATTESTATION_TREE_MISMATCH",
+        "reason": "UNAUTHORIZED_LOCAL_DEPENDENCIES_PRESENT",
         "schema": "edarsahub.mcp-backend-process-verification.v1",
-        "status": "STALE_BACKEND_MCP_RUNTIME",
-        "unauthorized_local_dependencies": [],
+        "status": "UNAUTHORIZED_LOCAL_DEPENDENCIES",
+        "unauthorized_local_dependencies": [
+          "tools/mirror_sync/worker_repair_auto_loop.py"
+        ],
         "verified": false,
-        "workspace_clean_for_identity_paths": true
+        "workspace_clean_for_identity_paths": false
       },
       "mcp_backend_runtime_verified": false,
       "mcp_backend_tree_aligned": false,
