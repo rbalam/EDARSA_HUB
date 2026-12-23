@@ -1,0 +1,52 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 50,
+        "paths": [
+          "tools/mirror_sync/",
+          "backend/modules/worker_ingress/",
+          "backend/modules/worker_console/",
+          "backend/tests/"
+        ],
+        "search_terms": [
+          "incident_fingerprint",
+          "source_job_fingerprint",
+          "repair_job_fingerprint",
+          "worker_incident_fingerprints",
+          "WORKER_INCIDENT_RECONCILIATION_V1",
+          "RUNTIME_CONVERGENCE_RECOVERY",
+          "query_incidents",
+          "MAXIMAS_DE_ORO"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-WORKER_CONSOLE-REPOSITORY_CONTRACT_AUDIT_BOUNDE-63A7B95422E9D2E16D38",
+  "mode": "READ_ONLY",
+  "objective": "Localizar la proyección y sanitización de huellas de incidentes y sus pruebas para corregir la trazabilidad de WORKER_INCIDENT_RECONCILIATION_V1 en Desarrollo. Revisar reglas de protección y antecedentes sin exponer datos ni cambiar archivos.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONSOLE",
+    "conflict_domains": [
+      "WORKER_CONSOLE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
