@@ -4,25 +4,31 @@
   "branch": "Edarsahub_Desarrollo",
   "convergence_status": "LOCAL_AHEAD_ONLY",
   "development_sha": "6de07d66748ee885e81d99735ff0837b1251504a",
-  "generated_at_utc": "2026-12-23T03:23:13Z",
+  "generated_at_utc": "2026-12-23T03:24:43Z",
   "history": {
-    "done_total_local": 4683,
+    "done_total_local": 4684,
     "pending_total_local": 0,
     "processing_total_local": 0,
     "rejected_total_local": 1622,
-    "results_total_local": 3348
+    "results_total_local": 3349
   },
   "intake_sla_breached": false,
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 170,
+      "age_seconds": 68,
+      "job_id": "SEM-WORKER_CONSOLE-SQL_READONLY_PROFILE_AUDIT-6E06A268606C234E2C93",
+      "reason": null,
+      "state": "RESULT_READY"
+    },
+    {
+      "age_seconds": 260,
       "job_id": "SEM-WORKER_RUNTIME_CONVERGENCE-AUTONOMOUS_ENGINEERING_SELF_DIAG-274D02B918B47930C2B6",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 110,
+      "age_seconds": 200,
       "job_id": "SEM-WORKER_RUNTIME_CONVERGENCE-WORKER_RESULT_DETAIL_READ-9A5D1ABB19FDC90C7E39",
       "reason": null,
       "state": "RESULT_READY"
@@ -36,15 +42,15 @@
   "queue_done_local_recent": 0,
   "queue_pending": 0,
   "queue_rejected_recent": 0,
-  "queue_result_ready_recent": 2,
+  "queue_result_ready_recent": 3,
   "queue_running": 0,
   "remote_development_sha": "6de07d66748ee885e81d99735ff0837b1251504a",
   "runtime": {
     "current_job_id": null,
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-23T03:23:02Z",
-    "last_receive_utc": "2026-12-23T03:22:57Z",
-    "last_terminal_utc": "2026-12-23T03:21:22Z",
+    "last_cycle_utc": "2026-12-23T03:24:42Z",
+    "last_receive_utc": "2026-12-23T03:24:37Z",
+    "last_terminal_utc": "2026-12-23T03:23:35Z",
     "pid": "82",
     "runtime_fingerprint": {
       "active_mcp_backend_tree_sha": "eb53faed21d40b855d7f3f6e30bbe1d80ebe1a93bbb93b028a143f029250ce4c",
