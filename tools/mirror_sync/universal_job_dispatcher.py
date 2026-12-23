@@ -37,8 +37,10 @@ from typing import Any
 
 try:
     from tools.mirror_sync.readonly_audit_profiles import build_readonly_audit_checks, is_allowed_readonly_audit_profile
+    from tools.mirror_sync.regression_gate import build_regression_gate
 except ModuleNotFoundError:
     from readonly_audit_profiles import build_readonly_audit_checks, is_allowed_readonly_audit_profile
+    from regression_gate import build_regression_gate
 
 from worker_concurrency import evaluate_scope_advance
 from worker_scheduling import normalize_metadata
@@ -73,9 +75,9 @@ MAX_SECONDS = int(os.environ.get("EDARSAHUB_JOB_MAX_SECONDS", "1800"))
 MAX_CONCURRENCY_REPLAY_ATTEMPTS = int(os.environ.get("EDARSAHUB_CONCURRENCY_REPLAY_ATTEMPTS", "3"))
 JOB_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{2,120}$")
 ALLOWED_ACTIONS = {"replace_text", "write_file", "delete_file", "insert_before", "insert_after", "append_once"}
-ALLOWED_CHECKS = {"git_diff_check", "py_compile", "pytest", "frontend_build", "sql_readonly_audit", "repository_contract_audit", "worker_result_semantic_extract", "worker_maintenance_history_readonly", "worker_result_detail_read", "qa_stress_isolated_load", "autonomous_engineering_audit"}
+ALLOWED_CHECKS = {"git_diff_check", "py_compile", "pytest", "frontend_build", "sql_readonly_audit", "repository_contract_audit", "worker_result_semantic_extract", "worker_maintenance_history_readonly", "worker_result_detail_read", "qa_stress_isolated_load", "autonomous_engineering_audit", "static_lint", "impact_analysis"}
 READ_ONLY_MODE = "READ_ONLY"
-READ_ONLY_CHECKS = {"git_diff_check", "py_compile", "pytest", "sql_readonly_audit", "repository_contract_audit", "worker_result_semantic_extract", "worker_maintenance_history_readonly", "worker_result_detail_read", "qa_stress_isolated_load", "autonomous_engineering_audit"}
+READ_ONLY_CHECKS = {"git_diff_check", "py_compile", "pytest", "sql_readonly_audit", "repository_contract_audit", "worker_result_semantic_extract", "worker_maintenance_history_readonly", "worker_result_detail_read", "qa_stress_isolated_load", "autonomous_engineering_audit", "static_lint", "impact_analysis"}
 SOFTRESTAURANT_FULL_HISTORY_MODE = "SOFTRESTAURANT_FULL_HISTORY_RESYNC"
 MPRO_FULL_HISTORY_MODE = "MPRO_FULL_HISTORY_RESYNC"
 COMERCIAL_RANGE_RESYNC_MODE = "COMERCIAL_RANGE_RESYNC"
@@ -878,6 +880,18 @@ def run_check(
             cmd.append("--include-inactive")
         cwd = worktree
         env_extra = {**load_backend_runtime_env(), "PYTHONPATH": str(backend)}
+    elif kind in {"static_lint", "impact_analysis"}:
+        helper_name = "static_lint_check.py" if kind == "static_lint" else "impact_analysis.py"
+        helper = worktree / "tools" / "mirror_sync" / helper_name
+        if not helper.is_file():
+            helper = ROOT / "tools" / "mirror_sync" / helper_name
+        cmd = [PYTHON_BIN, str(helper), "--repo-root", str(worktree)]
+        if base_sha:
+            cmd.extend(["--base-sha", base_sha])
+        if check.get("paths"):
+            cmd.extend(["--paths-json", json.dumps([str(p) for p in check.get("paths")], ensure_ascii=False)])
+        cwd = worktree
+        env_extra = {"PYTHONDONTWRITEBYTECODE": "1"}
     elif kind == "frontend_build":
         directory = safe_path(worktree, str(check.get("directory", "frontend")))
         canonical_node_modules = ROOT / "frontend" / "node_modules"
@@ -907,7 +921,7 @@ def run_check(
         response = {"type": kind, "status": "PASS" if result.returncode == 0 else "FAIL", "returncode": result.returncode, "started_at_utc": started, "completed_at_utc": now(), "output": full_output[-12000:]}
         if isolation_profile is not None:
             response["isolation"] = isolation_profile
-        if kind in {"sql_readonly_audit", "repository_contract_audit", "worker_result_semantic_extract", "worker_maintenance_history_readonly", "worker_result_detail_read", "qa_stress_isolated_load", "autonomous_engineering_audit"}:
+        if kind in {"sql_readonly_audit", "repository_contract_audit", "worker_result_semantic_extract", "worker_maintenance_history_readonly", "worker_result_detail_read", "qa_stress_isolated_load", "autonomous_engineering_audit", "static_lint", "impact_analysis"}:
             try:
                 structured_evidence = json.loads(full_output.strip())
             except (json.JSONDecodeError, TypeError):
@@ -925,6 +939,10 @@ def run_check(
                     response["qa_stress_evidence"] = structured_evidence
                 elif kind == "autonomous_engineering_audit":
                     response["autonomous_engineering_evidence"] = structured_evidence
+                elif kind == "static_lint":
+                    response["lint_evidence"] = structured_evidence
+                elif kind == "impact_analysis":
+                    response["impact_evidence"] = structured_evidence
                 else:
                     response["semantic_evidence"] = structured_evidence
         return response
@@ -3379,6 +3397,8 @@ def process_one(path: Path, *, already_claimed: bool = False) -> int:
                     )
             result["tests"] = "PASS" if check_results and all(x["status"] == "PASS" for x in check_results) else ("PASS" if not check_results and not result["blockers"] else "FAIL")
             result["build"] = next((x["status"] for x in check_results if x.get("type") == "frontend_build"), "NOT_REQUESTED")
+            result["regression_gate"] = build_regression_gate(check_results, [c.get("type") for c in checks if isinstance(c, dict)])
+            result["functional_certification"] = result["regression_gate"]["functional_certification"]
             result["quality_gate"] = "PASS" if not result["blockers"] else "FAIL"
             if result["blockers"]:
                 break

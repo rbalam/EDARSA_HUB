@@ -57,9 +57,9 @@ QUEUE_REF = os.environ.get(
 SCHEMA = "edarsahub.worker-job.v2"
 JOB_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{2,120}$")
 ALLOWED_ACTIONS = {"replace_text", "write_file", "delete_file", "insert_before", "insert_after", "append_once"}
-ALLOWED_CHECKS = {"git_diff_check", "py_compile", "pytest", "frontend_build", "sql_readonly_audit", "repository_contract_audit", "worker_result_semantic_extract", "worker_maintenance_history_readonly", "worker_result_detail_read", "qa_stress_isolated_load", "autonomous_engineering_audit"}
+ALLOWED_CHECKS = {"git_diff_check", "py_compile", "pytest", "frontend_build", "sql_readonly_audit", "repository_contract_audit", "worker_result_semantic_extract", "worker_maintenance_history_readonly", "worker_result_detail_read", "qa_stress_isolated_load", "autonomous_engineering_audit", "static_lint", "impact_analysis"}
 READ_ONLY_MODE = "READ_ONLY"
-READ_ONLY_CHECKS = {"git_diff_check", "py_compile", "pytest", "sql_readonly_audit", "repository_contract_audit", "worker_result_semantic_extract", "worker_maintenance_history_readonly", "worker_result_detail_read", "qa_stress_isolated_load", "autonomous_engineering_audit"}
+READ_ONLY_CHECKS = {"git_diff_check", "py_compile", "pytest", "sql_readonly_audit", "repository_contract_audit", "worker_result_semantic_extract", "worker_maintenance_history_readonly", "worker_result_detail_read", "qa_stress_isolated_load", "autonomous_engineering_audit", "static_lint", "impact_analysis"}
 SOFTRESTAURANT_FULL_HISTORY_MODE = "SOFTRESTAURANT_FULL_HISTORY_RESYNC"
 MPRO_FULL_HISTORY_MODE = "MPRO_FULL_HISTORY_RESYNC"
 COMERCIAL_RANGE_RESYNC_MODE = "COMERCIAL_RANGE_RESYNC"
@@ -220,6 +220,12 @@ def validate_check(check: Any, index: int) -> list[str]:
             iso = str(check.get("isolation") or "").strip().upper()
             if iso != "HERMETIC_READONLY":
                 return [f"{prefix}_INVALID_PYTEST_ISOLATION"]
+    if kind in {"static_lint", "impact_analysis"}:
+        paths = check.get("paths")
+        if paths is not None and (not isinstance(paths, list) or not all(safe_repo_path(p) for p in paths)):
+            return [f"{prefix}_INVALID_PATHS"]
+        if set(check) - {"type", "paths"}:
+            return [f"{prefix}_UNSUPPORTED_FIELDS"]
     if kind == "frontend_build":
         directory = check.get("directory", "frontend")
         if not safe_repo_path(directory):

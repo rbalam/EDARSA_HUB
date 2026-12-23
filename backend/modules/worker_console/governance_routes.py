@@ -10,6 +10,7 @@ from core.rbac.middleware import require_explicit_permission
 
 from . import governance_review as G
 from . import r1_restore as R1
+from .convergence import convergence_status
 
 router = APIRouter(prefix="/worker/console/governance", tags=["worker-console-governance"])
 RBAC_ADMIN = require_explicit_permission("RBAC_ADMIN")
@@ -67,3 +68,8 @@ def r1_post_review(role: str, current_user: dict = Depends(RBAC_ADMIN)) -> Dict[
 @router.post("/r1/execute")
 def r1_execute(request: Request, current_user: dict = Depends(RBAC_ADMIN)) -> Dict[str, Any]:
     return _run(R1.execute, current_user, request.client.host if request.client else None)
+
+
+@router.get("/convergence")
+def convergence(current_user: dict = Depends(RBAC_ADMIN)) -> Dict[str, Any]:
+    return convergence_status()

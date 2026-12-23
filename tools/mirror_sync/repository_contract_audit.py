@@ -39,8 +39,18 @@ def validate_request(request: Any) -> dict[str, Any]:
     if not isinstance(paths, list) or not paths:
         raise ValueError("PATHS_REQUIRED")
     normalized_paths = [str(_safe_relative(str(p))) for p in paths]
+    git_history = request.get("git_history")
+    if git_history is not None:
+        if not isinstance(git_history, dict) or set(git_history) - {"max_commits"}:
+            raise ValueError("GIT_HISTORY_INVALID")
+        max_commits = git_history.get("max_commits", 50)
+        if not isinstance(max_commits, int) or not 1 <= max_commits <= 200:
+            raise ValueError("GIT_HISTORY_MAX_COMMITS_INVALID")
+        git_history = {"max_commits": max_commits}
     terms = request.get("search_terms")
-    if not isinstance(terms, list) or not terms or not all(isinstance(t, str) and t.strip() for t in terms):
+    if git_history is not None and terms in (None, []):
+        terms = []
+    elif not isinstance(terms, list) or not terms or not all(isinstance(t, str) and t.strip() for t in terms):
         raise ValueError("SEARCH_TERMS_REQUIRED")
     include_patterns = request.get("include_patterns", [])
     exclude_patterns = request.get("exclude_patterns", [])
@@ -57,7 +67,27 @@ def validate_request(request: Any) -> dict[str, Any]:
         "include_patterns": list(include_patterns),
         "exclude_patterns": list(exclude_patterns),
         "max_results": max_results,
+        "git_history": git_history,
     }
+
+
+def git_history_readonly(root: Path, paths: list[str], max_commits: int) -> list[dict[str, Any]]:
+    """Historial Git acotado a las rutas solicitadas; solo metadatos, nunca contenido de archivos."""
+    proc = subprocess.run(
+        ["git", "-C", str(root), "log", f"-n{max_commits}", "--no-color", "--format=%x1e%H%x1f%ae%x1f%aI%x1f%s", "--name-only", "--", *paths],
+        capture_output=True, text=True, check=False, timeout=20, env={"GIT_OPTIONAL_LOCKS": "0", "PATH": "/usr/bin:/bin"},
+    )
+    if proc.returncode != 0:
+        raise ValueError("GIT_HISTORY_UNAVAILABLE")
+    commits: list[dict[str, Any]] = []
+    for block in proc.stdout.split("\x1e"):
+        lines = [line for line in block.strip().splitlines() if line.strip()]
+        if not lines:
+            continue
+        sha, email, date, subject = (lines[0].split("\x1f") + ["", "", "", ""])[:4]
+        files = [f for f in lines[1:] if not _is_sensitive(Path(f))]
+        commits.append({"sha": sha, "author_email": email, "date": date, "subject": subject[:200], "files": files[:100]})
+    return commits
 
 
 def _matches_any(path: str, patterns: list[str]) -> bool:
@@ -213,7 +243,7 @@ def scan_repository(root: Path, request: dict[str, Any]) -> dict[str, Any]:
             head_sha = hp.stdout.strip().lower()
     except OSError:
         head_sha = None
-    return {
+    response = {
         "status": "PASS",
         "mode": "READ_ONLY_REPOSITORY",
         "head_sha": head_sha,
@@ -221,6 +251,9 @@ def scan_repository(root: Path, request: dict[str, Any]) -> dict[str, Any]:
         "truncated": truncated,
         "evidence": evidence,
     }
+    if cfg.get("git_history"):
+        response["git_history"] = git_history_readonly(root, cfg["paths"], cfg["git_history"]["max_commits"])
+    return response
 
 
 def main() -> int:

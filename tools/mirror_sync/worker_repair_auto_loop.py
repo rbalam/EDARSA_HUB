@@ -2233,6 +2233,44 @@ CANONICAL_KNOWLEDGE_LESSONS: tuple[dict[str, Any], ...] = (
         "production_touched": False,
     },
     {
+        "lesson_id": "LESSON-P0-CROSS-DOMAIN-FUNCTIONAL-REGRESSION-DOGHAUS-TABLERO-20261223",
+        "incident_id": "INC-P0-SHARED-SQL-RBAC-INTEGRITY-20261223",
+        "failure_class": "CROSS_DOMAIN_FUNCTIONAL_REGRESSION_VIA_SHARED_CONTRACT",
+        "problem_signature": "FIX_IN_SERVER_REGISTRY_ASSIGNMENTS_DEGRADES_CONSUMER_DASHBOARD",
+        "resolution_status": "RESOLUCION_PENDIENTE",
+        "certification": "PENDING_INDEPENDENT_REVIEW_AND_QA_FUNCTIONAL_REGRESSION",
+        "operational_validation": "PENDING_M0_QA_ISOLATED",
+        "gold_maxim_ref": "MAXIMA_19_NO_FUNCTIONAL_REGRESSION_CANDIDATE",
+        "root_cause": (
+            "La corrección DOGHAUS 8017 (5df949e/6de07d6) modificó la persistencia de asignaciones de "
+            "Sistema_EmpresasServidores/Unidades_Negocio/Servidores_Conexiones. comercial_v2 (mpro_closed_api, "
+            "repository_comercial_edarsahub) resuelve la fuente de ventas por RolConexion=VENTAS_DIA_API_LOCAL sobre "
+            "esas mismas tablas, y TableroEjecutivo consume /v2/comercial/kpis-diarios/{unidad}. La certificación "
+            "se basó en compilación y pruebas del dominio corregido sin análisis de impacto ni validación de "
+            "consumidores; antecedentes similares: Usuarios (JSX huérfano, filter(matches)), Servidores (comentario "
+            "JSX), Cava SociosList y RhNominas (identificadores no definidos), sincronizador comercial "
+            "(ticket_subtotal)."
+        ),
+        "source_job_id": "WORKER-PHASE1-LINT-IMPACT-REGRESSION-CONVERGENCE-R1-20261223",
+        "certified_repair_job_id": "WORKER-PHASE1-LINT-IMPACT-REGRESSION-CONVERGENCE-R1-20261223",
+        "certified_commit_sha": None,
+        "reusable_guardrail": (
+            "checks static_lint e impact_analysis del Universal Worker + regression_gate "
+            "(tools/mirror_sync/regression_gate.py) en el resultado de cada integración"
+        ),
+        "prevention_rule": (
+            "Toda modificación de un contrato compartido (Server Registry, catálogos, RBAC, fechas, filtros, "
+            "conexiones, scheduler, sincronizadores, finanzas) exige impact_analysis, static_lint sin errores "
+            "nuevos y pruebas de los dominios consumidores; compilación y pruebas unitarias no constituyen "
+            "certificación funcional; ninguna certificación funcional positiva con regresiones nuevas, pruebas "
+            "no ejecutadas o consumidores sin validar."
+        ),
+        "grants_permissions": False,
+        "auto_enables_capability": False,
+        "doghaus_8018_touched": False,
+        "production_touched": False,
+    },
+    {
         "lesson_id": "LESSON-P0-POS-RUNTIME-RESOLVER-API-LOCAL-BLAST-RADIUS-20261223",
         "incident_id": "INC-P0-COMERCIAL-SR-REGRESSION-20261223",
         "failure_class": "POS_RUNTIME_RESOLVER_API_LOCAL_BLAST_RADIUS",

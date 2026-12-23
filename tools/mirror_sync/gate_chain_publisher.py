@@ -65,6 +65,8 @@ ALLOWED_CHECKS = {
     "worker_result_detail_read",
     "qa_stress_isolated_load",
     "autonomous_engineering_audit",
+    "static_lint",
+    "impact_analysis",
 }
 
 FORBIDDEN_KEYS = {
