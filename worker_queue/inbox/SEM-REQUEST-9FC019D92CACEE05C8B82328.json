@@ -1,0 +1,38 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "isolation": "HERMETIC_READONLY",
+      "paths": [
+        "backend/tests/test_p0_jarvis_worker_autonomous_continuity.py",
+        "backend/tests/test_jarvis_conciliacion_comercial.py"
+      ],
+      "type": "pytest"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-9FC019D92CACEE05C8B82328",
+  "mode": "READ_ONLY",
+  "objective": "Verificar en Desarrollo la suite hermética registrada de JARVIS tras integrar 3948c0c943: comprobar continuidad y protección de integridad, sin reasignar handoffs ni tocar Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "JARVIS",
+    "conflict_domains": [
+      "JARVIS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
