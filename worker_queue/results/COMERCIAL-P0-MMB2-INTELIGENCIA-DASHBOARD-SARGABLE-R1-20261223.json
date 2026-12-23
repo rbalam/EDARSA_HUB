@@ -1,0 +1,31 @@
+{
+  "base_sha": "61cb9e7843c350c677df921a87949420e2c98717",
+  "blockers": [
+    "check_failed:pytest"
+  ],
+  "candidate_sha": "dfb0fd6de6852ea28ffe2b7e714d7f76e0e4ef27",
+  "certification": "NOT_CERTIFIED",
+  "completed_at_utc": "2026-12-23T08:48:38Z",
+  "execution_base_sha": "61cb9e7843c350c677df921a87949420e2c98717",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [
+    "backend/modules/inteligencia_comercial/routes.py",
+    "backend/tests/test_comercial_p0_mmb2_inteligencia_dashboard_sargable.py"
+  ],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "COMERCIAL-P0-MMB2-INTELIGENCIA-DASHBOARD-SARGABLE-R1-20261223",
+  "percent_complete": 80,
+  "production_touched": false,
+  "published_at_utc": "2026-12-23T09:04:02Z",
+  "quality_gate": "FAIL",
+  "requested_base_sha": "61cb9e7843c350c677df921a87949420e2c98717",
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-23T08:48:11Z",
+  "status": "GIT_TESTS_FAILED",
+  "summary_es": "La orden de ChatGPT no se integro porque una validacion o candado fallo. El worker se detuvo sin ampliar el alcance y sin tocar Produccion.",
+  "tests": "FAIL",
+  "work_completion": "NOT_CERTIFIED"
+}
