@@ -59,6 +59,11 @@ def r1_approve(domain: str, current_user: dict = Depends(RBAC_ADMIN)) -> Dict[st
     return _run(R1.approve, domain, current_user)
 
 
+@router.post("/r1/post-review/{role}")
+def r1_post_review(role: str, current_user: dict = Depends(RBAC_ADMIN)) -> Dict[str, Any]:
+    return _run(R1.complete_post_review, role, current_user)
+
+
 @router.post("/r1/execute")
 def r1_execute(request: Request, current_user: dict = Depends(RBAC_ADMIN)) -> Dict[str, Any]:
     return _run(R1.execute, current_user, request.client.host if request.client else None)

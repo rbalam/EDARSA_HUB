@@ -128,6 +128,7 @@ def r1env(env, tmp_path, monkeypatch):
     ids = {"a1@edarsa.com.mx": 101, "a2@edarsa.com.mx": 102, "a3@edarsa.com.mx": 103, "ejecutor@edarsa.com.mx": 200}
     monkeypatch.setattr(R1, "_sql_user", lambda u: {"usuario_id": ids[u["email"]], "email": u["email"]})
     monkeypatch.setattr(R1, "es_superadmin", lambda u: u.get("rol") == "SUPERADMIN")
+    monkeypatch.setattr(R1, "target_environment", lambda: "SHARED_PRODUCTION")
     return state
 
 

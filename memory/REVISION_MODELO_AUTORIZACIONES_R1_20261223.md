@@ -54,3 +54,18 @@ Conclusión: **sí confunde revisión técnica con aprobación jerárquica**. Tr
 
 ## 7. Texto candidato para Máximas de Oro (no incorporado)
 **Máxima 18 — Autoridad del propietario y controles por capas.** La autoridad final la tiene el titular (SUPERADMIN). La validación técnica se acredita con evidencia, no con firmas jerárquicas. La revisión independiente de seguridad es previa cuando el cambio amplía privilegios o retira controles, y posterior cuando los reduce o restaura. Ningún agente aprueba, se autoautoriza ni amplía su alcance. Ningún control existente se elimina sin revisar su finalidad, riesgo y regla de negocio.
+
+## 8. GO aceptado con precisiones — estado de implementación (2026-12-23)
+Estado: **IMPLEMENTADO Y PROBADO EN ENTORNO CONTROLADO · NO CERTIFICADO**. Máxima 18 preparada, no incorporada.
+- `backend/modules/worker_console/change_risk.py`: clasificador con los 8 factores (entorno, criticidad, impacto, ampliación/reducción de privilegios, modificación de controles, sensibilidad, reversibilidad, dependencias entre dominios). Solo orienta: `advisory_only=True`, `grants_permissions=False`, y `merge_requirements` nunca rebaja el mínimo vigente.
+- `r1_restore.py`: el contrato lo decide el **entorno destino**, nunca quien solicita. QA aislado solo con atestación canónica DBA_INFRA (`evaluate_dba_infra_runtime_readiness`: ejecutor operativo y sin riesgo de base compartida); en cualquier otro caso rige el procedimiento **vigente** de Producción, que queda sin cambios.
+- Modelo por capas (solo QA aislado):
+  - **Propietario:** una aprobación SUPERADMIN; puede ejecutar su propia decisión.
+  - **Revisiones técnicas de dominio:** revisores con permisos del módulo (`EDITAR` o `ADMINISTRAR`), no necesitan ser SUPERADMIN.
+  - **SEC_RBAC:** con `RBAC_ADMIN`, previa o posterior según el clasificador.
+  - **Separación:** el revisor nunca ejecuta y el revisor posterior no puede ser el ejecutor.
+  - **Revisión posterior:** plazo de 7 días, responsable por dominio, estados PENDIENTE, VENCIDA y COMPLETADA, aviso en Worker Console y registro en la bitácora RBAC.
+- Reutiliza Gate19 y los registros canónicos `record_human_approval_artifact` (gate `…-CAPAS`), Control Plane, Worker V4 y la bitácora RBAC. No se creó otro mecanismo de autorización.
+- Estado real (solo lectura): entorno `SHARED_PRODUCTION` y riesgo `CRITICO` (REDUCE). Para R1 rige el procedimiento vigente.
+- Pruebas: `backend/tests/test_worker_console_change_risk_and_layered_r1.py` (12) y `test_worker_console_governance_review.py` (11), 23/23. Interfaz validada con respuestas simuladas.
+- Pendiente para certificar: revisión independiente del modelo (SEC_RBAC + propietario de WORKER_CONTROL_PLANE), prueba en QA aislado real (no existe) y, después, incorporar la Máxima 18 al documento canónico y al Knowledge Loop.
