@@ -4,7 +4,7 @@
   "branch": "Edarsahub_Desarrollo",
   "convergence_status": "LOCAL_AHEAD_ONLY",
   "development_sha": "61cb9e7843c350c677df921a87949420e2c98717",
-  "generated_at_utc": "2026-12-23T08:35:27Z",
+  "generated_at_utc": "2026-12-23T08:36:57Z",
   "history": {
     "done_total_local": 4706,
     "pending_total_local": 0,
@@ -16,19 +16,19 @@
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 508,
+      "age_seconds": 599,
       "job_id": "P0-AUTHORIZATION-MODEL-REVIEW-R1-20261223",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1513,
+      "age_seconds": 1603,
       "job_id": "P0-HANDOFF-DEPENDENCY-GOVERNANCE-MATRIX-R1-20261223",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2395,
+      "age_seconds": 2486,
       "job_id": "WORKER-CONSOLE-GOVERNANCE-REVIEW-R1-20261223",
       "reason": null,
       "state": "RESULT_READY"
@@ -48,8 +48,8 @@
   "runtime": {
     "current_job_id": null,
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-23T08:35:23Z",
-    "last_receive_utc": "2026-12-23T08:35:18Z",
+    "last_cycle_utc": "2026-12-23T08:36:40Z",
+    "last_receive_utc": "2026-12-23T08:36:35Z",
     "last_terminal_utc": "2026-12-23T08:26:58Z",
     "pid": "125109",
     "runtime_fingerprint": {
@@ -61,32 +61,20 @@
       "expected_generation": "20261117-universal-job-worker-lifecycle-v4",
       "generation_aligned": true,
       "mcp_backend_process_identity": {
-        "backend": {
-          "alive": true,
-          "attested_starttime_ticks": 58508318,
-          "cmdline_match": true,
-          "cwd_canonical": true,
-          "live_starttime_ticks": 58508318,
-          "pid": 125155
-        },
-        "mcp": {
-          "alive": true,
-          "attested_starttime_ticks": 58510129,
-          "cmdline_match": true,
-          "cwd_canonical": true,
-          "live_starttime_ticks": 58510129,
-          "pid": 127414
-        },
+        "backend": null,
+        "mcp": null,
         "production_touched": false,
-        "reason": null,
+        "reason": "UNAUTHORIZED_LOCAL_DEPENDENCIES_PRESENT",
         "schema": "edarsahub.mcp-backend-process-verification.v1",
-        "status": "VERIFIED_LIVE_PROCESS_IDENTITY",
-        "unauthorized_local_dependencies": [],
-        "verified": true,
-        "workspace_clean_for_identity_paths": true
+        "status": "UNAUTHORIZED_LOCAL_DEPENDENCIES",
+        "unauthorized_local_dependencies": [
+          "backend/modules/worker_console/change_risk.py"
+        ],
+        "verified": false,
+        "workspace_clean_for_identity_paths": false
       },
-      "mcp_backend_runtime_verified": true,
-      "mcp_backend_tree_aligned": true,
+      "mcp_backend_runtime_verified": false,
+      "mcp_backend_tree_aligned": false,
       "mcp_backend_tree_sha": "6bab235bfda58b21619ffc303a717311f288bf36a6f4816b469d857b092e87e0",
       "production_touched": false,
       "required_capabilities": [
