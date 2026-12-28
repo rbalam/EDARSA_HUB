@@ -1,0 +1,100 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "max_rows": 200,
+      "queries": [
+        {
+          "name": "sql_identity",
+          "sql": "SELECT DB_NAME() AS database_name, SUSER_SNAME() AS login_name, USER_NAME() AS database_user, SYSUTCDATETIME() AS utc_now"
+        },
+        {
+          "name": "origen_y_estelar_hist_completo",
+          "sql": "SELECT u.codigo, CAST(r.fecha_operacion AS date) AS fecha_operacion,        SUM(r.ventas_total) AS ventas_total, SUM(r.propinas_total) AS propinas_total,        SUM(r.tickets_total) AS tickets_total, SUM(r.pax_total) AS pax_total FROM dbo.vw_Comercial_KPIs_Diarios_v2_Runtime r WITH (NOLOCK) JOIN dbo.Unidades_Negocio u WITH (NOLOCK) ON u.id = r.unidad_negocio_pk WHERE u.codigo IN ('ORIGEN','ESTELAR')   AND ((r.fecha_operacion >= '2026-12-01' AND r.fecha_operacion <= '2026-12-27')        OR (r.fecha_operacion >= '2025-12-24' AND r.fecha_operacion <= '2025-12-27')) GROUP BY u.codigo, CAST(r.fecha_operacion AS date) ORDER BY u.codigo, fecha_operacion"
+        },
+        {
+          "name": "cambios_horario_operativo",
+          "sql": "SELECT TOP 50 * FROM dbo.Sistema_CambiosHorarioOperativo WITH (NOLOCK) ORDER BY 1 DESC"
+        },
+        {
+          "name": "turnos_operativos_unidad",
+          "sql": "SELECT TOP 50 * FROM dbo.Sistema_TurnosOperativosUnidad WITH (NOLOCK) WHERE unidad_negocio_id IN ('130MID','CIENFUEGOS','ESTELAR','130QRO','ORIGEN') ORDER BY unidad_negocio_id, hora_inicio"
+        },
+        {
+          "name": "mpro_api_local_bindings",
+          "sql": "SELECT es.EmpresaID, es.RolConexion, es.CodigoSucursalSistema, es.NumeroSucursalSistema,        es.NombreSucursalSistema, CONVERT(varchar(36), sc.id) AS server_id,        sc.nombre AS server_nombre, sc.tipo_conexion, sc.activo FROM dbo.Sistema_EmpresasServidores es WITH (NOLOCK) JOIN dbo.Servidores_Conexiones sc WITH (NOLOCK) ON sc.id = es.ServidorID WHERE es.RolConexion = 'VENTAS_DIA_API_LOCAL' AND ISNULL(es.Activo,1)=1   AND sc.nombre NOT LIKE '%DOGHAUS%' AND sc.nombre NOT LIKE '%8018%' ORDER BY es.EmpresaID"
+        },
+        {
+          "name": "scheduler_latest_detail_json",
+          "sql": "WITH r AS (  SELECT JobName, RunID, FechaAccion, Exito,          CASE WHEN ISJSON(DetallesJSON)=1 THEN JSON_VALUE(DetallesJSON,'$.status') END AS run_status,          LEFT(ISNULL(DetallesJSON,''), 3600) AS detalles_head,          ROW_NUMBER() OVER(PARTITION BY JobName, CASE WHEN Exito=1 THEN 'OK' ELSE 'FAIL' END ORDER BY FechaAccion DESC, RunID DESC) AS rn   FROM dbo.Scheduler_BitacoraJobs WITH (NOLOCK)   WHERE JobName IN ('sync_comercial_v2','sync_comercial_abiertas_v2')     AND Accion='FINISH' AND FechaAccion >= '2026-12-27') SELECT JobName, RunID, FechaAccion, Exito, run_status, detalles_head FROM r WHERE rn = 1 ORDER BY JobName, Exito DESC"
+        }
+      ],
+      "source": "EDARSAHUB",
+      "type": "sql_readonly_audit"
+    },
+    {
+      "max_rows": 200,
+      "queries": [
+        {
+          "name": "mpro_ventas_cerradas_dec24_27",
+          "sql": "SELECT ve.Sc_Cve_Sucursal AS sucursal_id,        CONVERT(varchar(10), CAST(ve.Vn_Fecha AS date), 23) AS fecha_operacion,        COUNT(DISTINCT ve.Vn_Folio) AS mpro_cheques,        SUM(ISNULL(ve.Vn_Precio_Neto_Importe, 0)) AS mpro_ventas_total,        SUM(ISNULL(c.Co_Propina, 0)) AS mpro_propinas_total,        SUM(ISNULL(c.Co_Personas, 0)) AS mpro_pax,        MIN(ve.Vn_Fecha) AS min_vn_fecha, MAX(ve.Vn_Fecha) AS max_vn_fecha FROM Venta_Encabezado ve WITH (NOLOCK) LEFT JOIN Comanda c WITH (NOLOCK)   ON c.Co_Folio = ve.Vn_Documento AND c.Sc_Cve_Sucursal = ve.Sc_Cve_Sucursal WHERE ve.Vn_Fecha >= '2026-12-24' AND ve.Vn_Fecha < '2026-12-28'   AND ISNULL(ve.Vn_Tabla, '') = 'Comanda'   AND ISNULL(ve.Es_Cve_Estado, '') IN ('AC', 'FA')   AND ve.Fecha_Baja IS NULL GROUP BY ve.Sc_Cve_Sucursal, CONVERT(varchar(10), CAST(ve.Vn_Fecha AS date), 23) ORDER BY ve.Sc_Cve_Sucursal, fecha_operacion"
+        },
+        {
+          "name": "mpro_comandas_abiertas_dec24_28",
+          "sql": "SELECT c.Sc_Cve_Sucursal AS sucursal_id,        CONVERT(varchar(10), CAST(c.Co_Fecha AS date), 23) AS fecha_comanda,        c.Es_Cve_Estado AS estado,        COUNT(DISTINCT c.Co_Folio) AS comandas_cnt,        SUM(ISNULL(c.Co_Personas, 0)) AS pax_abiertos,        MIN(c.Co_Fecha) AS min_fecha, MAX(c.Co_Fecha) AS max_fecha FROM Comanda c WITH (NOLOCK) WHERE c.Co_Fecha >= '2026-12-24' AND c.Co_Fecha < '2026-12-29'   AND c.Es_Cve_Estado IN ('AC', 'IM') GROUP BY c.Sc_Cve_Sucursal, CONVERT(varchar(10), CAST(c.Co_Fecha AS date), 23), c.Es_Cve_Estado ORDER BY c.Sc_Cve_Sucursal, fecha_comanda, c.Es_Cve_Estado"
+        }
+      ],
+      "source": "POS",
+      "system_types": [
+        "MPRO"
+      ],
+      "type": "sql_readonly_audit",
+      "units": [
+        "130QRO"
+      ]
+    },
+    {
+      "max_rows": 50,
+      "queries": [
+        {
+          "name": "sr_tempcheques_detail",
+          "sql": "SELECT folio, numcheque, mesa, fecha, total, propina, nopersonas, cancelado FROM tempcheques WITH (NOLOCK) WHERE ISNULL(cancelado, 0) = 0 ORDER BY fecha ASC"
+        }
+      ],
+      "source": "POS",
+      "system_types": [
+        "SOFTRESTAURANT"
+      ],
+      "type": "sql_readonly_audit",
+      "units": [
+        "130MID",
+        "ESTELAR"
+      ]
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "M0-COMERCIAL-CONCILIACION-20261224-27-R3-MPRO-DETALLE-20261228",
+  "mode": "READ_ONLY_SQL",
+  "objective": "Reemplazo corregido de R2 (columna nombre_turno eliminada): contraste directo read-only contra MPRO (130QRO y ORIGEN, ventas cerradas 24-27 dic y comandas abiertas 24-28 dic), detalle exacto de tempcheques pendientes en 130MID y ESTELAR, historico completo dic 2026 de ORIGEN para proyecciones, cambios de horario operativo (24/25 dic) y detalle JSON del ultimo sync_comercial_v2 / abiertas_v2. Solo lectura HRLectura, sin tocar Produccion ni DOGHAUS 8018.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "GO M0 COMERCIAL CONCILIACION 24-27 DICIEMBRE",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "ANTIGRAVITY"
+  },
+  "scheduling": {
+    "bounded_context": "COMERCIAL_ANALYTICS",
+    "conflict_domains": [
+      "COMERCIAL_ANALYTICS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "P0",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
