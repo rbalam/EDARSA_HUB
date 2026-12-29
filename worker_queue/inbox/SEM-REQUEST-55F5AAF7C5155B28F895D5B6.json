@@ -1,0 +1,81 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "        windows[f\"{hours}h\"] = {k: stats[k] for k in (\n            \"cycles\", \"healthy_cycles\", \"span_hours\", \"max_gap_seconds\", \"sla_pct\")}",
+      "path": "tools/mirror_sync/worker_autonomous_continuity.py",
+      "replacement": "        windows[f\"{hours}h\"] = {k: stats[k] for k in (\n            \"cycles\", \"healthy_cycles\", \"span_hours\", \"max_gap_seconds\", \"sla_pct\")}\n        # Coverage is based on distinct 30-minute UTC slots, not on successful samples.\n        expected = hours * 2\n        current_slot = int(now_dt.timestamp()) // 1800\n        slots = {int(_parse_utc(point[\"at_utc\"]).timestamp()) // 1800 for point in samples}\n        covered = len({slot for slot in slots if current_slot - expected < slot <= current_slot})\n        windows[f\"{hours}h\"].update(expected_cycles=expected, covered_slots=covered,\n                                    coverage_pct=round(100.0 * covered / expected, 2))",
+      "source_sha256": "196c52db8a6b5fd1c7aead58b22d8f1b0d05ada0fbc463d4b7cd48e34b45628e",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    known_verifiers = {\n        \"existing_draft_reconciled\": _check_existing_draft_reconciled,",
+      "path": "tools/mirror_sync/worker_cross_domain_handoff.py",
+      "replacement": "    from functools import lru_cache\n\n    @lru_cache(maxsize=1)\n    def _check_jarvis_alignment_integrity() -> tuple[bool, str]:\n        # A generic READ_ONLY audit or historical healthy sample is not closure proof.\n        if (handoff.get(\"source_domain\") != \"ARQ_COMMITS\"\n                or handoff.get(\"target_domain\") != \"JARVIS\"\n                or handoff.get(\"handoff_mode\") != \"READ_ONLY\"\n                or handoff.get(\"production_allowed\") is not False\n                or handoff.get(\"production_touched\") is not False\n                or handoff.get(\"grants_target_permissions\") is not False):\n            return False, \"JARVIS_SCOPE_UNVERIFIED\"\n        required = {\n            \"existing_scheduler_reused\", \"alignment_sla_defined\",\n            \"event_and_30min_checks_planned\", \"critical_integrity_fail_closed\",\n            \"production_touched_false\",\n        }\n        if set(criteria) != required or len(criteria) != len(required):\n            return False, \"JARVIS_CRITERIA_UNVERIFIED\"\n        key = _jarvis_monitor_key(handoff, state_root=state_root)\n        if not key:\n            return False, \"JARVIS_ASSIGNMENT_UNBOUND\"\n        test_path = \"backend/tests/test_p0_jarvis_worker_autonomous_continuity.py\"\n        if (not has_commit_sha or not att_valid or cert_upper != \"CERTIFIED\"\n                or status_upper != \"INTEGRATED\"\n                or certified_evidence.get(\"production_touched\") is not False\n                or not isinstance(inner_job, Mapping)\n                or inner_job.get(\"job_id\") != job_id\n                or inner_job.get(\"production_allowed\") is not False\n                or _extract_result_bounded_context(res_doc, job_id, state_root) != \"JARVIS\"\n                or res_doc.get(\"production_touched\") is not False\n                or res_doc.get(\"blockers\")):\n            return False, \"JARVIS_SHA_BOUND_CERTIFICATION_REQUIRED\"\n        specs = inner_job.get(\"checks\")\n        checks = res_doc.get(\"checks\")\n        if (not isinstance(specs, list) or not any(\n                isinstance(c, Mapping) and c.get(\"type\") == \"pytest\"\n                and isinstance(c.get(\"paths\"), list) and test_path in c[\"paths\"] for c in specs)\n                or not isinstance(checks, list) or not checks\n                or any(not isinstance(c, Mapping) or c.get(\"status\") != \"PASS\" for c in checks)\n                or not {\"pytest\", \"py_compile\", \"git_diff_check\"}.issubset(\n                    {c.get(\"type\") for c in checks})):\n            return False, \"JARVIS_EXACT_TEST_EVIDENCE_REQUIRED\"\n        # Verify the attested behavior is still current; do not fall back to disk if git fails.\n        import subprocess\n        proof_paths = (\n            test_path, \"tools/mirror_sync/worker_cross_domain_handoff.py\",\n            \"tools/mirror_sync/worker_autonomous_continuity.py\",\n            \"backend/core/scheduler/config.py\", \"backend/core/scheduler/scheduler_manager.py\",\n        )\n        try:\n            for revisions in ((commit_sha, \"HEAD\"), (\"HEAD\",)):\n                result = subprocess.run(\n                    [\"git\", \"-C\", str(repo_root), \"diff\", \"--quiet\", *revisions, \"--\", *proof_paths],\n                    check=False, capture_output=True, timeout=15,\n                )\n                if result.returncode != 0:\n                    return False, \"JARVIS_ATTESTED_CODE_DRIFT\"\n            now_dt = datetime.now(timezone.utc)\n            view = _jarvis_monitor_view(key, state_root, now_dt)\n            if not _jarvis_alignment_windows_verified(view, now_dt):\n                return False, \"JARVIS_SUSTAINED_WATCHDOG_EVIDENCE_REQUIRED\"\n        except (OSError, ValueError, TypeError, subprocess.TimeoutExpired):\n            return False, \"JARVIS_EVIDENCE_UNAVAILABLE\"\n        return True, \"exact_SHA_bound_suite_and_24h_72h_native_watchdog_coverage_verified\"\n\n    known_verifiers = {\n        \"existing_scheduler_reused\": _check_jarvis_alignment_integrity,\n        \"alignment_sla_defined\": _check_jarvis_alignment_integrity,\n        \"event_and_30min_checks_planned\": _check_jarvis_alignment_integrity,\n        \"critical_integrity_fail_closed\": _check_jarvis_alignment_integrity,\n        \"existing_draft_reconciled\": _check_existing_draft_reconciled,",
+      "source_sha256": "6a0d1b6af22eebb7a316fc402ac818fe0521485a7f4ae866756a941b49328c43",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "def _jarvis_monitor_view(key: str, state_root: Path, now_dt: datetime) -> dict[str, Any]:",
+      "path": "tools/mirror_sync/worker_cross_domain_handoff.py",
+      "replacement": "def _jarvis_alignment_windows_verified(view: Mapping[str, Any], now_dt: datetime) -> bool:\n    \"\"\"Require both native observation windows; successful sparse samples are insufficient.\"\"\"\n    if view.get(\"status\") != \"OBSERVED\" or view.get(\"certified\") is not False:\n        return False\n    for field in (\"last_watchdog\", \"last_control_plane\"):\n        sample = view.get(field)\n        if not isinstance(sample, Mapping) or sample.get(\"healthy\") is not True:\n            return False\n        try:\n            at = datetime.fromisoformat(str(sample[\"at_utc\"]).replace(\"Z\", \"+00:00\"))\n            if not 0 <= (now_dt - at).total_seconds() <= 1800:\n                return False\n        except (KeyError, ValueError, TypeError):\n            return False\n    windows = view.get(\"watchdog_windows\")\n    if not isinstance(windows, Mapping):\n        return False\n    for hours in (24, 72):\n        window = windows.get(f\"{hours}h\")\n        if not isinstance(window, Mapping):\n            return False\n        expected = hours * 2\n        covered, total, healthy = (window.get(k) for k in (\"covered_slots\", \"cycles\", \"healthy_cycles\"))\n        if (window.get(\"expected_cycles\") != expected\n                or any(type(n) is not int for n in (covered, total, healthy))\n                or not 0 <= covered <= min(total, expected)\n                or covered * 10 < expected * 9\n                or total != healthy):\n            return False\n    return True\n\n\ndef _jarvis_monitor_view(key: str, state_root: Path, now_dt: datetime) -> dict[str, Any]:",
+      "source_sha256": "ce2ea7c4660438608a60a46d5111f99f6904435035bfbfb767e647d331e50822",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "path": "backend/tests/test_p0_jarvis_worker_autonomous_continuity.py",
+      "replacement": "\n\ndef test_jarvis_alignment_verifier_rejects_sparse_stale_and_unhealthy_watchdog():\n    now = datetime.now(timezone.utc)\n    stamp = now.isoformat()\n    sample = {\"at_utc\": stamp, \"healthy\": True, \"cycle\": 1}\n    view = {\"status\": \"OBSERVED\", \"certified\": False, \"last_watchdog\": sample,\n            \"last_control_plane\": sample, \"watchdog_windows\": {\n                \"24h\": {\"expected_cycles\": 48, \"covered_slots\": 48, \"cycles\": 48, \"healthy_cycles\": 48},\n                \"72h\": {\"expected_cycles\": 144, \"covered_slots\": 144, \"cycles\": 144, \"healthy_cycles\": 144},\n            }}\n    assert wch._jarvis_alignment_windows_verified(view, now)\n    for field in (\"24h\", \"72h\"):\n        for bad in ({\"covered_slots\": 1}, {\"healthy_cycles\": 0}, {\"covered_slots\": True},\n                    {\"expected_cycles\": 1}, {\"cycles\": 0}):\n            windows = dict(view[\"watchdog_windows\"])\n            windows[field] = {**windows[field], **bad}\n            assert not wch._jarvis_alignment_windows_verified({**view, \"watchdog_windows\": windows}, now)\n    for field in (\"last_watchdog\", \"last_control_plane\"):\n        assert not wch._jarvis_alignment_windows_verified(\n            {**view, field: {**sample, \"at_utc\": (now - timedelta(minutes=31)).isoformat()}}, now)\n    assert not wch._jarvis_alignment_windows_verified({**view, \"status\": \"STALE\"}, now)\n    assert not wch._jarvis_alignment_windows_verified({**view, \"certified\": True}, now)\n\n\ndef test_jarvis_watchdog_coverage_counts_unique_slots(tmp_path):\n    now = datetime.now(timezone.utc).replace(minute=30, second=20, microsecond=0)\n    key = \"b\" * 64\n    points = [{\"at_utc\": (now - timedelta(seconds=delta)).isoformat(), \"healthy\": True,\n               \"cycle\": i, \"trigger_source\": \"scheduler_jarvis_worker_continuity_watchdog\"}\n              for i, delta in enumerate((15, 10, 5), 1)]\n    state = {\"schema\": wac.CONTINUITY_STATE_SCHEMA, \"cycle_count\": 3, \"production_touched\": False,\n             \"assignment_observations\": {key: {\"watchdog\": points}}}\n    wac._atomic_write_json(wac.continuity_state_path(tmp_path), state)\n    view = wac.read_assignment_observations(key, state_root=tmp_path, now_dt=now)\n    assert view[\"watchdog_windows\"][\"24h\"][\"cycles\"] == 3\n    assert view[\"watchdog_windows\"][\"24h\"][\"covered_slots\"] == 1\n    assert view[\"watchdog_windows\"][\"24h\"][\"coverage_pct\"] == 2.08\n    assert view[\"watchdog_windows\"][\"72h\"][\"covered_slots\"] == 1\n    assert not wch._jarvis_alignment_windows_verified(view, now)\n",
+      "source_sha256": "b9628ea249c153bc7e9f33163181bf9a61a883a1b4c0798c074d173f12b7f9c3",
+      "type": "append_once"
+    }
+  ],
+  "authorization_ref": "GO-ARQ-JARVIS-INTEGRITY-VERIFIER-R2",
+  "checks": [
+    {
+      "paths": [
+        "tools/mirror_sync/worker_autonomous_continuity.py",
+        "tools/mirror_sync/worker_cross_domain_handoff.py",
+        "backend/tests/test_p0_jarvis_worker_autonomous_continuity.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_p0_jarvis_worker_autonomous_continuity.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-55F5AAF7C5155B28F895D5B6",
+  "mode": "MUTATION",
+  "objective": "Actualizar el paquete expirado R1 de verificación JARVIS R2 sobre HEAD convergente, conservando handoff y cambios concurrentes; cobertura por slots UTC y evidencia SHA-bound, sin tocar Producción ni Scheduler.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "JARVIS",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "JARVIS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
