@@ -1,0 +1,36 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "job_id": "WORKER-MMB2-MMB5-R4-TRANSPORT-M6-M0-UNBLOCK-20261229"
+      },
+      "type": "worker_result_detail_read"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-CE6B2F900C9F43533E827426",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-SCHEDULER-WORKERCONTROLP-1BE10AA4DBBFEA95 SCHEDULER->WORKER_CONTROL_PLANE] Alinear no destructivamente commit local 39d509e254516ef18ede0bdaf290480152eede30 (emergent-agent-e1: .emergent/system_deps.txt, memory/PRD.md, memory/test_credentials.md) que bloquea por LOCAL_AHEAD_OWNERSHIP_UNPROVEN la publicacion documental de M0-SCHEDULER-COMERCIAL-RECOVERY-R8-CLOSURE-20261229 en Edarsahub_Desarrollo. Preservar 39d509e254 sin reset destructivo, sin tocar Produccion ni DOGHAUS 8018.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "P1",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
