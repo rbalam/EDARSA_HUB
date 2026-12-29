@@ -1,0 +1,39 @@
+{
+  "base_sha": "3abb268bb91eb77458dc1a02d10aa8826d36ffd4",
+  "blockers": [
+    "GIT_SCOPE_VIOLATION"
+  ],
+  "candidate_sha": "69deec8f4d09d331621b1d3bdc01a46b1d0707a5",
+  "certification": "NOT_CERTIFIED",
+  "completed_at_utc": "2026-12-29T08:57:34Z",
+  "execution_base_sha": "3abb268bb91eb77458dc1a02d10aa8826d36ffd4",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [
+    "backend/api/admin_scheduler_resync.py",
+    "backend/core/scheduler/jobs/inteligencia_comercial_enrich.py",
+    "backend/core/scheduler/jobs/sync_comercial_v2_job.py",
+    "backend/modules/comercial_v2/pos_sales_source.py",
+    "backend/modules/integrations_runtime/api_local_connection.py",
+    "backend/modules/integrations_runtime/api_local_sync.py",
+    "backend/scripts/backfill_detalle_producto_pendientes.py",
+    "backend/scripts/poblar_ventas_detalle_producto_canonico.py",
+    "backend/tests/test_api_local_readonly_connection.py",
+    "backend/tests/test_comercial_cierres_pos_multisistema.py"
+  ],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "WORKER-COMERCIAL-DETALLE-PAGOS-API-LOCAL-R2-20261229",
+  "percent_complete": 80,
+  "production_touched": false,
+  "published_at_utc": "2026-12-29T08:57:47Z",
+  "quality_gate": "FAIL",
+  "requested_base_sha": "3abb268bb91eb77458dc1a02d10aa8826d36ffd4",
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-29T08:55:33Z",
+  "status": "GIT_SCOPE_VIOLATION",
+  "summary_es": "La orden de ChatGPT no se integro porque una validacion o candado fallo. El worker se detuvo sin ampliar el alcance y sin tocar Produccion.",
+  "tests": "PASS",
+  "work_completion": "NOT_CERTIFIED"
+}
