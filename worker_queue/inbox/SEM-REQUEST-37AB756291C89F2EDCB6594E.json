@@ -1,0 +1,49 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 45,
+        "paths": [
+          "backend/core/scheduler/jobs/sync_comercial_v2_job.py",
+          "backend/modules/comercial_v2/sync_comercial_edarsahub.py",
+          "backend/modules/comercial_v2/mpro_closed_api.py"
+        ],
+        "search_terms": [
+          "sync_mpro_ventas_cerradas",
+          "_run_header_sync_isolated",
+          "resolve_mpro_closed_api",
+          "SyncLogV2",
+          "api_sucursal_id",
+          "error_message"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-37AB756291C89F2EDCB6594E",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-COMERCIALANALY-SCHEDULER-7169DC7DB2BFC446 COMERCIAL_ANALYTICS->SCHEDULER] Investigar exclusivamente la falta de registro incremental MPRO ORIGEN en Preview después de 542ba755. Al corte 16:19 UTC sigue SUCCESS 15:46:20 mientras 130QRO avanzó a 16:17. Contrastar la ejecución natural con las salidas tempranas de sync_mpro_ventas_cerradas, sin atribuir causa anticipada. Independiente de fallos intradía HO-COMERCIALANALY-SCHEDULER-74909B2A39DA1360. Reutilizar evidencias, sin ejecutar sync, sin LIVE, sin cambios, sin 8018 ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SCHEDULER",
+    "conflict_domains": [
+      "SCHEDULER"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
