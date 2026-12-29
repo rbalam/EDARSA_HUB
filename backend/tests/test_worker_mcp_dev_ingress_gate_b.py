@@ -56,16 +56,20 @@ def test_development_mutation_builds_valid_v2_job_and_publishes_once(tmp_path, m
     worker_script.parent.mkdir(parents=True)
     generation = "gate-b-fixture-v1"
     worker_script.write_text(f'RUNTIME_GENERATION="{generation}"\n', encoding="utf-8")
-    for identity_rel in ("backend/modules/worker_ingress/__init__.py", "backend/modules/worker_mcp/__init__.py"):
+    seeded_identity_files = []
+    for identity_path in fingerprint.MCP_BACKEND_IDENTITY_PATHS:
+        if identity_path == "tools/mirror_sync":
+            continue
+        identity_rel = identity_path if identity_path.endswith(".py") else f"{identity_path}/__init__.py"
         identity_file = repo / identity_rel
         identity_file.parent.mkdir(parents=True, exist_ok=True)
         identity_file.write_text("# isolated convergence fixture\n", encoding="utf-8")
+        seeded_identity_files.append(identity_rel)
     subprocess.run(["git", "-C", str(repo), "init", "-q", "-b", fingerprint.DEV_BRANCH], check=True)
     subprocess.run([
         "git", "-C", str(repo), "add",
         "backend/modules/demo/sample.py",
-        "backend/modules/worker_ingress/__init__.py",
-        "backend/modules/worker_mcp/__init__.py",
+        *seeded_identity_files,
         "tools/mirror_sync/universal_job_worker.sh",
     ], check=True)
     subprocess.run([

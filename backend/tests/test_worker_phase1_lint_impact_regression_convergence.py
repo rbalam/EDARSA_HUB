@@ -196,3 +196,24 @@ def test_bridge_and_publisher_register_consumer_check():
     from tools.mirror_sync.gate_chain_publisher import ALLOWED_CHECKS as PUB
     assert B.validate_check({"type": "consumer_regression_tests"}, 0) == []
     assert "consumer_regression_tests" in PUB and "consumer_regression_tests" in B.READ_ONLY_CHECKS
+
+
+def test_convergence_porcelain_preserves_leading_dot_for_platform_file(monkeypatch, tmp_path):
+    monkeypatch.setattr(CV, "REPO_ROOT", tmp_path)
+    monkeypatch.setattr(CV, "STATE_ROOT", tmp_path / ".git" / "universal-worker-queue")
+    (tmp_path / ".git" / "universal-worker-queue").mkdir(parents=True)
+
+    def fake_git_raw(*args):
+        if args[:2] == ("rev-parse", "HEAD") or args[:2] == ("rev-parse", f"origin/{CV.BRANCH}"):
+            return "fd9158ea6e40fa42e5ca1742b5aa830324ea9070"
+        if args[:1] == ("rev-list",):
+            return "0\t0"
+        if args[:2] == ("status", "--porcelain=v1"):
+            return " M .emergent/system_deps.txt"
+        return ""
+
+    monkeypatch.setattr(CV, "_git_raw", fake_git_raw)
+    snap = CV.convergence_status()
+    assert snap["dirty_paths"] == [".emergent/system_deps.txt"]
+    assert snap["dirty_classification"] == "SOLO_PLATAFORMA"
+    assert snap["verdict"] == "DESVIACION_PLATAFORMA"

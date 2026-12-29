@@ -1881,28 +1881,38 @@ def _verify_source_job_terminal_recovery(
                 if chk_st and chk_st != "PASS":
                     return None
 
+    recovery_verification = {
+        "identity_matched": True,
+        "domain_matched": True,
+        "fingerprint_matched": bool(draft_fp and done_fp and draft_fp == done_fp),
+        "handoff_payload_integrity_matched": bool(not cur_fp or not init_fp or cur_fp == init_fp),
+        "terminal_certification_verified": True,
+        "semantic_criteria_verified": True,
+    }
+    candidate_evidence = {
+        **verified,
+        "source_job_recovery_verified": True,
+        "source_job_fingerprint": done_fp or draft_fp,
+        "recovery_verification": recovery_verification,
+    }
+
     # Validate semantic criteria before allowing terminal resolution reuse
+    recovery_assessment = verify_domain_acceptance_criteria_from_evidence(
+        handoff,
+        candidate_evidence,
+        repo_root=Path(os.environ.get("EDARSAHUB_ROOT", "/app")),
+        state_root=state_root,
+    )
     sem_preview = evaluate_handoff_semantic_satisfaction(
         handoff,
-        verified,
+        candidate_evidence,
         capability_used=_clean(res_doc.get("capability") or "").upper() or None,
+        semantic_assessment=recovery_assessment,
     )
     if sem_preview.get("satisfied") is not True:
         return None
 
-    return {
-        **verified,
-        "source_job_recovery_verified": True,
-        "source_job_fingerprint": done_fp or draft_fp,
-        "recovery_verification": {
-            "identity_matched": True,
-            "domain_matched": True,
-            "fingerprint_matched": bool(draft_fp and done_fp and draft_fp == done_fp),
-            "handoff_payload_integrity_matched": bool(not cur_fp or not init_fp or cur_fp == init_fp),
-            "terminal_certification_verified": True,
-            "semantic_criteria_verified": True,
-        },
-    }
+    return candidate_evidence
 
 
 def _is_autonomous_recovery_eligible(
@@ -4067,6 +4077,8 @@ def verify_domain_acceptance_criteria_from_evidence(
     # (HO-ARCHITECTURE-COMMERCIALSTRA-*, BILLING, IA_ASSISTANT, BOS_CERTIFICATION)
     # Domain 6: P0 Megamultibloques Recovery & Transversal Broadcast (HO-UX-WORKERCONTROLP-DA477AC8F8341175)
     _readonly_compatible_criteria = frozenset({
+        "existing_draft_reconciled",
+        "no_duplicate_job",
         "reuse_existing_capabilities",
         "no_duplicate_work",
         "existing_drafts_reconciled_without_duplicates",
@@ -4975,7 +4987,36 @@ def verify_domain_acceptance_criteria_from_evidence(
         ok = len(violating) == 0 and certified_evidence.get("production_touched") is False
         return ok, f"violating={violating},files_changed_count={len(files_changed)}"
 
+    def _check_existing_draft_reconciled() -> tuple[bool, str]:
+        rec = certified_evidence.get("recovery_verification")
+        ok = (
+            certified_evidence.get("source_job_recovery_verified") is True
+            and isinstance(rec, Mapping)
+            and rec.get("identity_matched") is True
+            and rec.get("domain_matched") is True
+            and rec.get("fingerprint_matched") is True
+            and rec.get("handoff_payload_integrity_matched") is True
+            and rec.get("terminal_certification_verified") is True
+            and att_valid
+        )
+        return ok, f"source_job_recovery_verified={certified_evidence.get('source_job_recovery_verified')},att_valid={att_valid}"
+
+    def _check_no_duplicate_job() -> tuple[bool, str]:
+        rec = certified_evidence.get("recovery_verification")
+        expected_source = _clean(handoff.get("source_job_id"))
+        ok = (
+            certified_evidence.get("source_job_recovery_verified") is True
+            and bool(expected_source)
+            and job_id == expected_source
+            and isinstance(rec, Mapping)
+            and rec.get("identity_matched") is True
+            and rec.get("fingerprint_matched") is True
+        )
+        return ok, f"job_id={job_id},expected_source={expected_source}"
+
     known_verifiers = {
+        "existing_draft_reconciled": _check_existing_draft_reconciled,
+        "no_duplicate_job": _check_no_duplicate_job,
         "reuse_PREP-UX-C996BEBEE01B": _check_reuse_prep_m5,
         "preserve_P0_pool_and_nonblocking": _check_preserve_p0_pool,
         "verify_multitab_favorites": _check_verify_multitab_fav,
@@ -5049,6 +5090,18 @@ def verify_domain_acceptance_criteria_from_evidence(
             else:
                 unmet.append(crit)
                 evidence_details["criteria_proof"][crit] = "production_touched_not_false"
+        elif crit == "terminal_certification_valid":
+            if (
+                att_valid
+                and cert_upper in {"CERTIFIED", "CERTIFIED_READ_ONLY", "CERTIFIED_CODE"}
+                and _clean(certified_evidence.get("tests")).upper() == "PASS"
+                and _clean(certified_evidence.get("quality_gate")).upper() == "PASS"
+            ):
+                met.append(crit)
+                evidence_details["criteria_proof"][crit] = f"cert={cert_upper},att_valid={att_valid}"
+            else:
+                unmet.append(crit)
+                evidence_details["criteria_proof"][crit] = f"terminal_cert_invalid:{cert_upper}"
         elif crit in known_verifiers:
             passed, proof = known_verifiers[crit]()
             evidence_details["criteria_proof"][crit] = proof

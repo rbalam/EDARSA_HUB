@@ -166,9 +166,17 @@ def test_g2_contention_vs_real_agent_guard_error_classification():
     assert diag_busy["retryable"] is True
     assert diag_busy["recovery_required"] is False
 
-    # Real Agent Guard policy/security error -> NEVER misclassified as CLAIM_BUSY
+    # Real Agent Guard policy/security errors -> NEVER misclassified as CLAIM_BUSY
+    storage_err = "AGENT_STORAGE_POLICY_V1: /app esta al 92.0% y supera el umbral de bloqueo"
+    assert gcp._is_agent_guard_contention_output(storage_err) is False
+    diag_storage = ingress_service.classify_publication_diagnostic(
+        {"status": "RECOVERY_REQUIRED", "reason": "RuntimeError:AGENT_GUARD_WORKTREE_CREATE_FAILED:" + storage_err}
+    )
+    assert diag_storage["error_code"] == "PUBLICATION_STORAGE_POLICY_BLOCKED"
+    assert diag_storage["retryable"] is False
+    assert diag_storage["recovery_required"] is True
+
     real_guard_errors = [
-        "AGENT_STORAGE_POLICY_V1: /app esta al 92.0% y supera el umbral de bloqueo",
         "AGENT_GUARD: rama de Produccion prohibida",
         "AGENT_GUARD: worktree no registrado",
         "AGENT_GUARD: cambio fuera del scope de queue-publisher-X",

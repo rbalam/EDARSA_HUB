@@ -78,7 +78,14 @@ def dispatch_env(sql_authorization_env, monkeypatch):  # noqa: F811
     helper.write_text("raise AssertionError('SQL executor must be intercepted')\n", encoding="utf-8")
     monkeypatch.setattr(dispatcher, "requires_writer_lock", lambda _mode: False)
     monkeypatch.setattr(dispatcher, "reclaim_stale_slot", lambda *a, **k: {})
-    for name in ("create_slot", "update_slot_state", "release_slot"):
+    monkeypatch.setattr(dispatcher, "LOCK_FILE", qroot / "runtime" / "slots.lock")
+    monkeypatch.setattr(
+        dispatcher,
+        "create_slot",
+        lambda *a, **k: {"slot_id": "gate19-fixture-slot", "owner_job_id": job["job_id"]},
+    )
+    monkeypatch.setattr(dispatcher, "_owned_slot", lambda _claim: True)
+    for name in ("update_slot_state", "release_slot"):
         monkeypatch.setattr(dispatcher, name, lambda *a, **k: None)
     monkeypatch.setattr(dispatcher, "load_backend_runtime_env", lambda: {})
 

@@ -16,10 +16,14 @@ PLATFORM_MANAGED = {".emergent/system_deps.txt"}
 GIT_ENV = {"GIT_OPTIONAL_LOCKS": "0", "PATH": "/usr/bin:/bin", "HOME": os.environ.get("HOME", "/root")}
 
 
-def _git(*args: str) -> str:
+def _git_raw(*args: str) -> str:
     proc = subprocess.run(["git", "-C", str(REPO_ROOT), *args], capture_output=True, text=True, check=False,
                           timeout=20, env=GIT_ENV)
-    return proc.stdout.strip() if proc.returncode == 0 else ""
+    return proc.stdout.rstrip("\r\n") if proc.returncode == 0 else ""
+
+
+def _git(*args: str) -> str:
+    return _git_raw(*args).strip()
 
 
 def classify_paths(paths: List[str]) -> str:
@@ -92,7 +96,7 @@ def convergence_status() -> Dict[str, Any]:
     origin_sha = _git("rev-parse", origin)
     counts = (_git("rev-list", "--left-right", "--count", f"HEAD...{origin}") or "0 0").split()
     ahead, behind = int(counts[0]), int(counts[1])
-    dirty = [line[3:] for line in _git("status", "--porcelain=v1").splitlines() if len(line) > 3]
+    dirty = [line[3:] for line in _git_raw("status", "--porcelain=v1").splitlines() if len(line) > 3]
     local = _local_commits(origin) if ahead else []
     lock = lock_state(REPO_ROOT / ".git" / "index.lock")
     stale = sorted(p.name for p in STATE_ROOT.glob("git-writer.lock.stale.*"))

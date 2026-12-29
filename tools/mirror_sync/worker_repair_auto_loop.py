@@ -2311,6 +2311,50 @@ CANONICAL_KNOWLEDGE_LESSONS: tuple[dict[str, Any], ...] = (
         "doghaus_8018_touched": False,
         "production_touched": False,
     },
+    {
+        "lesson_id": "LESSON-P0-ALIGN-HEAD-FIRST-R2-MMB2-MMB5-CONVERGENCE-20261229",
+        "incident_id": "INC-P0-ALIGN-HEAD-FIRST-R2-MMB2-MMB5-20261229",
+        "failure_class": "CONVERGENCE_PORCELAIN_STRIP_AND_SOURCE_JOB_RECOVERY_MB14",
+        "problem_signature": "PORCELAIN_STRIP_DROPS_LEADING_DOT_AND_RECOVERY_HANDOFF_LACKS_MB14_ASSESSMENT",
+        "resolution_status": "CERTIFIED_CODE_PENDING_QA_M0",
+        "certification": "CERTIFIED_CODE",
+        "operational_validation": "PENDING_M0_ISOLATED_QA",
+        "gold_maxim_ref": "MAXIMA_17_RBAC_COVERAGE_AND_CONVERGENCE_TRUTH",
+        "root_cause": (
+            "Durante la reconciliacion ALIGN_HEAD_FIRST R2 y auditoria MMB2-MMB5 se detecto que "
+            "backend/modules/worker_console/convergence.py recortaba el espacio inicial de git status "
+            "porcelain con .strip(), convirtiendo .emergent/system_deps.txt en emergent/system_deps.txt "
+            "y disparando falso DESVIACION_NO_REVISADA; adicionalmente _verify_source_job_terminal_recovery() "
+            "en tools/mirror_sync/worker_cross_domain_handoff.py evaluaba criterios semanticos MB14 sin "
+            "pasar verificadores fail-closed para existing_draft_reconciled y no_duplicate_job, y 3 "
+            "pruebas de WORKER_CONTROL_PLANE mantenian fixtures desactualizados respecto a commits "
+            "certificados (073537d05c, 2f953b7579 y stub de slot Gate19)."
+        ),
+        "source_job_id": "WORKER-MANDATORY-CHECKS-CONSUMER-TESTS-R2-20261223",
+        "certified_repair_job_id": "WORKER-ALIGN-HEAD-R2-MMB3-MMB5-CONVERGENCE-R1-20261229",
+        "certified_commit_sha": "PENDING_INTEGRATION",
+        "reusable_guardrail": (
+            "backend/modules/worker_console/convergence.py + "
+            "tools/mirror_sync/worker_cross_domain_handoff.py + "
+            "backend/tests/test_worker_phase1_lint_impact_regression_convergence.py + "
+            "backend/tests/test_agent_guard_recovery_g2.py + "
+            "backend/tests/test_worker_gate19_sql_dispatch_authorization.py + "
+            "backend/tests/test_worker_mcp_dev_ingress_gate_b.py + "
+            "memory/VERIFICACIONES_OBLIGATORIAS_Y_22_PRUEBAS_20261223.md"
+        ),
+        "prevention_rule": (
+            "Preservar el espacio inicial de git status porcelain con rstrip sin strip al clasificar "
+            "rutas de plataforma; pasar siempre evaluacion MB14 fail-closed en "
+            "_verify_source_job_terminal_recovery() sin debilitar el rechazo ante mismatch de "
+            "fingerprint o dominio; y verificar la causa exacta de cada prueba fallida antes de "
+            "asignar dueno, reteniendo fail-closed las pruebas de ownership RBAC/SQL pendientes "
+            "de confirmacion expresa."
+        ),
+        "grants_permissions": False,
+        "auto_enables_capability": False,
+        "doghaus_8018_touched": False,
+        "production_touched": False,
+    },
 
 )
 
