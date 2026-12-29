@@ -4,7 +4,7 @@
   "branch": "Edarsahub_Desarrollo",
   "convergence_status": "SYNC",
   "development_sha": "b0db9eb76c449728ad0c93fcea3745b2849e8d6d",
-  "generated_at_utc": "2026-12-29T09:45:16Z",
+  "generated_at_utc": "2026-12-29T09:46:46Z",
   "history": {
     "done_total_local": 4812,
     "pending_total_local": 0,
@@ -16,49 +16,43 @@
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 3530,
-      "job_id": "SEM-FINANZAS-WORKER_RESULT_DETAIL_READ-2A71A804EBD6050B584E",
-      "reason": null,
-      "state": "RESULT_READY"
-    },
-    {
-      "age_seconds": 3483,
+      "age_seconds": 3573,
       "job_id": "SEM-FINANZAS-WORKER_RESULT_SEMANTIC_EXTRACT-F7F0A9AE407C808F461F",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 543,
+      "age_seconds": 633,
       "job_id": "SEM-REQUEST-5662A1E3018BF59EF4ACBAD5",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2862,
+      "age_seconds": 2951,
       "job_id": "WORKER-COMERCIAL-DETALLE-PAGOS-API-LOCAL-R2-20261229",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2622,
+      "age_seconds": 2711,
       "job_id": "WORKER-COMERCIAL-DETALLE-PAGOS-API-LOCAL-R3-20261229",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2413,
+      "age_seconds": 2502,
       "job_id": "WORKER-COMERCIAL-DETALLE-PAGOS-API-LOCAL-R4-20261229",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1457,
+      "age_seconds": 1546,
       "job_id": "WORKER-COMERCIAL-RANGE-RUNID-R3-20261229",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1651,
+      "age_seconds": 1741,
       "job_id": "WORKER-COMERCIAL-RANGE-RUNID-UPSERT-ERRORES-R1-20261229",
       "reason": null,
       "state": "RESULT_READY"
@@ -72,14 +66,14 @@
   "queue_done_local_recent": 0,
   "queue_pending": 0,
   "queue_rejected_recent": 0,
-  "queue_result_ready_recent": 8,
+  "queue_result_ready_recent": 7,
   "queue_running": 0,
   "remote_development_sha": "b0db9eb76c449728ad0c93fcea3745b2849e8d6d",
   "runtime": {
     "current_job_id": null,
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-29T09:44:50Z",
-    "last_receive_utc": "2026-12-29T09:45:14Z",
+    "last_cycle_utc": "2026-12-29T09:46:19Z",
+    "last_receive_utc": "2026-12-29T09:46:41Z",
     "last_terminal_utc": "2026-12-29T09:36:13Z",
     "pid": "89",
     "runtime_fingerprint": {
