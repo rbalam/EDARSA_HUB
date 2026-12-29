@@ -1,0 +1,157 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "import { AuthProvider } from '@/contexts/AuthContext';",
+      "path": "frontend/src/App.js",
+      "replacement": "import { AuthProvider } from '@/contexts/AuthContext';\nimport { ThemeProvider, useTheme } from 'next-themes';",
+      "source_sha256": "49bab3becef1e8fb7de16d26006d34c8e910d44657b90d2a58c50ee868f2725e",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "function App() {",
+      "path": "frontend/src/App.js",
+      "replacement": "function App() {\n  const { resolvedTheme } = useTheme();",
+      "source_sha256": "cd8b45c55055646a7c94a50c0e1e166571694b6d65a2842ee0ae60692257a753",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "<Toaster position=\"top-right\" richColors />\n        </div>\n      </BrowserRouter>\n    </AuthProvider>\n  );\n}\n\nexport default App;",
+      "path": "frontend/src/App.js",
+      "replacement": "<Toaster theme={resolvedTheme === 'dark' ? 'dark' : 'light'} position=\"top-right\" richColors />\n        </div>\n      </BrowserRouter>\n    </AuthProvider>\n  );\n}\n\nexport default function BosApp() {\n  return (\n    <ThemeProvider attribute=\"data-bos-theme\" themes={['original', 'light', 'dark']} enableColorScheme={false} storageKey=\"edarsahub.bos.theme\" defaultTheme=\"original\" enableSystem disableTransitionOnChange>\n      <App />\n    </ThemeProvider>\n  );\n}",
+      "source_sha256": "4e749e4f0019f4627c4c62620ec7a5855735bd83eede3d93d3322ef51706c51d",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "import logger from '@/services/logger';\nimport { Button } from '@/components/ui/button';\nimport EnterpriseNavigationMenu from '@/components/navigation/EnterpriseNavigationMenu';\nimport { \n  LayoutDashboard, \n  Server, \n  Package, \n  Bell, \n  Users, \n  LogOut,",
+      "path": "frontend/src/pages/Layout.js",
+      "replacement": "import logger from '@/services/logger';\nimport { useTheme } from 'next-themes';\nimport { Button } from '@/components/ui/button';\nimport EnterpriseNavigationMenu from '@/components/navigation/EnterpriseNavigationMenu';\nimport { \n  LayoutDashboard, \n  Server, \n  Package, \n  Bell, \n  Users, \n  LogOut, Moon, Sun,",
+      "source_sha256": "1cf38e9dd1fe7db8a210db8881f90b3e2a0d919a6fe47fdff9702e1a3f3c9af7",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "const Layout = () => {\n  const location = useLocation();",
+      "path": "frontend/src/pages/Layout.js",
+      "replacement": "const Layout = () => {\n  const { theme, resolvedTheme, setTheme } = useTheme();\n  const ThemeIcon = resolvedTheme === 'dark' ? Moon : Sun;\n  const location = useLocation();\n  useEffect(() => {\n    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;\n    const main = document.querySelector('main[data-testid=\"main-content\"]');\n    const motion = main?.animate?.([{ opacity: 0.74 }, { opacity: 1 }], { duration: 150, easing: 'ease-out' });\n    return () => motion?.cancel();\n  }, [location.pathname]);",
+      "source_sha256": "7348d50e4dad811738496fb2da56734f5f784dd4bf479712fcc2f662bffc523a",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "<nav className=\"min-h-0 flex-1 overflow-y-auto p-4 space-y-1\"",
+      "path": "frontend/src/pages/Layout.js",
+      "replacement": "<nav aria-label=\"Menú principal\" className=\"bos-menu min-h-0 flex-1 overflow-y-auto p-4 space-y-1\"",
+      "source_sha256": "af16da8d7ba895059041bdd5d50886cc1b493c42e940f0e09c927972200bdd89",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "          <div className={`${sidebarCollapsed ? 'p-3' : 'p-4'} border-t border-zinc-800`}>",
+      "path": "frontend/src/pages/Layout.js",
+      "replacement": "          <div className={`${sidebarCollapsed ? 'p-3' : 'p-4'} border-t border-zinc-800`}>\n            <label className=\"relative mb-1 flex min-h-11 items-center gap-2 rounded-xl px-2 text-zinc-200 hover:bg-white/10 focus-within:ring-2 focus-within:ring-sky-300\" title=\"Apariencia\">\n              <ThemeIcon aria-hidden=\"true\" className=\"h-5 w-5 shrink-0\" />\n              {!sidebarCollapsed && <span>Apariencia</span>}\n              <select aria-label=\"Apariencia\" value={theme || 'original'} onChange={event => setTheme(event.target.value)}\n                className={sidebarCollapsed ? 'absolute inset-0 w-full cursor-pointer opacity-0' : 'ml-auto min-h-11 cursor-pointer bg-transparent text-sm text-white'}\n                style={{colorScheme: 'dark'}}>\n                <option value=\"original\">BOS original</option>\n                <option value=\"light\">Claro</option>\n                <option value=\"dark\">Oscuro</option>\n                <option value=\"system\">Sistema</option>\n              </select>\n            </label>",
+      "source_sha256": "91f7475a5e6d02819347366c1d36ee856cd5dec94dae2a47e0dce04a9c3f103e",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "className=\"fixed inset-x-0 top-16 bottom-0 bg-black/50 z-30 lg:hidden\"",
+      "path": "frontend/src/pages/Layout.js",
+      "replacement": "className=\"bos-scrim fixed inset-x-0 top-16 bottom-0 bg-black/50 z-30 lg:hidden\"",
+      "source_sha256": "08c54ad59f10ba0e9d9952b35807e5a58c7bf182454995c41d6aa5218cb837d7",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "@tailwind utilities;",
+      "path": "frontend/src/index.css",
+      "replacement": "@tailwind utilities;\n\n@media screen {\n  html[data-bos-theme=\"light\"] {\n    color-scheme: light;\n    --background: 214 40% 97%;\n    --card: 0 0% 100%;\n    --foreground: 221 36% 16%;\n    --primary: 216 76% 42%;\n    --primary-foreground: 0 0% 100%;\n    --accent: 213 80% 93%;\n    --accent-foreground: 216 64% 27%;\n    --ring: 216 76% 42%;\n    --border: 214 30% 84%;\n  }\n  html[data-bos-theme=\"light\"] [data-testid=\"layout\"].bg-zinc-50 { background-color: hsl(var(--background)); }\n  html[data-bos-theme=\"dark\"] {\n    color-scheme: dark;\n    --background: 225 10% 8%;\n    --foreground: 210 30% 96%;\n    --card: 225 9% 13%;\n    --card-foreground: var(--foreground);\n    --popover: 225 9% 16%;\n    --popover-foreground: var(--foreground);\n    --primary: 188 80% 68%;\n    --primary-foreground: 222 42% 8%;\n    --secondary: 220 10% 20%;\n    --secondary-foreground: var(--foreground);\n    --muted: 220 9% 17%;\n    --muted-foreground: 215 20% 74%;\n    --accent: 212 42% 24%;\n    --accent-foreground: var(--foreground);\n    --destructive: 350 75% 43%;\n    --destructive-foreground: 0 0% 100%;\n    --border: 220 9% 26%;\n    --input: 216 25% 42%;\n    --ring: 188 80% 68%;\n    --chart-1: 188 80% 68%;\n    --chart-2: 154 65% 58%;\n    --chart-3: 253 92% 78%;\n    --chart-4: 39 98% 65%;\n    --chart-5: 346 94% 74%;\n  }\n  html[data-bos-theme=\"dark\"] :is(.bg-white:not(.rounded-full),.bg-zinc-100,.bg-gray-100,.bg-slate-100) { background-color: hsl(var(--card)); }\n  html[data-bos-theme=\"dark\"] :is(.bg-zinc-50,.bg-gray-50,.bg-slate-50) { background-color: hsl(var(--background)); }\n  html[data-bos-theme=\"dark\"] :is(.text-black,.text-zinc-900,.text-gray-900,.text-slate-900,.text-gray-800,.text-zinc-800,.text-slate-800,.text-gray-700,.text-zinc-700,.text-slate-700) { color: hsl(var(--foreground)); }\n  html[data-bos-theme=\"dark\"] :is(.text-gray-500,.text-zinc-500,.text-slate-500,.text-gray-600,.text-slate-600,.text-zinc-600) { color: hsl(var(--muted-foreground)); }\n  html[data-bos-theme=\"dark\"] :is(.border-gray-200,.border-zinc-200,.border-slate-200,.border-gray-300,.border-zinc-300,.border-slate-300) { border-color: hsl(var(--border)); }\n  html[data-bos-theme=\"dark\"] :is(.hover\\:bg-gray-50,.hover\\:bg-zinc-50,.hover\\:bg-slate-50,.hover\\:bg-gray-100,.hover\\:bg-zinc-100):hover { background-color: hsl(var(--accent)); }\n}\n.bos-menu :is(button,a):focus-visible {\n  outline: 2px solid #7dd3fc;\n  outline-offset: -2px;\n  border-radius: .65rem;\n}\nhtml:is([data-bos-theme=\"light\"],[data-bos-theme=\"dark\"]) .bos-menu .bos-group { color: #b9bdc9; }\nhtml:is([data-bos-theme=\"light\"],[data-bos-theme=\"dark\"]) .bos-menu .bos-group[aria-expanded=\"true\"] { color: #fafafa; background: #ffffff0c; }\nhtml:is([data-bos-theme=\"light\"],[data-bos-theme=\"dark\"]) .bos-menu .bos-group > svg:first-child { padding: 5px; width: 30px; height: 30px; border-radius: 9px; background: #ffffff09; background: color-mix(in srgb, currentColor 14%, transparent); }\nhtml:is([data-bos-theme=\"light\"],[data-bos-theme=\"dark\"]) .bos-menu [aria-current=\"page\"] { color: #f8fafc; font-weight: 600; }\nhtml:is([data-bos-theme=\"light\"],[data-bos-theme=\"dark\"]) .bos-menu .bos-current { background: #60a5fa1f; box-shadow: inset 3px 0 #60a5fa; }\nhtml:is([data-bos-theme=\"light\"],[data-bos-theme=\"dark\"]) .bos-menu .bos-current [aria-current=\"page\"] > svg { color: #93c5fd; }\nhtml:is([data-bos-theme=\"light\"],[data-bos-theme=\"dark\"]) .bos-menu .bos-item:disabled { color: #9295a1; }\nhtml:is([data-bos-theme=\"light\"],[data-bos-theme=\"dark\"]) .bos-menu .bos-item { min-height: 28px; align-items: center; }\nhtml:is([data-bos-theme=\"light\"],[data-bos-theme=\"dark\"]) .bos-menu .bos-section { min-height: 44px; color: #b4b8c4; }\nhtml:is([data-bos-theme=\"light\"],[data-bos-theme=\"dark\"]) .bos-menu .bos-section[aria-expanded=\"true\"] { color: white; }\nhtml:is([data-bos-theme=\"light\"],[data-bos-theme=\"dark\"]) .bos-menu .bos-submenu { border-left: 1px solid #ffffff20; }\n.bos-menu button:enabled:active { background-color: #ffffff14; }\n@media (hover:hover) and (pointer:fine) {\n  .bos-menu :is(.bos-group,.bos-section,.bos-item,.bos-compact):enabled:hover { color: white; }\n  .bos-menu :is(.bos-group,.bos-compact):hover { background-color: #ffffff10; }\n}\n@media (prefers-reduced-motion:no-preference) {\n  .bos-menu button > svg:first-child { transition: transform 160ms ease-out; }\n  .bos-menu .bos-submenu { animation: bos-reveal 160ms ease-out; }\n  @media (hover:hover) and (pointer:fine) {\n    .bos-menu :is(.bos-group,.bos-item,.bos-compact):enabled:hover > svg:first-child { transform: scale(1.14); filter: drop-shadow(0 1px 4px currentColor); }\n  }\n}\n@keyframes bos-reveal { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: none; } }\n@media (prefers-reduced-motion:reduce) {\n  .bos-menu *, [data-testid=\"layout\"] > aside { transition: none !important; animation: none !important; }\n}\n@media (prefers-reduced-transparency:no-preference) {\n  .bos-scrim { -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }\n}",
+      "source_sha256": "4449424cdc77b85057573f4a958b0f933e555241f946ea95c889b67a763caadf",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "\"bg-white/12 text-white shadow-sm\"\n            : disabled\n              ? \"text-zinc-600\"\n              : \"text-zinc-400 hover:bg-white/8 hover:text-white\"\n        ].join(\" \")}\n        data-testid={`enterprise-item-${item.id}`}\n        data-enterprise-status={item.status}\n      >\n        <div className=\"flex items-center gap-2 px-3 py-2\">\n          <button\n            type=\"button\"\n            onClick={() => navigateTo(item)}\n            disabled={disabled}\n            aria-disabled={disabled}\n            className={[\n              \"flex min-w-0 flex-1 items-start gap-3 text-left\"",
+      "path": "frontend/src/components/navigation/EnterpriseNavigationMenu.jsx",
+      "replacement": "\"bos-current bg-white/12 text-white shadow-sm\"\n            : disabled\n              ? \"text-zinc-600\"\n              : \"text-zinc-400 hover:bg-white/8 hover:text-white\"\n        ].join(\" \")}\n        data-testid={`enterprise-item-${item.id}`}\n        data-enterprise-status={item.status}\n      >\n        <div className=\"flex items-center gap-2 px-3 py-2\">\n          <button\n            type=\"button\"\n            onClick={() => navigateTo(item)}\n            disabled={disabled}\n            aria-disabled={disabled}\n            aria-current={active && !disabled ? \"page\" : undefined}\n            className={[\n              \"bos-item flex min-w-0 flex-1 items-start gap-3 text-left\"",
+      "source_sha256": "32861fb8a0dad287a2caf12384e433e04e8a2510a98ab96c3a293d9aa26c8575",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "\"flex h-11 w-full items-center justify-center rounded-xl transition-all\"",
+      "path": "frontend/src/components/navigation/EnterpriseNavigationMenu.jsx",
+      "replacement": "\"bos-compact flex h-11 w-full items-center justify-center rounded-xl transition-all\"",
+      "source_sha256": "f3753e0bbad58e5acbe74fbf51a6b49b765224445057f1f63caa1ff7191e92e7",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "className={[\n                  \"flex w-full items-start gap-3 rounded-xl px-3 py-3 text-left transition-all\",\n                  groupExpanded\n                    ? \"bg-white/[0.04] text-zinc-300\"\n                    : \"text-zinc-500 hover:bg-white/[0.03] hover:text-zinc-300\"\n                ].join(\" \")}",
+      "path": "frontend/src/components/navigation/EnterpriseNavigationMenu.jsx",
+      "replacement": "aria-expanded={groupExpanded}\n                className={[\"bos-group\",\n                  \"flex w-full items-start gap-3 rounded-xl px-3 py-3 text-left transition-all\",\n                  groupExpanded\n                    ? \"bg-white/[0.04] text-zinc-300\"\n                    : \"text-zinc-500 hover:bg-white/[0.03] hover:text-zinc-300\"\n                ].join(\" \")}",
+      "source_sha256": "ad95159bbca5d43c4af154f26f55211b4ee44c727859e3cfcf0944dac2e235ec",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "className={[\n                          \"flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-[13px] font-semibold leading-snug transition-all\",\n                          sectionExpanded\n                            ? \"text-zinc-300\"\n                            : \"text-zinc-600 hover:text-zinc-400\"\n                        ].join(\" \")}\n                        data-testid={`enterprise-section-${section.id}`}\n                      >\n                        <span className=\"flex-1\">\n                          {formatVisibleLabel(section.label)}\n                        </span>\n\n                        {sectionExpanded ? (\n                          <ChevronDown size={14} />\n                        ) : (\n                          <ChevronRight size={14} />\n                        )}\n                      </button>\n\n                      {sectionExpanded && (\n                        <div className=\"space-y-1 pl-1\">",
+      "path": "frontend/src/components/navigation/EnterpriseNavigationMenu.jsx",
+      "replacement": "aria-expanded={sectionExpanded}\n                className={[\"bos-section\",\n                          \"flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-[13px] font-semibold leading-snug transition-all\",\n                          sectionExpanded\n                            ? \"text-zinc-300\"\n                            : \"text-zinc-600 hover:text-zinc-400\"\n                        ].join(\" \")}\n                        data-testid={`enterprise-section-${section.id}`}\n                      >\n                        <span className=\"flex-1\">\n                          {formatVisibleLabel(section.label)}\n                        </span>\n\n                        {sectionExpanded ? (\n                          <ChevronDown size={14} />\n                        ) : (\n                          <ChevronRight size={14} />\n                        )}\n                      </button>\n\n                      {sectionExpanded && (\n                        <div className=\"bos-submenu space-y-1 pl-1\">",
+      "source_sha256": "952f4ed935258b5fe19823f40799a9f5dcbb9d189694a2caf1f192c0ab071ddf",
+      "type": "replace_text"
+    },
+    {
+      "content": "from pathlib import Path\n\nSRC = Path(__file__).resolve().parents[2] / \"frontend\" / \"src\"\n\n\ndef test_bos_theme_contract():\n    app = (SRC / \"App.js\").read_text(encoding=\"utf8\")\n    layout = (SRC / \"pages/Layout.js\").read_text(encoding=\"utf8\")\n    assert app.count(\"<ThemeProvider \") == 1\n    assert 'storageKey=\"edarsahub.bos.theme\"' in app and 'defaultTheme=\"original\"' in app\n    assert 'aria-label=\"Apariencia\"' in layout and \"setTheme(event.target.value)\" in layout\n    for value in (\"original\", \"system\", \"light\", \"dark\"):\n        assert f'<option value=\"{value}\">' in layout\n    nav = (SRC / \"components/navigation/EnterpriseNavigationMenu.jsx\").read_text(encoding=\"utf8\")\n    assert 'aria-current=' in nav and 'aria-expanded={groupExpanded}' in nav\n    assert 'aria-expanded={sectionExpanded}' in nav\n\n\ndef test_bos_dark_palette():\n    css = (SRC / \"index.css\").read_text(encoding=\"utf8\")\n    assert '[data-bos-theme=\"original\"]' not in css\n    assert 'html[data-bos-theme=\"light\"]' in css\n    palette = css.split('html[data-bos-theme=\"dark\"] {', 1)[1].split(\"}\", 1)[0]\n    for token in (\"background\", \"foreground\", \"card\", \"popover\", \"ring\", \"input\", \"border\", \"chart-1\"):\n        assert \"--\" + token + \":\" in palette\n\n    assert \"prefers-reduced-motion:reduce\" in css\n    assert \":focus-visible\" in css\n",
+      "path": "backend/tests/test_bos_dark_mode_contract.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-BOS-ORIGINAL-OPTIONAL-THEMES-MOTION-20261229-R6",
+  "checks": [
+    {
+      "paths": [
+        "backend/tests/test_bos_dark_mode_contract.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_bos_dark_mode_contract.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-BE5DC331E6D2F34AEF470330",
+  "mode": "MUTATION",
+  "objective": "Preservar BOS Original como predeterminado sin cambiar su paleta ni clases raíz. Temas opcionales Claro, Oscuro y Sistema. Realce de iconos, foco, transiciones y desenfoque móvil independientes del tema con movimiento reducido. Solo Desarrollo sin SQL ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "FRONTEND",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "FRONTEND"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
