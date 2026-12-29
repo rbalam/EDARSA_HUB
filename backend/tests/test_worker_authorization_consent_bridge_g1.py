@@ -971,7 +971,10 @@ def test_auth_rbac_p0_b_exact_context_ownership():
     target = "backend/core/auth/sql_user_identity.py"
     assert sem_caps._dev_context_owned_paths("AUTH_RBAC") == frozenset({target})
     assert sem_caps._dev_validate_path(target, context="AUTH_RBAC") == target
-    for domain in ("WORKER_CONTROL_PLANE", "SEC_RBAC", "CRM", "WORKER_MCP", None):
+    # Certified co-ownership in commit 590ddafb88 (SEM-REQUEST-C9D022680893C498F2BE5C57):
+    # SEC_RBAC explicitly shares backend/core/auth/sql_user_identity.py with AUTH_RBAC.
+    assert sem_caps._dev_validate_path(target, context="SEC_RBAC") == target
+    for domain in ("WORKER_CONTROL_PLANE", "CRM", "WORKER_MCP", "COMERCIAL_POS", None):
         with pytest.raises(sem_caps.SemanticCapabilityError):
             sem_caps._dev_validate_path(target, context=domain)
     for path in ("backend/core/auth/other.py", "backend/core/auth/../auth/sql_user_identity.py", "backend/core/auth/sql_user_identity.py.bak"):
@@ -981,13 +984,25 @@ def test_auth_rbac_p0_b_exact_context_ownership():
 
 
 def test_sql_connections_8of10_exact_context_ownership():
-    target = "backend/core/pool.py"
-    assert sem_caps._dev_context_owned_paths("SQL_CONNECTIONS_8OF10") == frozenset({target})
-    assert sem_caps._dev_validate_path(target, context="SQL_CONNECTIONS_8OF10") == target
-    for domain in ("WORKER_CONTROL_PLANE", "AUTH_RBAC", "SEC_RBAC", "CRM", None):
-        with pytest.raises(sem_caps.SemanticCapabilityError):
-            sem_caps._dev_validate_path(target, context=domain)
-    for path in ("backend/core/db.py", "backend/core/auth/sql_user_identity.py", "backend/core/../core/pool.py", "backend/core/pool.py.bak"):
+    # Certified ownership in commit 39a05cfa6c (SEM-REQUEST-7BF9F35505CAAA10766684E9):
+    # SQL_CONNECTIONS_8OF10 owns backend/core/pool.py and backend/tools/edarsahub_sql_runner.py.
+    targets = frozenset({
+        "backend/core/pool.py",
+        "backend/tools/edarsahub_sql_runner.py",
+    })
+    assert sem_caps._dev_context_owned_paths("SQL_CONNECTIONS_8OF10") == targets
+    for target in targets:
+        assert sem_caps._dev_validate_path(target, context="SQL_CONNECTIONS_8OF10") == target
+        for domain in ("WORKER_CONTROL_PLANE", "AUTH_RBAC", "SEC_RBAC", "CRM", "DBA_INFRA", None):
+            with pytest.raises(sem_caps.SemanticCapabilityError):
+                sem_caps._dev_validate_path(target, context=domain)
+    for path in (
+        "backend/core/db.py",
+        "backend/core/auth/sql_user_identity.py",
+        "backend/core/../core/pool.py",
+        "backend/core/pool.py.bak",
+        "backend/tools/edarsahub_sql_runner.py.bak",
+    ):
         with pytest.raises(sem_caps.SemanticCapabilityError):
             sem_caps._dev_validate_path(path, context="SQL_CONNECTIONS_8OF10")
     assert "backend/core/" not in sem_caps._G3_ROOTS
@@ -2317,6 +2332,13 @@ def _bootstrap_real_worker_env(tmp_path: Path, monkeypatch):
         fp = repo / rel
         fp.parent.mkdir(parents=True, exist_ok=True)
         fp.write_text(content, encoding="utf-8")
+
+    # Seed mandatory regression-gate check scripts (fd9158ea6e) so real dispatcher auto-added checks run hermetically.
+    for helper_name in ("static_lint_check.py", "impact_analysis.py", "consumer_regression_tests.py"):
+        src_helper = REPO_ROOT / "tools" / "mirror_sync" / helper_name
+        dst_helper = repo / "tools" / "mirror_sync" / helper_name
+        dst_helper.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(src_helper, dst_helper)
 
     subprocess.run(["git", "-C", str(repo), "add", "."], check=True)
     subprocess.run(["git", "-C", str(repo), "commit", "-m", "init"], check=True, capture_output=True)

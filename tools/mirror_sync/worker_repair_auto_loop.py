@@ -2202,34 +2202,38 @@ CANONICAL_KNOWLEDGE_LESSONS: tuple[dict[str, Any], ...] = (
         "incident_id": "INC-P0-SHARED-SQL-RBAC-INTEGRITY-20261223",
         "failure_class": "HANDOFF_CYCLE_GUARD_DOMAIN_GRANULARITY_FALSE_POSITIVE",
         "problem_signature": "UNRELATED_ESCALATED_HANDOFFS_BLOCK_REVIEW_REQUESTS_IN_REVERSE_DIRECTION",
-        "resolution_status": "RESOLUCION_PENDIENTE",
-        "certification": "PENDING_WORKER_CONTROL_PLANE_OWNER_REVIEW",
-        "operational_validation": "PENDING_HUMAN_DECISION_ON_8_ESCALATED_HANDOFFS",
+        "resolution_status": "CERTIFIED_CODE_PENDING_QA_M0",
+        "certification": "CERTIFIED_CODE",
+        "operational_validation": "THREE_M0_REVIEW_REQUESTS_UNBLOCKED_8_ESCALATIONS_UNTOUCHED",
         "gold_maxim_ref": "MAXIMA_17_RBAC_BY_DESIGN_AND_SUPERADMIN_COVERAGE",
         "root_cause": (
-            "_check_circular_and_recursive_delegation construye el grafo por dominio con todo handoff en "
-            "NON_TERMINAL_CYCLE_STATES (incluye ESCALATED_HUMAN_REQUIRED) sin considerar incident_id, "
+            "_check_circular_and_recursive_delegation construia el grafo por dominio con todo handoff en "
+            "NON_TERMINAL_CYCLE_STATES (incluido ESCALATED_HUMAN_REQUIRED) sin considerar incident_id, "
             "dependency_id ni linaje. 7 handoffs SEC_RBAC->WORKER_CONTROL_PLANE y 1 DBA_INFRA->"
             "WORKER_CONTROL_PLANE escalados entre 2026-12-01 y 2026-12-20, sin relacion con "
-            "INC-P0-SHARED-SQL-RBAC-INTEGRITY-20261223, rechazan con HANDOFF_CIRCULAR_DEPENDENCY las dos "
+            "INC-P0-SHARED-SQL-RBAC-INTEGRITY-20261223, rechazaban con HANDOFF_CIRCULAR_DEPENDENCY las "
             "solicitudes de revision READ_ONLY (auto_dispatch=false) hacia SEC_RBAC y DBA_INFRA. "
-            "reconcile_handoff_backlog_and_unblock_cycles (dry_run) detecta 0 ciclos reales: el bloqueo es "
-            "preventivo sobre una arista inexistente. Comportamiento explicito y probado "
-            "(test_cycle_prevention_blocks_reverse_edge_when_prior_handoff_is_escalated)."
+            "Refinamiento M6 implementado en find_cycle_blocking_handoffs() y delegado desde "
+            "governance_review.blockers_for(): para revisiones puras READ_ONLY con auto_dispatch=False e "
+            "incident_id explicito sin capacidad mutante, los escalados sin linaje comun no forman arista, "
+            "conservando bloqueo estricto para mutaciones, auto_dispatch=True, ausencia de incident_id, "
+            "linaje compartido y handoffs activos no escalados."
         ),
         "source_job_id": "WORKER-CONSOLE-GOVERNANCE-REVIEW-R1-20261223",
-        "certified_repair_job_id": "WORKER-CONSOLE-GOVERNANCE-REVIEW-R1-20261223",
-        "certified_commit_sha": None,
+        "certified_repair_job_id": "WORKER-MMB2-MMB5-R4-TRANSPORT-M6-M0-UNBLOCK-20261229",
+        "certified_commit_sha": "PENDING_INTEGRATION",
         "reusable_guardrail": (
-            "backend/modules/worker_console/governance_review.blockers_for (aviso de bloqueos) + "
-            "memory/MATRIZ_HANDOFFS_ESCALADOS_Y_CICLOS_20261223.md (matriz y propuesta)"
+            "tools/mirror_sync/worker_cross_domain_handoff.find_cycle_blocking_handoffs + "
+            "backend/modules/worker_console/governance_review.blockers_for + "
+            "backend/tests/test_p0_mmb2_mmb5_r4_transport_m6_m0_regression.py + "
+            "memory/MATRIZ_HANDOFFS_ESCALADOS_Y_CICLOS_20261223.md"
         ),
         "prevention_rule": (
-            "Antes de presentar una solicitud entre dominios, calcular y mostrar los handoffs activos que la "
-            "bloquearian; no eludir el guard cambiando el dominio de origen; no cerrar, reemplazar ni devolver "
-            "escalados de forma automatica; toda decision sobre un escalado es humana, individual y con "
-            "evidencia certificada; cualquier cambio de granularidad del guard requiere revision del "
-            "propietario de WORKER_CONTROL_PLANE y conservar la prevencion de ciclos de ejecucion."
+            "Usar find_cycle_blocking_handoffs() como fuente canonica unica del guard de ciclos; "
+            "mostrar bloqueos antes de presentar; no eludir el guard cambiando el dominio de origen; "
+            "no cerrar, reemplazar ni devolver escalados automaticamente; permitir revisiones puras "
+            "READ_ONLY (auto_dispatch=False, incident_id explicito) solo frente a escalados sin linaje "
+            "comun y conservar bloqueo fail-closed para mutaciones y linaje compartido."
         ),
         "grants_permissions": False,
         "auto_enables_capability": False,
@@ -2402,6 +2406,50 @@ CANONICAL_KNOWLEDGE_LESSONS: tuple[dict[str, Any], ...] = (
             "tras header ONLINE exitoso como omitido en sync_comercial_v2_job.py y "
             "conciliacion_jarvis.py; y nunca intervenir Produccion sin paquete aislado con rollback "
             "y autorizacion humana especifica para retirar el segundo propietario."
+        ),
+        "grants_permissions": False,
+        "auto_enables_capability": False,
+        "doghaus_8018_touched": False,
+        "production_touched": False,
+    },
+    {
+        "lesson_id": "LESSON-P0-MCP-CONTROL-PLANE-TRANSPORT-BUDGET-AND-M6-CYCLE-GUARD-20261229",
+        "incident_id": "INC-P0-MMB2-MMB5-R4-CONTROL-PLANE-TRANSPORT-M6-20261229",
+        "failure_class": "MCP_STREAMABLE_HTTP_OVERSIZED_GO_CONTEXT_TRANSPORT_CLOSED",
+        "problem_signature": "GET_GO_CONTEXT_CONTROL_PLANE_4_39MB_DOUBLE_SERIALIZED_CAUSES_TRANSPORT_CLOSED",
+        "resolution_status": "CERTIFIED_CODE_PENDING_QA_M0",
+        "certification": "CERTIFIED_CODE",
+        "operational_validation": "LIVE_MCP_VERIFICATION_AND_3_M0_REQUESTS_UNBLOCKED",
+        "gold_maxim_ref": "MAXIMA_19_NO_FUNCTIONAL_REGRESSION_CANDIDATE",
+        "root_cause": (
+            "get_go_context(domain=WORKER_CONTROL_PLANE) serializaba los 493 handoffs completos "
+            "(385 cerrados) en summarize_handoffs_for_domain(), generando 4.39 MB por respuesta JSON "
+            "que MCP StreamableHTTP volvia a serializar (~8.8 MB en un frame SSE), disparando "
+            "Transport closed en el cliente ChatGPT/MCP; ademas _load_certified_domain_results() "
+            "inspeccionaba mas de 160 resultados historicos en cada consulta (~8.45s). En paralelo, "
+            "las 2 ultimas de las 22 pruebas historicas mantenian aserciones obsoletas frente a "
+            "commits certificados 590ddafb88 y 39a05cfa6c, y las 2 pruebas AAP06C2 necesitaban "
+            "sembrar los scripts obligatorios de regression_gate en su repositorio sintetico."
+        ),
+        "source_job_id": "WORKER-ALIGN-HEAD-R2-MMB3-MMB5-CONVERGENCE-R1-20261229",
+        "certified_repair_job_id": "WORKER-MMB2-MMB5-R4-TRANSPORT-M6-M0-UNBLOCK-20261229",
+        "certified_commit_sha": "PENDING_INTEGRATION",
+        "reusable_guardrail": (
+            "tools/mirror_sync/worker_cross_domain_handoff.py + "
+            "backend/modules/worker_ingress/service.py + "
+            "backend/modules/worker_mcp/server.py + "
+            "backend/modules/worker_console/governance_review.py + "
+            "backend/tests/test_worker_authorization_consent_bridge_g1.py + "
+            "backend/tests/test_p0_mmb2_mmb5_r4_transport_m6_m0_regression.py"
+        ),
+        "prevention_rule": (
+            "Acotar y priorizar siempre el resumen de handoffs por presupuesto de bytes (~120 KB) "
+            "con objective_hint fijando expedientes solicitados y conteos totales exactos; aplicar "
+            "guard de presupuesto MCP defense-in-depth (_enforce_mcp_context_transport_budget <= 220 KB) "
+            "en get_go_context_tool; acotar candidatos recientes por mtime en _load_certified_domain_results(); "
+            "acreditar controles obligatorios de no regresion (static_lint, impact_analysis, "
+            "consumer_regression_tests) y mantener 22/22 pruebas historicas reconciliadas sin debilitar "
+            "controles RBAC ni tocar Produccion ni DOGHAUS 8018."
         ),
         "grants_permissions": False,
         "auto_enables_capability": False,

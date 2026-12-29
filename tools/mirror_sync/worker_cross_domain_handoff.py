@@ -960,6 +960,151 @@ def _verify_authorization_ref(
     }
 
 
+def _handoffs_share_lineage(
+    existing_item: Mapping[str, Any],
+    *,
+    incident_id: str | None = None,
+    dependency_id: str | None = None,
+    source_job_id: str | None = None,
+    resolution_job_id: str | None = None,
+) -> bool:
+    inc = _clean(incident_id).upper()
+    dep = _clean(dependency_id).upper()
+    src_j = _clean(source_job_id).upper()
+    res_j = _clean(resolution_job_id).upper()
+    ex_inc = _clean(existing_item.get("incident_id")).upper()
+    ex_dep = _clean(existing_item.get("dependency_id")).upper()
+    ex_src_j = _clean(existing_item.get("source_job_id")).upper()
+    ex_res_j = _clean(existing_item.get("resolution_job_id")).upper()
+    if inc and ex_inc and inc == ex_inc:
+        return True
+    if dep and ex_dep and dep == ex_dep:
+        return True
+    req_jobs = {j for j in (src_j, res_j) if j}
+    ex_jobs = {j for j in (ex_src_j, ex_res_j) if j}
+    if req_jobs and ex_jobs and (req_jobs & ex_jobs):
+        return True
+    return False
+
+
+def _is_pure_readonly_incident_review(
+    *,
+    handoff_mode: str | None = None,
+    auto_dispatch: bool | None = None,
+    requested_capability: str | None = None,
+    incident_id: str | None = None,
+) -> bool:
+    """M6 cycle-guard refinement: strictly READ_ONLY review requests with explicit incident_id and auto_dispatch=False."""
+    if _clean(handoff_mode).upper() != "READ_ONLY":
+        return False
+    if auto_dispatch is not False:
+        return False
+    if not _clean(incident_id):
+        return False
+    cap = _clean(requested_capability).upper()
+    if cap and ("MUTATION" in cap or "MIGRATION" in cap or "SEED" in cap or "REPAIR" in cap or "SUPERSEDE" in cap):
+        return False
+    return True
+
+
+def _handoff_forms_cycle_edge(
+    existing_item: Mapping[str, Any],
+    *,
+    ignore_handoff_id: str | None = None,
+    handoff_mode: str | None = None,
+    auto_dispatch: bool | None = None,
+    requested_capability: str | None = None,
+    incident_id: str | None = None,
+    dependency_id: str | None = None,
+    source_job_id: str | None = None,
+    resolution_job_id: str | None = None,
+) -> bool:
+    if not isinstance(existing_item, Mapping):
+        return False
+    if ignore_handoff_id and _clean(existing_item.get("handoff_id")) == ignore_handoff_id:
+        return False
+    state = _clean(existing_item.get("lifecycle_state")).upper()
+    if state not in NON_TERMINAL_CYCLE_STATES or existing_item.get("dependency_satisfied") is True:
+        return False
+    if state == "ESCALATED_HUMAN_REQUIRED" and _is_pure_readonly_incident_review(
+        handoff_mode=handoff_mode,
+        auto_dispatch=auto_dispatch,
+        requested_capability=requested_capability,
+        incident_id=incident_id,
+    ):
+        return _handoffs_share_lineage(
+            existing_item,
+            incident_id=incident_id,
+            dependency_id=dependency_id,
+            source_job_id=source_job_id,
+            resolution_job_id=resolution_job_id,
+        )
+    return True
+
+
+def find_cycle_blocking_handoffs(
+    *,
+    source_domain: str,
+    target_domain: str,
+    existing_handoffs: Iterable[Mapping[str, Any]],
+    ignore_handoff_id: str | None = None,
+    handoff_mode: str | None = None,
+    auto_dispatch: bool | None = None,
+    requested_capability: str | None = None,
+    incident_id: str | None = None,
+    dependency_id: str | None = None,
+    source_job_id: str | None = None,
+    resolution_job_id: str | None = None,
+) -> list[dict[str, Any]]:
+    """Single canonical source of truth for cycle-blocking handoffs on any target -> ... -> source path."""
+    src_dom = _clean(source_domain).upper()
+    tgt_dom = _clean(target_domain).upper()
+    edges: list[dict[str, Any]] = []
+    fwd: dict[str, set[str]] = {}
+    rev: dict[str, set[str]] = {}
+    for item in existing_handoffs:
+        if not _handoff_forms_cycle_edge(
+            item,
+            ignore_handoff_id=ignore_handoff_id,
+            handoff_mode=handoff_mode,
+            auto_dispatch=auto_dispatch,
+            requested_capability=requested_capability,
+            incident_id=incident_id,
+            dependency_id=dependency_id,
+            source_job_id=source_job_id,
+            resolution_job_id=resolution_job_id,
+        ):
+            continue
+        u = _clean(item.get("source_domain")).upper()
+        v = _clean(item.get("target_domain")).upper()
+        if not (u and v):
+            continue
+        edges.append(dict(item))
+        fwd.setdefault(u, set()).add(v)
+        rev.setdefault(v, set()).add(u)
+
+    def _reach(start: str, graph: dict[str, set[str]]) -> set[str]:
+        seen = {start}
+        stack = [start]
+        while stack:
+            cur = stack.pop()
+            for nxt in graph.get(cur, ()):
+                if nxt not in seen:
+                    seen.add(nxt)
+                    stack.append(nxt)
+        return seen
+
+    from_target = _reach(tgt_dom, fwd)
+    if src_dom not in from_target:
+        return []
+    to_source = _reach(src_dom, rev)
+    return [
+        h for h in edges
+        if _clean(h.get("source_domain")).upper() in from_target
+        and _clean(h.get("target_domain")).upper() in to_source
+    ]
+
+
 def _check_circular_and_recursive_delegation(
     *,
     source_domain: str,
@@ -967,6 +1112,13 @@ def _check_circular_and_recursive_delegation(
     delegation_chain: list[str],
     existing_handoffs: Iterable[Mapping[str, Any]],
     ignore_handoff_id: str | None = None,
+    handoff_mode: str | None = None,
+    auto_dispatch: bool | None = None,
+    requested_capability: str | None = None,
+    incident_id: str | None = None,
+    dependency_id: str | None = None,
+    source_job_id: str | None = None,
+    resolution_job_id: str | None = None,
 ) -> list[str]:
     """Detect direct self-delegation, transitive dependency cycles, and depth overflow."""
     if source_domain == target_domain:
@@ -996,36 +1148,23 @@ def _check_circular_and_recursive_delegation(
             f"HANDOFF_MAX_DELEGATION_DEPTH_EXCEEDED:{len(full_chain) - 1}>{MAX_DELEGATION_DEPTH}"
         )
 
-    # Build directed adjacency graph of active cross-domain handoffs: u -> v
-    graph: dict[str, set[str]] = {}
-    for item in existing_handoffs:
-        if not isinstance(item, Mapping):
-            continue
-        if ignore_handoff_id and _clean(item.get("handoff_id")) == ignore_handoff_id:
-            continue
-        state = _clean(item.get("lifecycle_state")).upper()
-        if state not in NON_TERMINAL_CYCLE_STATES or item.get("dependency_satisfied") is True:
-            continue
-        src = _clean(item.get("source_domain")).upper()
-        tgt = _clean(item.get("target_domain")).upper()
-        if src and tgt:
-            graph.setdefault(src, set()).add(tgt)
-
-    # Adding source_domain -> target_domain creates a cycle iff target_domain can reach source_domain
-    visited: set[str] = set()
-    stack = [target_domain]
-    while stack:
-        node = stack.pop()
-        if node == source_domain:
-            raise HandoffSecurityError(
-                f"HANDOFF_CIRCULAR_DEPENDENCY:{source_domain}->{target_domain}"
-            )
-        if node in visited:
-            continue
-        visited.add(node)
-        for nxt in graph.get(node, ()):
-            if nxt not in visited:
-                stack.append(nxt)
+    blockers = find_cycle_blocking_handoffs(
+        source_domain=source_domain,
+        target_domain=target_domain,
+        existing_handoffs=existing_handoffs,
+        ignore_handoff_id=ignore_handoff_id,
+        handoff_mode=handoff_mode,
+        auto_dispatch=auto_dispatch,
+        requested_capability=requested_capability,
+        incident_id=incident_id,
+        dependency_id=dependency_id,
+        source_job_id=source_job_id,
+        resolution_job_id=resolution_job_id,
+    )
+    if blockers:
+        raise HandoffSecurityError(
+            f"HANDOFF_CIRCULAR_DEPENDENCY:{source_domain}->{target_domain}"
+        )
 
     return full_chain
 
@@ -3211,6 +3350,13 @@ def validate_handoff_constraints(
         delegation_chain=delegation_chain_in,
         existing_handoffs=all_handoffs,
         ignore_handoff_id=handoff_id,
+        handoff_mode=handoff_mode,
+        auto_dispatch=auto_dispatch,
+        requested_capability=requested_capability,
+        incident_id=incident_id,
+        dependency_id=dependency_id,
+        source_job_id=source_job_id,
+        resolution_job_id=resolution_job_id,
     )
 
     auth_eval = _verify_authorization_ref(
@@ -7948,94 +8094,433 @@ def _compact_handoff_view(
     }
 
 
+_TRANSPORT_CLOSED_STATES = frozenset({"ACKNOWLEDGED_NON_BLOCKING", "SUPERSEDED", "RETURNED_TO_SOURCE"})
+_TRANSPORT_HINT_TOKEN_RE = re.compile(r"[A-Z0-9][A-Z0-9_.:-]{5,}")
+
+
+def _extract_hint_tokens(objective_hint: str | None) -> tuple[str, set[str]]:
+    raw = _clean(objective_hint).upper()
+    if not raw:
+        return "", set()
+    return raw, set(_TRANSPORT_HINT_TOKEN_RE.findall(raw))
+
+
+def _handoff_matches_objective_hint(item: Mapping[str, Any], hint_upper: str, hint_tokens: set[str]) -> bool:
+    if not hint_upper:
+        return False
+    for field in ("handoff_id", "dependency_id", "request_key", "incident_id", "source_job_id", "resolution_job_id"):
+        val = _clean(item.get(field)).upper()
+        if not val:
+            continue
+        if val in hint_upper or val in hint_tokens:
+            return True
+    return False
+
+
+def _handoff_summary_sort_key(
+    item: Mapping[str, Any],
+    *,
+    hint_upper: str,
+    hint_tokens: set[str],
+) -> tuple[int, int, str, str]:
+    state = _clean(item.get("lifecycle_state")).upper()
+    matched = _handoff_matches_objective_hint(item, hint_upper, hint_tokens)
+    if matched:
+        tier = 0
+    elif state not in _TRANSPORT_CLOSED_STATES and state != "ESCALATED_HUMAN_REQUIRED":
+        tier = 1
+    elif state == "ESCALATED_HUMAN_REQUIRED":
+        tier = 2
+    elif state == "RETURNED_TO_SOURCE":
+        tier = 3
+    else:
+        tier = 4
+    src = _clean(item.get("source_domain")).upper()
+    tgt = _clean(item.get("target_domain")).upper()
+    m0_prio = 0 if (state == "ESCALATED_HUMAN_REQUIRED" and ("DBA_INFRA" in (src, tgt) or "SEC_RBAC" in (src, tgt))) else 1
+    ts = _clean(item.get("updated_at_utc") or item.get("created_at_utc"))
+    # Invert ASCII timestamp order by negating ordinal sequence via fixed-width reverse key
+    inv_ts = "".join(chr(255 - ord(ch)) if ord(ch) < 255 else "\x00" for ch in ts[:32].ljust(32, "0"))
+    return (tier, m0_prio, inv_ts, _clean(item.get("handoff_id")))
+
+
+def _slim_handoff_view_for_transport(
+    view: dict[str, Any],
+    *,
+    compact_closed: bool = False,
+) -> dict[str, Any]:
+    """Keep canonical handoff fields while eliminating multi-KB repetitive bloat for MCP transport safety."""
+    slim = dict(view)
+    state = _clean(slim.get("lifecycle_state")).upper()
+
+    obj_txt = slim.get("source_objective")
+    if isinstance(obj_txt, str) and len(obj_txt) > 360:
+        slim["source_objective"] = obj_txt[:357] + "..."
+
+    for txt_key in ("exception_reason", "human_intervention_reason"):
+        val = slim.get(txt_key)
+        if isinstance(val, str) and len(val) > 280:
+            slim[txt_key] = val[:277] + "..."
+
+    caps = slim.get("compatible_capabilities")
+    if isinstance(caps, list) and caps:
+        slim["compatible_capabilities"] = [
+            (
+                {"code": c.get("code"), "mode": c.get("mode")}
+                if isinstance(c, Mapping)
+                else c
+            )
+            for c in caps[:6]
+        ]
+
+    ants = slim.get("reusable_antecedents")
+    if isinstance(ants, list) and ants:
+        slim["reusable_antecedents"] = [
+            (
+                {
+                    "handoff_id": a.get("handoff_id"),
+                    "resolution_job_id": a.get("resolution_job_id"),
+                    "certification": a.get("certification"),
+                    "lifecycle_state": a.get("lifecycle_state"),
+                    "updated_at_utc": a.get("updated_at_utc"),
+                }
+                if isinstance(a, Mapping)
+                else a
+            )
+            for a in ants[:3]
+        ]
+
+    sem = slim.get("semantic_validation")
+    if isinstance(sem, Mapping):
+        sem_bytes = len(json.dumps(sem, ensure_ascii=False, default=str).encode("utf-8"))
+        if sem_bytes > 600:
+            slim["semantic_validation"] = {
+                "satisfied": sem.get("satisfied"),
+                "resolution_stage": sem.get("resolution_stage"),
+                "summary": str(sem.get("summary") or "")[:260],
+                "met_count": len(sem.get("met_criteria") or []) if isinstance(sem.get("met_criteria"), list) else 0,
+                "unmet_count": len(sem.get("unmet_criteria") or []) if isinstance(sem.get("unmet_criteria"), list) else 0,
+                "blockers": list(sem.get("blockers") or [])[:3] if isinstance(sem.get("blockers"), list) else [],
+            }
+
+    if compact_closed and state in _TRANSPORT_CLOSED_STATES:
+        slim.pop("actionable_blocker", None)
+        slim.pop("jarvis_plan", None)
+        slim["reusable_antecedents"] = []
+    else:
+        blocker = slim.get("actionable_blocker")
+        if isinstance(blocker, Mapping):
+            b_copy = dict(blocker)
+            if isinstance(b_copy.get("reusable_antecedents"), list):
+                b_copy["reusable_antecedents"] = slim.get("reusable_antecedents") or []
+            if isinstance(b_copy.get("verified_cause"), str) and len(b_copy["verified_cause"]) > 280:
+                b_copy["verified_cause"] = b_copy["verified_cause"][:277] + "..."
+            slim["actionable_blocker"] = b_copy
+
+    return slim
+
+
+def _build_handoff_summary_view(
+    item: Mapping[str, Any],
+    *,
+    qroot: Path,
+    cert_ant_index: Mapping[str, list[dict[str, Any]]],
+    now_dt: datetime,
+    slim_for_transport: bool = False,
+    compact_closed: bool = False,
+) -> dict[str, Any]:
+    src = _clean(item.get("source_domain")).upper()
+    tgt = _clean(item.get("target_domain")).upper()
+    state = _clean(item.get("lifecycle_state")).upper()
+    antecedents = (
+        find_related_certified_domain_antecedents(item, state_root=qroot, certified_index=cert_ant_index)
+        if (not item.get("dependency_satisfied") and state not in _CLOSED_NON_BLOCKING_STATES)
+        else []
+    )
+    view = _compact_handoff_view(item, reusable_antecedents=antecedents)
+    monitor_key = _jarvis_monitor_key(item, state_root=qroot)
+    if monitor_key:
+        view["jarvis_monitoring"] = _jarvis_monitor_view(monitor_key, qroot, now_dt)
+    if src == "FIN_MARGENES" and tgt == "WORKER_CONTROL_PLANE":
+        diagnostic = _margenes_catalog_diagnostic(item, qroot)
+        if diagnostic is not None:
+            view["catalog_diagnostic"] = diagnostic
+        pair = _recovered_pair_diagnostic(item, qroot)
+        if pair is not None:
+            view["recovery_pair_diagnostic"] = pair
+    if slim_for_transport or compact_closed:
+        view = _slim_handoff_view_for_transport(view, compact_closed=compact_closed)
+    return view
+
+
 def summarize_handoffs_for_domain(
     domain: str,
     *,
     state_root: Path | None = None,
+    objective_hint: str | None = None,
+    max_outgoing: int | None = None,
+    max_incoming: int | None = None,
+    max_payload_bytes: int | None = None,
+    compact_closed: bool = False,
+    max_dependencies: int | None = None,
 ) -> dict[str, Any]:
-    """Read-only cross-domain handoff summary exposed inside get_go_context (Fase 4)."""
+    """Read-only cross-domain handoff summary exposed inside get_go_context (Fase 4).
+
+    Direct callers without limits preserve full legacy output. Bounded callers (such as
+    get_go_context over MCP) preserve exact full counts while prioritizing hint-matched
+    and open/escalated handoffs within a strict payload byte budget so StreamableHTTP
+    transports never fail with Transport closed.
+    """
     qroot = state_root or _default_state_root()
     dom = _clean(domain).upper()
     all_items = list_handoffs(state_root=qroot)
-    cert_ant_index = _build_certified_antecedent_index(all_items)
+    now_dt = datetime.now(timezone.utc)
+    bounded = any(
+        val is not None for val in (max_outgoing, max_incoming, max_payload_bytes, max_dependencies)
+    ) or bool(compact_closed)
 
-    outgoing: list[dict[str, Any]] = []
-    incoming: list[dict[str, Any]] = []
-    satisfied_resolutions: list[dict[str, Any]] = []
-    unsatisfied_dependencies: list[dict[str, Any]] = []
-
+    raw_outgoing: list[dict[str, Any]] = []
+    raw_incoming: list[dict[str, Any]] = []
     for item in all_items:
         src = _clean(item.get("source_domain")).upper()
         tgt = _clean(item.get("target_domain")).upper()
-        state = _clean(item.get("lifecycle_state")).upper()
-        if dom not in (src, tgt):
-            continue
-        antecedents = (
-            find_related_certified_domain_antecedents(item, state_root=qroot, certified_index=cert_ant_index)
-            if (not item.get("dependency_satisfied") and state not in _CLOSED_NON_BLOCKING_STATES)
-            else []
-        )
-        view = _compact_handoff_view(item, reusable_antecedents=antecedents)
-        monitor_key = _jarvis_monitor_key(item, state_root=qroot)
-        if monitor_key:
-            view["jarvis_monitoring"] = _jarvis_monitor_view(monitor_key, qroot, datetime.now(timezone.utc))
-        if src == "FIN_MARGENES" and tgt == "WORKER_CONTROL_PLANE":
-            diagnostic = _margenes_catalog_diagnostic(item, qroot)
-            if diagnostic is not None:
-                view["catalog_diagnostic"] = diagnostic
-            pair = _recovered_pair_diagnostic(item, qroot)
-            if pair is not None:
-                view["recovery_pair_diagnostic"] = pair
-
         if src == dom:
-            outgoing.append(view)
-            if state == "RETURNED_TO_SOURCE" and view["dependency_satisfied"] and view["certification"] in TERMINAL_CERTIFICATIONS:
-                satisfied_resolutions.append({
-                    "handoff_id": view["handoff_id"],
-                    "dependency_id": view["dependency_id"],
-                    "target_domain": tgt,
-                    "resolution_job_id": view["resolution_job_id"],
-                    "certification": view["certification"],
-                    "evidence_link": view["evidence_link"],
-                    "source_resumed": view["source_resumed"],
-                    "resumed_job_id": view["resumed_job_id"],
-                    "next_allowed_action": "CONTINUE_AUTONOMOUS",
-                    "production_touched": False,
-                })
-            elif not view["dependency_satisfied"] and state not in {"SUPERSEDED", "ACKNOWLEDGED_NON_BLOCKING"}:
-                unsatisfied_dependencies.append({
-                    "handoff_id": view["handoff_id"],
-                    "dependency_id": view["dependency_id"],
-                    "target_domain": tgt,
-                    "lifecycle_state": state,
-                    "executor_status": view["executor_status"],
-                    "resolution_job_id": view["resolution_job_id"],
-                    "resolution_stage": view.get("resolution_stage"),
-                    "exception_code": view.get("exception_code"),
-                    "semantic_validation": view.get("semantic_validation"),
-                    "evidence_link": view.get("evidence_link"),
-                    "next_allowed_action": view["next_allowed_action"],
-                    "requires_human_intervention": view["requires_human_intervention"],
-                    "jarvis_plan": view.get("jarvis_plan"),
-                    "actionable_blocker": view.get("actionable_blocker"),
-                    "reusable_antecedents": view.get("reusable_antecedents") or [],
-                })
+            raw_outgoing.append(item)
         elif tgt == dom:
-            incoming.append(view)
+            raw_incoming.append(item)
+
+    total_outgoing = len(raw_outgoing)
+    total_incoming = len(raw_incoming)
+    open_outgoing = sum(1 for x in raw_outgoing if _clean(x.get("lifecycle_state")).upper() not in _TRANSPORT_CLOSED_STATES)
+    open_incoming = sum(1 for x in raw_incoming if _clean(x.get("lifecycle_state")).upper() not in _TRANSPORT_CLOSED_STATES)
+
+    raw_satisfied = [
+        x for x in raw_outgoing
+        if _clean(x.get("lifecycle_state")).upper() == "RETURNED_TO_SOURCE"
+        and bool(x.get("dependency_satisfied", False))
+        and _clean(x.get("certification")).upper() in TERMINAL_CERTIFICATIONS
+    ]
+    raw_unsatisfied = [
+        x for x in raw_outgoing
+        if not bool(x.get("dependency_satisfied", False))
+        and _clean(x.get("lifecycle_state")).upper() not in {"SUPERSEDED", "ACKNOWLEDGED_NON_BLOCKING"}
+    ]
+    total_satisfied = len(raw_satisfied)
+    total_unsatisfied = len(raw_unsatisfied)
+
+    if not bounded:
+        cert_ant_index = _build_certified_antecedent_index(all_items)
+        outgoing: list[dict[str, Any]] = []
+        incoming: list[dict[str, Any]] = []
+        satisfied_resolutions: list[dict[str, Any]] = []
+        unsatisfied_dependencies: list[dict[str, Any]] = []
+
+        for item in all_items:
+            src = _clean(item.get("source_domain")).upper()
+            tgt = _clean(item.get("target_domain")).upper()
+            state = _clean(item.get("lifecycle_state")).upper()
+            if dom not in (src, tgt):
+                continue
+            view = _build_handoff_summary_view(
+                item,
+                qroot=qroot,
+                cert_ant_index=cert_ant_index,
+                now_dt=now_dt,
+                slim_for_transport=False,
+                compact_closed=False,
+            )
+            if src == dom:
+                outgoing.append(view)
+                if state == "RETURNED_TO_SOURCE" and view["dependency_satisfied"] and view["certification"] in TERMINAL_CERTIFICATIONS:
+                    satisfied_resolutions.append({
+                        "handoff_id": view["handoff_id"],
+                        "dependency_id": view["dependency_id"],
+                        "target_domain": tgt,
+                        "resolution_job_id": view["resolution_job_id"],
+                        "certification": view["certification"],
+                        "evidence_link": view["evidence_link"],
+                        "source_resumed": view["source_resumed"],
+                        "resumed_job_id": view["resumed_job_id"],
+                        "next_allowed_action": "CONTINUE_AUTONOMOUS",
+                        "production_touched": False,
+                    })
+                elif not view["dependency_satisfied"] and state not in {"SUPERSEDED", "ACKNOWLEDGED_NON_BLOCKING"}:
+                    unsatisfied_dependencies.append({
+                        "handoff_id": view["handoff_id"],
+                        "dependency_id": view["dependency_id"],
+                        "target_domain": tgt,
+                        "lifecycle_state": state,
+                        "executor_status": view["executor_status"],
+                        "resolution_job_id": view["resolution_job_id"],
+                        "resolution_stage": view.get("resolution_stage"),
+                        "exception_code": view.get("exception_code"),
+                        "semantic_validation": view.get("semantic_validation"),
+                        "evidence_link": view.get("evidence_link"),
+                        "next_allowed_action": view["next_allowed_action"],
+                        "requires_human_intervention": view["requires_human_intervention"],
+                        "jarvis_plan": view.get("jarvis_plan"),
+                        "actionable_blocker": view.get("actionable_blocker"),
+                        "reusable_antecedents": view.get("reusable_antecedents") or [],
+                    })
+            elif tgt == dom:
+                incoming.append(view)
+
+        return {
+            "schema": "edarsahub.worker-go-context-handoffs.v1",
+            "domain": dom,
+            "jarvis_adoption": _jarvis_domain_adoption(all_items, dom, now_dt=now_dt),
+            "outgoing_handoffs": outgoing,
+            "incoming_handoffs": incoming,
+            "satisfied_resolutions": satisfied_resolutions,
+            "unsatisfied_dependencies": unsatisfied_dependencies,
+            "counts": {
+                "outgoing": len(outgoing),
+                "incoming": len(incoming),
+                "satisfied_resolutions": len(satisfied_resolutions),
+                "unsatisfied_dependencies": len(unsatisfied_dependencies),
+            },
+            "production_touched": False,
+        }
+
+    # Bounded transport-safe summary: prioritize hint-matched and open/escalated handoffs first
+    # and only compute expensive antecedent/view structures for retained candidates.
+    hint_upper, hint_tokens = _extract_hint_tokens(objective_hint)
+    sorted_outgoing = sorted(
+        raw_outgoing,
+        key=lambda x: _handoff_summary_sort_key(x, hint_upper=hint_upper, hint_tokens=hint_tokens),
+    )
+    sorted_incoming = sorted(
+        raw_incoming,
+        key=lambda x: _handoff_summary_sort_key(x, hint_upper=hint_upper, hint_tokens=hint_tokens),
+    )
+    out_candidates = sorted_outgoing[:max_outgoing] if (max_outgoing is not None and max_outgoing >= 0) else sorted_outgoing
+    in_candidates = sorted_incoming[:max_incoming] if (max_incoming is not None and max_incoming >= 0) else sorted_incoming
+
+    # Ensure satisfied/unsatisfied top candidates are included in the view cache even if beyond max_outgoing
+    dep_limit = max_dependencies if (max_dependencies is not None and max_dependencies >= 0) else 20
+    sat_candidates = sorted(
+        raw_satisfied,
+        key=lambda x: _handoff_summary_sort_key(x, hint_upper=hint_upper, hint_tokens=hint_tokens),
+    )[:dep_limit]
+    unsat_candidates = sorted(
+        raw_unsatisfied,
+        key=lambda x: _handoff_summary_sort_key(x, hint_upper=hint_upper, hint_tokens=hint_tokens),
+    )[:dep_limit]
+
+    cert_ant_index = _build_certified_antecedent_index(all_items)
+    view_cache: dict[str, dict[str, Any]] = {}
+
+    def _get_view(item: Mapping[str, Any]) -> dict[str, Any]:
+        hid = _clean(item.get("handoff_id"))
+        if hid not in view_cache:
+            view_cache[hid] = _build_handoff_summary_view(
+                item,
+                qroot=qroot,
+                cert_ant_index=cert_ant_index,
+                now_dt=now_dt,
+                slim_for_transport=True,
+                compact_closed=compact_closed,
+            )
+        return view_cache[hid]
+
+    budget = int(max_payload_bytes) if (max_payload_bytes is not None and max_payload_bytes > 0) else None
+    jarvis_adoption = _jarvis_domain_adoption(all_items, dom, now_dt=now_dt)
+    used_bytes = len(json.dumps(jarvis_adoption, ensure_ascii=False, default=str).encode("utf-8")) + 1024
+
+    def _fit_list(items: list[dict[str, Any]], cap_bytes: int | None) -> list[dict[str, Any]]:
+        nonlocal used_bytes
+        kept: list[dict[str, Any]] = []
+        for entry in items:
+            eb = len(json.dumps(entry, ensure_ascii=False, default=str).encode("utf-8")) + 2
+            if cap_bytes is not None and kept and (used_bytes + eb) > cap_bytes:
+                break
+            if cap_bytes is not None and not kept and (used_bytes + eb) > cap_bytes:
+                # Always allow the single highest-priority entry unless astronomically large
+                if eb > cap_bytes:
+                    break
+            kept.append(entry)
+            used_bytes += eb
+        return kept
+
+    sat_entries = [
+        {
+            "handoff_id": v["handoff_id"],
+            "dependency_id": v["dependency_id"],
+            "target_domain": _clean(v.get("target_domain")).upper(),
+            "resolution_job_id": v["resolution_job_id"],
+            "certification": v["certification"],
+            "evidence_link": v["evidence_link"],
+            "source_resumed": v["source_resumed"],
+            "resumed_job_id": v["resumed_job_id"],
+            "next_allowed_action": "CONTINUE_AUTONOMOUS",
+            "production_touched": False,
+        }
+        for v in (_get_view(x) for x in sat_candidates)
+    ]
+    unsat_entries = [
+        {
+            "handoff_id": v["handoff_id"],
+            "dependency_id": v["dependency_id"],
+            "target_domain": _clean(v.get("target_domain")).upper(),
+            "lifecycle_state": _clean(v.get("lifecycle_state")).upper(),
+            "executor_status": v["executor_status"],
+            "resolution_job_id": v["resolution_job_id"],
+            "resolution_stage": v.get("resolution_stage"),
+            "exception_code": v.get("exception_code"),
+            "semantic_validation": v.get("semantic_validation"),
+            "evidence_link": v.get("evidence_link"),
+            "next_allowed_action": v["next_allowed_action"],
+            "requires_human_intervention": v["requires_human_intervention"],
+            "jarvis_plan": v.get("jarvis_plan"),
+            "actionable_blocker": v.get("actionable_blocker"),
+            "reusable_antecedents": v.get("reusable_antecedents") or [],
+        }
+        for v in (_get_view(x) for x in unsat_candidates)
+    ]
+
+    satisfied_resolutions = _fit_list(sat_entries, budget)
+    unsatisfied_dependencies = _fit_list(unsat_entries, budget)
+
+    # Split remaining byte budget cleanly between incoming and outgoing so neither starves the other
+    out_views = [_get_view(x) for x in out_candidates]
+    in_views = [_get_view(x) for x in in_candidates]
+    if budget is not None:
+        remaining = max(0, budget - used_bytes)
+        out_cap = used_bytes + (remaining // 2 if in_views else remaining)
+        outgoing = _fit_list(out_views, out_cap)
+        incoming = _fit_list(in_views, budget)
+    else:
+        outgoing = out_views
+        incoming = in_views
+
+    payload_truncated = (
+        len(outgoing) < total_outgoing
+        or len(incoming) < total_incoming
+        or len(satisfied_resolutions) < total_satisfied
+        or len(unsatisfied_dependencies) < total_unsatisfied
+    )
 
     return {
         "schema": "edarsahub.worker-go-context-handoffs.v1",
         "domain": dom,
-        "jarvis_adoption": _jarvis_domain_adoption(all_items, dom, now_dt=datetime.now(timezone.utc)),
+        "jarvis_adoption": jarvis_adoption,
         "outgoing_handoffs": outgoing,
         "incoming_handoffs": incoming,
         "satisfied_resolutions": satisfied_resolutions,
         "unsatisfied_dependencies": unsatisfied_dependencies,
         "counts": {
-            "outgoing": len(outgoing),
-            "incoming": len(incoming),
-            "satisfied_resolutions": len(satisfied_resolutions),
-            "unsatisfied_dependencies": len(unsatisfied_dependencies),
+            "outgoing": total_outgoing,
+            "incoming": total_incoming,
+            "satisfied_resolutions": total_satisfied,
+            "unsatisfied_dependencies": total_unsatisfied,
+            "outgoing_open": open_outgoing,
+            "incoming_open": open_incoming,
+            "outgoing_returned_in_payload": len(outgoing),
+            "incoming_returned_in_payload": len(incoming),
+            "outgoing_omitted": max(0, total_outgoing - len(outgoing)),
+            "incoming_omitted": max(0, total_incoming - len(incoming)),
+            "payload_bounded": payload_truncated,
+            "payload_bytes_budget": budget,
         },
         "production_touched": False,
     }

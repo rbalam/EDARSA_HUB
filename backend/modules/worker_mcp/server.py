@@ -1041,6 +1041,52 @@ def get_job_status_tool(
     }
 
 
+_MCP_GO_CONTEXT_MAX_BYTES = 220_000
+
+
+def _enforce_mcp_context_transport_budget(
+    payload: Any,
+    *,
+    max_bytes: int = _MCP_GO_CONTEXT_MAX_BYTES,
+) -> Any:
+    """Defense-in-depth MCP StreamableHTTP payload guard preventing Transport closed on oversized contexts."""
+    if not isinstance(payload, dict):
+        return payload
+    encoded = json.dumps(payload, ensure_ascii=False, default=str).encode("utf-8")
+    if len(encoded) <= max_bytes:
+        return payload
+
+    trimmed = dict(payload)
+    cdh = trimmed.get("cross_domain_handoffs")
+    if isinstance(cdh, dict):
+        cdh_copy = dict(cdh)
+        counts = dict(cdh_copy.get("counts") or {})
+        for list_key in ("incoming_handoffs", "outgoing_handoffs", "unsatisfied_dependencies", "satisfied_resolutions"):
+            items = cdh_copy.get(list_key)
+            if not isinstance(items, list) or not items:
+                continue
+            while items and len(json.dumps(trimmed, ensure_ascii=False, default=str).encode("utf-8")) > max_bytes:
+                items = items[:-1]
+                cdh_copy[list_key] = items
+                trimmed["cross_domain_handoffs"] = cdh_copy
+        counts["payload_bounded"] = True
+        counts["incoming_returned_in_payload"] = len(cdh_copy.get("incoming_handoffs") or [])
+        counts["outgoing_returned_in_payload"] = len(cdh_copy.get("outgoing_handoffs") or [])
+        cdh_copy["counts"] = counts
+        trimmed["cross_domain_handoffs"] = cdh_copy
+
+    for aux_key in ("actionable_blockers", "prepared_changes"):
+        aux = trimmed.get(aux_key)
+        if isinstance(aux, list) and aux:
+            while aux and len(json.dumps(trimmed, ensure_ascii=False, default=str).encode("utf-8")) > max_bytes:
+                aux = aux[:-1]
+                trimmed[aux_key] = aux
+
+    trimmed["mcp_transport_budget_applied"] = True
+    trimmed["mcp_transport_budget_bytes"] = max_bytes
+    return trimmed
+
+
 def get_go_context_tool(
     domain: str,
     project: str = "EDARSAHUB",
@@ -1050,13 +1096,15 @@ def get_go_context_tool(
     """Read canonical GO context for cross-chat continuity (READ_ONLY, worker:status)."""
     token = _authorized_bearer_token(GET_JOB_STATUS_SCOPE)
     try:
-        return backend_get_go_context(
-            backend_url=_backend_url(),
-            token=token,
-            domain=domain,
-            project=project,
-            chain_id=chain_id,
-            objective_hint=objective_hint,
+        return _enforce_mcp_context_transport_budget(
+            backend_get_go_context(
+                backend_url=_backend_url(),
+                token=token,
+                domain=domain,
+                project=project,
+                chain_id=chain_id,
+                objective_hint=objective_hint,
+            )
         )
     except (
         WorkerMcpAuthorizationError,

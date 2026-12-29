@@ -6,7 +6,6 @@ from __future__ import annotations
 
 import json
 import os
-from collections import deque
 from pathlib import Path
 from typing import Any, Dict, List, Mapping
 
@@ -47,29 +46,28 @@ def _is_active_edge(h: Mapping[str, Any]) -> bool:
     return _dom(h.get("lifecycle_state")) in H.NON_TERMINAL_CYCLE_STATES and h.get("dependency_satisfied") is not True
 
 
-def blockers_for(source: str, target: str, handoffs: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-    """Handoffs activos en algún camino target -> ... -> source (los que el guard de ciclos detectaría)."""
-    edges = [h for h in handoffs if _is_active_edge(h)]
-    fwd: Dict[str, set] = {}
-    rev: Dict[str, set] = {}
-    for h in edges:
-        fwd.setdefault(_dom(h.get("source_domain")), set()).add(_dom(h.get("target_domain")))
-        rev.setdefault(_dom(h.get("target_domain")), set()).add(_dom(h.get("source_domain")))
-
-    def reach(start: str, graph: Dict[str, set]) -> set:
-        seen, q = {start}, deque([start])
-        while q:
-            for nxt in graph.get(q.popleft(), ()):
-                if nxt not in seen:
-                    seen.add(nxt)
-                    q.append(nxt)
-        return seen
-
-    from_target, to_source = reach(target, fwd), reach(source, rev)
-    return [
-        h for h in edges
-        if _dom(h.get("source_domain")) in from_target and _dom(h.get("target_domain")) in to_source
-    ]
+def blockers_for(
+    source: str,
+    target: str,
+    handoffs: List[Dict[str, Any]],
+    *,
+    handoff_mode: str | None = None,
+    auto_dispatch: bool | None = None,
+    requested_capability: str | None = None,
+    incident_id: str | None = None,
+    dependency_id: str | None = None,
+) -> List[Dict[str, Any]]:
+    """Handoffs activos en algún camino target -> ... -> source (delegado al guard canónico de ciclos)."""
+    return H.find_cycle_blocking_handoffs(
+        source_domain=source,
+        target_domain=target,
+        existing_handoffs=handoffs,
+        handoff_mode=handoff_mode,
+        auto_dispatch=auto_dispatch,
+        requested_capability=requested_capability,
+        incident_id=incident_id,
+        dependency_id=dependency_id,
+    )
 
 
 def _summary(h: Mapping[str, Any]) -> Dict[str, Any]:
@@ -94,9 +92,23 @@ def list_review_requests() -> Dict[str, Any]:
     handoffs = _load_handoffs()
     items = []
     for req in _prepared_requests():
-        source, target = _dom(req.get("bounded_context")), _dom((req.get("constraints") or {}).get("target_domain"))
+        constraints = req.get("constraints") or {}
+        source, target = _dom(req.get("bounded_context")), _dom(constraints.get("target_domain"))
         registered = next((h for h in handoffs if h.get("request_key") == req["request_key"]), None)
-        blockers = [] if registered else blockers_for(source, target, handoffs)
+        blockers = (
+            []
+            if registered
+            else blockers_for(
+                source,
+                target,
+                handoffs,
+                handoff_mode=req.get("mode"),
+                auto_dispatch=constraints.get("auto_dispatch"),
+                requested_capability=constraints.get("requested_capability"),
+                incident_id=constraints.get("incident_id"),
+                dependency_id=constraints.get("dependency_id"),
+            )
+        )
         items.append({
             "request_key": req["request_key"],
             "source_domain": source,

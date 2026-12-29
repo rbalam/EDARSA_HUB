@@ -2226,6 +2226,21 @@ def _load_certified_domain_results(
             if matched:
                 candidates.append((jid, path, binding_source))
 
+    if len(candidates) > 60:
+        def _candidate_mtime_ns(item: tuple[str, Path, str | None]) -> int:
+            jid_c, path_c, _ = item
+            best = 0
+            for probe in (published_dir / f"{jid_c}.json", path_c):
+                try:
+                    st = probe.stat()
+                    if st.st_mtime_ns > best:
+                        best = st.st_mtime_ns
+                except OSError:
+                    continue
+            return best
+
+        candidates = sorted(candidates, key=_candidate_mtime_ns, reverse=True)[:60]
+
     for jid, path, binding_source in candidates:
         read = read_canonical_result(path, expected_job_id=jid)
         if not read.terminal_result_valid or not isinstance(read.payload, dict):
@@ -2607,6 +2622,12 @@ def resolve_go_context(
         cross_domain_handoffs = _handoff_mod.summarize_handoffs_for_domain(
             domain_upper,
             state_root=STATE_ROOT,
+            objective_hint=objective_hint,
+            max_outgoing=20,
+            max_incoming=20,
+            max_payload_bytes=120_000,
+            compact_closed=True,
+            max_dependencies=20,
         )
     except Exception:
         pass
@@ -2776,9 +2797,6 @@ def resolve_go_context(
     }
 
     actionable_blockers: list[dict[str, Any]] = []
-    for dep in (cross_domain_handoffs.get("unsatisfied_dependencies") or ()):
-        if isinstance(dep, Mapping) and isinstance(dep.get("actionable_blocker"), Mapping):
-            actionable_blockers.append(dict(dep["actionable_blocker"]))
     for draft in pending_drafts:
         actionable_blockers.append({
             "affected_component": f"draft:{draft['job_id']}",
@@ -2789,6 +2807,11 @@ def resolve_go_context(
             "required_evidence_to_close": ["published_marker_or_reconciled_terminal_result"],
             "production_touched": False,
         })
+    for dep in (cross_domain_handoffs.get("unsatisfied_dependencies") or ()):
+        if len(actionable_blockers) >= 25:
+            break
+        if isinstance(dep, Mapping) and isinstance(dep.get("actionable_blocker"), Mapping):
+            actionable_blockers.append(dict(dep["actionable_blocker"]))
 
     resolution_ms = round((time.monotonic() - t_start) * 1000.0, 2)
     resume_from_job_id = (

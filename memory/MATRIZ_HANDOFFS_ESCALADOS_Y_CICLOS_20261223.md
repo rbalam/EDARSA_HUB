@@ -25,24 +25,22 @@ Resultado si se aplican las recomendaciones: 2 resueltos (5, 8), 2 devueltos (1,
 - `reconcile_handoff_backlog_and_unblock_cycles` (simulación sobre copia) detecta **0 ciclos reales** y no toca los 8: el bloqueo es preventivo sobre una arista que todavía no existe.
 - Es un comportamiento **explícito y probado** (`test_cycle_prevention_blocks_reverse_edge_when_prior_handoff_is_escalated`), no un error de implementación: cambiarlo es decisión del propietario de WORKER_CONTROL_PLANE.
 
-## 3. Propuesta de corrección (para revisión del propietario de WORKER_CONTROL_PLANE; no implementada)
-Opción recomendada — **aristas de espera solo para dependencias reales**:
+## 3. Refinamiento M6 implementado (2026-12-29 R4 — `WORKER-MMB2-MMB5-R4-TRANSPORT-M6-M0-UNBLOCK-20261229`)
+Opción recomendada implementada en `tools/mirror_sync/worker_cross_domain_handoff.py` (`find_cycle_blocking_handoffs()`, `_handoffs_share_lineage()`, `_is_pure_readonly_incident_review()`, `_handoff_forms_cycle_edge()`) y delegada desde `backend/modules/worker_console/governance_review.py` (`blockers_for()`):
 1. Un handoff nuevo forma arista en el grafo de ciclos si comparte linaje con el existente: mismo `incident_id`, `dependency_id` declarado, o `source_job_id`/`resolution_job_id` encadenado.
-2. Para solicitudes `READ_ONLY` con `auto_dispatch=false` y sin capacidad de mutación (solo revisión), los escalados sin linaje común no forman arista.
-3. Se conservan sin cambios: `SELF_DELEGATION`, `CHAIN_REPEAT`, `SOURCE_REPEAT`, `TARGET_IN_CHAIN`, profundidad máxima, límite de tasa, restricción de `RESTRICTED_DOMAINS` y el bloqueo completo para `MUTATION`.
-4. Pruebas: mantener `test_cycle_prevention_blocks_reverse_edge_when_prior_handoff_is_escalated` para el caso con linaje o mutación, y añadir el caso de revisión sin linaje (permitido) y el caso de revisión con `incident_id` común (bloqueado).
-Alternativa mínima: excluir solo `ESCALATED_HUMAN_REQUIRED` del grafo para solicitudes de revisión; es más simple, pero no distingue dependencias reales.
-Riesgo: medio (control transversal). Requiere revisión de WORKER_CONTROL_PLANE y SEC_RBAC (dominio restringido) antes de cualquier cambio.
+2. Para solicitudes puras `READ_ONLY` con `auto_dispatch=false`, `incident_id` explícito y sin capacidad mutante (solo revisión), los escalados `ESCALATED_HUMAN_REQUIRED` sin linaje común no forman arista.
+3. Se conservan sin cambios: `SELF_DELEGATION`, `CHAIN_REPEAT`, `SOURCE_REPEAT`, `TARGET_IN_CHAIN`, profundidad máxima, límite de tasa, restricción de `RESTRICTED_DOMAINS`, bloqueo ante handoffs activos no escalados y bloqueo completo para `MUTATION`, `auto_dispatch=True`, ausencia de `incident_id` y linaje compartido.
+4. Resultado verificado sobre los 1,055 handoffs vivos: las **3 solicitudes M0** (`DBA_INFRA` + 2 `SEC_RBAC`) pasan a estado **`LISTA` (`blockers=0`)** sin tocar ninguno de los 8 expedientes escalados ni debilitar controles (`backend/tests/test_p0_mmb2_mmb5_r4_transport_m6_m0_regression.py`).
 
 ## 4. Formulario canónico en Worker Console
 - **Ya existe** (job `WORKER-CONSOLE-GOVERNANCE-REVIEW-R1-20261223`, integrado): pestaña **Revisiones**, botón **Presentar revisión** por solicitud preparada.
 - Autenticado (sesión), RBAC (`RBAC_ADMIN` obligatorio), trazable (ingress canónico `submit_objective` con la identidad humana, `request_key` idempotente), y muestra el aviso de bloqueos con los expedientes concretos.
-- Reutiliza las 2 solicitudes preparadas (`memory/F3_HANDOFF_REQUESTS_DBA_SECRBAC_20261223.json`); no crea expedientes nuevos.
+- Reutiliza las 3 solicitudes preparadas (`memory/F3_HANDOFF_REQUESTS_DBA_SECRBAC_20261223.json`); no crea expedientes nuevos.
 - El script de consola (`memory/PRESENTAR_SOLICITUDES_INC_P0_SHARED_SQL_RBAC_20261223.js`) queda **obsoleto** y no es procedimiento operativo.
 - Brecha pendiente: el formulario solo presenta solicitudes preparadas; un formulario de solicitudes libres requiere validar con el propietario los campos permitidos por `CROSS_DOMAIN_HANDOFF_REGISTER`.
 
 ## 5. R1 — canal autorizado
-Prioridad de seguridad. Canal: Worker Console → Revisiones → R1 (3 aprobaciones SUPERADMIN: SEC_RBAC, Tablajería, Cava Socios; ejecución por RBAC_ADMIN distinto). Además, la solicitud SEC_RBAC (prioridad 1 = R1) se presenta en cuanto el bloqueo se resuelva; R1 **no depende** de esa solicitud para aprobarse.
+Prioridad de seguridad. Canal: Worker Console → Revisiones → R1 (3 aprobaciones SUPERADMIN: SEC_RBAC, Tablajería, Cava Socios; ejecución por RBAC_ADMIN distinto). Además, la solicitud SEC_RBAC (prioridad 1 = R1) queda lista para presentarse en cuanto una persona la envíe; R1 **no depende** de esa solicitud para aprobarse.
 
 ## 6. Knowledge Loop
-Nueva lección: `LESSON-P0-HANDOFF-CYCLE-GUARD-DOMAIN-GRANULARITY-20261223` (`RESOLUCION_PENDIENTE`).
+Lecciones actualizadas: `LESSON-P0-HANDOFF-CYCLE-GUARD-DOMAIN-GRANULARITY-20261223` (`CERTIFIED_CODE_PENDING_QA_M0`) y `LESSON-P0-MCP-CONTROL-PLANE-TRANSPORT-BUDGET-AND-M6-CYCLE-GUARD-20261229` (`CERTIFIED_CODE_PENDING_QA_M0`).
