@@ -1,0 +1,41 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "include_handoff_triage": true,
+        "target_handoff_id": "HO-IAASSISTANT-WORKERCONTROLP-EE977A0EDAAE4876",
+        "target_paths": [
+          "backend/modules/ia_assistant/query_bridge.py",
+          "backend/modules/ia_assistant/routes.py"
+        ]
+      },
+      "type": "autonomous_engineering_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-ED25E9281763347962B38080",
+  "mode": "READ_ONLY",
+  "objective": "Verificar en Control Plane la activación del backend de aplicación Preview Jarvis M11 para el expediente existente. Sin escrituras ni reinicios.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
