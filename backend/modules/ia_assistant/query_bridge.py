@@ -538,6 +538,104 @@ async def execute_catalog_operation(
     }
 
 
+
+def _monthly_sales_intent(message):
+    import calendar
+    import datetime
+
+    text = " ".join(message.casefold().split()).strip("¿? .")
+    if not re.search(r"\bventas\b", text):
+        return None
+    months = "enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre".split()
+    period = re.search(r"\b(" + "|".join(months) + r") (?:de |del )?([0-9]{4})\b", text)
+    if not period:
+        return None
+    month, year = months.index(period[1]) + 1, int(period[2])
+    if not year:
+        return None
+    last = calendar.monthrange(year, month)[1]
+    span = re.search(r"\b(?:del? |desde el )?(\d{1,2}) al (\d{1,2}) de $", text[:period.start()])
+    if span and (int(span[1]), int(span[2])) != (1, last):
+        return None
+    prefix = text[:span.start() if span else period.start()].strip()
+    suffix = text[period.end():].split(". ", 1)[0]
+    if not re.match(r"^(?:(?:consulta en edarsahub|dame|consulta|muéstrame|cuáles fueron) )?(?:las )?ventas\b", prefix):
+        return None
+    name = re.sub(r"^.*?\bventas\b(?: reales)?(?: sin propina)?", "", prefix).strip()
+    name = re.sub(r"(?:^| )(?:del mes de|de|del)$", "", name).strip()
+    suffix = re.sub(r" en mxn$", "", suffix).strip()
+    if name and suffix:
+        return None
+    unit = re.sub(r"^(?:de |en )?(?:la )?(?:sucursal de |unidad de negocio )?", "", name or suffix)
+    if not unit or not re.fullmatch(r"[\w° .&'-]{1,100}", unit):
+        return None
+    return unit, datetime.date(year, month, 1), datetime.date(year, month, last)
+
+
+async def monthly_sales_answer(request, catalog, message):
+    """Read only the authenticated Comercial dashboard. Never invoke inference."""
+    import math
+    from starlette.concurrency import run_in_threadpool
+    from fastapi import HTTPException
+
+    intent = _monthly_sales_intent(message)
+    if intent is None:
+        return None
+    unit, start, end = intent
+
+    async def read(path, **params):
+        matches = [op for op in catalog if op.get("path") == path]
+        if len(matches) != 1:
+            raise HTTPException(503, "No se pudo identificar la consulta autorizada de Comercial.")
+        op = matches[0]["operation_id"]
+        result = await execute_catalog_operation(
+            request.app, catalog, {"operation_id": op, **params},
+            authorization=request.headers.get("authorization"),
+            cookie=request.headers.get("cookie"),
+        )
+        if result.get("status_code") in (401, 403):
+            raise HTTPException(403, "No se autorizó la consulta de Comercial.")
+        if result.get("ok") is not True:
+            raise HTTPException(503, "No fue posible consultar Comercial.")
+        return result.get("data"), op
+
+    units, _ = await read("/api/unidades-negocio")
+    if not isinstance(units, list) or len(units) >= MAX_LIST_ITEMS:
+        raise HTTPException(503, "Catálogo de unidades incompleto.")
+    matches = [u for u in units if isinstance(u, dict) and unit in {
+        " ".join(str(u.get(key) or "").casefold().split()) for key in ("nombre", "codigo")
+    }]
+    if len(matches) != 1:
+        raise HTTPException(422, "Especifica el código de una unidad autorizada y única.")
+    row = matches[0]
+    sid = row.get("server_id")
+    branch = str(row.get("sucursal_origen_id") or "DEFAULT")
+    if not sid or not row.get("id") or row.get("config_origin") != "EDARSAHUB_SQL":
+        raise HTTPException(503, "La unidad no tiene vínculo verificado.")
+    from modules.comercial.service import _resolver_unidad_pks_dashboard
+    keys = await run_in_threadpool(_resolver_unidad_pks_dashboard, sid, branch)
+    if len(keys) != 1 or str(keys[0]).casefold() != str(row["id"]).casefold():
+        raise HTTPException(409, "No se pudo aislar la unidad en Comercial.")
+    report, source = await read(
+        "/api/comercial/dashboard/{server_id}", path_params={"server_id": sid},
+        query_params={"sucursal": branch, "periodo": "mes", "meses": start.strftime("%m"),
+                      "anios": str(start.year), "tipo_comparacion": "mes_completo"},
+    )
+    if (not isinstance(report, dict) or report.get("source_status") != "SUCCESS"
+            or report.get("source_type") != "KPIsCanonicosService"
+            or report.get("fecha_inicio") != start.isoformat()
+            or report.get("fecha_fin") != end.isoformat()):
+        raise HTTPException(503, "Comercial no confirmó el periodo y la fuente solicitados.")
+    amount = (report.get("kpis") or {}).get("ventas_periodo")
+    if type(amount) not in (float, int) or not math.isfinite(amount) or amount == 0:
+        raise HTTPException(503, "No hay un importe verificable para el periodo.")
+    answer = (f"{row['nombre']} · {start:%d/%m/%Y} al {end:%d/%m/%Y}. "
+              f"Ventas del periodo: ${amount:,.2f} MXN. "
+              "Fuente: Tablero Comercial de EDARSAHUB, KPI ventas_periodo. "
+              "El tablero no desglosa las propinas en este indicador.")
+    return answer, source
+
+
 async def execute_planned_queries(
     app: Any,
     catalog: Iterable[Mapping[str, Any]],

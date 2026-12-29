@@ -317,6 +317,20 @@ async def chat(
             raise service.SessionNotFoundError("Sesión no encontrada")
 
         catalog = query_bridge.build_readonly_catalog(http_request.app)
+        local = await query_bridge.monthly_sales_answer(http_request, catalog, message)
+        if local is not None:
+            answer, source = local
+            if not repository.save_exchange(
+                sesion_id=session_id, usuario_email=_current_email(current_user),
+                user_text=message, assistant_text=answer,
+            ):
+                raise service.SessionNotFoundError("Sesión no encontrada")
+            return {
+                "success": True, "sesion_id": session_id, "respuesta": answer,
+                "modelo": "KPIsCanonicosService", "data_sources": [source],
+                "datasets": [], "acciones_ui": [], "source_policy": "EDARSAHUB_ONLY",
+                "contexto_vista_aceptado": bool(view_context),
+            }
         prompt_catalog = query_bridge.catalog_for_prompt(
             catalog,
             message,
