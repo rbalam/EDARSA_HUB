@@ -4,7 +4,7 @@
   "branch": "Edarsahub_Desarrollo",
   "convergence_status": "SYNC",
   "development_sha": "4eac15a0d481628154307b6d8d0343defb50435c",
-  "generated_at_utc": "2026-12-29T04:52:17Z",
+  "generated_at_utc": "2026-12-29T04:53:59Z",
   "history": {
     "done_total_local": 4752,
     "pending_total_local": 0,
@@ -16,109 +16,109 @@
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 2739,
+      "age_seconds": 2841,
       "job_id": "M0-SCHEDULER-COMERCIAL-RECOVERY-R8-CLOSURE-20261229",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1611,
+      "age_seconds": 1713,
       "job_id": "SEM-IA_ASSISTANT-REPOSITORY_CONTRACT_AUDIT_BOUNDE-0AF0ECAAAF13DCAC7377",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2798,
+      "age_seconds": 2900,
       "job_id": "SEM-IA_ASSISTANT-REPOSITORY_CONTRACT_AUDIT_BOUNDE-1D9D6CE0712C86D1DD79",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1977,
+      "age_seconds": 2079,
       "job_id": "SEM-IA_ASSISTANT-REPOSITORY_CONTRACT_AUDIT_BOUNDE-3610C02BBAEE9059BE00",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2971,
+      "age_seconds": 3073,
       "job_id": "SEM-IA_ASSISTANT-REPOSITORY_CONTRACT_AUDIT_BOUNDE-5A97C1561CB61E958847",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1293,
+      "age_seconds": 1395,
       "job_id": "SEM-IA_ASSISTANT-REPOSITORY_CONTRACT_AUDIT_BOUNDE-812515CF7CC32FF6F344",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2523,
+      "age_seconds": 2625,
       "job_id": "SEM-IA_ASSISTANT-REPOSITORY_CONTRACT_AUDIT_BOUNDE-ABABB5C4CCA569E73CC3",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 297,
+      "age_seconds": 399,
       "job_id": "SEM-IA_ASSISTANT-REPOSITORY_CONTRACT_AUDIT_BOUNDE-B7F7EA73110F09137DFD",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2919,
+      "age_seconds": 3022,
       "job_id": "SEM-IA_ASSISTANT-REPOSITORY_CONTRACT_AUDIT_BOUNDE-D494985A6CA73002F1D9",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 73,
+      "age_seconds": 175,
       "job_id": "SEM-REQUEST-55F5AAF7C5155B28F895D5B6",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1271,
+      "age_seconds": 1373,
       "job_id": "SEM-REQUEST-8965416197F91EA0B719B836",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 870,
+      "age_seconds": 972,
       "job_id": "SEM-REQUEST-933B4DE21085229194BA6AE7",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1634,
+      "age_seconds": 1737,
       "job_id": "SEM-REQUEST-A03B266E4370456BD2F20F19",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1242,
+      "age_seconds": 1345,
       "job_id": "SEM-REQUEST-BF8DAABE490A954068CD785B",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 692,
+      "age_seconds": 794,
       "job_id": "SEM-REQUEST-CE6B2F900C9F43533E827426",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 277,
+      "age_seconds": 380,
       "job_id": "SEM-REQUEST-F7338B28A465987DA746F102",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2029,
+      "age_seconds": 2131,
       "job_id": "SEM-WORKER_RUNTIME_CONVERGENCE-REPOSITORY_CONTRACT_AUDIT_BOUNDE-7623031CBAA1B86BEE8A",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1298,
+      "age_seconds": 1400,
       "job_id": "WORKER-MMB2-MMB5-R4-TRANSPORT-M6-M0-UNBLOCK-20261229",
       "reason": null,
       "state": "RESULT_READY"
@@ -138,12 +138,12 @@
   "runtime": {
     "current_job_id": null,
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-29T04:52:05Z",
-    "last_receive_utc": "2026-12-29T04:52:00Z",
+    "last_cycle_utc": "2026-12-29T04:53:47Z",
+    "last_receive_utc": "2026-12-29T04:53:42Z",
     "last_terminal_utc": "2026-12-29T04:51:03Z",
     "pid": "66434",
     "runtime_fingerprint": {
-      "active_mcp_backend_tree_sha": "9c1e76fe48feea296dfb6164601cfde849cfa0a417952229c27f04d04fc351b8",
+      "active_mcp_backend_tree_sha": "de8dc8d7f120247c0e8efe93dd33b39b0d8ab5a8d082b5dff53b42150bce0819",
       "active_worker_code_tree_sha": "8d12a43a89ec9a3c3474955f238275da6d145a5f",
       "actual_generation": "20261117-universal-job-worker-lifecycle-v4",
       "branch": "Edarsahub_Desarrollo",
@@ -151,18 +151,32 @@
       "expected_generation": "20261117-universal-job-worker-lifecycle-v4",
       "generation_aligned": true,
       "mcp_backend_process_identity": {
-        "backend": null,
-        "mcp": null,
+        "backend": {
+          "alive": true,
+          "attested_starttime_ticks": 68488527,
+          "cmdline_match": true,
+          "cwd_canonical": true,
+          "live_starttime_ticks": 68488527,
+          "pid": 68442
+        },
+        "mcp": {
+          "alive": true,
+          "attested_starttime_ticks": 68490409,
+          "cmdline_match": true,
+          "cwd_canonical": true,
+          "live_starttime_ticks": 68490409,
+          "pid": 69450
+        },
         "production_touched": false,
-        "reason": "RUNTIME_ATTESTATION_TREE_MISMATCH",
+        "reason": null,
         "schema": "edarsahub.mcp-backend-process-verification.v1",
-        "status": "STALE_BACKEND_MCP_RUNTIME",
+        "status": "VERIFIED_LIVE_PROCESS_IDENTITY",
         "unauthorized_local_dependencies": [],
-        "verified": false,
+        "verified": true,
         "workspace_clean_for_identity_paths": true
       },
-      "mcp_backend_runtime_verified": false,
-      "mcp_backend_tree_aligned": false,
+      "mcp_backend_runtime_verified": true,
+      "mcp_backend_tree_aligned": true,
       "mcp_backend_tree_sha": "de8dc8d7f120247c0e8efe93dd33b39b0d8ab5a8d082b5dff53b42150bce0819",
       "production_touched": false,
       "required_capabilities": [
