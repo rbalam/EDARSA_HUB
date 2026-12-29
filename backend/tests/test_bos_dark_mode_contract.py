@@ -7,7 +7,10 @@ def test_bos_theme_contract():
     app = (SRC / "App.js").read_text(encoding="utf8")
     layout = (SRC / "pages/Layout.js").read_text(encoding="utf8")
     assert app.count("<ThemeProvider ") == 1
-    assert 'storageKey="edarsahub.bos.theme"' in app and 'defaultTheme="original"' in app
+    assert 'storageKey="edarsahub.bos.theme"' in app and 'defaultTheme={initialBosTheme()}' in app
+    assert "return 'original';" in app
+    assert "sessionStorage.setItem('edarsahub.bos.theme'" in layout
+    assert "sessionStorage.getItem('edarsahub.bos.theme')" in app
     assert 'aria-label="Apariencia"' in layout and "setTheme(event.target.value)" in layout
     for value in ("original", "system", "light", "dark"):
         assert f'<option value="{value}">' in layout

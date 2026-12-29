@@ -1120,7 +1120,12 @@ const Layout = () => {
             <label className="relative mb-1 flex min-h-11 items-center gap-2 rounded-xl px-2 text-zinc-200 hover:bg-white/10 focus-within:ring-2 focus-within:ring-sky-300" title="Apariencia">
               <ThemeIcon aria-hidden="true" className="h-5 w-5 shrink-0" />
               {!sidebarCollapsed && <span>Apariencia</span>}
-              <select aria-label="Apariencia" value={theme || 'original'} onChange={event => setTheme(event.target.value)}
+              <select aria-label="Apariencia" value={theme || 'original'} onChange={event => {
+                  try {
+                    window.sessionStorage.setItem('edarsahub.bos.theme', event.target.value);
+                  } catch { /* Storage may be disabled. */ }
+                  setTheme(event.target.value);
+                }}
                 className={sidebarCollapsed ? 'absolute inset-0 w-full cursor-pointer opacity-0' : 'ml-auto min-h-11 cursor-pointer bg-transparent text-sm text-white'}
                 style={{colorScheme: 'dark'}}>
                 <option value="original">BOS original</option>

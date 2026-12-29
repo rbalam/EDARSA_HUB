@@ -250,9 +250,22 @@ function App() {
   );
 }
 
+function initialBosTheme() {
+  const valid = ['original', 'light', 'dark', 'system'];
+  try {
+    const saved = window.localStorage.getItem('edarsahub.bos.theme');
+    if (valid.includes(saved)) return saved;
+  } catch {}
+  try {
+    const saved = window.sessionStorage.getItem('edarsahub.bos.theme');
+    if (valid.includes(saved)) return saved;
+  } catch {}
+  return 'original';
+}
+
 export default function BosApp() {
   return (
-    <ThemeProvider attribute="data-bos-theme" themes={['original', 'light', 'dark']} enableColorScheme={false} storageKey="edarsahub.bos.theme" defaultTheme="original" enableSystem disableTransitionOnChange>
+    <ThemeProvider attribute="data-bos-theme" themes={['original', 'light', 'dark']} enableColorScheme={false} storageKey="edarsahub.bos.theme" defaultTheme={initialBosTheme()} enableSystem disableTransitionOnChange>
       <App />
     </ThemeProvider>
   );
