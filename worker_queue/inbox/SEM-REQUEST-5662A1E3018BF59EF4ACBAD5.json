@@ -1,0 +1,57 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 45,
+        "paths": [
+          "backend/modules/comercial_v2/pos_sales_source.py",
+          "backend/modules/comercial_v2/mpro_closed_api.py",
+          "backend/modules/comercial_v2/sync_comercial_edarsahub.py",
+          "backend/core/scheduler/jobs/sync_comercial_abiertas_v2_job.py",
+          "backend/core/scheduler/jobs/sync_comercial_v2_job.py",
+          "backend/core/unidades_service.py",
+          "backend/core/empresa_resolver.py"
+        ],
+        "search_terms": [
+          "get_empresa_connections",
+          "get_connection_for_role",
+          "sucursal_origen_id",
+          "CodigoSucursalSistema",
+          "NumeroSucursalSistema",
+          "MPRO_API_LOCAL_CONFIG_LEGACY",
+          "resolve_pos_sales_source",
+          "resolve_mpro_closed_api",
+          "_get_api_local_config",
+          "_run_header_sync_isolated"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-5662A1E3018BF59EF4ACBAD5",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-CONEXIONESCOMU-SCHEDULER-F0552ACE7F8D4FE5 CONEXIONES_COMUNICACIONES->SCHEDULER] P0 integración comercial universal DOGHAUS 8017 en Desarrollo. Identificar en sync_comercial_v2_job la selección que excluye API_LOCAL de SoftRestaurant y las garantías de idempotencia y aislamiento por unidad. Reutilizar reloj y ciclo existentes R6. Ninguna tarea adicional de sincronización. Reutilizar evidencias vigentes, solo lectura, sin conexiones LIVE, cambios de datos, 8018 ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SCHEDULER",
+    "conflict_domains": [
+      "SCHEDULER"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
