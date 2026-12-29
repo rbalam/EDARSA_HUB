@@ -4,11 +4,11 @@
   "branch": "Edarsahub_Desarrollo",
   "convergence_status": "SYNC",
   "development_sha": "54bdfd3fbb4123758bb1eae68e677f0d155c8b47",
-  "generated_at_utc": "2026-12-29T07:03:35Z",
+  "generated_at_utc": "2026-12-29T07:05:26Z",
   "history": {
     "done_total_local": 4773,
     "pending_total_local": 0,
-    "processing_total_local": 0,
+    "processing_total_local": 1,
     "rejected_total_local": 1642,
     "results_total_local": 3458
   },
@@ -16,88 +16,94 @@
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 365,
+      "age_seconds": 476,
       "job_id": "SEM-FINANZAS-REPOSITORY_CONTRACT_AUDIT_BOUNDE-419136C2F112B05DC1DC",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2103,
+      "age_seconds": 2214,
       "job_id": "SEM-REQUEST-25121786B55D272A224E197A",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 327,
+      "age_seconds": 438,
       "job_id": "SEM-REQUEST-6EDDA2E4F1B78A1F59D4AEED",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1664,
+      "age_seconds": 1776,
       "job_id": "SEM-REQUEST-73E1AF259E4E38A90B0D44E8",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 318,
+      "age_seconds": 429,
       "job_id": "SEM-REQUEST-78389AAE885E8652664B21E5",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2529,
+      "age_seconds": 2640,
       "job_id": "SEM-REQUEST-8EA04FADFCFDCEC4FFA048EB",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2454,
+      "age_seconds": 2566,
       "job_id": "SEM-REQUEST-BFE13830C55D4E2A14F34DE0",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 502,
+      "age_seconds": 613,
       "job_id": "SEM-REQUEST-E846EF6984CABAF876E8A097",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2602,
+      "age_seconds": 2714,
       "job_id": "WORKER-COMERCIAL-POS-MULTISISTEMA-API-LOCAL-R1-20261229",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2470,
+      "age_seconds": 2581,
       "job_id": "WORKER-COMERCIAL-POS-MULTISISTEMA-API-LOCAL-R2-20261229",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2313,
+      "age_seconds": 2425,
       "job_id": "WORKER-COMERCIAL-POS-MULTISISTEMA-REVERT-R3-20261229",
       "reason": null,
       "state": "RESULT_READY"
+    },
+    {
+      "age_seconds": 25,
+      "job_id": "WORKER-COMERCIAL-POS-MULTISISTEMA-API-LOCAL-ACTIVAR-R5-20261229",
+      "reason": null,
+      "state": "RUNNING"
     }
   ],
   "local_development_sha": "54bdfd3fbb4123758bb1eae68e677f0d155c8b47",
   "oldest_pending_age_seconds": 0,
   "production_touched": false,
   "queue_blocked": 0,
-  "queue_depth": 0,
+  "queue_depth": 1,
   "queue_done_local_recent": 0,
   "queue_pending": 0,
   "queue_rejected_recent": 0,
   "queue_result_ready_recent": 11,
-  "queue_running": 0,
+  "queue_running": 1,
   "remote_development_sha": "54bdfd3fbb4123758bb1eae68e677f0d155c8b47",
   "runtime": {
-    "current_job_id": null,
+    "current_job_id": "WORKER-COMERCIAL-POS-MULTISISTEMA-API-LOCAL-ACTIVAR-R5-20261229",
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-29T07:02:51Z",
-    "last_receive_utc": "2026-12-29T07:03:31Z",
+    "last_cycle_utc": "2026-12-29T07:05:13Z",
+    "last_receive_utc": "2026-12-29T07:05:08Z",
     "last_terminal_utc": "2026-12-29T06:58:16Z",
     "pid": "89",
     "runtime_fingerprint": {
