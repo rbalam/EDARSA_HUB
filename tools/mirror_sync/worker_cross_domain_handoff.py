@@ -5160,7 +5160,77 @@ def verify_domain_acceptance_criteria_from_evidence(
         )
         return ok, f"job_id={job_id},expected_source={expected_source}"
 
+    from functools import lru_cache
+
+    @lru_cache(maxsize=1)
+    def _check_jarvis_alignment_integrity() -> tuple[bool, str]:
+        # A generic READ_ONLY audit or historical healthy sample is not closure proof.
+        if (handoff.get("source_domain") != "ARQ_COMMITS"
+                or handoff.get("target_domain") != "JARVIS"
+                or handoff.get("handoff_mode") != "READ_ONLY"
+                or handoff.get("production_allowed") is not False
+                or handoff.get("production_touched") is not False
+                or handoff.get("grants_target_permissions") is not False):
+            return False, "JARVIS_SCOPE_UNVERIFIED"
+        required = {
+            "existing_scheduler_reused", "alignment_sla_defined",
+            "event_and_30min_checks_planned", "critical_integrity_fail_closed",
+            "production_touched_false",
+        }
+        if set(criteria) != required or len(criteria) != len(required):
+            return False, "JARVIS_CRITERIA_UNVERIFIED"
+        key = _jarvis_monitor_key(handoff, state_root=state_root)
+        if not key:
+            return False, "JARVIS_ASSIGNMENT_UNBOUND"
+        test_path = "backend/tests/test_p0_jarvis_worker_autonomous_continuity.py"
+        if (not has_commit_sha or not att_valid or cert_upper != "CERTIFIED"
+                or status_upper != "INTEGRATED"
+                or certified_evidence.get("production_touched") is not False
+                or not isinstance(inner_job, Mapping)
+                or inner_job.get("job_id") != job_id
+                or inner_job.get("production_allowed") is not False
+                or _extract_result_bounded_context(res_doc, job_id, state_root) != "JARVIS"
+                or res_doc.get("production_touched") is not False
+                or res_doc.get("blockers")):
+            return False, "JARVIS_SHA_BOUND_CERTIFICATION_REQUIRED"
+        specs = inner_job.get("checks")
+        checks = res_doc.get("checks")
+        if (not isinstance(specs, list) or not any(
+                isinstance(c, Mapping) and c.get("type") == "pytest"
+                and isinstance(c.get("paths"), list) and test_path in c["paths"] for c in specs)
+                or not isinstance(checks, list) or not checks
+                or any(not isinstance(c, Mapping) or c.get("status") != "PASS" for c in checks)
+                or not {"pytest", "py_compile", "git_diff_check"}.issubset(
+                    {c.get("type") for c in checks})):
+            return False, "JARVIS_EXACT_TEST_EVIDENCE_REQUIRED"
+        # Verify the attested behavior is still current; do not fall back to disk if git fails.
+        import subprocess
+        proof_paths = (
+            test_path, "tools/mirror_sync/worker_cross_domain_handoff.py",
+            "tools/mirror_sync/worker_autonomous_continuity.py",
+            "backend/core/scheduler/config.py", "backend/core/scheduler/scheduler_manager.py",
+        )
+        try:
+            for revisions in ((commit_sha, "HEAD"), ("HEAD",)):
+                result = subprocess.run(
+                    ["git", "-C", str(repo_root), "diff", "--quiet", *revisions, "--", *proof_paths],
+                    check=False, capture_output=True, timeout=15,
+                )
+                if result.returncode != 0:
+                    return False, "JARVIS_ATTESTED_CODE_DRIFT"
+            now_dt = datetime.now(timezone.utc)
+            view = _jarvis_monitor_view(key, state_root, now_dt)
+            if not _jarvis_alignment_windows_verified(view, now_dt):
+                return False, "JARVIS_SUSTAINED_WATCHDOG_EVIDENCE_REQUIRED"
+        except (OSError, ValueError, TypeError, subprocess.TimeoutExpired):
+            return False, "JARVIS_EVIDENCE_UNAVAILABLE"
+        return True, "exact_SHA_bound_suite_and_24h_72h_native_watchdog_coverage_verified"
+
     known_verifiers = {
+        "existing_scheduler_reused": _check_jarvis_alignment_integrity,
+        "alignment_sla_defined": _check_jarvis_alignment_integrity,
+        "event_and_30min_checks_planned": _check_jarvis_alignment_integrity,
+        "critical_integrity_fail_closed": _check_jarvis_alignment_integrity,
         "existing_draft_reconciled": _check_existing_draft_reconciled,
         "no_duplicate_job": _check_no_duplicate_job,
         "reuse_PREP-UX-C996BEBEE01B": _check_reuse_prep_m5,
@@ -7741,6 +7811,38 @@ def _jarvis_monitor_key(record: Mapping[str, Any], *, state_root: Path | None = 
     binding = [record["handoff_id"], record["dependency_id"], record["payload_fingerprint"], target,
                job, evidence_ref, assignments[0]["at_utc"], criteria, sem["unmet_criteria"]]
     return hashlib.sha256(json.dumps(binding, sort_keys=True).encode("utf-8")).hexdigest()
+
+
+def _jarvis_alignment_windows_verified(view: Mapping[str, Any], now_dt: datetime) -> bool:
+    """Require both native observation windows; successful sparse samples are insufficient."""
+    if view.get("status") != "OBSERVED" or view.get("certified") is not False:
+        return False
+    for field in ("last_watchdog", "last_control_plane"):
+        sample = view.get(field)
+        if not isinstance(sample, Mapping) or sample.get("healthy") is not True:
+            return False
+        try:
+            at = datetime.fromisoformat(str(sample["at_utc"]).replace("Z", "+00:00"))
+            if not 0 <= (now_dt - at).total_seconds() <= 1800:
+                return False
+        except (KeyError, ValueError, TypeError):
+            return False
+    windows = view.get("watchdog_windows")
+    if not isinstance(windows, Mapping):
+        return False
+    for hours in (24, 72):
+        window = windows.get(f"{hours}h")
+        if not isinstance(window, Mapping):
+            return False
+        expected = hours * 2
+        covered, total, healthy = (window.get(k) for k in ("covered_slots", "cycles", "healthy_cycles"))
+        if (window.get("expected_cycles") != expected
+                or any(type(n) is not int for n in (covered, total, healthy))
+                or not 0 <= covered <= min(total, expected)
+                or covered * 10 < expected * 9
+                or total != healthy):
+            return False
+    return True
 
 
 def _jarvis_monitor_view(key: str, state_root: Path, now_dt: datetime) -> dict[str, Any]:

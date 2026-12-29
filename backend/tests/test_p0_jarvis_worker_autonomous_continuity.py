@@ -1047,3 +1047,43 @@ def test_jarvis_watchdog_keeps_utc_slots_across_backend_restarts(monkeypatch):
     assert register(1800).get_next_fire_time(due, due) == at + timedelta(hours=1)
     assert register(900).get_next_fire_time(None, at + timedelta(minutes=4)) == at + timedelta(minutes=15)
     assert register(1800, enabled=False) is None
+
+
+def test_jarvis_alignment_verifier_rejects_sparse_stale_and_unhealthy_watchdog():
+    now = datetime.now(timezone.utc)
+    stamp = now.isoformat()
+    sample = {"at_utc": stamp, "healthy": True, "cycle": 1}
+    view = {"status": "OBSERVED", "certified": False, "last_watchdog": sample,
+            "last_control_plane": sample, "watchdog_windows": {
+                "24h": {"expected_cycles": 48, "covered_slots": 48, "cycles": 48, "healthy_cycles": 48},
+                "72h": {"expected_cycles": 144, "covered_slots": 144, "cycles": 144, "healthy_cycles": 144},
+            }}
+    assert wch._jarvis_alignment_windows_verified(view, now)
+    for field in ("24h", "72h"):
+        for bad in ({"covered_slots": 1}, {"healthy_cycles": 0}, {"covered_slots": True},
+                    {"expected_cycles": 1}, {"cycles": 0}):
+            windows = dict(view["watchdog_windows"])
+            windows[field] = {**windows[field], **bad}
+            assert not wch._jarvis_alignment_windows_verified({**view, "watchdog_windows": windows}, now)
+    for field in ("last_watchdog", "last_control_plane"):
+        assert not wch._jarvis_alignment_windows_verified(
+            {**view, field: {**sample, "at_utc": (now - timedelta(minutes=31)).isoformat()}}, now)
+    assert not wch._jarvis_alignment_windows_verified({**view, "status": "STALE"}, now)
+    assert not wch._jarvis_alignment_windows_verified({**view, "certified": True}, now)
+
+
+def test_jarvis_watchdog_coverage_counts_unique_slots(tmp_path):
+    now = datetime.now(timezone.utc).replace(minute=30, second=20, microsecond=0)
+    key = "b" * 64
+    points = [{"at_utc": (now - timedelta(seconds=delta)).isoformat(), "healthy": True,
+               "cycle": i, "trigger_source": "scheduler_jarvis_worker_continuity_watchdog"}
+              for i, delta in enumerate((15, 10, 5), 1)]
+    state = {"schema": wac.CONTINUITY_STATE_SCHEMA, "cycle_count": 3, "production_touched": False,
+             "assignment_observations": {key: {"watchdog": points}}}
+    wac._atomic_write_json(wac.continuity_state_path(tmp_path), state)
+    view = wac.read_assignment_observations(key, state_root=tmp_path, now_dt=now)
+    assert view["watchdog_windows"]["24h"]["cycles"] == 3
+    assert view["watchdog_windows"]["24h"]["covered_slots"] == 1
+    assert view["watchdog_windows"]["24h"]["coverage_pct"] == 2.08
+    assert view["watchdog_windows"]["72h"]["covered_slots"] == 1
+    assert not wch._jarvis_alignment_windows_verified(view, now)

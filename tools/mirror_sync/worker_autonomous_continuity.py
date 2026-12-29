@@ -774,6 +774,13 @@ def read_assignment_observations(key: str, *, state_root: Path, now_dt: datetime
         stats = _compute_window_telemetry(samples, window_hours=hours, now_dt=now_dt)
         windows[f"{hours}h"] = {k: stats[k] for k in (
             "cycles", "healthy_cycles", "span_hours", "max_gap_seconds", "sla_pct")}
+        # Coverage is based on distinct 30-minute UTC slots, not on successful samples.
+        expected = hours * 2
+        current_slot = int(now_dt.timestamp()) // 1800
+        slots = {int(_parse_utc(point["at_utc"]).timestamp()) // 1800 for point in samples}
+        covered = len({slot for slot in slots if current_slot - expected < slot <= current_slot})
+        windows[f"{hours}h"].update(expected_cycles=expected, covered_slots=covered,
+                                    coverage_pct=round(100.0 * covered / expected, 2))
     return {
         "status": "NO_WATCHDOG_SAMPLE" if not last else (
             "STALE" if age > 30 * 60 else ("OBSERVED" if last["healthy"] else "UNHEALTHY")),
