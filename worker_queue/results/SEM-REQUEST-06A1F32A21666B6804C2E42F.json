@@ -1,0 +1,281 @@
+{
+  "base_sha": "4eac15a0d481628154307b6d8d0343defb50435c",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-29T05:00:43Z",
+  "execution_base_sha": "4eac15a0d481628154307b6d8d0343defb50435c",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-06A1F32A21666B6804C2E42F",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-29T05:24:25Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "backend.core.scheduler",
+            "connections": [],
+            "file_sha256": "1236bb24e99733c0534bf6f6f1aec8370c60e9a3194318c60d4be5d16395f00f",
+            "helpers": [],
+            "imports": [
+              "asyncio",
+              "core.scheduler.jobs.inteligencia_comercial_enrich",
+              "core.scheduler.locks",
+              "core.unidades_service",
+              "core.utils.operational_window",
+              "datetime",
+              "json",
+              "logging",
+              "modules.comercial_v2.schemas",
+              "modules.comercial_v2.sync_comercial_edarsahub",
+              "os",
+              "pathlib",
+              "scripts.backfill_detalle_producto_pendientes",
+              "subprocess",
+              "sys",
+              "types",
+              "typing",
+              "uuid"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "softrestaurant",
+              "sync_comercial",
+              "unidad_negocio_id"
+            ],
+            "path": "backend/core/scheduler/jobs/sync_comercial_v2_job.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "1236bb24e99733c0534bf6f6f1aec8370c60e9a3194318c60d4be5d16395f00f",
+            "size_bytes": 30132,
+            "symbols": [
+              "_get_unidades_from_edarsahub",
+              "_resolve_estatus_general",
+              "_run_header_sync_isolated",
+              "_run_manual_locked",
+              "_sync_detalle_post_header",
+              "_sync_pagos_post_header",
+              "_unit_selected",
+              "execute_sync_comercial_v2",
+              "run_sync_comercial_v2_manual"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "561b98cf0c48fd6f5fbfcd1aa9830ebeec392ad955e96b93643c2c16bbc38a55",
+            "helpers": [],
+            "imports": [
+              "datetime",
+              "importlib.util",
+              "pathlib",
+              "pytest"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "stale"
+            ],
+            "path": "backend/tests/test_commercial_clock_recovery.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "561b98cf0c48fd6f5fbfcd1aa9830ebeec392ad955e96b93643c2c16bbc38a55",
+            "size_bytes": 2547,
+            "symbols": [
+              "run_record",
+              "test_any_running_owner_blocks_recovery",
+              "test_clock_skew_blocks_recovery",
+              "test_no_dispatch_is_not_healthy",
+              "test_normal_dispatch_preserved",
+              "test_recent_cycle_skips_backup",
+              "test_recent_queued_blocks_but_stale_ghost_queued_recovers",
+              "test_recovery_never_reads_untrusted_workflow_identity",
+              "test_stale_cycle_recovers",
+              "test_startup_failure_recovers_without_waiting_for_staleness"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "aed8c356b2a4fb86e327de28404c8d0c3af1898377bb68ec3e8488c49d2edd73",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "json",
+              "modules.inteligencia_comercial.conciliacion_jarvis",
+              "pathlib",
+              "sys",
+              "tools.mirror_sync"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "stale",
+              "sync_comercial",
+              "unidad_negocio_id"
+            ],
+            "path": "backend/tests/test_m0_scheduler_comercial_recovery_r5_surveillance.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "aed8c356b2a4fb86e327de28404c8d0c3af1898377bb68ec3e8488c49d2edd73",
+            "size_bytes": 11592,
+            "symbols": [
+              "_healthy_inputs",
+              "test_continuity_persists_surveillance_and_knowledge_loop_lesson_has_certified_sha",
+              "test_jarvis_surveillance_detects_all_seven_anomaly_classes",
+              "test_jarvis_surveillance_healthy_baseline",
+              "test_mb14_domain_verifier_validates_scheduler_handoff_criteria_fail_closed",
+              "test_observar_salud_scheduler_comercial_calls_four_readonly_queries"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "85e5c2a1d3cc50f55bfd834d0976144e5526a1afb72ca4cee9fa072c028693e4",
+            "helpers": [],
+            "imports": [
+              "core.scheduler.jobs.sync_comercial_v2_job",
+              "datetime",
+              "decimal",
+              "pytest",
+              "sys",
+              "types",
+              "unittest.mock"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "softrestaurant",
+              "sync_comercial",
+              "unidad_negocio_id"
+            ],
+            "path": "backend/tests/test_sync_comercial_v2_detail_runtime_no_dml.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "85e5c2a1d3cc50f55bfd834d0976144e5526a1afb72ca4cee9fa072c028693e4",
+            "size_bytes": 16356,
+            "symbols": [
+              "FakeSistemaOrigen",
+              "FakeSyncResult",
+              "FakeUnidadNegocioConfig",
+              "__init__",
+              "_as_date",
+              "_d",
+              "_daterange",
+              "_fake_units",
+              "_load_runtime_rows",
+              "_runtime_for",
+              "_runtime_metrics",
+              "fail_detail",
+              "fake_detail_module",
+              "fake_schema_module",
+              "fake_sync_module",
+              "get_pos_config_for_unidad",
+              "get_unidades_negocio_pos",
+              "sync_detalle_producto_canonico_dia",
+              "test_detail_failure_does_not_invalidate_successful_header",
+              "test_failed_header_does_not_run_detail",
+              "test_header_success_runs_detail_with_commit_false"
+            ],
+            "tables_referenced": [
+              "Comercial_Inteligencia_VentasDetalleProducto"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "4249bd62a27be7646f1f396296c6a347de795e4ec7b73245ee93dfe357312cb3",
+            "helpers": [],
+            "imports": [
+              "core.scheduler.jobs.sync_comercial_v2_job",
+              "datetime",
+              "decimal",
+              "pytest",
+              "sys",
+              "types",
+              "unittest.mock"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "softrestaurant",
+              "sync_comercial",
+              "unidad_negocio_id"
+            ],
+            "path": "backend/tests/test_sync_comercial_v2_multi_operational_date_no_dml.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "4249bd62a27be7646f1f396296c6a347de795e4ec7b73245ee93dfe357312cb3",
+            "size_bytes": 11498,
+            "symbols": [
+              "FakeSistemaOrigen",
+              "FakeSyncResult",
+              "FakeUnidadNegocioConfig",
+              "__init__",
+              "_as_date",
+              "_d",
+              "_daterange",
+              "_fake_units",
+              "_load_runtime_rows",
+              "_runtime_for",
+              "_runtime_metrics",
+              "fake_get_fecha_operacion",
+              "fake_header_sync",
+              "get_pos_config_for_unidad",
+              "get_unidades_negocio_pos",
+              "sync_detalle_producto_canonico_dia",
+              "test_each_unit_uses_its_own_operational_end_date"
+            ],
+            "tables_referenced": [
+              "Comercial_Inteligencia_VentasDetalleProducto"
+            ]
+          }
+        ],
+        "head_sha": "4eac15a0d481628154307b6d8d0343defb50435c",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 5,
+          "scanned_files": 5,
+          "skipped_sensitive": 0
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-29T05:00:43Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
