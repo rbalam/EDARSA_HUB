@@ -1,0 +1,55 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 55,
+        "paths": [
+          "backend/core/scheduler/jobs/sync_comercial_v2_job.py",
+          "backend/tests/test_commercial_clock_recovery.py",
+          "backend/tests/test_m0_scheduler_comercial_recovery_r5_surveillance.py",
+          "backend/tests/test_sync_comercial_v2_detail_runtime_no_dml.py",
+          "backend/tests/test_sync_comercial_v2_multi_operational_date_no_dml.py"
+        ],
+        "search_terms": [
+          "API_LOCAL",
+          "DATA_SOURCE",
+          "SOFTRESTAURANT",
+          "adapter",
+          "server_registry",
+          "idempotency",
+          "unidad_negocio_id",
+          "stale",
+          "sync_comercial",
+          "visible_en_operaciones"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-06A1F32A21666B6804C2E42F",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-CONEXIONESCOMU-SCHEDULER-F0552ACE7F8D4FE5 CONEXIONES_COMUNICACIONES->SCHEDULER] P0 integración comercial universal DOGHAUS 8017 en Desarrollo. Identificar en sync_comercial_v2_job la selección que excluye API_LOCAL de SoftRestaurant y las garantías de idempotencia y aislamiento por unidad. Reutilizar reloj y ciclo existentes R6. Ninguna tarea adicional de sincronización. Reutilizar evidencias vigentes, solo lectura, sin conexiones LIVE, cambios de datos, 8018 ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SCHEDULER",
+    "conflict_domains": [
+      "SCHEDULER"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
