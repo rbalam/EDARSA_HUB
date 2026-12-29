@@ -1,0 +1,49 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 50,
+        "paths": [
+          "tools/mirror_sync/",
+          "backend/modules/worker_ingress/",
+          "backend/modules/worker_console/"
+        ],
+        "search_terms": [
+          "ALIGN_HEAD_FIRST",
+          "RUNTIME_CONVERGENCE_RECOVERY",
+          "recover_preview_runtime",
+          "preserve_local_head",
+          "head_aligned",
+          "align_head"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-WORKER_RUNTIME_CONVERGENCE-REPOSITORY_CONTRACT_AUDIT_BOUNDE-7623031CBAA1B86BEE8A",
+  "mode": "READ_ONLY",
+  "objective": "Determinar desde el contrato registrado si la recuperación de Preview preserva el HEAD local divergente y qué precondiciones rigen ALIGN_HEAD_FIRST. Solo lectura para el handoff de Jarvis HO-IAASSISTANT-WORKERRUNTIMEC-B26A956B2B340B56.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_RUNTIME_CONVERGENCE",
+    "conflict_domains": [
+      "WORKER_RUNTIME_CONVERGENCE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
