@@ -1,0 +1,47 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 35,
+        "paths": [
+          "frontend/src/App.js",
+          "backend/core/unidades_service.py"
+        ],
+        "search_terms": [
+          "ConfiguracionOperativa",
+          "ConfigOperativa",
+          "configuracion-operativa",
+          "config-operativa",
+          "turnos-operativos"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-347E58863114C8A401551EF5",
+  "mode": "READ_ONLY",
+  "objective": "Identificar contrato de la pantalla Configuración Operativa de Unidades y ruta de turnos ante Error cargando configuraciones en Preview. Solo lectura del repositorio de Desarrollo. Sin datos de ventas, 8018 ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "UNIDADES_NEGOCIO",
+    "conflict_domains": [
+      "UNIDADES_NEGOCIO"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
