@@ -565,6 +565,26 @@ def _get_existing_ventas_dia(
 # =============================================================================
 
 
+def _execute_sr_query(server_config: dict, query: str):
+    """Ejecuta un SELECT SoftRestaurant por SQL directo o API_LOCAL según la conexión."""
+    from modules.comercial_v2 import sync_comercial_edarsahub as sync
+
+    api = server_config.get("api_local")
+    if api is None:
+        return sync.execute_query_on_server(server_config, query, context="jobs")
+
+    from modules.integrations_runtime.api_local_sync import (
+        ApiLocalSyncError,
+        execute_api_local_readonly,
+    )
+
+    try:
+        return execute_api_local_readonly(api, query), sync.ConnectionStatus.ONLINE
+    except (ApiLocalSyncError, ValueError) as exc:
+        logger.error("[SYNC_ABIERTAS_V2] API_LOCAL SoftRestaurant falló: %s", exc)
+        return [], sync.ConnectionStatus.OFFLINE
+
+
 def _get_unidades_from_edarsahub() -> tuple:
     """Obtiene unidades comerciales desde UnidadesService.
 
@@ -651,11 +671,22 @@ def _get_unidades_from_edarsahub() -> tuple:
             unidades_mpro.append(unidad)
 
         else:
-            logger.error(
-                "[SYNC_ABIERTAS_V2] Sistema no soportado para %s: %s",
-                unidad_codigo,
-                system_type,
-            )
+            # Unidad multisistema (p. ej. Backoffice): el origen de ventas se resuelve por rol de conexión.
+            from modules.comercial_v2.pos_sales_source import resolve_pos_sales_source
+
+            try:
+                fuente = resolve_pos_sales_source(server_id)
+            except Exception as exc:  # noqa: BLE001 - aislar la unidad; SQL o validación no deben detener a las demás
+                logger.error(
+                    "[SYNC_ABIERTAS_V2] Sin origen POS de ventas para %s (%s): %s",
+                    unidad_codigo,
+                    system_type,
+                    exc,
+                )
+                continue
+            unidad["sistema"] = fuente["sistema"]
+            unidad["transporte"] = fuente["transporte"]
+            unidades_sr.append(unidad)
 
     logger.info(
         "[SYNC_ABIERTAS_V2] Cargadas %s SoftRestaurant y %s MPRO "
@@ -1255,7 +1286,6 @@ async def execute_sync_comercial_abiertas_v2(
     """
     from modules.comercial_v2.sync_comercial_edarsahub import (
         get_server_connection_config,
-        execute_query_on_server,
         ConnectionStatus
     )
     from modules.comercial_v2.schemas import (
@@ -1355,7 +1385,16 @@ async def execute_sync_comercial_abiertas_v2(
                     f"run_id={run_id}, pid={os.getpid()}"
                 )
             
-                server_config = get_server_connection_config(server_id)
+                if unidad.get("transporte") == "API_LOCAL":
+                    from modules.integrations_runtime.api_local_sync import (
+                        resolve_api_local_sync_config,
+                    )
+
+                    server_config = {
+                        "api_local": await resolve_api_local_sync_config(server_id)
+                    }
+                else:
+                    server_config = get_server_connection_config(server_id)
                 if not server_config:
                     raise Exception(f"No se encontró config para server_id {server_id}")
             
@@ -1367,10 +1406,9 @@ async def execute_sync_comercial_abiertas_v2(
                 query_abiertas = QUERY_SOFTRESTAURANT_VENTAS_ABIERTAS.format(
                     fecha_operacion=fecha_operacion_str
                 )
-                rows_abiertas, conn_status = execute_query_on_server(
+                rows_abiertas, conn_status = _execute_sr_query(
                     server_config,
                     query_abiertas,
-                    context="jobs",
                 )
             
                 # REGLA: Si falla conexión, NO escribir $0
@@ -1386,10 +1424,9 @@ async def execute_sync_comercial_abiertas_v2(
                 query_cerradas = QUERY_SOFTRESTAURANT_CERRADAS_HOY.format(
                     fecha_operacion=fecha_operacion_str
                 )
-                rows_cerradas, cerradas_status = execute_query_on_server(
+                rows_cerradas, cerradas_status = _execute_sr_query(
                     server_config,
                     query_cerradas,
-                    context="jobs",
                 )
 
                 if cerradas_status != ConnectionStatus.ONLINE:
@@ -1448,10 +1485,9 @@ async def execute_sync_comercial_abiertas_v2(
                                 fecha_operacion=fecha_operacion_str
                             )
                         )
-                        detalle_rows, detalle_status = execute_query_on_server(
+                        detalle_rows, detalle_status = _execute_sr_query(
                             server_config,
                             query_detalle_abiertas,
-                            context="jobs",
                         )
                         if detalle_status == ConnectionStatus.ONLINE:
                             detalle_abiertas_json = serialize_open_detail_rows(
