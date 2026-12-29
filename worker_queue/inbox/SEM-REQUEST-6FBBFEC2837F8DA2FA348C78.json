@@ -1,0 +1,53 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 90,
+        "paths": [
+          "backend/modules/comercial_v2",
+          "backend/modules/integrations_runtime",
+          "backend/modules/architecture_governance",
+          "backend/modules/knowledge_loop",
+          "backend/modules/worker_mcp"
+        ],
+        "search_terms": [
+          "maximas_de_oro",
+          "maximas",
+          "errores_arquitectonicos",
+          "architectural_errors",
+          "API_LOCAL",
+          "last_valid",
+          "STALE",
+          "write_file"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-6FBBFEC2837F8DA2FA348C78",
+  "mode": "READ_ONLY",
+  "objective": "Recuperar Máximas de Oro, documentación técnica e incidentes históricos aplicables al adaptador comercial, permisos de publicación y pruebas de sincronización en Desarrollo. Solo repositorio, sin ejecución de sincronizaciones ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
