@@ -596,6 +596,36 @@ def test_doghaus_8017_acceptance_reconciliation_no_duplicates_and_no_repeat_go(
     assert all("8018" not in json.dumps(j) for j in submitted)
 
 
+def test_incident_review_requires_owner_evidence_without_dispatch() -> None:
+    record = {
+        "handoff_id": "HO-REVIEW", "incident_id": "INC-REVIEW", "source_domain": "WORKER_CONTROL_PLANE",
+        "owner_domain": "DBA_INFRA", "target_domain": "DBA_INFRA", "handoff_mode": "READ_ONLY",
+        "production_allowed": False, "production_touched": False, "grants_target_permissions": False,
+        "lifecycle_state": "ESCALATED_HUMAN_REQUIRED", "executor_status": "UNASSIGNED_NO_EXECUTOR",
+        "exception_code": "HANDOFF_NO_EXECUTOR_STALLED", "requires_human_intervention": True,
+        "auto_dispatch": False, "acceptance_criteria": ["Independent review", "QA attestation"],
+    }
+    for domain in ("DBA_INFRA", "SEC_RBAC"):
+        case = dict(record, owner_domain=domain, target_domain=domain)
+        plan = v43_coord.plan_jarvis_handoff(case)
+        assert plan["action"] == "REQUIRE_OWNER_REVIEW"
+        assert plan["candidate"] is None and not plan["grants_target_permissions"]
+        assert plan["required_evidence_to_close"] == record["acceptance_criteria"]
+        assert plan["recommended_sub_mode"] == "NONE" and not plan["exact_allowed_constraint_keys"]
+        assert domain in plan["required_action"]
+    for overrides in ({"incident_id": None}, {"owner_domain": "OTHER"}, {"auto_dispatch": True},
+                      {"source_job_id": "JOB"}, {"requires_human_intervention": False}):
+        assert v43_coord.plan_jarvis_handoff({**record, **overrides})["action"] == "REQUIRE_DOMAIN_CONTRACT"
+    for overrides, action in [
+        ({"production_allowed": True}, "REQUIRE_POLICY_REVIEW"),
+        ({"handoff_mode": "MUTATION"}, "REQUIRE_POLICY_REVIEW"),
+        ({"resolution_job_id": "JOB"}, "FOLLOW_EXISTING_RESULT"),
+        ({"dependency_satisfied": True}, "PRESERVE_EXISTING_STATE"),
+        ({"requested_capability": "READ_ONLY_CANARY"}, "PRESERVE_DISABLED_DISPATCH"),
+    ]:
+        assert v43_coord.plan_jarvis_handoff({**record, **overrides})["action"] == action
+
+
 def test_doghaus_8017_knowledge_loop_registration_and_gold_maxim_17() -> None:
     """Verify DOGHAUS 8017 is registered in the canonical Knowledge Loop as RESOLUCION_PENDIENTE
     and Gold Maxim 17 is incorporated in EDARSAHUB_MAXIMAS_INQUEBRANTABLES.md without touching

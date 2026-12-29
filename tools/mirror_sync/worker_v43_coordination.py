@@ -700,6 +700,34 @@ def plan_jarvis_handoff(record: Mapping[str, Any]) -> dict[str, Any]:
             required_action="DISPATCH_DECLARED_CAPABILITY" if is_auto else "ACTIVATE_AUTO_DISPATCH_BY_ID",
             recommended_sub_mode="NONE" if is_auto else "CONTINUE_PENDING_BY_ID",
         )
+    # Escalated incident reviews need owner evidence before any technical binding.
+    if (
+        hid and target and pending and state == "ESCALATED_HUMAN_REQUIRED"
+        and _clean(record.get("source_domain")).upper() == "WORKER_CONTROL_PLANE"
+        and _clean(record.get("owner_domain")).upper() == target
+        and exec_status == "UNASSIGNED_NO_EXECUTOR"
+        and exc_code == "HANDOFF_NO_EXECUTOR_STALLED"
+        and record.get("requires_human_intervention") is True
+        and not assigned and not record.get("assigned_executor")
+        and not record.get("has_executor") and not record.get("source_job_id")
+        and not record.get("requested_constraints")
+        and handoff_mod._is_pure_readonly_incident_review(
+            handoff_mode=record.get("handoff_mode"),
+            auto_dispatch=record.get("auto_dispatch"),
+            requested_capability=requested,
+            incident_id=record.get("incident_id"),
+        )
+    ):
+        return decision(
+            "REQUIRE_OWNER_REVIEW",
+            reason_code="INCIDENT_REVIEW_PENDING_OWNER_EVIDENCE",
+            verified_cause=f"Revisión escalada de {target} sin resultado ni capacidad declarada. Despacho automático desactivado.",
+            required_action=(
+                f"{target}: emitir dictamen sobre los {len(pending)} criterios de {hid}. "
+                "En Revisiones, vincular únicamente evidencia certificada aplicable al expediente existente. "
+                "Si falta evidencia, mantener pendiente y especificar el contrato técnico autorizado."
+            ),
+        )
     if not criteria or pending or set(criteria) != handoff_mod._GENERIC_ACCEPTANCE_CRITERIA:
         stalled_reason = (
             "NO_EXECUTOR_STALLED_REQUIRES_OWNER_CONTRACT"
