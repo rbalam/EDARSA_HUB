@@ -1,0 +1,67 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "async def execute_planned_queries(",
+      "path": "backend/modules/ia_assistant/query_bridge.py",
+      "replacement": "def projected_margin_advisories(report, *, authorized_unit_pk, expected_cutoff, sync_verified):\n    \"\"\"Only for a server-scoped Costos y Márgenes result, never for client input.\"\"\"\n    from datetime import date\n    from math import isfinite\n\n    if sync_verified is not True or not authorized_unit_pk or not isinstance(report, dict):\n        return []\n    if (str(report.get(\"unidad_negocio_pk\") or \"\") != str(authorized_unit_pk)\n            or type(expected_cutoff) is not date):\n        return []\n    try:\n        start = date.fromisoformat(report[\"fecha_inicio\"])\n        end = date.fromisoformat(report[\"fecha_fin\"])\n    except (ValueError, KeyError, TypeError):\n        return []\n    days = report.get(\"dias_periodo_comparable\")\n    horizon = report.get(\"horizonte_estimacion_dias\")\n    rows = report.get(\"productos_priorizados\")\n    if (end != expected_cutoff or type(days) is not int or days != (end-start).days + 1\n            or not 1 <= days <= 366 or type(horizon) is not int or not 1 <= horizon <= 365\n            or not isinstance(rows, list) or len(rows) > 500):\n        return []\n    results = []\n    seen = set()\n    for item in rows:\n        if not isinstance(item, dict):\n            return []\n        flags = item.get(\"alertas\")\n        if not isinstance(flags, list) or any(\n                not isinstance(f, dict) or f.get(\"tipo_alerta\") == \"DATOS_DESACTUALIZADOS\"\n                for f in flags):\n            return []\n        estimate = item.get(\"estimacion_impacto_futuro\")\n        hist = item.get(\"impacto_economico_historico\")\n        if not isinstance(estimate, dict) or not isinstance(hist, dict):\n            continue\n        if (estimate.get(\"tipo\") != \"ESTIMACION_PROYECTADA\" or estimate.get(\"horizonte_dias\") != horizon\n                or hist.get(\"tipo\") != \"HISTORICO_REAL\" or hist.get(\"dias_medidos\") != days):\n            continue\n        product = item.get(\"codigo\")\n        if not isinstance(product, str) or not product.strip():\n            continue\n        key = (str(authorized_unit_pk), product.strip().casefold(), \"margen\", horizon)\n        if key in seen:\n            return []\n        seen.add(key)\n        amount = estimate.get(\"monto\")\n        gap = item.get(\"brecha_margen_pp\")\n        if not all(type(x) in (float, int) and isfinite(x) and x > 0\n                   for x in (amount, gap, hist.get(\"monto\"), item.get(\"ventas_netas_periodo\"))):\n            continue\n        results.append({\n            \"dedup_key\": key, \"advisory_only\": True, \"side_effect\": False,\n            \"producto_codigo\": product, \"corte\": end.isoformat(),\n            \"fuente\": \"costos_margenes.alertas_rentabilidad_service\",\n            \"mensaje\": (\n                f\"Margen {gap:.2f} puntos por debajo del objetivo. Si continúa el ritmo \"\n                f\"de los últimos {days} días, la brecha estimada para los próximos \"\n                f\"{horizon} días es de ${amount:,.2f}. Es una proyección lineal. \"\n                \"Revisa el costo de los insumos y el rendimiento de la receta antes \"\n                \"de cambiar el precio. Vuelve a medir el margen tras el siguiente corte.\"\n            ),\n        })\n    return results\n\n\nasync def execute_planned_queries(",
+      "source_sha256": "a9a3aee0b4f0618fec6158ba84d3089093c005f8200854ab7339f0bc9c5e8502",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "def test_catalog_is_internal_get_only_and_fail_closed():",
+      "path": "backend/tests/test_ia_assistant_system_access.py",
+      "replacement": "def test_margin_projection_requires_scope_freshness_and_real_sales():\n    from datetime import date\n    from modules.ia_assistant.query_bridge import projected_margin_advisories\n    row = dict(codigo=\"A\", ventas_netas_periodo=1000, brecha_margen_pp=5, alertas=[],\n               impacto_economico_historico=dict(tipo=\"HISTORICO_REAL\", dias_medidos=10, monto=50),\n               estimacion_impacto_futuro=dict(tipo=\"ESTIMACION_PROYECTADA\", horizonte_dias=30, monto=150))\n    report = dict(unidad_negocio_pk=\"7\", fecha_inicio=\"2026-09-01\", fecha_fin=\"2026-09-10\",\n                  dias_periodo_comparable=10, horizonte_estimacion_dias=30, productos_priorizados=[row])\n    def read(unit=7, fresh=True):\n        return projected_margin_advisories(report, authorized_unit_pk=unit,\n            expected_cutoff=date(2026, 9, 10), sync_verified=fresh)\n    assert \"$150.00\" in read()[0][\"mensaje\"]\n    assert not read()[0][\"side_effect\"] and read()[0][\"advisory_only\"]\n    assert not read(unit=8) and not read(fresh=False)\n    report[\"productos_priorizados\"] = [row, row]\n    assert not read()\n    for override in (dict(ventas_netas_periodo=0), dict(brecha_margen_pp=float(\"nan\")),\n                     dict(alertas=[dict(tipo_alerta=\"DATOS_DESACTUALIZADOS\")])):\n        report[\"productos_priorizados\"] = [{**row, **override}]\n        assert not read()\n\n\ndef test_catalog_is_internal_get_only_and_fail_closed():",
+      "source_sha256": "eb01f6663bd4b60c94980cfdbe6d64915d483766775daddca340ed69a6630225",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-JARVIS-M12-M21-0AF61F293D45-R1",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/ia_assistant/query_bridge.py",
+        "backend/tests/test_ia_assistant_system_access.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_ia_assistant_egress_boundary.py",
+        "backend/tests/test_ia_assistant_system_access.py",
+        "backend/tests/test_ia_global_rbac_data_scope_r14.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-933B4DE21085229194BA6AE7",
+  "mode": "MUTATION",
+  "objective": "Preparar adaptador interno Jarvis para estimaciones de margen por producto calculadas por Costos y Márgenes. Sin envío, sin SQL nuevo ni cambio de permisos. Pruebas de alcance, vigencia y ausencia de venta.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "IA_ASSISTANT",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "IA_ASSISTANT"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
