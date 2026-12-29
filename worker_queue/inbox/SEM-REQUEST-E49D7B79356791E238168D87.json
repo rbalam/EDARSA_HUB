@@ -1,0 +1,80 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "export default function BosApp() {",
+      "path": "frontend/src/App.js",
+      "replacement": "function initialBosTheme() {\n  const valid = ['original', 'light', 'dark', 'system'];\n  try {\n    const saved = window.localStorage.getItem('edarsahub.bos.theme');\n    if (valid.includes(saved)) return saved;\n  } catch {}\n  try {\n    const saved = window.sessionStorage.getItem('edarsahub.bos.theme');\n    if (valid.includes(saved)) return saved;\n  } catch {}\n  return 'original';\n}\n\nexport default function BosApp() {",
+      "source_sha256": "9da3e09f8ef5f51b4f72e55d775ffe4726b46c724651a3f02699e1454d11fcc7",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "defaultTheme=\"original\"",
+      "path": "frontend/src/App.js",
+      "replacement": "defaultTheme={initialBosTheme()}",
+      "source_sha256": "9b4590fa5cd38581c44d44cf65e2b451630bd9214d145fb0d62215f612f7a3f4",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "onChange={event => setTheme(event.target.value)}",
+      "path": "frontend/src/pages/Layout.js",
+      "replacement": "onChange={event => {\n                  try {\n                    window.sessionStorage.setItem('edarsahub.bos.theme', event.target.value);\n                  } catch { /* Storage may be disabled. */ }\n                  setTheme(event.target.value);\n                }}",
+      "source_sha256": "c5da0aa5d69dc98df0092ad29feeb58a707208febc639d8a03c5126bb78294a7",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    assert 'storageKey=\"edarsahub.bos.theme\"' in app and 'defaultTheme=\"original\"' in app",
+      "path": "backend/tests/test_bos_dark_mode_contract.py",
+      "replacement": "    assert 'storageKey=\"edarsahub.bos.theme\"' in app and 'defaultTheme={initialBosTheme()}' in app\n    assert \"return 'original';\" in app\n    assert \"sessionStorage.setItem('edarsahub.bos.theme'\" in layout\n    assert \"sessionStorage.getItem('edarsahub.bos.theme')\" in app",
+      "source_sha256": "663661ebe727fed077dd3dedf6641a79640c1fbaaa618383b70df204ee09e31d",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-BOS-ORIGINAL-OPTIONAL-THEMES-MOTION-20261229-R8",
+  "checks": [
+    {
+      "paths": [
+        "backend/tests/test_bos_dark_mode_contract.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_bos_dark_mode_contract.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-E49D7B79356791E238168D87",
+  "mode": "MUTATION",
+  "objective": "Corregir el reinicio de Apariencia al recargar la pestaña en Preview. Preferencia local de next-themes prioritaria, recuperación desde sessionStorage si falta, BOS original para usuarios sin elección. Solo Desarrollo, sin Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "FRONTEND",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "FRONTEND"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
