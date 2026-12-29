@@ -1,0 +1,238 @@
+{
+  "base_sha": "5ecfd03b2541edc7d78926612a0d832a843cf447",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-29T07:55:23Z",
+  "execution_base_sha": "5ecfd03b2541edc7d78926612a0d832a843cf447",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-0CDCD7344A9088AC0EB7FCE4",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-29T07:56:24Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "backend.core.utils",
+            "connections": [
+              "get_sql_connection",
+              "sql_first"
+            ],
+            "file_sha256": "5eafe5cb2c48079fcce321c4ec186aef764ad1e005105f3bc965f36703768a53",
+            "helpers": [
+              "get_sql_connection"
+            ],
+            "imports": [
+              "core.corporate_filters.service",
+              "core.sql_first.db",
+              "core.unidades_service",
+              "dataclasses",
+              "datetime",
+              "logging",
+              "os",
+              "typing",
+              "zoneinfo"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "cruza_medianoche",
+              "fallback",
+              "get_fecha_operacion",
+              "get_operational_window",
+              "turno_operativo_codigo",
+              "unidad_negocio_id",
+              "unidad_negocio_pk"
+            ],
+            "path": "backend/core/utils/operational_window.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "5eafe5cb2c48079fcce321c4ec186aef764ad1e005105f3bc965f36703768a53",
+            "size_bytes": 25701,
+            "symbols": [
+              "ResultadoVentanaOperativa",
+              "_extraer_codigo",
+              "_get_turnos_unidad",
+              "_hora_en_rango",
+              "_parse_time",
+              "_resolver_unidad_turnos_id",
+              "clear_turnos_cache",
+              "debug_operational_window",
+              "get_fecha_operacion",
+              "get_fecha_operacion_now",
+              "get_mexico_now",
+              "get_operational_datetime_range_for_fecha_operacion",
+              "get_operational_window",
+              "get_operational_window_legacy",
+              "get_query_date_range",
+              "get_sync_operational_window",
+              "get_turno_operativo",
+              "is_within_operational_hours"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.core.scheduler",
+            "connections": [],
+            "file_sha256": "963ca1d0cba316aca3b1c478aaec6f85777b0a4c9cc21298bca11ddbe2408af7",
+            "helpers": [],
+            "imports": [
+              "asyncio",
+              "core.scheduler.jobs.inteligencia_comercial_enrich",
+              "core.scheduler.locks",
+              "core.unidades_service",
+              "core.utils.operational_window",
+              "datetime",
+              "json",
+              "logging",
+              "modules.comercial_v2.pos_sales_source",
+              "modules.comercial_v2.schemas",
+              "modules.comercial_v2.sync_comercial_edarsahub",
+              "os",
+              "pathlib",
+              "scripts.backfill_detalle_producto_pendientes",
+              "subprocess",
+              "sys",
+              "types",
+              "typing",
+              "uuid"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "fallback",
+              "get_fecha_operacion",
+              "unidad_negocio_id",
+              "unidad_negocio_pk"
+            ],
+            "path": "backend/core/scheduler/jobs/sync_comercial_v2_job.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "963ca1d0cba316aca3b1c478aaec6f85777b0a4c9cc21298bca11ddbe2408af7",
+            "size_bytes": 31321,
+            "symbols": [
+              "_get_unidades_from_edarsahub",
+              "_resolve_estatus_general",
+              "_run_header_sync_isolated",
+              "_run_manual_locked",
+              "_sync_detalle_post_header",
+              "_sync_pagos_post_header",
+              "_unit_selected",
+              "execute_sync_comercial_v2",
+              "run_sync_comercial_v2_manual"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.core.scheduler",
+            "connections": [
+              "get_sql_connection",
+              "sql_first"
+            ],
+            "file_sha256": "bd06754aa2518fdc3e492b8d5416d1fd765fcebb2260ca81030e8022bc2f3e7d",
+            "helpers": [
+              "get_sql_connection"
+            ],
+            "imports": [
+              "asyncio",
+              "core.empresa_resolver",
+              "core.secret_manager",
+              "core.sql_first.db",
+              "core.unidades_service",
+              "core.utils.operational_window",
+              "datetime",
+              "decimal",
+              "logging",
+              "modules.comercial_v2",
+              "modules.comercial_v2.pos_sales_source",
+              "modules.comercial_v2.repository_comercial_edarsahub",
+              "modules.comercial_v2.schemas",
+              "modules.comercial_v2.sync_comercial_edarsahub",
+              "modules.comercial_v2.ticket_snapshot",
+              "modules.integrations_runtime.api_local_sync",
+              "modules.integrations_runtime.sync_ledger",
+              "os",
+              "pytz",
+              "requests",
+              "typing",
+              "uuid",
+              "zoneinfo"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "cruza_medianoche",
+              "fallback",
+              "get_operational_window",
+              "turno_operativo_codigo",
+              "unidad_negocio_id",
+              "unidad_negocio_pk"
+            ],
+            "path": "backend/core/scheduler/jobs/sync_comercial_abiertas_v2_job.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "bd06754aa2518fdc3e492b8d5416d1fd765fcebb2260ca81030e8022bc2f3e7d",
+            "size_bytes": 85874,
+            "symbols": [
+              "_acquire_sync_lock_sync",
+              "_coerce_mx_datetime",
+              "_execute_query_via_api_local",
+              "_execute_sr_query",
+              "_get_api_local_config",
+              "_get_existing_ventas_dia",
+              "_get_unidades_from_edarsahub",
+              "_merge_mpro_summary_detail_rows",
+              "_prefer_real_mpro_detail_rows",
+              "_release_sync_lock_sync",
+              "_summarize_mpro_ticket_rows",
+              "execute_sync_comercial_abiertas_v2",
+              "is_real",
+              "run_sync_comercial_abiertas_v2_manual",
+              "select_mpro_closed_sales",
+              "totals"
+            ],
+            "tables_referenced": [
+              "Comercial_Ventas_Dia_Abiertas_v2",
+              "Servidores_Conexiones",
+              "Sync_Control_Ejecuciones",
+              "Unidades_Negocio"
+            ]
+          }
+        ],
+        "head_sha": "5ecfd03b2541edc7d78926612a0d832a843cf447",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 3,
+          "scanned_files": 3,
+          "skipped_sensitive": 0
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-29T07:55:23Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
