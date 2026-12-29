@@ -1,0 +1,40 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "source_result": {
+          "branch": "worker/results",
+          "job_id": "SEM-REQUEST-506D8D138C46C6DE24732B34",
+          "path": "worker_queue/results/SEM-REQUEST-506D8D138C46C6DE24732B34.json"
+        }
+      },
+      "type": "worker_result_semantic_extract"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-F5E2BAA34624118C0573F8B2",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-IAASSISTANT-WORKERCONTROLP-EE977A0EDAAE4876 IA_ASSISTANT->WORKER_CONTROL_PLANE] Solicitar al Control Plane diagnóstico de activación de backend aplicación Preview Jarvis M11 882b6ec9ad29. Dos consultas válidas de ventas mensuales siguen devolviendo IA_INFERENCE_ROUTE_REQUIRED. Identificar versión efectiva y mecanismo de activación seguro. No reiniciar ni modificar servicios o Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
