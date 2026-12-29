@@ -1,0 +1,36 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "source_job_id": "M0-SCHEDULER-COMERCIAL-RECOVERY-R8-CLOSURE-20261229"
+      },
+      "type": "worker_maintenance_history_readonly"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-24FC6D9384776A0CFF4EF4AA",
+  "mode": "READ_ONLY",
+  "objective": "Recuperar exclusivamente metadatos de mantenimiento y procedencia vinculados al expediente M0-SCHEDULER-COMERCIAL-RECOVERY-R8-CLOSURE-20261229: existencia de referencia de preservación 39d509e254 y ubicación o fingerprint de manifiesto R8 si consta en evidencia canónica. Sin leer credenciales, modificar Git/SQL/Producción ni repetir diagnósticos genéricos; no certificar criterios que no estén acreditados.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_REPAIR_KNOWLEDGE_LOOP",
+    "conflict_domains": [
+      "WORKER_REPAIR_KNOWLEDGE_LOOP"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
