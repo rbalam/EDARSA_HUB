@@ -23,25 +23,75 @@ def _pos_family(system_type: Any) -> str:
     return ""
 
 
+def _branch(value: Any) -> str:
+    # Los códigos son identificadores, no números. Conservar ceros iniciales.
+    code = str(value if value is not None else "").strip().upper()
+    return "" if code == "DEFAULT" else code
+
+
+def select_branch_pos(rows, empresa_id, role, sucursal_id, *, expected_server=None):
+    """Resolver una sola conexión de venta para la sucursal solicitada."""
+    role = str(role or "").strip().upper()
+    if not empresa_id or role not in SALES_ROLES:
+        raise ValueError("POS_EMPRESA_O_ROL_INVALIDO")
+    branch = _branch(sucursal_id)
+    candidates = [
+        r for r in rows
+        if r.get("empresa_id") == empresa_id
+        and str(r.get("rol_conexion") or "").strip().upper() == role
+        and _flag(r.get("activo"))
+    ]
+    def code(row):
+        return _branch(row.get("codigo_sucursal")) or _branch(row.get("numero_sucursal"))
+
+    if branch:
+        matches = [r for r in candidates if code(r) == branch]
+    else:
+        matches = []
+    # Compatibilidad solo para un servidor POS exclusivo ya vinculado y sin
+    # código de sucursal en la relación. Nunca elegir por prioridad o nombre.
+    if expected_server and len(candidates) == 1 and not code(candidates[0]):
+        matches = candidates
+    if len(matches) != 1:
+        raise ValueError("POS_ORIGEN_NO_UNICO")
+    source = matches[0]
+    server = str(source.get("server_id") or "").strip().lower()
+    if not server or (expected_server and server != str(expected_server).strip().lower()):
+        raise ValueError("POS_ORIGEN_DISTINTO_A_UNIDAD")
+    if sum(str(r.get("server_id") or "").strip().lower() == server for r in candidates) != 1:
+        raise ValueError("POS_SERVIDOR_AMBIGUO")
+    return source
+
+
 def select_pos_sales_source(unit_server_id: str, rows: Iterable[dict[str, Any]]) -> dict[str, str]:
     server_id = str(unit_server_id or "").strip().lower()
     rows = list(rows)
-    empresas = {r.get("empresa_id") for r in rows if str(r.get("server_id") or "").lower() == server_id}
-    if len(empresas) != 1:
+    links = [r for r in rows if server_id and str(r.get("server_id") or "").strip().lower() == server_id]
+    if len({r.get("empresa_id") for r in links}) != 1:
         raise ValueError("POS_EMPRESA_AMBIGUA")
-    candidates = [
-        r for r in rows
-        if r.get("empresa_id") in empresas
+    anchors = [
+        r for r in links if _flag(r.get("activo")) and _flag(r.get("visible_en_operaciones"))
         and str(r.get("rol_conexion") or "").strip().upper() in SALES_ROLES
-        and _flag(r.get("activo"))
-        and _flag(r.get("visible_en_operaciones"))
-        and _pos_family(r.get("system_type"))
     ]
-    if len(candidates) != 1:
+    if len(anchors) != 1:
         raise ValueError("POS_ORIGEN_NO_UNICO")
-    source = candidates[0]
-    if str(source.get("server_id") or "").lower() != server_id:
+    anchor = anchors[0]
+    family = _pos_family(anchor.get("system_type"))
+    if family == "MPRO":
+        raise ValueError("POS_SIN_ADAPTADOR_UNIVERSAL")
+    if not family:
         raise ValueError("POS_ORIGEN_DISTINTO_A_UNIDAD")
+    if "unidad_pk" in anchor and not anchor["unidad_pk"]:
+        raise ValueError("POS_UNIDAD_NO_VINCULADA")
+    if (str(anchor.get("tipo_conexion") or "").strip().upper() == "API_LOCAL") != (
+        str(anchor["rol_conexion"]).strip().upper() == "VENTAS_DIA_API_LOCAL"
+    ):
+        raise ValueError("POS_TRANSPORTE_INCOMPATIBLE")
+    source = select_branch_pos(
+        [r for r in rows if _flag(r.get("visible_en_operaciones")) and _pos_family(r.get("system_type")) == "SoftRestaurant"],
+        anchor["empresa_id"], anchor["rol_conexion"], anchor.get("sucursal_origen_id"),
+        expected_server=server_id,
+    )
     family = _pos_family(source.get("system_type"))
     if family != "SoftRestaurant":
         raise ValueError("POS_SIN_ADAPTADOR_UNIVERSAL")
@@ -56,10 +106,14 @@ def resolve_pos_sales_source(unit_server_id: str) -> dict[str, str]:
                LOWER(CONVERT(varchar(36), sc.id)) AS server_id,
                sc.system_type, sc.tipo_conexion,
                es.RolConexion AS rol_conexion,
+               es.CodigoSucursalSistema AS codigo_sucursal,
+               es.NumeroSucursalSistema AS numero_sucursal,
+               u.id AS unidad_pk, u.sucursal_origen_id,
                CASE WHEN es.Activo = 1 AND sc.activo = 1 THEN 1 ELSE 0 END AS activo,
                sc.visible_en_operaciones
         FROM dbo.Sistema_EmpresasServidores es
         JOIN dbo.Servidores_Conexiones sc ON sc.id = es.ServidorID
+        LEFT JOIN dbo.Unidades_Negocio u ON u.server_id = sc.id AND ISNULL(u.activo, 1) = 1
         WHERE es.EmpresaID IN (
             SELECT EmpresaID FROM dbo.Sistema_EmpresasServidores
             WHERE ServidorID = TRY_CONVERT(uniqueidentifier, %s) AND Activo = 1

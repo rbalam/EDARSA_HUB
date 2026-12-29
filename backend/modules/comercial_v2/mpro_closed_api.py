@@ -34,6 +34,7 @@ def resolve_mpro_closed_api(
 
     from core.empresa_resolver import (
         get_connection_for_role,
+        get_empresa_connections,
         resolve_empresa_by_alias,
     )
     from core.secret_manager import decrypt_secret
@@ -56,11 +57,32 @@ def resolve_mpro_closed_api(
         )
         return None
 
-    relation = get_connection_for_role(
-        empresa.empresa_id,
-        MPRO_CLOSED_SALES_API_ROLE,
-    )
-    if not relation:
+    from .pos_sales_source import select_branch_pos
+
+    unit = UnidadesService.get_by_codigo(unidad_codigo)
+    if not unit or str(unit.get("unidad_negocio_pk") or "").lower() != str(unidad_negocio_pk).lower():
+        return None
+    relations = [
+        rel for rel in get_empresa_connections(empresa.empresa_id)
+        if rel.activo and rel.rol_conexion == MPRO_CLOSED_SALES_API_ROLE
+    ]
+    try:
+        if len(relations) == 1:
+            # Mantener la resolución canónica cuando solo hay un POS para el rol.
+            single = get_connection_for_role(empresa.empresa_id, MPRO_CLOSED_SALES_API_ROLE)
+            if not single or str(single.servidor_id).lower() != str(relations[0].servidor_id).lower():
+                return None
+            relations = [single]
+        selected = select_branch_pos(
+            ({"empresa_id": rel.empresa_id, "server_id": rel.servidor_id,
+              "rol_conexion": rel.rol_conexion, "activo": rel.activo,
+              "codigo_sucursal": rel.codigo_sucursal_sistema,
+              "numero_sucursal": rel.numero_sucursal_sistema,
+              "relation": rel} for rel in relations),
+            empresa.empresa_id, MPRO_CLOSED_SALES_API_ROLE, unit.get("sucursal_origen_id"),
+        )
+        relation = selected["relation"]
+    except ValueError:
         logger.error(
             "[MPRO_CLOSED_API] Sin relación %s para unidad=%s empresa_id=%s",
             MPRO_CLOSED_SALES_API_ROLE,
@@ -82,12 +104,14 @@ def resolve_mpro_closed_api(
         FROM dbo.Servidores_Conexiones
         WHERE id = %s
           AND tipo_conexion = 'API_LOCAL'
+          AND visible_en_operaciones = 1
           AND activo = 1
         """,
         (str(relation.servidor_id),),
     )
 
-    if not row or not str(row.get("api_url") or "").strip():
+    from .pos_sales_source import _pos_family
+    if not row or _pos_family(row.get("system_type")) != "MPRO" or not str(row.get("api_url") or "").strip():
         logger.error(
             "[MPRO_CLOSED_API] API_LOCAL no disponible para unidad=%s servidor=%s",
             unidad_codigo,
