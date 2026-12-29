@@ -1,0 +1,49 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 25,
+        "paths": [
+          "tools/mirror_sync/git_divergence_guard.py",
+          "tools/mirror_sync/worker_control_plane.py",
+          "backend/modules/worker_ingress/semantic_capabilities.py",
+          "backend/tests/test_git_divergence_guard_r1.py"
+        ],
+        "search_terms": [
+          "recover_authorized_local_ahead",
+          "prove_authorized_local_ahead",
+          "LOCAL_AHEAD_CONTAINS_NON_PLATFORM_CHANGES",
+          "AUTHORIZED_LOCAL_AHEAD_EMAILS",
+          "39d509e25451"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-A03B266E4370456BD2F20F19",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-IAASSISTANT-ARQCOMMITS-98993BA0A32783EC IA_ASSISTANT->ARQ_COMMITS] Solicitar a ARQ_COMMITS y WK Intelligent Sovereignty verificar autoría, diff, pruebas y preservación de 39d509e254516ef18ede0bdaf290480152eede30 sobre 0af61f293d450314a37d5d54eab66a29768bf312. Worker V4 incidente JARVIS-M12-ALIGN-HEAD-39D509E25451 bloqueó LOCAL_AHEAD_CONTAINS_NON_PLATFORM_CHANGES. Coordinar resolución con responsable local y devolver evidencia a HO-IAASSISTANT-WORKERRUNTIMEC-B26A956B2B340B56 para Jarvis. Reusar recuperación existente. No publicar commits ajenos, resetear, alterar worktrees ni tocar Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "ARQ_COMMITS",
+    "conflict_domains": [
+      "ARQ_COMMITS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
