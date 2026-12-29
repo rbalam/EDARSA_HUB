@@ -1,0 +1,117 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "import ConfiguracionOperativaUnidad from",
+      "path": "frontend/src/pages/ConfiguracionOperativaUnidades.jsx",
+      "replacement": "import ConfiguracionOperativaUnidad, { mensajeTurnos } from",
+      "source_sha256": "1aa7e583b04becd63306ae7795609774f1bab7d98d997f8a3f2962fe4656a6d2",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "const API_URL = process.env.REACT_APP_BACKEND_URL;",
+      "path": "frontend/src/pages/ConfiguracionOperativaUnidades.jsx",
+      "replacement": "import api from '@/lib/api';",
+      "source_sha256": "c25b5d56fe41b7aeaa95fbed3b01dcf4528b0f580f331cd14839a707cf3aa862",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "const API_URL = process.env.REACT_APP_BACKEND_URL;",
+      "path": "frontend/src/components/catalogos/ConfiguracionOperativaUnidad.jsx",
+      "replacement": "import api from '@/lib/api';\n\nexport function mensajeTurnos(error) {\n  const status = error?.response?.status;\n  if (status === 401) return 'Sesión no válida. Vuelve a iniciar sesión.';\n  if (status === 403) return 'Tu usuario no tiene permiso para esta acción.';\n  if (status === 404) return 'No se encontró la ruta o la unidad solicitada.';\n  if (status === 422) return 'Revisa los datos y horarios de los turnos.';\n  return status ? `El servicio de turnos respondió con HTTP ${status}. Intenta de nuevo.`\n    : 'No se pudo completar la solicitud de turnos. Revisa la conexión e intenta de nuevo.';\n}",
+      "source_sha256": "f8808260766157e49003d8d09585fd5804c9093469894873ab4740476fccffbe",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "  const loadUnidades = async () => {\n    setLoading(true);\n    try {\n      const response = await fetch(\n        `${API_URL}/api/admin/unidades-negocio/todas/configuracion-operativa`\n      );\n      if (response.ok) {\n        const data = await response.json();\n        setUnidades(data.unidades || {});\n      } else {\n        setMessage({ type: 'error', text: 'Error cargando configuraciones' });\n      }\n    } catch (error) {\n      setMessage({ type: 'error', text: 'Error de conexión' });\n    }\n    setLoading(false);\n  };\n\n  const handleTestUnidad = async (unidadId) => {\n    setTestingUnidad(unidadId);\n    try {\n      const response = await fetch(\n        `${API_URL}/api/admin/unidades-negocio/${unidadId}/probar-fecha-operacion`,\n        {\n          method: 'POST',\n          headers: { 'Content-Type': 'application/json' },\n          body: JSON.stringify({})\n        }\n      );\n      if (response.ok) {\n        const data = await response.json();\n        setTestResults(prev => ({ ...prev, [unidadId]: data }));\n      }\n    } catch (error) {\n      console.error('Error testing:', error);\n    }\n    setTestingUnidad(null);\n  };\n\n",
+      "path": "frontend/src/pages/ConfiguracionOperativaUnidades.jsx",
+      "replacement": "  const loadUnidades = async () => {\n    setLoading(true);\n    setMessage(null);\n    try {\n      const { data } = await api.get('/admin/unidades-negocio/todas/configuracion-operativa');\n      if (!data?.unidades || typeof data.unidades !== 'object' || Array.isArray(data.unidades)) {\n        setMessage({ type: 'error', text: 'El servicio no devolvió un listado válido de unidades.' });\n        return false;\n      }\n      setUnidades(data.unidades);\n      return true;\n    } catch (error) {\n      setMessage({ type: 'error', text: mensajeTurnos(error) });\n      return false;\n    } finally {\n      setLoading(false);\n    }\n  };\n\n  const handleTestUnidad = async (unidadId) => {\n    setTestingUnidad(unidadId);\n    setMessage(null);\n    setTestResults(prev => ({ ...prev, [unidadId]: null }));\n    try {\n      const { data } = await api.post(`/admin/unidades-negocio/${encodeURIComponent(unidadId)}/probar-fecha-operacion`, {});\n      setTestResults(prev => ({ ...prev, [unidadId]: data }));\n    } catch (error) {\n      setMessage({ type: 'error', text: mensajeTurnos(error) });\n    } finally {\n      setTestingUnidad(null);\n    }\n  };\n\n",
+      "source_sha256": "ecc4f898bf364a1d3250861ac7fcb6a4461092b40ae72d7969590b5ba7629469",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "  const handleSave = () => {\n    loadUnidades();\n    setShowEditor(false);\n    setMessage({ type: 'success', text: 'Configuración actualizada' });\n    setTimeout(() => setMessage(null), 3000);\n  };\n\n",
+      "path": "frontend/src/pages/ConfiguracionOperativaUnidades.jsx",
+      "replacement": "  const handleSave = async () => {\n    setShowEditor(false);\n    if (await loadUnidades()) {\n      setMessage({ type: 'success', text: 'Configuración actualizada' });\n    }\n  };\n\n",
+      "source_sha256": "bee551e16c500973d52fede3091548ebaa9ffbb373d158946fd606c966b78773",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "  const loadConfig = async () => {\n    setLoading(true);\n    try {\n      const response = await fetch(\n        `${API_URL}/api/admin/unidades-negocio/${unidadId}/configuracion-operativa`\n      );\n      if (response.ok) {\n        const data = await response.json();\n        setConfig(data);\n      } else {\n        setMessage({ type: 'error', text: 'Error cargando configuración' });\n      }\n    } catch (error) {\n      setMessage({ type: 'error', text: 'Error de conexión' });\n    }\n    setLoading(false);\n  };\n\n",
+      "path": "frontend/src/components/catalogos/ConfiguracionOperativaUnidad.jsx",
+      "replacement": "  const rutaUnidad = `/admin/unidades-negocio/${encodeURIComponent(unidadId)}`;\n  const loadConfig = async () => {\n    setLoading(true);\n    setMessage(null);\n    setConfig(null);\n    try {\n      const { data } = await api.get(`${rutaUnidad}/configuracion-operativa`);\n      if (!Array.isArray(data?.turnos)) {\n        setMessage({ type: 'error', text: 'El servicio no devolvió turnos válidos.' });\n        return;\n      }\n      setConfig(data);\n    } catch (error) {\n      setMessage({ type: 'error', text: mensajeTurnos(error) });\n    } finally {\n      setLoading(false);\n    }\n  };\n\n",
+      "source_sha256": "33d81a43fcb17ba4dece37ae235168c79589308a1befd04b80450125c34029e7",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "  const handleSave = async () => {\n    setSaving(true);\n    setMessage(null);\n\n    try {\n      const response = await fetch(\n        `${API_URL}/api/admin/unidades-negocio/${unidadId}/configuracion-operativa`,\n        {\n          method: 'PUT',\n          headers: { 'Content-Type': 'application/json' },\n          body: JSON.stringify({\n            unidad_negocio_id: unidadId,\n            turnos: (config.turnos || []).filter(t => t.turno_codigo !== 'COMIDA_CENA'),\n            usa_configuracion_operativa: true\n          })\n        }\n      );\n\n      if (response.ok) {\n        setMessage({ type: 'success', text: 'Configuración guardada correctamente' });\n        if (onSave) onSave();\n      } else {\n        const error = await response.json();\n        setMessage({ type: 'error', text: error.detail || 'Error guardando' });\n      }\n    } catch (error) {\n      setMessage({ type: 'error', text: 'Error de conexión' });\n    }\n    setSaving(false);\n  };\n\n  const handleTest = async () => {\n    setTesting(true);\n    setTestResult(null);\n\n    try {\n      const body = testDateTime\n        ? { fecha_hora_mexico: testDateTime }\n        : {};\n\n      const response = await fetch(\n        `${API_URL}/api/admin/unidades-negocio/${unidadId}/probar-fecha-operacion`,\n        {\n          method: 'POST',\n          headers: { 'Content-Type': 'application/json' },\n          body: JSON.stringify(body)\n        }\n      );\n\n      if (response.ok) {\n        const data = await response.json();\n        setTestResult(data);\n      } else {\n        setMessage({ type: 'error', text: 'Error probando FechaOperacion' });\n      }\n    } catch (error) {\n      setMessage({ type: 'error', text: 'Error de conexión' });\n    }\n    setTesting(false);\n  };\n\n",
+      "path": "frontend/src/components/catalogos/ConfiguracionOperativaUnidad.jsx",
+      "replacement": "  const handleSave = async () => {\n    setSaving(true);\n    setMessage(null);\n    try {\n      await api.put(`${rutaUnidad}/configuracion-operativa`, {\n        unidad_negocio_id: unidadId,\n        turnos: config.turnos.filter(t => t.turno_codigo !== 'COMIDA_CENA'),\n        usa_configuracion_operativa: true\n      });\n      if (onSave) onSave();\n      else setMessage({ type: 'success', text: 'Configuración guardada correctamente' });\n    } catch (error) {\n      setMessage({ type: 'error', text: mensajeTurnos(error) });\n    } finally {\n      setSaving(false);\n    }\n  };\n\n  const handleTest = async () => {\n    setTesting(true);\n    setTestResult(null);\n    setMessage(null);\n    try {\n      const body = testDateTime ? { fecha_hora_mexico: testDateTime } : {};\n      const { data } = await api.post(`${rutaUnidad}/probar-fecha-operacion`, body);\n      setTestResult(data);\n    } catch (error) {\n      setMessage({ type: 'error', text: mensajeTurnos(error) });\n    } finally {\n      setTesting(false);\n    }\n  };\n\n",
+      "source_sha256": "d863bda78f8d2d1b4c66778db1e8d1a04d3df9f1fef0f872f4b2db1403b47e2a",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "        No se pudo cargar la configuración",
+      "path": "frontend/src/components/catalogos/ConfiguracionOperativaUnidad.jsx",
+      "replacement": "        <p role=\"alert\">{message?.text || 'No se pudo cargar la configuración'}</p>\n        <button type=\"button\" onClick={loadConfig}>Reintentar</button>",
+      "source_sha256": "0ccc25479f299b26222cb950900ac9a02e0eeb7f16d401c4e46e28753a5974c8",
+      "type": "replace_text"
+    },
+    {
+      "content": "\"\"\"Contrato de transporte de las pantallas de turnos. Sin acceso a red ni SQL.\"\"\"\nfrom pathlib import Path\n\nROOT = Path(__file__).resolve().parents[2] / \"frontend\" / \"src\"\n\n\ndef test_turnos_solo_cliente_canonico():\n    for path, methods in (\n        (\"pages/ConfiguracionOperativaUnidades.jsx\", (\"get\", \"post\")),\n        (\"components/catalogos/ConfiguracionOperativaUnidad.jsx\", (\"get\", \"put\", \"post\")),\n    ):\n        src = (ROOT / path).read_text(encoding=\"utf-8\")\n        assert \"import api from '@/lib/api'\" in src\n        assert \"fetch(\" not in src and \"/api/admin/\" not in src\n        assert \"mensajeTurnos(error)\" in src\n        for method in methods:\n            assert src.count(\"await api.\" + method + \"(\") == 1\n\n\ndef test_recarga_condiciona_confirmacion():\n    page = (ROOT / \"pages/ConfiguracionOperativaUnidades.jsx\").read_text(encoding=\"utf-8\")\n    assert \"if (await loadUnidades())\" in page\n    assert \"setTimeout(\" not in page\n",
+      "path": "backend/tests/test_configuracion_operativa_cliente_canonico.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-UNIDADES-OPERATIVA-API-20261229-R1",
+  "checks": [
+    {
+      "paths": [
+        "backend/tests/test_configuracion_operativa_cliente_canonico.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_configuracion_operativa_cliente_canonico.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-A198289A395CBD2AB11AEB80",
+  "mode": "MUTATION",
+  "objective": "Preparar corrección de las cinco solicitudes de turnos con cliente autenticado canónico. Solo Desarrollo, sin publicar, reservar, ejecutar ventas ni modificar SQL, 8018 ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "UNIDADES_NEGOCIO",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "UNIDADES_NEGOCIO"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
