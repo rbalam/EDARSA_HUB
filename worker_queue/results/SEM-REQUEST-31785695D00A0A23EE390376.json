@@ -1,0 +1,122 @@
+{
+  "base_sha": "5ecfd03b2541edc7d78926612a0d832a843cf447",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-29T08:13:51Z",
+  "execution_base_sha": "5ecfd03b2541edc7d78926612a0d832a843cf447",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-31785695D00A0A23EE390376",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-29T08:14:15Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "1aa7e583b04becd63306ae7795609774f1bab7d98d997f8a3f2962fe4656a6d2",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "configuracion-operativa"
+            ],
+            "path": "frontend/src/pages/ConfiguracionOperativaUnidades.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "1aa7e583b04becd63306ae7795609774f1bab7d98d997f8a3f2962fe4656a6d2",
+            "size_bytes": 12578,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "f8808260766157e49003d8d09585fd5804c9093469894873ab4740476fccffbe",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "configuracion-operativa"
+            ],
+            "path": "frontend/src/components/catalogos/ConfiguracionOperativaUnidad.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "f8808260766157e49003d8d09585fd5804c9093469894873ab4740476fccffbe",
+            "size_bytes": 14473,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "b2562613390dab89bd98041d161f9c2716991ce4248dece97297a3843d3d2300",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "authorization",
+              "credentials",
+              "interceptors.request"
+            ],
+            "path": "frontend/src/lib/api.js",
+            "rbac_contracts": [
+              "menu-permissions"
+            ],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "b2562613390dab89bd98041d161f9c2716991ce4248dece97297a3843d3d2300",
+            "size_bytes": 12719,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "a4e66378b7329d87d605b88497cbbb37da7015190e557b946292f2855b4b7dfb",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "authorization"
+            ],
+            "path": "frontend/src/contexts/AuthContext.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "a4e66378b7329d87d605b88497cbbb37da7015190e557b946292f2855b4b7dfb",
+            "size_bytes": 13178,
+            "symbols": [],
+            "tables_referenced": []
+          }
+        ],
+        "head_sha": "1a3fc2618faa931765f722b6568275b218c5781c",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 4,
+          "scanned_files": 5,
+          "skipped_sensitive": 0
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-29T08:13:51Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
