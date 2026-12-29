@@ -1,0 +1,49 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 40,
+        "paths": [
+          "backend/core/scheduler/jobs/sync_comercial_abiertas_v2_job.py",
+          "backend/core/scheduler/jobs/sync_comercial_v2_job.py",
+          "backend/core/scheduler/job_logger.py"
+        ],
+        "search_terms": [
+          "SyncStatus.FAILED",
+          "error_message",
+          "mensaje_error",
+          "_execute_sr_query",
+          "resolve_pos_sales_source",
+          "_run_header_sync_isolated"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-F2443C5B9772E47F98B738ED",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-COMERCIALANALY-SCHEDULER-74909B2A39DA1360 COMERCIAL_ANALYTICS->SCHEDULER] Coordinar incidente nuevo de diferencia 248660.60 MXN del día operativo 28/12 detectado a 06:58 UTC 29/12, 3 SR con sincronización diaria FAILED y dos MPRO conciliadas. Reutilizar íntegramente SEM-REQUEST-78389AAE885E8652664B21E5, R4/R6 y handoff retornado HO-COMERCIALANALY-SCHEDULER-52156032A88F195A (día 22); no repetir auditorías, R8 ni trabajos certificados. Entregar evidencia operativa posterior de causa y recuperación por unidad y coordinar JARVIS/Conexiones. No desplegar, no escribir SQL, no tocar 8018. Si se requiere Producción, elevar únicamente al canal autorizado de Opción A y su propietario.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SCHEDULER",
+    "conflict_domains": [
+      "SCHEDULER"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
