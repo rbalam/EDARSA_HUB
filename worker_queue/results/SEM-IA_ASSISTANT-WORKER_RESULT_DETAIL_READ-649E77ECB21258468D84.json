@@ -1,0 +1,70 @@
+{
+  "base_sha": "4eac15a0d481628154307b6d8d0343defb50435c",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_RESULT_DETAIL_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-29T05:01:07Z",
+  "execution_base_sha": "4eac15a0d481628154307b6d8d0343defb50435c",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-IA_ASSISTANT-WORKER_RESULT_DETAIL_READ-649E77ECB21258468D84",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-29T05:21:53Z",
+  "quality_gate": "PASS",
+  "result_detail_evidence": {
+    "checks": [
+      {
+        "blockers": [
+          "check_failed:consumer_regression_tests"
+        ],
+        "certification": "NOT_CERTIFIED",
+        "evidence_availability": {
+          "autonomous_engineering_evidence": "NOT_APPLICABLE",
+          "maintenance_history_evidence": "NOT_APPLICABLE",
+          "qa_stress_evidence": "NOT_APPLICABLE",
+          "repository_contract_evidence": "NOT_APPLICABLE",
+          "sql_readonly_evidence": "NOT_APPLICABLE",
+          "worker_result_semantic_evidence": "NOT_APPLICABLE"
+        },
+        "evidence_status": "FAILED_RESULT_NO_STRUCTURED_EVIDENCE",
+        "evidence_truncated": false,
+        "failed_checks": [
+          {
+            "assertion_lines": [],
+            "output": "{\"executed\": [\"tests/test_costos_margenes_gate3b_alertas_impacto_k.py\", \"tests/test_ia_assistant_capability_catalog_ui.py\", \"tests/test_ia_assistant_security.py\", \"tests/test_ia_contextual_comercial_contract.py\", \"tests/test_worker_pytest_certification_readonly.py\"], \"mode\": \"CONSUMER_REGRESSION_TESTS\", \"new_failures\": [\"tests/test_ia_assistant_security.py::test_all_endpoints_require_explicit_ia_permission\"], \"preexisting_failures\": [], \"result\": \"NEW_FAILURES\", \"status\": \"FAIL\", \"truncated_to\": 25}",
+            "returncode": 1,
+            "status": "FAIL",
+            "type": "consumer_regression_tests"
+          }
+        ],
+        "files_changed": [
+          "backend/modules/costos_margenes/alertas_rentabilidad_service.py",
+          "backend/modules/costos_margenes/routes_alertas_rentabilidad.py",
+          "backend/modules/ia_assistant/routes.py",
+          "backend/tests/test_ia_global_rbac_data_scope_r14.py",
+          "frontend/src/pages/IAAsistente.jsx",
+          "frontend/src/services/iaAssistantApi.js"
+        ],
+        "percent_complete": 80,
+        "production_touched": false,
+        "quality_gate": "FAIL",
+        "result_status": "GIT_TESTS_FAILED",
+        "source_completed_at_utc": "2026-12-29T04:59:43Z",
+        "source_job_id": "SEM-REQUEST-DFB8EC2FAABB92297B12C997",
+        "source_terminal": true,
+        "tests": "FAIL"
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-29T05:01:07Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
