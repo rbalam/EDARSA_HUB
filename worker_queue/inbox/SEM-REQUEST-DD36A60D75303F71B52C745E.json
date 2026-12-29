@@ -1,0 +1,89 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "            \"owner_domain\": h.get(\"owner_domain\"),\n            \"requested_capability\": h.get(\"requested_capability\"),",
+      "path": "backend/modules/worker_console/governance_review.py",
+      "replacement": "            \"owner_domain\": h.get(\"owner_domain\"),\n            \"review_pending_without_executor\": (\n                _dom(h.get(\"executor_status\")) == \"UNASSIGNED_NO_EXECUTOR\"\n                and not h.get(\"resolution_job_id\")\n            ),\n            \"requested_capability\": h.get(\"requested_capability\"),",
+      "source_sha256": "d24049510d52c54a3ebe507d4ba79353db5cd589a48ae4cf00026103d90fa6d6",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "      <RecommendationNote item={item} />",
+      "path": "frontend/src/components/worker-console/EscalatedPanel.jsx",
+      "replacement": "      {item.review_pending_without_executor === true && (\n        <div className=\"rounded-lg border border-amber-500/30 p-3 mb-3 text-sm text-zinc-300\" data-testid=\"wc-review-pending-without-executor\">\n          <p className=\"font-medium text-amber-300\">Revisión humana pendiente · sin ejecutor técnico</p>\n          <p>Dominio responsable: {item.owner_domain || item.target_domain || \"Por determinar\"}. No hay resultado vinculado ni aprobación registrada por esta vista.</p>\n          {(item.acceptance_criteria || []).length > 0 && (\n            <ul className=\"list-disc pl-5 mt-2 space-y-1\">\n              {item.acceptance_criteria.map((criterion, index) => <li key={index}>{criterion}</li>)}\n            </ul>\n          )}\n        </div>\n      )}\n      <RecommendationNote item={item} />",
+      "source_sha256": "703aa2086b8167d30ac074991eec0253da1ccdeabef1bcf08b7379f5ff6ea9cd",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "  const items = (data?.items || []).filter((i) => !onlyBlocking || i.blocks_requests.length > 0);",
+      "path": "frontend/src/components/worker-console/EscalatedPanel.jsx",
+      "replacement": "  const items = (data?.items || []).filter((i) => !onlyBlocking || i.blocks_requests.length > 0 || i.review_pending_without_executor === true);",
+      "source_sha256": "70d630299df59ef923465fa9ca0039a932b6b89b2314181e4a627c3ce9114294",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "          Solo los que bloquean",
+      "path": "frontend/src/components/worker-console/EscalatedPanel.jsx",
+      "replacement": "          Bloqueos y revisiones sin ejecutor",
+      "source_sha256": "217655204cafe513cc9da1f26fc6dacac7e0bd84520074cdcf353af45b1f16c3",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "def test_bounded_handoff_summary_prevents_transport_closed_and_pins_objective_hint(tmp_path):",
+      "path": "backend/tests/test_p0_mmb2_mmb5_r4_transport_m6_m0_regression.py",
+      "replacement": "def test_mmb8_escalated_review_visibility_is_readonly(monkeypatch):\n    pending = _make_handoff(\"HO-MMB8-PENDING\", \"WORKER_CONTROL_PLANE\", \"SEC_RBAC\")\n    pending.update(owner_domain=\"SEC_RBAC\", executor_status=\"UNASSIGNED_NO_EXECUTOR\", acceptance_criteria=[\"Dictamen humano\"], resolution_job_id=None)\n    bound = _make_handoff(\"HO-MMB8-BOUND\", \"WORKER_CONTROL_PLANE\", \"DBA_INFRA\")\n    bound.update(executor_status=\"UNASSIGNED_NO_EXECUTOR\", resolution_job_id=\"EXISTING-JOB\")\n    closed = _make_handoff(\"HO-MMB8-CLOSED\", \"WORKER_CONTROL_PLANE\", \"SEC_RBAC\", state=\"RETURNED_TO_SOURCE\")\n    records = [pending, bound, closed]\n    before = json.dumps(records, sort_keys=True)\n    monkeypatch.setattr(G, \"_load_handoffs\", lambda: records)\n    monkeypatch.setattr(G, \"list_review_requests\", lambda: {\"items\": []})\n    monkeypatch.setattr(G, \"recommendation_for\", lambda _hid: None)\n    result = G.list_escalated()\n    items = {item[\"handoff_id\"]: item for item in result[\"items\"]}\n    assert items[\"HO-MMB8-PENDING\"][\"review_pending_without_executor\"] is True\n    assert items[\"HO-MMB8-PENDING\"][\"blocks_requests\"] == []\n    assert items[\"HO-MMB8-PENDING\"][\"acceptance_criteria\"] == [\"Dictamen humano\"]\n    assert items[\"HO-MMB8-BOUND\"][\"review_pending_without_executor\"] is False\n    assert \"HO-MMB8-CLOSED\" not in items\n    assert json.dumps(records, sort_keys=True) == before\n    assert result[\"production_touched\"] is False\n\n\ndef test_bounded_handoff_summary_prevents_transport_closed_and_pins_objective_hint(tmp_path):",
+      "source_sha256": "217ae92e5a218614597cd964bfc4cf72f263bec66b483ffaae4fd1fc45ad7499",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-MMB8-REVIEW-VISIBILITY-R1-20261229",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/worker_console/governance_review.py",
+        "backend/tests/test_p0_mmb2_mmb5_r4_transport_m6_m0_regression.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_p0_mmb2_mmb5_r4_transport_m6_m0_regression.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-DD36A60D75303F71B52C745E",
+  "mode": "MUTATION",
+  "objective": "Preparar únicamente el paquete MMB8 de visibilidad de revisión humana pendiente sin ejecutor en la consola existente, sin cambiar decisiones, contratos, identidades, roles, permisos, asignaciones, expedientes ni SQL. Mostrar criterios existentes y conservar filtros de bloqueos. No publicar ni ejecutar.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
