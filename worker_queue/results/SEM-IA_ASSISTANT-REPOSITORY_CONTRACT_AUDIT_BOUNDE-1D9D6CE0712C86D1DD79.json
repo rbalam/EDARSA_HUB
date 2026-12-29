@@ -1,0 +1,491 @@
+{
+  "base_sha": "0af61f293d450314a37d5d54eab66a29768bf312",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-29T04:05:38Z",
+  "execution_base_sha": "0af61f293d450314a37d5d54eab66a29768bf312",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-IA_ASSISTANT-REPOSITORY_CONTRACT_AUDIT_BOUNDE-1D9D6CE0712C86D1DD79",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-29T07:29:31Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "backend.modules.ia_assistant",
+            "connections": [],
+            "file_sha256": "44d579326a8198a9b3153d3c505489196f82aa4f82866313c117bfd94e31742f",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "asyncio",
+              "emergentintegrations.llm.chat",
+              "json",
+              "logging",
+              "modules.ia_assistant",
+              "os",
+              "re",
+              "typing"
+            ],
+            "integrations": [
+              "mpro"
+            ],
+            "matched_terms": [
+              "class",
+              "def",
+              "edarsahub",
+              "plan_system_queries",
+              "scope"
+            ],
+            "path": "backend/modules/ia_assistant/service.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "44d579326a8198a9b3153d3c505489196f82aa4f82866313c117bfd94e31742f",
+            "size_bytes": 20471,
+            "symbols": [
+              "LLMProviderError",
+              "LLMTimeoutError",
+              "SessionNotFoundError",
+              "_api_key",
+              "_dataset_candidates",
+              "_dataset_cell",
+              "_parse_planner_response",
+              "_sanitize_assistant_visual_markup",
+              "_send_llm",
+              "build_response_datasets",
+              "crear_sesion",
+              "eliminar_sesion",
+              "enviar_mensaje",
+              "health",
+              "listar_sesiones",
+              "obtener_mensajes",
+              "plan_contextual_actions",
+              "plan_system_queries"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.ia_assistant",
+            "connections": [],
+            "file_sha256": "1beaadd7d219a6f1dd9f43e3f5de6aeb30671340108f9958abc070f6d42afa4b",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "modules.agent_harness.transversal_capability_registry",
+              "modules.ia_assistant",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "class",
+              "def",
+              "domain",
+              "edarsahub",
+              "permission",
+              "scope"
+            ],
+            "path": "backend/modules/ia_assistant/harness_catalog.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "1beaadd7d219a6f1dd9f43e3f5de6aeb30671340108f9958abc070f6d42afa4b",
+            "size_bytes": 2525,
+            "symbols": [
+              "HarnessCatalogAccessDenied",
+              "describe_registered_capabilities",
+              "resolve_catalog_visibility"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.ia_assistant",
+            "connections": [],
+            "file_sha256": "739cfa471484900d0e0e79423b02cd4c2d2aaae12f148ec783a9a43615b7226c",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "core.rbac_sql.service",
+              "modules.auth.repository",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "def",
+              "edarsahub",
+              "permission",
+              "scope"
+            ],
+            "path": "backend/modules/ia_assistant/access.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "739cfa471484900d0e0e79423b02cd4c2d2aaae12f148ec783a9a43615b7226c",
+            "size_bytes": 4100,
+            "symbols": [
+              "_clean",
+              "_resolve_user_record",
+              "_safe_scope_rows",
+              "build_ai_access_context"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.agent_harness",
+            "connections": [],
+            "file_sha256": "fa455b2d1ee1cbb1c286bfa7cc55248b80c2d30a4e9a43e34f23b578fc367564",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "core.agent_capability_policy",
+              "dataclasses",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "class",
+              "def",
+              "domain",
+              "edarsahub",
+              "permission"
+            ],
+            "path": "backend/modules/agent_harness/transversal_capability_registry.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "fa455b2d1ee1cbb1c286bfa7cc55248b80c2d30a4e9a43e34f23b578fc367564",
+            "size_bytes": 11796,
+            "symbols": [
+              "CapabilityRegistryError",
+              "DomainCapabilitySpec",
+              "__post_init__",
+              "accepted_domains",
+              "accepted_permissions",
+              "get_domain_capability",
+              "list_domain_capabilities"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.core.corporate_filters",
+            "connections": [],
+            "file_sha256": "7d9b2ce5047f1cbdc236dc658be620f2df07acb7721c88b9178a2850eab0f4b3",
+            "helpers": [],
+            "imports": [
+              "core.unidades_service",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "class",
+              "def"
+            ],
+            "path": "backend/core/corporate_filters/service.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "7d9b2ce5047f1cbdc236dc658be620f2df07acb7721c88b9178a2850eab0f4b3",
+            "size_bytes": 4781,
+            "symbols": [
+              "CorporateFilterService",
+              "build_where_unidad",
+              "build_where_unidades_multiple",
+              "get_unidades",
+              "get_unidades_codigos",
+              "get_unidades_pk",
+              "resolver_unidad",
+              "validar_acceso_unidad"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.core.ai_gateway_policy_adapter.py",
+            "connections": [],
+            "file_sha256": "73a84784b502f7e90a8b0e59fed88c7489fc57a18e1b35aad94ddc44830c630e",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "core.agent_capability_policy",
+              "core.agent_procedure_policy",
+              "dataclasses",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "class",
+              "def",
+              "scope"
+            ],
+            "path": "backend/core/ai_gateway_policy_adapter.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "73a84784b502f7e90a8b0e59fed88c7489fc57a18e1b35aad94ddc44830c630e",
+            "size_bytes": 4311,
+            "symbols": [
+              "ModelCandidate",
+              "ModelRouteDecision",
+              "ModelRouteRequest",
+              "PreparedModelRoute",
+              "_candidate_scope",
+              "_estimate_cost",
+              "authorize_model_route"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.core.agent_execution_gate.py",
+            "connections": [],
+            "file_sha256": "f514639a6e34db8f5629a4d9cf557aaab804c6b3cdaedea3b7f105d569d556eb",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "core.agent_capability_policy",
+              "core.agent_reach_policy_adapter",
+              "core.ai_gateway_policy_adapter",
+              "dataclasses",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "class",
+              "def"
+            ],
+            "path": "backend/core/agent_execution_gate.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "f514639a6e34db8f5629a4d9cf557aaab804c6b3cdaedea3b7f105d569d556eb",
+            "size_bytes": 2424,
+            "symbols": [
+              "ExecutionGateDecision",
+              "_requester_reasons",
+              "authorize_ai_inference_execution",
+              "authorize_external_research_execution",
+              "authorize_internal_capability_execution"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.comercial_analytics",
+            "connections": [],
+            "file_sha256": "8cb0cd071d57c72ac096a46e9894f000f8df44b77bec4fa1139ad3d44d1c3276",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "core.db",
+              "core.server_registry",
+              "datetime",
+              "modules.comercial.ticket_service",
+              "modules.comercial_v2.ticket_contract",
+              "ticket_identity",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "class",
+              "def",
+              "edarsahub",
+              "list_discounts",
+              "permission"
+            ],
+            "path": "backend/modules/comercial_analytics/repository_tickets.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "8cb0cd071d57c72ac096a46e9894f000f8df44b77bec4fa1139ad3d44d1c3276",
+            "size_bytes": 35547,
+            "symbols": [
+              "_date_string",
+              "_ensure_unit_allowed",
+              "_execute",
+              "_execute_readonly_query_params",
+              "_fallback_ticket_from_comercial",
+              "_latest_snapshot_operation_date",
+              "_list_current_day_with_comercial_merge",
+              "_normalize_allowed_units",
+              "_required",
+              "get_ticket_detail",
+              "list_discounts",
+              "list_tickets",
+              "summarize_current_day_tickets"
+            ],
+            "tables_referenced": [
+              "Comercial_Ventas_Dia_Abiertas_v2"
+            ]
+          },
+          {
+            "candidate_ownership": "backend.modules.compras",
+            "connections": [],
+            "file_sha256": "5de598d44eb23edb912445968b4a348c2ea12cf11d6de3fdadc8d76937043ec1",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "core.security",
+              "dataclasses",
+              "fastapi",
+              "native_e2e_contracts",
+              "native_e2e_repository",
+              "native_e2e_service",
+              "typing"
+            ],
+            "integrations": [
+              "mpro"
+            ],
+            "matched_terms": [
+              "class",
+              "def",
+              "domain"
+            ],
+            "path": "backend/modules/compras/native_routes.py",
+            "rbac_contracts": [
+              "get_current_user"
+            ],
+            "routes": [
+              "/bandejas",
+              "/catalogos",
+              "/expedientes/{pedido_compra_id}",
+              "/ordenes",
+              "/ordenes/{orden_compra_id}/cancelar-pendiente",
+              "/ordenes/{orden_compra_id}/enviar-portal",
+              "/pedidos",
+              "/pedidos/{pedido_compra_id}/auditar-presupuesto",
+              "/pedidos/{pedido_compra_id}/autorizacion",
+              "/pedidos/{pedido_compra_id}/cancelar",
+              "/pedidos/{pedido_compra_id}/recuperar",
+              "/recepciones",
+              "/trazabilidad/{pedido_compra_id}"
+            ],
+            "scheduler_contracts": [],
+            "sha256": "5de598d44eb23edb912445968b4a348c2ea12cf11d6de3fdadc8d76937043ec1",
+            "size_bytes": 15262,
+            "symbols": [
+              "_map_domain_error",
+              "auditar_y_presupuestar_pedido",
+              "cancelar_orden_pendiente_nativa",
+              "cancelar_pedido_nativo",
+              "confirmar_envio_orden_portal_nativa",
+              "consultar_trazabilidad_nativa",
+              "crear_pedido_nativo",
+              "emitir_orden_compra_nativa",
+              "get_compras_nativo_service",
+              "listar_bandejas_nativas",
+              "obtener_catalogos_nativos",
+              "recuperar_pedido_rechazado_nativo",
+              "registrar_recepcion_parcial_nativa",
+              "resolver_autorizacion_pedido_nativo"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "6838768b36f1943104ac1a365d6a9ac92afd6d62de1c23e66c967825ffe7835b",
+            "helpers": [],
+            "imports": [
+              "modules.comercial_analytics.repository_tickets",
+              "modules.ia_assistant",
+              "pathlib",
+              "pytest"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "def",
+              "edarsahub",
+              "list_discounts",
+              "permission",
+              "scope"
+            ],
+            "path": "backend/tests/test_ia_global_rbac_data_scope_r14.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "6838768b36f1943104ac1a365d6a9ac92afd6d62de1c23e66c967825ffe7835b",
+            "size_bytes": 3681,
+            "symbols": [
+              "fake",
+              "test_catalog_prioritizes_user_intent_over_current_view",
+              "test_discount_repository_rejects_unit_outside_profile_scope",
+              "test_discount_repository_returns_edarsahub_dataset",
+              "test_planner_declares_view_is_not_authorization_boundary"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "eb01f6663bd4b60c94980cfdbe6d64915d483766775daddca340ed69a6630225",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "asyncio",
+              "fastapi",
+              "modules.ia_assistant",
+              "os",
+              "pathlib",
+              "pytest",
+              "sys"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "def",
+              "edarsahub"
+            ],
+            "path": "backend/tests/test_ia_assistant_system_access.py",
+            "rbac_contracts": [],
+            "routes": [
+              "/api/admin/status",
+              "/api/demo",
+              "/api/demo/run",
+              "/api/demo/{item_id}",
+              "/api/sql/catalog"
+            ],
+            "scheduler_contracts": [],
+            "sha256": "eb01f6663bd4b60c94980cfdbe6d64915d483766775daddca340ed69a6630225",
+            "size_bytes": 4854,
+            "symbols": [
+              "_demo_app",
+              "admin_status",
+              "fake_llm",
+              "read_demo",
+              "run_demo",
+              "sql_catalog",
+              "test_catalog_is_internal_get_only_and_fail_closed",
+              "test_executor_redacts_sensitive_fields",
+              "test_executor_rejects_unknown_operation",
+              "test_service_persists_original_message_not_system_context",
+              "test_worker_bearer_fails_closed_without_environment",
+              "test_worker_bearer_is_environment_backed",
+              "write_demo"
+            ],
+            "tables_referenced": []
+          }
+        ],
+        "head_sha": "39d509e254516ef18ede0bdaf290480152eede30",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 11,
+          "scanned_files": 11,
+          "skipped_sensitive": 0
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-29T04:05:37Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
