@@ -1,0 +1,67 @@
+{
+  "base_sha": "5ecfd03b2541edc7d78926612a0d832a843cf447",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_RESULT_DETAIL_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-29T07:51:19Z",
+  "execution_base_sha": "5ecfd03b2541edc7d78926612a0d832a843cf447",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-FINANZAS-WORKER_RESULT_DETAIL_READ-662E13910EE177498427",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-29T07:52:01Z",
+  "quality_gate": "PASS",
+  "result_detail_evidence": {
+    "checks": [
+      {
+        "blockers": [
+          "check_failed:static_lint"
+        ],
+        "certification": "NOT_CERTIFIED",
+        "evidence_availability": {
+          "autonomous_engineering_evidence": "NOT_APPLICABLE",
+          "maintenance_history_evidence": "NOT_APPLICABLE",
+          "qa_stress_evidence": "NOT_APPLICABLE",
+          "repository_contract_evidence": "NOT_APPLICABLE",
+          "sql_readonly_evidence": "NOT_APPLICABLE",
+          "worker_result_semantic_evidence": "NOT_APPLICABLE"
+        },
+        "evidence_status": "FAILED_RESULT_NO_STRUCTURED_EVIDENCE",
+        "evidence_truncated": false,
+        "failed_checks": [
+          {
+            "assertion_lines": [],
+            "output": "{\"base_sha\": \"5ecfd03b2541edc7d78926612a0d832a843cf447\", \"files\": [\"backend/tests/test_finanzas_cxp_tesoreria_p1_m4.py\", \"frontend/src/components/finanzas/FinanzasDashboard.jsx\", \"frontend/src/pages/Finanzas.js\"], \"mode\": \"READ_ONLY_STATIC_LINT\", \"new_errors\": [{\"code\": \"\", \"file\": \"frontend/src/pages/Finanzas.js\", \"line\": 134, \"message\": \"Unexpected token\", \"tool\": \"oxlint\"}], \"preexisting_errors\": [], \"rules\": {\"oxlint\": [\"no-undef\", \"react/jsx-no-undef\"], \"ruff\": \"F,E9\"}, \"status\": \"FAIL\", \"summary\": {\"new\": 1, \"preexisting\": 0, \"unavailable_tools\": []}, \"tool_status\": {\"oxlint\": \"EXECUTED\", \"ruff\": \"EXECUTED\"}}",
+            "returncode": 1,
+            "status": "FAIL",
+            "type": "static_lint"
+          }
+        ],
+        "files_changed": [
+          "backend/tests/test_finanzas_cxp_tesoreria_p1_m4.py",
+          "frontend/src/components/finanzas/FinanzasDashboard.jsx",
+          "frontend/src/pages/Finanzas.js"
+        ],
+        "percent_complete": 80,
+        "production_touched": false,
+        "quality_gate": "FAIL",
+        "result_status": "GIT_TESTS_FAILED",
+        "source_completed_at_utc": "2026-12-29T07:50:18Z",
+        "source_job_id": "SEM-REQUEST-4C52887B1C0D9B58041B45BF",
+        "source_terminal": true,
+        "tests": "FAIL"
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-29T07:51:18Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
