@@ -1,0 +1,72 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "            sesiones.map((s) => (\n              <div\n                key={s.sesion_id}\n                className={`group flex items-center justify-between rounded-lg text-sm transition-colors ${\n                  sesionActiva === s.sesion_id ? 'bg-slate-100 text-slate-900' : 'text-slate-600 hover:bg-slate-50'\n                }`}\n              >\n                <button\n                  type=\"button\"\n                  data-testid={`ia-sesion-${s.sesion_id}`}\n                  aria-current={sesionActiva === s.sesion_id ? 'true' : undefined}\n                  onClick={() => abrirSesion(s.sesion_id)}\n                  className=\"min-w-0 flex-1 rounded-l-lg px-3 py-2.5 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-600\"\n                >\n                  <span className=\"block truncate\">{s.titulo}</span>\n                </button>\n                <button\n                  type=\"button\"\n                  data-testid={`ia-eliminar-sesion-${s.sesion_id}`}\n                  aria-label={`Eliminar conversación ${s.titulo || ''}`}\n                  onClick={(e) => borrarSesion(e, s.sesion_id)}\n                  className=\"rounded-r-lg px-3 py-2.5 opacity-0 group-hover:opacity-100 focus:opacity-100 group-focus-within:opacity-100 text-slate-400 hover:text-red-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-600 transition-opacity\"\n                >\n                  <Trash2 className=\"h-4 w-4\" />\n                </button>\n              </div>\n            ))",
+      "path": "frontend/src/pages/IAAsistente.jsx",
+      "replacement": "            sesiones.map((s, index) => {\n              const stamp = s.fecha_actualizacion || s.fecha_creacion;\n              const date = stamp && new Date(stamp);\n              const when = date && Number.isFinite(date.getTime()) ? date.toLocaleString(undefined, {dateStyle: 'short', timeStyle: 'short'}) : '';\n              const title = s.titulo?.trim() || 'Sin título';\n              const label = [title, when, '#' + (index + 1)].filter(Boolean).join(' · ');\n              return (\n              <div\n                key={s.sesion_id}\n                className={`group flex items-center justify-between rounded-lg text-sm transition-colors ${\n                  sesionActiva === s.sesion_id ? 'bg-indigo-100 text-indigo-950 ring-1 ring-indigo-500' : 'text-slate-600 hover:bg-slate-50'\n                }`}\n              >\n                <button\n                  type=\"button\"\n                  data-testid={`ia-sesion-${s.sesion_id}`}\n                  aria-label={label}\n                  aria-pressed={sesionActiva === s.sesion_id}\n                  aria-current={sesionActiva === s.sesion_id ? 'true' : undefined}\n                  onClick={() => abrirSesion(s.sesion_id)}\n                  className=\"min-w-0 flex-1 rounded-l-lg px-3 py-2.5 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-800 focus-visible:-outline-offset-2\"\n                >\n                  <span className=\"block truncate\">{title}</span>\n                  <span className=\"block text-xs text-slate-600\">{sesionActiva === s.sesion_id && 'Activa · '}{when} #{index + 1}</span>\n                </button>\n                <button\n                  type=\"button\"\n                  data-testid={`ia-eliminar-sesion-${s.sesion_id}`}\n                  aria-label={`Eliminar conversación ${label}`}\n                  onClick={(e) => borrarSesion(e, s.sesion_id)}\n                  className=\"rounded-r-lg px-3 py-2.5 opacity-0 group-hover:opacity-100 focus:opacity-100 group-focus-within:opacity-100 text-slate-400 hover:text-red-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-800 focus-visible:-outline-offset-2 transition-opacity\"\n                >\n                  <Trash2 className=\"h-4 w-4\" />\n                </button>\n              </div>\n              );\n            })",
+      "source_sha256": "a8a700b6d03a562a7c6e01eda5369e81940ea0ff7296f3673cd854d4df156772",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    if isinstance(\n        exc,\n        service.LLMProviderError,\n    ):\n        raise HTTPException(\n            status_code=503,\n            detail=(\n                \"El proveedor IA \"\n                \"no está disponible\"\n            ),\n        ) from exc",
+      "path": "backend/modules/ia_assistant/routes.py",
+      "replacement": "    if isinstance(\n        exc,\n        service.LLMProviderError,\n    ):\n        if str(exc) == \"IA_INFERENCE_ROUTE_REQUIRED\":\n            raise HTTPException(\n                status_code=503,\n                detail=\"Jarvis aún no tiene una ruta de IA autorizada. Solicita al administrador que valide la integración. No se obtuvo una respuesta.\",\n            ) from exc\n        raise HTTPException(\n            status_code=503,\n            detail=(\n                \"El proveedor IA \"\n                \"no está disponible\"\n            ),\n        ) from exc",
+      "source_sha256": "a6d8efdb4eec8dc03dc83e6c155c17ca480d97144f918a052f8e0b3bab614d44",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "      toast.error(e.message || 'Error al obtener respuesta');\n      setMensajes((prev) => [\n        ...prev,\n        { rol: 'assistant', contenido: '⚠️ No fue posible generar una respuesta. Intenta de nuevo.' },",
+      "path": "frontend/src/pages/IAAsistente.jsx",
+      "replacement": "      const detail = e?.response?.data?.detail || e?.message;\n      const notice = typeof detail === 'string' && detail.startsWith('Jarvis aún no tiene una ruta de IA autorizada')\n        ? detail : 'No fue posible generar una respuesta. Intenta de nuevo.';\n      toast.error(notice);\n      setMensajes((prev) => [\n        ...prev,\n        { rol: 'assistant', contenido: notice },",
+      "source_sha256": "d734b20c28254461212eb31bd333d604c42140baa065690929512b7cd37793d3",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-JARVIS-M10-FA60B0191AB8-R1",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/ia_assistant/routes.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_ia_assistant_egress_boundary.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-5474BEB7C7050747DF117A17",
+  "mode": "MUTATION",
+  "objective": "Preparar M10 Jarvis en Desarrollo: distinguir conversaciones con fecha local y posición, foco interno y estado activo, explicar bloqueo de inferencia autorizada sin omitir controles. Sin borrar sesiones.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "IA_ASSISTANT",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "IA_ASSISTANT"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
