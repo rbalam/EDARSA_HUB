@@ -1,0 +1,38 @@
+{
+  "base_sha": "d3470c8ea52b4a816698bb6b8dd0eb2955a8a325",
+  "blockers": [
+    "check_failed:pytest"
+  ],
+  "candidate_sha": "0e8cc60f1aa6f338c73dc3509ca79de7ba1ea130",
+  "certification": "NOT_CERTIFIED",
+  "completed_at_utc": "2026-12-29T02:45:37Z",
+  "execution_base_sha": "d3470c8ea52b4a816698bb6b8dd0eb2955a8a325",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [
+    "backend/core/scheduler/jobs/sync_comercial_v2_job.py",
+    "backend/modules/comercial_v2/sync_comercial_edarsahub.py",
+    "backend/modules/inteligencia_comercial/conciliacion_jarvis.py",
+    "backend/scripts/poblar_ventas_detalle_producto_canonico.py",
+    "backend/tests/test_m0_scheduler_comercial_recovery_r2.py",
+    "docs/agent-governance/checkpoints/M0_SCHEDULER_COMERCIAL_RECOVERY_R2.md",
+    "docs/agent-governance/lessons/ARCHITECTURAL_FAILURES_AND_LESSONS.md",
+    "docs/operacion/PAQUETE_RESOLUCION_DOBLE_PROPIETARIO_SCHEDULER_COMERCIAL_20261229.md",
+    "tools/mirror_sync/worker_repair_auto_loop.py"
+  ],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "M0-SCHEDULER-COMERCIAL-RECOVERY-R3-20261229",
+  "percent_complete": 80,
+  "production_touched": false,
+  "published_at_utc": "2026-12-29T02:46:38Z",
+  "quality_gate": "FAIL",
+  "requested_base_sha": "d3470c8ea52b4a816698bb6b8dd0eb2955a8a325",
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-29T02:45:22Z",
+  "status": "GIT_TESTS_FAILED",
+  "summary_es": "La orden de ChatGPT no se integro porque una validacion o candado fallo. El worker se detuvo sin ampliar el alcance y sin tocar Produccion.",
+  "tests": "FAIL",
+  "work_completion": "NOT_CERTIFIED"
+}
