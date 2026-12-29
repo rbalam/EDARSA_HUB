@@ -387,7 +387,12 @@ async def guardar_presupuesto_mensual(
             status_code=403,
             detail="No cuenta con permiso para capturar o modificar presupuestos de ventas",
         )
-    unidades = await _resolver_alcance_unidades(current_user, body.unidad_negocio_pk)
+    requested = body.unidad_negocio_pk.strip()
+    if not requested or requested.lower() in {"all", "todas", "todos"}:
+        raise HTTPException(422, "Seleccione una unidad específica para el presupuesto")
+    unidades = await _resolver_alcance_unidades(current_user, requested)
+    if len(unidades) != 1:
+        raise HTTPException(409, "La unidad del presupuesto no es inequívoca")
     unidad = unidades[0]
     if not unidad.get("unidad_negocio_pk"):
         raise HTTPException(status_code=400, detail="No se pudo resolver unidad_negocio_pk canónica")

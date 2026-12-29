@@ -153,6 +153,43 @@ def test_discount_repository_rejects_unit_outside_profile_scope():
         )
 
 
+@pytest.mark.parametrize("count,verified", [(0, True), (1, True), (2, True), (0, False)])
+def test_budget_unit_writer_and_atomicity(monkeypatch, count, verified):
+    from types import SimpleNamespace
+    from unittest.mock import MagicMock
+    import pymssql
+    from core.config import edarsahub_config
+    from modules.comercial_v2.presupuestos_repository import upsert_presupuesto_mensual_finanzas
+
+    cfg = SimpleNamespace(profile="writer", host="invalid", port=1, database="test",
+                          user="test", password="")
+    config = MagicMock(return_value=cfg)
+    monkeypatch.setattr(edarsahub_config, "get_edarsahub_sql_config", config)
+    connect = MagicMock()
+    monkeypatch.setattr(pymssql, "connect", connect)
+    conn = connect.return_value
+    cur = conn.cursor.return_value
+    cur.fetchall.return_value = [{"PresupuestoID": i + 1} for i in range(count)]
+    cur.fetchone.return_value = {"PresupuestoID": 1, "Monto_Presupuestado": 120 if verified else 0}
+    args = dict(unidad_negocio_pk="00000000-0000-0000-0000-000000000001",
+                anio=2026, mes=12, monto_presupuestado=120, usuario_email="test")
+    if count > 1 or not verified:
+        with pytest.raises(ValueError if count > 1 else RuntimeError):
+            upsert_presupuesto_mensual_finanzas(**args)
+        conn.rollback.assert_called_once()
+        conn.commit.assert_not_called()
+    else:
+        result = upsert_presupuesto_mensual_finanzas(**args)
+        assert result["action"] == ("UPDATED" if count else "CREATED")
+        conn.commit.assert_called_once()
+    config.assert_called_once_with(profile="writer")
+    assert connect.call_args.kwargs["autocommit"] is False
+    assert "UPDLOCK, HOLDLOCK" in cur.execute.call_args_list[0].args[0]
+    if count:
+        assert all("INSERT INTO" not in call.args[0] for call in cur.execute.call_args_list)
+    conn.close.assert_called_once()
+
+
 def test_planner_declares_view_is_not_authorization_boundary():
     source = SERVICE.read_text(encoding="utf-8")
     routes = ROUTES.read_text(encoding="utf-8")

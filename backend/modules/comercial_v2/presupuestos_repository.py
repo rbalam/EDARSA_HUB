@@ -321,9 +321,11 @@ def upsert_presupuesto_mensual_finanzas(
     Mantiene una sola fuente de verdad compartida entre Finanzas y Comercial.
     """
     import pymssql
-    from core.config.edarsahub_config import get_edarsahub_write_sql_config
+    from core.config.edarsahub_config import get_edarsahub_sql_config
 
-    cfg = get_edarsahub_write_sql_config()
+    cfg = get_edarsahub_sql_config(profile="writer")
+    if cfg.profile != "writer":
+        raise RuntimeError("Perfil de escritura de presupuestos no disponible")
     pk_clean = str(unidad_negocio_pk or "").strip()
     cat_clean = str(categoria or "Ventas").strip() or "Ventas"
     sub_clean = str(subcategoria or "").strip() or None
@@ -332,11 +334,12 @@ def upsert_presupuesto_mensual_finanzas(
     monto = round(float(monto_presupuestado), 2)
 
     conn = pymssql.connect(
-        server=cfg["host"],
-        port=int(cfg["port"]),
-        database=cfg["database"],
-        user=cfg["username"],
-        password=cfg["password"],
+        server=cfg.host,
+        port=int(cfg.port),
+        database=cfg.database,
+        user=cfg.user,
+        password=cfg.password,
+        autocommit=False,
         timeout=30,
         login_timeout=15,
         as_dict=True,
@@ -345,8 +348,8 @@ def upsert_presupuesto_mensual_finanzas(
         cur = conn.cursor()
         cur.execute(
             """
-            SELECT TOP 1 PresupuestoID
-            FROM dbo.Finanzas_Presupuestos
+            SELECT TOP 2 PresupuestoID
+            FROM dbo.Finanzas_Presupuestos WITH (UPDLOCK, HOLDLOCK)
             WHERE Activo = 1
               AND UPPER(LTRIM(RTRIM(ISNULL(Tipo, '')))) = 'INGRESO'
               AND LOWER(CONVERT(VARCHAR(36), UnidadNegocioID)) = LOWER(%s)
@@ -357,7 +360,10 @@ def upsert_presupuesto_mensual_finanzas(
             """,
             (pk_clean, int(anio), int(mes), cat_clean),
         )
-        existing = cur.fetchone()
+        matches = cur.fetchall()
+        if len(matches) > 1:
+            raise ValueError("Existen varios presupuestos activos para la misma unidad, categoría y mes")
+        existing = matches[0] if matches else None
         if existing:
             pid = int(existing["PresupuestoID"])
             cur.execute(
@@ -393,7 +399,23 @@ def upsert_presupuesto_mensual_finanzas(
             inserted = cur.fetchone()
             pid = int(inserted["PresupuestoID"])
             action = "CREATED"
+        cur.execute(
+            """
+            SELECT PresupuestoID, Monto_Presupuestado
+            FROM dbo.Finanzas_Presupuestos
+            WHERE PresupuestoID = %s AND Activo = 1
+              AND UnidadNegocioID = CAST(%s AS UNIQUEIDENTIFIER)
+              AND Anio = %s AND Mes = %s
+            """,
+            (pid, pk_clean, int(anio), int(mes)),
+        )
+        persisted = cur.fetchone()
+        if not persisted or float(persisted["Monto_Presupuestado"]) != monto:
+            raise RuntimeError("No se pudo verificar el presupuesto mensual")
         conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
     finally:
         conn.close()
 
