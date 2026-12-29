@@ -1,0 +1,179 @@
+{
+  "base_sha": "5ecfd03b2541edc7d78926612a0d832a843cf447",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_SQL_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-29T07:47:02Z",
+  "execution_base_sha": "5ecfd03b2541edc7d78926612a0d832a843cf447",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-F7EDD22D2D8994DF1C91F195",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-29T07:50:22Z",
+  "quality_gate": "PASS",
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "sql_readonly_evidence": {
+    "checks": [
+      {
+        "connection": "readonly_sql_connection:default",
+        "evidence": [
+          {
+            "columns": [
+              "database_name",
+              "login_name",
+              "database_user"
+            ],
+            "name": "comercial_sr_trace_identity",
+            "row_count_returned": 1,
+            "rows": [
+              [
+                "EDARSAHUB",
+                "HRLectura",
+                "HRLectura"
+              ]
+            ],
+            "truncated": false
+          },
+          {
+            "columns": [
+              "unidad",
+              "dia",
+              "marca",
+              "tickets_abiertos",
+              "pax_abiertos",
+              "ventas_abiertas",
+              "tickets_cerrados_dia",
+              "json_valido",
+              "filas_kpi",
+              "con_corte",
+              "tickets_kpi",
+              "ventas_kpi",
+              "total_rows"
+            ],
+            "name": "comercial_sr_trace_scope",
+            "row_count_returned": 3,
+            "rows": [
+              [
+                "130MID",
+                "2026-12-28",
+                "2026-12-29 07:25:55.9694710",
+                1,
+                1,
+                "2310.00",
+                34,
+                1,
+                1,
+                1,
+                35,
+                "264449.00",
+                3
+              ],
+              [
+                "CIENFUEGOS",
+                "2026-12-28",
+                "2026-12-29 07:25:58.2551830",
+                32,
+                131,
+                "160975.30",
+                8,
+                1,
+                1,
+                1,
+                8,
+                "43700.00",
+                3
+              ],
+              [
+                "ESTELAR",
+                "2026-12-28",
+                "2026-12-29 07:26:03.6503830",
+                76,
+                225,
+                "109166.40",
+                8,
+                1,
+                1,
+                1,
+                83,
+                "144425.00",
+                3
+              ]
+            ],
+            "truncated": false
+          },
+          {
+            "columns": [
+              "unidad",
+              "dia",
+              "marca",
+              "dia_apertura",
+              "vinculo",
+              "grupos",
+              "primera_apertura",
+              "ultima_apertura",
+              "bruto",
+              "personas",
+              "total_rows"
+            ],
+            "name": "comercial_sr_trace_open_days",
+            "row_count_returned": 3,
+            "rows": [
+              [
+                "130MID",
+                "2026-12-28",
+                "2026-12-29 07:25:55.9694710",
+                "2026-12-28",
+                "SIN_COINCIDENCIA",
+                1,
+                "2026-12-28 23:12:07.0000000",
+                "2026-12-28 23:12:07.0000000",
+                "2310.00",
+                1,
+                3
+              ],
+              [
+                "CIENFUEGOS",
+                "2026-12-28",
+                "2026-12-29 07:25:58.2551830",
+                "2026-12-28",
+                "SIN_COINCIDENCIA",
+                32,
+                "2026-12-28 13:31:38.0000000",
+                "2026-12-28 23:44:47.0000000",
+                "174350.00",
+                131,
+                3
+              ],
+              [
+                "ESTELAR",
+                "2026-12-28",
+                "2026-12-29 07:26:03.6503830",
+                "2026-12-28",
+                "SIN_COINCIDENCIA",
+                76,
+                "2026-12-28 13:43:53.0000000",
+                "2026-12-28 23:49:49.0000000",
+                "119595.00",
+                225,
+                3
+              ]
+            ],
+            "truncated": false
+          }
+        ],
+        "mode": "READ_ONLY_SQL",
+        "status": "PASS"
+      }
+    ]
+  },
+  "started_at_utc": "2026-12-29T07:46:51Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente auditorias SQL de solo lectura mediante la conexion canonica HRLectura, materializo todos los entregables requeridos y no modifico repositorio, base ni Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
