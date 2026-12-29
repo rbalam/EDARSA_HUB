@@ -103,6 +103,7 @@ def get_unidades_negocio_pos(
 
         WHERE ISNULL(u.activo, 1) = 1
           AND ISNULL(s.activo, 1) = 1
+          AND UPPER(LTRIM(RTRIM(ISNULL(s.tipo_conexion, '')))) <> 'API_LOCAL'
 
         ORDER BY u.codigo
         """
@@ -1864,6 +1865,72 @@ def _insert_rows(rows: List[Dict[str, Any]]) -> int:
         conn.close()
 
 
+def _tiene_ventas_abiertas_en_snapshot(
+    unidad_codigo: str,
+    dia: date,
+) -> bool:
+    """Verifica solo lectura si la unidad mantiene cuentas abiertas en el snapshot vivo."""
+    codigo = _s(unidad_codigo)
+    if not codigo:
+        return False
+    rows = _query_edarsahub_dicts(
+        """
+        SELECT TOP (1) 1 AS has_open
+        FROM dbo.Comercial_Ventas_Dia_Abiertas_v2 WITH (NOLOCK)
+        WHERE unidad_negocio_id = %s
+          AND fecha_operacion = %s
+          AND ISNULL(ventas_abiertas, 0) > 0
+        """,
+        (codigo, dia.isoformat()),
+    )
+    return bool(rows)
+
+
+def _es_dia_operativo_abierto_real(
+    *,
+    cfg: Dict[str, Any],
+    dia: date,
+    rm: Dict[str, Any],
+    sistema: str,
+) -> bool:
+    """Determina fail-closed si una fecha operativa sigue abierta en curso.
+
+    1) Preserva la deteccion inmediata por overlay Runtime (ventas_abiertas > 0 o es_abierta).
+    2) Si vw_Comercial_KPIs_Diarios_v2_Runtime ya muestra un parcial cerrado intradia
+       (como ocurre en MPRO al leer cerradas por API_LOCAL mientras el detalle proviene
+       de CENTRAL2020 post-corte), consulta la fecha operativa canonica de la unidad
+       (core.utils.operational_window.get_fecha_operacion).
+    3) Nunca omite dias cerrados pasados (dia < fecha_operacion_actual): siempre falla cerrado.
+    """
+    if rm["ventas_abiertas"] > 0 or rm["es_abierta"]:
+        return True
+
+    unidad_pk = _s(cfg.get("unidad_pk") or cfg.get("unidad_negocio_pk") or cfg.get("unidad_codigo"))
+    if not unidad_pk:
+        return False
+
+    try:
+        from core.utils.operational_window import get_fecha_operacion
+
+        fecha_operacion_actual = get_fecha_operacion(unidad_pk)
+    except Exception:
+        return False
+
+    if not isinstance(fecha_operacion_actual, date):
+        return False
+
+    if dia < fecha_operacion_actual:
+        return False
+
+    if sistema == SystemType.MANAGEMENTPRO.value:
+        return True
+
+    try:
+        return _tiene_ventas_abiertas_en_snapshot(_s(cfg.get("unidad_codigo")), dia)
+    except Exception:
+        return False
+
+
 def sync_detalle_producto_canonico_dia(
     cfg: Dict[str, Any],
     dia: date,
@@ -1889,9 +1956,11 @@ def sync_detalle_producto_canonico_dia(
     sistema = _sistema(cfg)
     rm = _runtime_metrics(runtime_row)
 
-    if excluir_abiertas and (
-        rm["ventas_abiertas"] > 0
-        or rm["es_abierta"]
+    if excluir_abiertas and _es_dia_operativo_abierto_real(
+        cfg=cfg,
+        dia=dia,
+        rm=rm,
+        sistema=sistema,
     ):
         return {
             "status": "NO_PROBAR_ABIERTO_REAL",

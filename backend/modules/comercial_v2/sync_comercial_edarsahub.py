@@ -704,6 +704,20 @@ WHERE CAST(ve.Vn_Fecha AS DATE) = CAST(GETDATE() AS DATE)
 # FUNCIONES DE SYNC POR SISTEMA
 # =============================================================================
 
+def _es_fila_cerrada_sin_actividad(row: Dict[str, Any]) -> bool:
+    """Identifica una fila agregada sin actividad real (0 cheques, 0 ventas, 0 propinas, 0 pax).
+
+    Homologa SoftRestaurant con ManagementPro en dias inhabiles/cerrados y en dias
+    operativos abiertos antes del primer cierre, evitando escribir falsos ceros con
+    es_corte_cerrado=1 en dbo.Comercial_KPIs_Diarios_v2.
+    """
+    cheques = int(row.get("num_cheques") or row.get("num_folios") or 0)
+    pax = int(row.get("num_personas") or row.get("total_personas") or 0)
+    ventas = float(row.get("ventas_total") or row.get("Vn_Precio_Neto_Importe") or 0)
+    propinas = float(row.get("propinas") or 0)
+    return cheques == 0 and pax == 0 and abs(ventas) < 1e-6 and abs(propinas) < 1e-6
+
+
 def sync_softrestaurant_ventas_cerradas(
     config: UnidadNegocioConfig,
     fecha_inicio: date,
@@ -769,6 +783,9 @@ def sync_softrestaurant_ventas_cerradas(
             fecha_fin=fecha_fin,
         )
         for row in rows_agrupadas:
+            if _es_fila_cerrada_sin_actividad(row):
+                skipped += 1
+                continue
             try:
                 kpi = map_softrestaurant_ventas_cerradas(row, config, run_id)
                 upsert_result = upsert_kpi_diario(kpi)

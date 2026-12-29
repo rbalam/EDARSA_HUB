@@ -315,7 +315,10 @@ async def execute_sync_comercial_v2(db=None, detail_commit: bool = True, solo_un
                     "detalle_producto_filas_insertadas"
                 ] += filas_insertadas
 
-            elif status == "NO_PROBAR_ABIERTO_REAL":
+            elif status in {
+                "NO_PROBAR_ABIERTO_REAL",
+                "SIN_RUNTIME",
+            }:
                 results[
                     "detalle_producto_omitidos"
                 ] += 1

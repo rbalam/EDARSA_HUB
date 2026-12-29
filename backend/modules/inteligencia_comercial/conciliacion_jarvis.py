@@ -16,6 +16,7 @@ ORDER BY FechaAccion DESC, RunID DESC
 """
 _OK = {"YA_CONCILIADO", "OK_HEADER_CANONICO"}
 _ABIERTO = "NO_PROBAR_ABIERTO_REAL"
+_SIN_VENTAS = {"SIN_RUNTIME", "DIA_SIN_VENTAS_CERRADAS"}
 
 
 def _clave(unidad, fecha):
@@ -43,7 +44,11 @@ def _pares_de_cierre(log):
             if par in trazas or not dia.get("status"):
                 raise ValueError("TRAZA_INVALIDA")
             trazas[par] = dia["status"]
-            if dia["status"] not in _OK and dia["status"] != _ABIERTO:
+            if (
+                dia["status"] not in _OK
+                and dia["status"] != _ABIERTO
+                and dia["status"] not in _SIN_VENTAS
+            ):
                 incompleto = True
     if not trazas:
         raise ValueError("SIN_TRAZAS")
@@ -92,7 +97,8 @@ def _evaluar(anteriores, run_id, trazas, filas, incompleto):
             "last_run_id": run_id if confirma else previo.get("last_run_id"),
             "escalado": persistente,
         }
-    ausentes = set(trazas).union(anteriores) - vistos
+    sin_ventas = {p for p, estado_traza in trazas.items() if estado_traza in _SIN_VENTAS}
+    ausentes = (set(trazas) - sin_ventas).union(anteriores) - vistos
     incompleto = incompleto or not vistos or bool(ausentes)
     activos = [abiertos[p] for p in sorted(abiertos)]
     accion = ("ESCALAR" if any(a["escalado"] for a in activos) else

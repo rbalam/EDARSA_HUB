@@ -2355,6 +2355,55 @@ CANONICAL_KNOWLEDGE_LESSONS: tuple[dict[str, Any], ...] = (
         "doghaus_8018_touched": False,
         "production_touched": False,
     },
+    {
+        "lesson_id": "LESSON-P0-COMERCIAL-SCHEDULER-DUAL-OWNER-AND-HOLIDAY-HOMOLOGATION-20261229",
+        "incident_id": "INC-P0-COMERCIAL-SCHEDULER-RECOVERY-R2-20261229",
+        "failure_class": "COMMERCIAL_SCHEDULER_DUAL_OWNER_AND_HOLIDAY_CUTOFF_ASYMMETRY",
+        "problem_signature": "PROD_UNPATCHED_WAKE_OWNER_CONFLICTS_AND_MPRO_SIN_RUNTIME_OR_INTRADAY_CAUSES_FALSE_PARTIAL",
+        "resolution_status": "CERTIFIED_CODE_PENDING_PROD_SINGLE_OWNER_AUTH",
+        "certification": "CERTIFIED_CODE",
+        "operational_validation": "PENDING_3_CONSECUTIVE_CYCLES_AND_PROD_AUTH",
+        "gold_maxim_ref": "MAXIMA_16_EMERGENT_RELEASE_GOVERNANCE_AND_ISOLATION",
+        "root_cause": (
+            "La auditoria forense MMB1 del Scheduler Comercial (HRLectura, EDARSAHUB) demostro tres "
+            "causas raiz: (1) doble propietario activo en sync_comercial_abiertas_v2: GitHub Actions "
+            "(commercial-open-sales-clock.yml, lock preview_sync_comercial_abiertas_v2_wake_owner) "
+            "ejecuta 5/5 SUCCESS cada 5 min (241/241 en 24h), mientras el pod de Produccion "
+            "r-3d62892f-c298-4ec6-9783-31bc6ae70ec1-6fdcbc868c-wxkfv:22 mantiene un lock distinto "
+            "(sync_comercial_abiertas_v2_wake_owner) con codigo previo a f893046225ad, generando "
+            "265/506 ejecuciones partial 2/5 en 24h; (2) asimetria SR vs MPRO en dias inhabiles "
+            "(2026-12-25 Navidad): SR escribia fila $0 y MPRO omitia fila (SIN_RUNTIME), provocando "
+            "detalle_producto_fallidos += 1 en sync_comercial_v2_job.py y pares_sin_evidencia=2 en "
+            "conciliacion_jarvis.py; y (3) en el dia operativo abierto en curso (2026-12-28), MPRO "
+            "escribe cerradas intradia desde API_LOCAL mientras el detalle se extrae de CENTRAL2020 "
+            "post-corte, causando falso NO_CUADRA_REVISAR porque vw_Comercial_KPIs_Diarios_v2_Runtime "
+            "oculta el overlay abierto cuando ya existe parcial cerrado."
+        ),
+        "source_job_id": "HO-COMERCIALANALY-SCHEDULER-52156032A88F195A",
+        "certified_repair_job_id": "M0-SCHEDULER-COMERCIAL-RECOVERY-R4-20261229",
+        "certified_commit_sha": "PENDING_INTEGRATION",
+        "reusable_guardrail": (
+            "backend/modules/comercial_v2/sync_comercial_edarsahub.py + "
+            "backend/scripts/poblar_ventas_detalle_producto_canonico.py + "
+            "backend/core/scheduler/jobs/sync_comercial_v2_job.py + "
+            "backend/modules/inteligencia_comercial/conciliacion_jarvis.py + "
+            "backend/tests/test_m0_scheduler_comercial_recovery_r2.py + "
+            "docs/operacion/PAQUETE_RESOLUCION_DOBLE_PROPIETARIO_SCHEDULER_COMERCIAL_20261229.md"
+        ),
+        "prevention_rule": (
+            "Homologar SR y MPRO en dias inhabiles y dias abiertos sin cheques cerrados omitiendo "
+            "escritura de falsos ceros (_es_fila_cerrada_sin_actividad); omitir detalle en dias "
+            "operativos en curso via fecha operativa canonica (_es_dia_operativo_abierto_real) "
+            "manteniendo validacion fail-closed en dias cerrados pasados; clasificar SIN_RUNTIME "
+            "tras header ONLINE exitoso como omitido en sync_comercial_v2_job.py y "
+            "conciliacion_jarvis.py; y nunca intervenir Produccion sin paquete aislado con rollback "
+            "y autorizacion humana especifica para retirar el segundo propietario."
+        ),
+        "grants_permissions": False,
+        "auto_enables_capability": False,
+        "doghaus_8018_touched": False,
+        "production_touched": False,
+    },
 
 )
 
