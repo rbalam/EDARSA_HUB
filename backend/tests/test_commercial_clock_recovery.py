@@ -38,6 +38,11 @@ def test_any_running_owner_blocks_recovery():
     assert module.decision("schedule", [run_record(900), run_record(20, status="in_progress", conclusion=None)], NOW, 420) == (False, "OWNER_RUN_ACTIVE")
 
 
+def test_recent_queued_blocks_but_stale_ghost_queued_recovers():
+    assert module.decision("schedule", [run_record(60, status="queued", conclusion=None)], NOW, 420) == (False, "OWNER_RUN_ACTIVE")
+    assert module.decision("schedule", [run_record(900, status="queued", conclusion=None)], NOW, 420) == (True, "DISPATCH_STALE")
+
+
 def test_no_dispatch_is_not_healthy():
     assert module.decision("schedule", [run_record(3600, event="schedule")], NOW, 420) == (True, "NO_PREVIOUS_DISPATCH")
 

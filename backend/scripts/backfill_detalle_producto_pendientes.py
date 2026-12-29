@@ -258,6 +258,11 @@ def ejecutar_backfill(
                 "pax_runtime": result.get("pax_runtime", runtime["pax"]),
                 "pax_pos": result.get("pax_por_ticket"),
                 "delta_pax": result.get("delta_pax"),
+                "filas_preparadas": int(
+                    result.get("filas_destino_preparadas")
+                    if result.get("filas_destino_preparadas") is not None
+                    else (result.get("filas_insertadas") or 0)
+                ),
                 "filas_insertadas": int(result.get("filas_insertadas") or 0),
             }
             if result.get("error_type"):

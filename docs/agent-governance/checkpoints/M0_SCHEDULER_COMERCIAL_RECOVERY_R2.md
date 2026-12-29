@@ -29,14 +29,19 @@
   - `2026-12-25` (Navidad): `ESTELAR` abierto conciliado (`$141,568.00`, 89t, 242p, 94 pagos); `130MID`, `CIENFUEGOS`, `130QRO`, `ORIGEN` cerrados sin ventas.
   - `2026-12-28` (día operativo en curso): `5/5` unidades activas en `Comercial_Ventas_Dia_Abiertas_v2`, `0` cuentas rezagadas de días anteriores en `detalle_abiertas_json`.
   - Duplicados desde `2026-12-01`: `0` en `Comercial_KPIs_Diarios_v2` y `0` en `Comercial_Ventas_Dia_Abiertas_v2`.
-- **MMB4 (Certificación operativa: 3 ciclos consecutivos en 5 unidades):** `IN_PROGRESS_AFTER_INTEGRATION`
-- **MMB5 (Vigilancia permanente JARVIS + Knowledge Loop + Repair Planner):** `IMPLEMENTED_VERIFYING`
-  - Lección registrada en `tools/mirror_sync/worker_repair_auto_loop.py` y `docs/agent-governance/lessons/ARCHITECTURAL_FAILURES_AND_LESSONS.md`.
-  - `jarvis_worker_continuity_watchdog` activo en `preview_scoped_scheduler` (cada 30 min) y `worker_control_plane` (`cycle_count >= 7401`).
+- **MMB4 (Certificación operativa: 3 ciclos consecutivos en 5 unidades):** `IN_PROGRESS_R5_LIVE_VERIFICATION`
+  - **Evidencia R4 certificada:** `M0-SCHEDULER-COMERCIAL-RECOVERY-R4-20261229` (`f3905829dcf72fab5eeb2b8e437b543d493cd1d2`) publicado y certificado en `origin/worker/results` (`d9dfafc74d844bddbaa0e055a60b68f21a81db2c`, `certification=CERTIFIED`, `percent_complete=100`, `production_touched=false`) + atestación SHA-bound `f3905829dcf72fab5eeb2b8e437b543d493cd1d2.json` `PASS`.
+  - **Ciclo `02:49:14 UTC` (`runnervmee2he:2214`, `ID=573235`):** corrió sobre checkout `d3470c8ea5` previo a R4 (`Exito=False`, `partial`, `det_fail=4`).
+  - **Ciclo #1 en vivo sobre R4 (`ID=573254`, `03:04:27..03:05:07 UTC`, run `52437937217`):** `Exito=True`, `5/5` unidades `SUCCESS`, `det_ok=15`, `det_fail=0`, `det_omit=5`, `pagos_ok=20`, `pagos_fail=0`.
+  - **Pruebas no-DML reconciliadas sin reducir cobertura:** `test_sync_comercial_v2_detail_runtime_no_dml.py` y `test_sync_comercial_v2_multi_operational_date_no_dml.py`.
+- **MMB5 (Vigilancia permanente JARVIS + Knowledge Loop + Repair Planner):** `IMPLEMENTED_R5_7_DETECTORS`
+  - 7 detectores permanentes read-only en `conciliacion_jarvis.py` (`observar_salud_scheduler_comercial` / `evaluar_salud_scheduler_comercial`): doble propietario, sincronizaciones parciales, datos desactualizados, diferencias de conciliación, locks huérfanos, regresiones de KPIs y fallos recurrentes.
+  - Taxonomía y evaluación Repair Planner / Knowledge Loop en `worker_repair_auto_loop.py` (`FAILURE_TAXONOMY_RULES`, `assess_knowledge_loop_cycle`, lección actualizada con SHA certificado `f3905829dc`).
+  - Cableado persistente en `worker_autonomous_continuity.py` (`jarvis_worker_continuity_watchdog` + `worker_control_plane`, sin servicios paralelos).
+  - Verificador fail-closed MB14 para reconciliar `HO-COMERCIALANALY-SCHEDULER-52156032A88F195A` en `worker_cross_domain_handoff.py`.
 
 ## NEXT
 
-1. Verificar integración y atestación de `M0-SCHEDULER-COMERCIAL-RECOVERY-R2-20261229` en `Edarsahub_Desarrollo` y `origin/worker/results`.
-2. Verificar 3 ciclos consecutivos exitosos en `sync_comercial_abiertas_v2` (ejecutor funcional GitHub Actions) y `sync_comercial_v2` (`Exito=True`, `COMPLETADO`, `Detalle fallido: 0`, `Pagos fallidos: 0`) tras integración.
-3. Confirmar observación limpia de JARVIS (`conciliacion_jarvis`) y actualizar evidencia de `HO-COMERCIALANALY-SCHEDULER-52156032A88F195A`.
-4. Esperar autorización humana única para ejecutar Opción A u Opción B en Producción (`PAQUETE_RESOLUCION_DOBLE_PROPIETARIO_SCHEDULER_COMERCIAL_20261229.md`) para eliminar el doble propietario al 100%.
+1. Certificar R5 (`M0-SCHEDULER-COMERCIAL-RECOVERY-R5-20261229`) en `Edarsahub_Desarrollo` y `origin/worker/results`.
+2. Completar observación en vivo de Ciclos #2 y #3 consecutivos en `Scheduler_BitacoraJobs` (`sync_comercial_v2` y `sync_comercial_abiertas_v2`), emitir evidencia operativa `ACTIVE_IN_PREVIEW` y reconciliar `HO-COMERCIALANALY-SCHEDULER-52156032A88F195A`.
+3. Esperar autorización humana única para ejecutar Opción A u Opción B en Producción (`PAQUETE_RESOLUCION_DOBLE_PROPIETARIO_SCHEDULER_COMERCIAL_20261229.md`) para retirar el segundo propietario productivo `r-3d62892f-...` (`production_touched=false`).

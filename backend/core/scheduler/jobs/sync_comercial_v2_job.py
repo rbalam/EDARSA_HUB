@@ -267,11 +267,17 @@ async def execute_sync_comercial_v2(db=None, detail_commit: bool = True, solo_un
                 detail_result.get("filas_insertadas") or 0
             )
 
+            filas_preparadas = int(
+                detail_result.get("filas_preparadas")
+                if detail_result.get("filas_preparadas") is not None
+                else filas_insertadas
+            )
+
             detail_trace = {
                 "fecha_operacion": dia.isoformat(),
                 "status": status,
                 "filas_insertadas": filas_insertadas,
-                "filas_preparadas": filas_insertadas,
+                "filas_preparadas": filas_preparadas,
             }
             if detail_result.get("error_code"):
                 detail_trace["error_code"] = str(
@@ -280,6 +286,10 @@ async def execute_sync_comercial_v2(db=None, detail_commit: bool = True, solo_un
             if detail_result.get("error_type"):
                 detail_trace["error_type"] = str(
                     detail_result.get("error_type")
+                )
+            if detail_result.get("error_message"):
+                detail_trace["error"] = str(
+                    detail_result.get("error_message")
                 )
 
             detalle_unidad.setdefault(
@@ -329,7 +339,11 @@ async def execute_sync_comercial_v2(db=None, detail_commit: bool = True, solo_un
                 ] += 1
                 detalle_unidad[
                     "detalle_producto_error"
-                ] = detail_result.get("error_code") or status
+                ] = (
+                    detail_result.get("error_message")
+                    or detail_result.get("error_code")
+                    or status
+                )
 
         except Exception as exc:
             results[

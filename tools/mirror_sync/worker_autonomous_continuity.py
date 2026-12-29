@@ -828,6 +828,53 @@ def _observe_commercial_detail(qroot, now_dt):
         result["intradia"] = muestra
     except Exception as exc:
         result["intradia"] = {"estado": "SIN_VERIFICAR", "error_type": type(exc).__name__}
+    if qroot is not None:
+        try:
+            from core.sql_first.db import fetch_all_dict_readonly as _fetch_surv
+            from modules.inteligencia_comercial.conciliacion_jarvis import (
+                observar_salud_scheduler_comercial,
+            )
+
+            surv = observar_salud_scheduler_comercial(
+                _fetch_surv,
+                detalle=result,
+                intradia=result.get("intradia"),
+            )
+            assessments = []
+            for anomaly in surv.get("anomalies") or ():
+                if not isinstance(anomaly, dict):
+                    continue
+                err_code = str(anomaly.get("error_code") or anomaly.get("code") or "")
+                kl = auto_loop_mod.assess_knowledge_loop_cycle(
+                    incident_id=f"JARVIS-COMERCIAL-{anomaly.get('code', 'ANOMALY')}",
+                    status=str(surv.get("estado") or "DEGRADED"),
+                    blockers=[err_code] if err_code else [],
+                    error_code=err_code,
+                    source_job_id="HO-COMERCIALANALY-SCHEDULER-52156032A88F195A",
+                    causal_evidence={
+                        "detector": anomaly.get("code"),
+                        "metrics": anomaly.get("metrics") or {},
+                    },
+                    state_dir=Path(qroot) / "maintenance" / "circuit_breakers",
+                )
+                assessments.append({
+                    "code": anomaly.get("code"),
+                    "failure_class": (kl.get("classification") or {}).get("failure_class"),
+                    "next_step": kl.get("next_step"),
+                    "matched_lesson_id": (kl.get("matched_lesson") or {}).get("lesson_id"),
+                    "human_approval_required": bool(
+                        (kl.get("classification") or {}).get("human_approval_required", True)
+                    ),
+                })
+            surv["knowledge_loop_assessments"] = assessments
+            result["surveillance"] = surv
+        except Exception as exc:
+            result["surveillance"] = {
+                "schema": "edarsahub.jarvis-commercial-surveillance.v1",
+                "estado": "SIN_VERIFICAR",
+                "error_type": type(exc).__name__,
+                "production_touched": False,
+            }
     return previous.get("checked_at_utc"), dict(result, checked_at_utc=utc_now(now_dt))
 
 
@@ -870,6 +917,8 @@ def _record_commercial_detail(state, sample):
         current["estado"] = "ESCALAR"
     elif current["estado"] == "CONCILIADO" and not current["cobertura_completa"]:
         current["estado"] = "SIN_VERIFICAR"
+    if "surveillance" not in current and isinstance(previous.get("surveillance"), dict):
+        current["surveillance"] = previous["surveillance"]
     if fresh:
         state["commercial_detail"] = current
     summary = {
@@ -883,6 +932,8 @@ def _record_commercial_detail(state, sample):
         "escalados_intradia_ahora": [list(k) for k in sorted(active - before)],
         "resueltos_intradia_ahora": [list(k) for k in sorted(before - active)],
     }
+    if isinstance(current.get("surveillance"), dict):
+        summary["surveillance"] = current["surveillance"]
     if summary["escalados_intradia_ahora"]:
         import logging
         logging.getLogger(__name__).warning(

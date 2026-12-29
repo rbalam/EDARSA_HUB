@@ -28,9 +28,23 @@ def decision(event: str, runs: list[dict], now: dt.datetime, stale_seconds: int)
     relevant = [r for r in runs if r.get("event") == "workflow_dispatch"]
     if not relevant:
         return True, "NO_PREVIOUS_DISPATCH"
-    # Never race an already running owner. GitHub concurrency + SQL owner lock
-    # provide additional protection against concurrent writes.
-    if any(r.get("status") in ACTIVE for r in relevant):
+    # Never race an actively executing or recently queued owner. GitHub concurrency +
+    # SQL owner lock provide additional protection against concurrent writes, while a
+    # ghost-queued run stuck >= stale_seconds must not permanently freeze recovery.
+    def _actively_blocking(run: dict) -> bool:
+        st = run.get("status")
+        if st not in ACTIVE:
+            return False
+        if st == "in_progress":
+            return True
+        created = run.get("created_at") or ""
+        try:
+            ts = dt.datetime.fromisoformat(created.replace("Z", "+00:00"))
+        except ValueError:
+            return True
+        return (now - ts).total_seconds() < stale_seconds
+
+    if any(_actively_blocking(r) for r in relevant):
         return False, "OWNER_RUN_ACTIVE"
     latest = max(relevant, key=lambda r: r.get("created_at") or "")
     timestamp = dt.datetime.fromisoformat(latest["created_at"].replace("Z", "+00:00"))

@@ -5062,6 +5062,56 @@ def verify_domain_acceptance_criteria_from_evidence(
         "hrlectura_edarsahub_verified": _check_hrlectura_edarsahub_verified,
         "day_open_closed_and_projection_parity_evidence": _check_day_open_closed_and_projection_parity_evidence,
         "no_business_logic_or_sync_changes": _check_no_business_logic_or_sync_changes,
+        "scheduler_failure_evidence": lambda: (
+            (
+                lambda m6, pkg: (
+                    bool(
+                        att_valid
+                        and "PosRuntimeMappingError" in m6
+                        and "sync_comercial_abiertas_v2_wake_owner" in pkg
+                        and "r-3d62892f" in pkg
+                    ),
+                    f"m6_present={bool(m6)},pkg_present={bool(pkg)},att_valid={att_valid}",
+                )
+            )(
+                _git_show_blob_text(repo_root, commit_sha, "memory/M6_RECUPERACION_VENTAS_SOFTRESTAURANT_20261223.md"),
+                _git_show_blob_text(repo_root, commit_sha, "docs/operacion/PAQUETE_RESOLUCION_DOBLE_PROPIETARIO_SCHEDULER_COMERCIAL_20261229.md"),
+            )
+        ),
+        "affected_operating_dates_verified": lambda: (
+            (
+                lambda m6, ckpt: (
+                    bool(
+                        att_valid
+                        and "2026-12-22" in m6
+                        and "2026-12-25" in ckpt
+                        and "2026-12-28" in ckpt
+                        and "5/5" in ckpt
+                    ),
+                    f"m6_dates={'2026-12-22' in m6},ckpt_dates={'2026-12-28' in ckpt},att_valid={att_valid}",
+                )
+            )(
+                _git_show_blob_text(repo_root, commit_sha, "memory/M6_RECUPERACION_VENTAS_SOFTRESTAURANT_20261223.md"),
+                _git_show_blob_text(repo_root, commit_sha, "docs/agent-governance/checkpoints/M0_SCHEDULER_COMERCIAL_RECOVERY_R2.md"),
+            )
+        ),
+        "idempotent_recovery_plan": lambda: (
+            (
+                lambda m8, pkg: (
+                    bool(
+                        att_valid
+                        and bool(m8)
+                        and "Plan de Rollback" in pkg
+                        and "AUTORIZACIÓN SOLICITADA" in pkg
+                        and "production_touched=false" in pkg
+                    ),
+                    f"m8_present={bool(m8)},pkg_rollback={'Plan de Rollback' in pkg},att_valid={att_valid}",
+                )
+            )(
+                _git_show_blob_text(repo_root, commit_sha, "memory/M8_PAQUETE_LIBERACION_CORRECTIVA_COMERCIAL_P0_20261223.md"),
+                _git_show_blob_text(repo_root, commit_sha, "docs/operacion/PAQUETE_RESOLUCION_DOBLE_PROPIETARIO_SCHEDULER_COMERCIAL_20261229.md"),
+            )
+        ),
     }
 
     # Only act if EVERY domain criterion has a trusted verifier; otherwise return None (fail-closed)

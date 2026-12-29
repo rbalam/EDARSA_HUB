@@ -167,6 +167,30 @@ async def test_each_unit_uses_its_own_operational_end_date():
     ):
         return runtime_rows[0]
 
+    from datetime import timedelta
+    from decimal import Decimal
+
+    def _as_date(value):
+        if isinstance(value, date):
+            return value
+        return date.fromisoformat(str(value)[:10])
+
+    def _d(value):
+        return Decimal(str(value or 0))
+
+    def _daterange(start, end):
+        cur = start
+        while cur < end:
+            yield cur
+            cur += timedelta(days=1)
+
+    def _runtime_metrics(rt_row):
+        return {
+            "ventas": _d(rt_row.get("ventas_total")),
+            "tickets": int(rt_row.get("tickets_total") or 0),
+            "pax": int(rt_row.get("pax_total") or 0),
+        }
+
     def sync_detalle_producto_canonico_dia(
         cfg,
         dia,
@@ -174,6 +198,7 @@ async def test_each_unit_uses_its_own_operational_end_date():
         run_id,
         commit=False,
         excluir_abiertas=True,
+        **kwargs,
     ):
         detail_calls.append({
             "unidad": cfg["unidad_codigo"],
@@ -190,6 +215,14 @@ async def test_each_unit_uses_its_own_operational_end_date():
         }
 
     fake_detail_module = SimpleNamespace(
+        DESTINO="dbo.Comercial_Inteligencia_VentasDetalleProducto",
+        TOLERANCIA_VENTAS=Decimal("0.05"),
+        _as_date=_as_date,
+        _d=_d,
+        _daterange=_daterange,
+        _query_edarsahub_dicts=lambda *args, **kwargs: [],
+        _runtime_metrics=_runtime_metrics,
+        _safe_print=lambda *args, **kwargs: None,
         get_unidades_negocio_pos=
             get_unidades_negocio_pos,
         get_pos_config_for_unidad=
@@ -210,6 +243,10 @@ async def test_each_unit_uses_its_own_operational_end_date():
     )
     original_detail = sys.modules.get(
         "scripts.poblar_ventas_detalle_producto_canonico"
+    )
+    original_backfill = sys.modules.pop(
+        "scripts.backfill_detalle_producto_pendientes",
+        None,
     )
 
     sys.modules[
@@ -251,6 +288,9 @@ async def test_each_unit_uses_its_own_operational_end_date():
                     job,
                     "SYNC_INCREMENTAL_DAYS",
                     3,
+                ), patch(
+                    "core.scheduler.jobs.inteligencia_comercial_enrich.resync_pagos_unidad",
+                    return_value={"pagos_extraidos": 0, "pagos_insertados": 0},
                 ):
                     result = await job.execute_sync_comercial_v2(
                         detail_commit=False,
@@ -369,6 +409,16 @@ async def test_each_unit_uses_its_own_operational_end_date():
             sys.modules[
                 "modules.comercial_v2.schemas"
             ] = original_schema
+
+        if original_backfill is None:
+            sys.modules.pop(
+                "scripts.backfill_detalle_producto_pendientes",
+                None,
+            )
+        else:
+            sys.modules[
+                "scripts.backfill_detalle_producto_pendientes"
+            ] = original_backfill
 
         if original_detail is None:
             sys.modules.pop(

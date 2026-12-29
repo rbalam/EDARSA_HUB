@@ -115,6 +115,30 @@ def fake_detail_module():
 
         return runtime_rows[0]
 
+    from datetime import timedelta
+    from decimal import Decimal
+
+    def _as_date(value):
+        if isinstance(value, date):
+            return value
+        return date.fromisoformat(str(value)[:10])
+
+    def _d(value):
+        return Decimal(str(value or 0))
+
+    def _daterange(start, end):
+        cur = start
+        while cur < end:
+            yield cur
+            cur += timedelta(days=1)
+
+    def _runtime_metrics(rt_row):
+        return {
+            "ventas": _d(rt_row.get("ventas_total")),
+            "tickets": int(rt_row.get("tickets_total") or 0),
+            "pax": int(rt_row.get("pax_total") or 0),
+        }
+
     def sync_detalle_producto_canonico_dia(
         cfg,
         dia,
@@ -122,6 +146,7 @@ def fake_detail_module():
         run_id,
         commit=False,
         excluir_abiertas=True,
+        **kwargs,
     ):
         calls.append({
             "unidad": cfg["unidad_codigo"],
@@ -140,6 +165,14 @@ def fake_detail_module():
         }
 
     module = SimpleNamespace(
+        DESTINO="dbo.Comercial_Inteligencia_VentasDetalleProducto",
+        TOLERANCIA_VENTAS=Decimal("0.05"),
+        _as_date=_as_date,
+        _d=_d,
+        _daterange=_daterange,
+        _query_edarsahub_dicts=lambda *args, **kwargs: [],
+        _runtime_metrics=_runtime_metrics,
+        _safe_print=lambda *args, **kwargs: None,
         get_unidades_negocio_pos=get_unidades_negocio_pos,
         get_pos_config_for_unidad=get_pos_config_for_unidad,
         _load_runtime_rows=_load_runtime_rows,
@@ -182,6 +215,10 @@ async def test_header_success_runs_detail_with_commit_false(
     original_detail = sys.modules.get(
         "scripts.poblar_ventas_detalle_producto_canonico"
     )
+    original_backfill = sys.modules.pop(
+        "scripts.backfill_detalle_producto_pendientes",
+        None,
+    )
 
     sys.modules[
         "modules.comercial_v2.sync_comercial_edarsahub"
@@ -202,15 +239,21 @@ async def test_header_success_runs_detail_with_commit_false(
             job,
             "_get_unidades_from_edarsahub",
             side_effect=_fake_units,
+        ), patch.object(
+            job,
+            "get_fecha_operacion",
+            return_value=date(2026, 8, 17),
+        ), patch(
+            "core.scheduler.jobs.inteligencia_comercial_enrich.resync_pagos_unidad",
+            return_value={"pagos_extraidos": 0, "pagos_insertados": 0},
+        ), patch.object(
+            job,
+            "SYNC_INCREMENTAL_DAYS",
+            0,
         ):
-            with patch.object(
-                job,
-                "SYNC_INCREMENTAL_DAYS",
-                0,
-            ):
-                result = await job.execute_sync_comercial_v2(
-                    detail_commit=False,
-                )
+            result = await job.execute_sync_comercial_v2(
+                detail_commit=False,
+            )
 
         assert result["unidades_procesadas"] == 1
         assert result["unidades_exitosas"] == 1
@@ -262,6 +305,16 @@ async def test_header_success_runs_detail_with_commit_false(
                 "modules.comercial_v2.schemas"
             ] = original_schema
 
+        if original_backfill is None:
+            sys.modules.pop(
+                "scripts.backfill_detalle_producto_pendientes",
+                None,
+            )
+        else:
+            sys.modules[
+                "scripts.backfill_detalle_producto_pendientes"
+            ] = original_backfill
+
         if original_detail is None:
             sys.modules.pop(
                 "scripts.poblar_ventas_detalle_producto_canonico",
@@ -298,6 +351,10 @@ async def test_failed_header_does_not_run_detail(
     original_detail = sys.modules.get(
         "scripts.poblar_ventas_detalle_producto_canonico"
     )
+    original_backfill = sys.modules.pop(
+        "scripts.backfill_detalle_producto_pendientes",
+        None,
+    )
 
     sys.modules[
         "modules.comercial_v2.sync_comercial_edarsahub"
@@ -318,15 +375,21 @@ async def test_failed_header_does_not_run_detail(
             job,
             "_get_unidades_from_edarsahub",
             side_effect=_fake_units,
+        ), patch.object(
+            job,
+            "get_fecha_operacion",
+            return_value=date(2026, 8, 17),
+        ), patch(
+            "core.scheduler.jobs.inteligencia_comercial_enrich.resync_pagos_unidad",
+            return_value={"pagos_extraidos": 0, "pagos_insertados": 0},
+        ), patch.object(
+            job,
+            "SYNC_INCREMENTAL_DAYS",
+            0,
         ):
-            with patch.object(
-                job,
-                "SYNC_INCREMENTAL_DAYS",
-                0,
-            ):
-                result = await job.execute_sync_comercial_v2(
-                    detail_commit=False,
-                )
+            result = await job.execute_sync_comercial_v2(
+                detail_commit=False,
+            )
 
         assert result["unidades_procesadas"] == 1
         assert result["unidades_exitosas"] == 0
@@ -360,6 +423,16 @@ async def test_failed_header_does_not_run_detail(
                 "modules.comercial_v2.schemas"
             ] = original_schema
 
+        if original_backfill is None:
+            sys.modules.pop(
+                "scripts.backfill_detalle_producto_pendientes",
+                None,
+            )
+        else:
+            sys.modules[
+                "scripts.backfill_detalle_producto_pendientes"
+            ] = original_backfill
+
         if original_detail is None:
             sys.modules.pop(
                 "scripts.poblar_ventas_detalle_producto_canonico",
@@ -384,6 +457,7 @@ async def test_detail_failure_does_not_invalidate_successful_header(
         run_id,
         commit=False,
         excluir_abiertas=True,
+        **kwargs,
     ):
         raise RuntimeError("DETAIL_FAIL")
 
@@ -399,6 +473,10 @@ async def test_detail_failure_does_not_invalidate_successful_header(
     )
     original_detail = sys.modules.get(
         "scripts.poblar_ventas_detalle_producto_canonico"
+    )
+    original_backfill = sys.modules.pop(
+        "scripts.backfill_detalle_producto_pendientes",
+        None,
     )
 
     sys.modules[
@@ -420,15 +498,21 @@ async def test_detail_failure_does_not_invalidate_successful_header(
             job,
             "_get_unidades_from_edarsahub",
             side_effect=_fake_units,
+        ), patch.object(
+            job,
+            "get_fecha_operacion",
+            return_value=date(2026, 8, 17),
+        ), patch(
+            "core.scheduler.jobs.inteligencia_comercial_enrich.resync_pagos_unidad",
+            return_value={"pagos_extraidos": 0, "pagos_insertados": 0},
+        ), patch.object(
+            job,
+            "SYNC_INCREMENTAL_DAYS",
+            0,
         ):
-            with patch.object(
-                job,
-                "SYNC_INCREMENTAL_DAYS",
-                0,
-            ):
-                result = await job.execute_sync_comercial_v2(
-                    detail_commit=False,
-                )
+            result = await job.execute_sync_comercial_v2(
+                detail_commit=False,
+            )
 
         assert result["unidades_exitosas"] == 1
         assert result["unidades_fallidas"] == 0
@@ -470,6 +554,16 @@ async def test_detail_failure_does_not_invalidate_successful_header(
             sys.modules[
                 "modules.comercial_v2.schemas"
             ] = original_schema
+
+        if original_backfill is None:
+            sys.modules.pop(
+                "scripts.backfill_detalle_producto_pendientes",
+                None,
+            )
+        else:
+            sys.modules[
+                "scripts.backfill_detalle_producto_pendientes"
+            ] = original_backfill
 
         if original_detail is None:
             sys.modules.pop(
