@@ -69,6 +69,10 @@ def resolve_current_operational_context(unit_code: str) -> dict[str, Any]:
             getattr(window, "turno_operativo_codigo", "") or ""
         ),
         "timestamp_consulta": getattr(window, "timestamp_consulta", None),
+        "sin_configuracion_turnos": (
+            "SIN_CONFIGURACION_TURNOS"
+            in (getattr(window, "alertas", None) or [])
+        ),
     }
 
 def resolve_current_operational_date(unit_code: str) -> date:
@@ -362,6 +366,8 @@ def build_current_operation(
             item["turno_operativo_codigo"] = operation_context.get(
                 "turno_operativo_codigo"
             )
+            if operation_context.get("sin_configuracion_turnos"):
+                item["sin_configuracion_turnos"] = True
 
         # Un turno nocturno activo puede pertenecer legítimamente al día anterior.
         # Una cuenta anterior fuera de turno requiere revisión separada.

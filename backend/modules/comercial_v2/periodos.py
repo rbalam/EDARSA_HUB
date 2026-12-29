@@ -107,11 +107,12 @@ def resolver_etiquetas(
             titulo_proyeccion="Proyecci\u00f3n del d\u00eda",
             titulo_tendencia="Ventas por hora",
             tooltip_inmediato=(
-                "Comparaci\u00f3n contra el d\u00eda operativo anterior al mismo corte."
+                "Operaci\u00f3n intrad\u00eda parcial comparada contra la jornada "
+                "completa cerrada del d\u00eda operativo anterior."
             ),
             tooltip_anual=(
-                "Comparaci\u00f3n contra el mismo d\u00eda operativo del a\u00f1o anterior "
-                "al mismo corte."
+                "Operaci\u00f3n intrad\u00eda parcial comparada contra la jornada "
+                "completa cerrada del mismo d\u00eda operativo del a\u00f1o anterior."
             ),
         )
 

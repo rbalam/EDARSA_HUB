@@ -246,6 +246,109 @@ export const proyeccionComercialHoy = (contrato, codigo, fecha, kpis) => {
   return { estado: 'VIGENTE', base_corte: unidad.base_corte, al_corte: unidad.proyeccion_al_corte ?? null, importe: unidad.proyeccion_total, corte_local: proy.corte_local };
 };
 
+export const construirAlcancePresupuesto = (temporalSelection, data = null) => {
+  const mode = temporalSelection?.mode || 'current_operational_day';
+  const periodo = data?.periodo || null;
+
+  if (mode === 'date_range') {
+    const startDate = temporalSelection?.startDate
+      ? String(temporalSelection.startDate).slice(0, 10)
+      : (periodo?.fecha_inicio ? String(periodo.fecha_inicio).slice(0, 10) : null);
+    const endDate = temporalSelection?.endDate
+      ? String(temporalSelection.endDate).slice(0, 10)
+      : (periodo?.fecha_fin ? String(periodo.fecha_fin).slice(0, 10) : startDate);
+    const dataCoincideRango = (
+      Boolean(periodo?.modo_rango_fechas)
+      && String(periodo?.fecha_inicio || '').slice(0, 10) === startDate
+      && String(periodo?.fecha_fin || '').slice(0, 10) === endDate
+    );
+    const fechaCorte = (
+      dataCoincideRango && periodo?.fecha_corte_datos
+        ? String(periodo.fecha_corte_datos).slice(0, 10)
+        : endDate
+    );
+    return {
+      fechaInicio: startDate,
+      fechaFin: endDate,
+      fechaCorte,
+      incluirDiaActual: false,
+      periodos: null,
+    };
+  }
+
+  if (mode === 'historical_periods') {
+    const periodosRaw = Array.isArray(temporalSelection?.periods)
+      ? temporalSelection.periods
+      : [];
+    const claves = [];
+    periodosRaw.forEach((entry) => {
+      const anio = Number(entry?.year ?? entry?.anio);
+      const meses = Array.isArray(entry?.months) ? entry.months : (entry?.meses || []);
+      if (!Number.isInteger(anio)) return;
+      meses.forEach((mes) => {
+        const mNum = Number(mes);
+        if (mNum >= 1 && mNum <= 12) {
+          claves.push({ anio, mes: mNum, key: `${anio}-${String(mNum).padStart(2, '0')}` });
+        }
+      });
+    });
+    claves.sort((a, b) => a.key.localeCompare(b.key));
+    const uniqueKeys = [...new Set(claves.map((item) => item.key))];
+
+    if (claves.length > 0) {
+      const primero = claves[0];
+      const ultimo = claves[claves.length - 1];
+      const lastDay = new Date(Date.UTC(ultimo.anio, ultimo.mes, 0)).getUTCDate();
+      const fechaInicioSel = `${primero.anio}-${String(primero.mes).padStart(2, '0')}-01`;
+      const fechaFinSel = `${ultimo.anio}-${String(ultimo.mes).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`;
+      const dataCoincideHist = Boolean(periodo?.modo_historico_explicito);
+      const fechaCorteHist = (
+        dataCoincideHist && (periodo?.fecha_corte_datos || periodo?.fecha_fin)
+          ? String(periodo.fecha_corte_datos || periodo.fecha_fin).slice(0, 10)
+          : fechaFinSel
+      );
+      return {
+        fechaInicio: fechaInicioSel,
+        fechaFin: fechaFinSel,
+        fechaCorte: fechaCorteHist,
+        incluirDiaActual: false,
+        periodos: uniqueKeys.length > 1 ? uniqueKeys.join(',') : null,
+      };
+    }
+
+    return {
+      fechaInicio: periodo?.fecha_inicio ? String(periodo.fecha_inicio).slice(0, 10) : null,
+      fechaFin: periodo?.fecha_fin ? String(periodo.fecha_fin).slice(0, 10) : null,
+      fechaCorte: (periodo?.fecha_corte_datos || periodo?.fecha_fin)
+        ? String(periodo.fecha_corte_datos || periodo.fecha_fin).slice(0, 10)
+        : null,
+      incluirDiaActual: false,
+      periodos: null,
+    };
+  }
+
+  const fechaOp = (
+    periodo?.modo_ventas_dia
+      ? (
+        periodo.fecha_operacion
+        || (Array.isArray(periodo.fechas_operacion) && periodo.fechas_operacion.length > 0
+          ? [...periodo.fechas_operacion].sort().slice(-1)[0]
+          : null)
+        || periodo.fecha_corte_datos
+        || null
+      )
+      : null
+  );
+  return {
+    fechaInicio: null,
+    fechaFin: null,
+    fechaCorte: fechaOp ? String(fechaOp).slice(0, 10) : null,
+    incluirDiaActual: true,
+    periodos: null,
+  };
+};
+
+
 export const aplicarContratoPeriodo = (responseData, contratoGeneral, contratosUnidad = {}) => {
   let contrato = contratoGeneral?.data || contratoGeneral || null;
   if (!responseData) return responseData;
@@ -293,6 +396,12 @@ export const aplicarContratoPeriodo = (responseData, contratoGeneral, contratosU
       modo_periodo: contrato.modo_periodo,
       fecha_corte_datos: contrato.periodos?.fecha_corte_datos,
       periodo_cerrado: contrato.periodos?.periodo_cerrado,
+      comparativo_intradia_vs_jornada_completa: Boolean(
+        contrato.comparativos?.comparativo_intradia_vs_jornada_completa
+        ?? contrato.periodos?.comparativo_intradia_vs_jornada_completa
+        ?? (esDia && contrato.periodos?.periodo_cerrado === false)
+      ),
+      base_comparativa: contrato.comparativos?.base_comparativa || null,
       etiquetas: contrato.etiquetas || {}
     };
 

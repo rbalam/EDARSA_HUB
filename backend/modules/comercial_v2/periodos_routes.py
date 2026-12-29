@@ -1029,6 +1029,9 @@ def construir_contrato_periodo_interno(
     else:
         base_proy_inmediato = inmediato["ventas"] if tiene_inmediato else None
         base_proy_anual = anual["ventas"] if tiene_anual else None
+    es_intradia_vs_jornada_completa = (
+        modo is ModoPeriodo.VENTAS_DIA and not periodos.periodo_cerrado
+    )
     return {
         "modo_periodo": modo.value,
         "etiquetas": asdict(etiquetas),
@@ -1038,9 +1041,16 @@ def construir_contrato_periodo_interno(
             "anual": _rango_to_dict(periodos.anual),
             "periodo_cerrado": periodos.periodo_cerrado,
             "fecha_corte_datos": periodos.actual.fin.isoformat(),
+            "comparativo_intradia_vs_jornada_completa": es_intradia_vs_jornada_completa,
         },
         "actual": actual,
         "comparativos": {
+            "comparativo_intradia_vs_jornada_completa": es_intradia_vs_jornada_completa,
+            "base_comparativa": (
+                "JORNADA_COMPLETA_CERRADA"
+                if es_intradia_vs_jornada_completa
+                else "PERIODO_EQUIVALENTE_CERRADO"
+            ),
             "inmediato": {
                 **inmediato,
                 "ventas_periodo_completo": base_proy_inmediato,

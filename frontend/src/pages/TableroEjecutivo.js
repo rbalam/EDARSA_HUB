@@ -26,11 +26,70 @@ import CanonicalPeriodSelector, {
 } from '../components/filters/CanonicalPeriodSelector';
 import {
   aplicarContratoPeriodo,
+  construirAlcancePresupuesto,
   construirParametrosContratoDia,
   construirParametrosContratoHistorico,
   normalizarModoContratoPeriodo,
   resolverPresentacionProyeccion
 } from './commercialPeriodContract';
+
+const STALE_CACHE_STORAGE_KEY = 'tablero_kpi_stale_cache_v1';
+
+const construirClaveSeleccionTemporal = (selection) => {
+  if (!selection || !selection.mode) return 'current_operational_day';
+  if (selection.mode === 'date_range') {
+    return `date_range:${selection.startDate || ''}:${selection.endDate || ''}`;
+  }
+  if (selection.mode === 'historical_periods') {
+    const parts = (Array.isArray(selection.periods) ? selection.periods : [])
+      .map((p) => `${p.year}:${[...(p.months || [])].sort((a, b) => a - b).join(',')}`)
+      .sort();
+    return `historical:${parts.join('|')}`;
+  }
+  return String(selection.mode);
+};
+
+const leerCacheStaleTablero = (selectionKey) => {
+  try {
+    const raw = window.sessionStorage.getItem(STALE_CACHE_STORAGE_KEY);
+    if (!raw) return null;
+    const map = JSON.parse(raw);
+    const entry = map && typeof map === 'object' ? map[selectionKey] : null;
+    if (entry && entry.payload && entry.savedAt) {
+      return entry;
+    }
+  } catch (_err) {
+    // Ignorar errores de almacenamiento del navegador
+  }
+  return null;
+};
+
+const guardarCacheStaleTablero = (selectionKey, payload) => {
+  try {
+    const raw = window.sessionStorage.getItem(STALE_CACHE_STORAGE_KEY);
+    const map = raw ? JSON.parse(raw) : {};
+    const nextMap = map && typeof map === 'object' ? { ...map } : {};
+    nextMap[selectionKey] = { payload, savedAt: new Date().toISOString() };
+    const keys = Object.keys(nextMap);
+    if (keys.length > 6) {
+      keys
+        .sort((a, b) => String(nextMap[a]?.savedAt || '').localeCompare(String(nextMap[b]?.savedAt || '')))
+        .slice(0, keys.length - 6)
+        .forEach((k) => { delete nextMap[k]; });
+    }
+    window.sessionStorage.setItem(STALE_CACHE_STORAGE_KEY, JSON.stringify(nextMap));
+  } catch (_err) {
+    // Ignorar cuota o privacidad del navegador
+  }
+};
+
+const limpiarCacheStaleTablero = () => {
+  try {
+    window.sessionStorage.removeItem(STALE_CACHE_STORAGE_KEY);
+  } catch (_err) {
+    // Ignorar
+  }
+};
 
 const API_URL = process.env.REACT_APP_BACKEND_URL;
 
@@ -889,7 +948,9 @@ export default function TableroEjecutivo() {
   // FIX race condition: useRef se actualiza de forma SÍNCRONA (el estado en el closure
   // quedaba obsoleto y descartaba respuestas válidas como 'stale_request').
   const latestRequestIdRef = useRef(0);
+  const hasMountedRef = useRef(false);
   const [refreshError, setRefreshError] = useState(null); // Error sin borrar datos
+  const [isStaleData, setIsStaleData] = useState(false);
   const STATUS_TTL_SECONDS = 120; // TTL de 2 minutos para considerar datos stale
 
   useEffect(() => {
@@ -1045,9 +1106,15 @@ export default function TableroEjecutivo() {
             const openTotals = (
               operationData.totales?.abiertas || {}
             );
-            const operationItems = Array.isArray(operationData.items)
+            const rawOperationItems = Array.isArray(operationData.items)
               ? operationData.items
               : [];
+            const unidadesSinConfigTurnos = rawOperationItems.filter(
+              (item) => Boolean(item?.sin_configuracion_turnos && item?.sin_snapshot_vigente)
+            );
+            const operationItems = rawOperationItems.filter(
+              (item) => !(item?.sin_configuracion_turnos && item?.sin_snapshot_vigente)
+            );
 
             const totalSales = Number(operationTotals.ventas || 0);
             const totalChecks = Number(operationTotals.cheques || 0);
@@ -1201,6 +1268,9 @@ export default function TableroEjecutivo() {
                 operacion_estimada: operationTotals,
                 unidades_sin_fecha_operativa: (
                   operationData.unidades_sin_fecha_operativa || []
+                ),
+                unidades_sin_configuracion_turnos: unidadesSinConfigTurnos.map(
+                  (item) => item.unidad_negocio_id
                 ),
                 trazabilidad: operationData.traceability || {},
               },
@@ -1520,7 +1590,11 @@ export default function TableroEjecutivo() {
       // =========================================================================
       // APLICAR DATOS: Respuesta válida (Primeros KPIs inmediatos)
       // =========================================================================
+      const selectionKey = construirClaveSeleccionTemporal(temporalSelection);
+      responseData._selection_key = selectionKey;
       setData(responseData);
+      setIsStaleData(false);
+      guardarCacheStaleTablero(selectionKey, responseData);
       setLastRefreshTime(new Date());
       setRefreshError(null);
 
@@ -1535,7 +1609,9 @@ export default function TableroEjecutivo() {
             logger.log(`[REFRESH_LOG] IGNORED_STALE_CONTRACTS: requestId=${currentRequestId}, latestRequestId=${latestRequestIdRef.current}`);
             return;
           }
+          enrichedPayload._selection_key = selectionKey;
           setData(enrichedPayload);
+          guardarCacheStaleTablero(selectionKey, enrichedPayload);
         });
       }
 
@@ -1552,6 +1628,7 @@ export default function TableroEjecutivo() {
       }
 
       if (isAuthRevokedError(error) && statusCode === 401) {
+        limpiarCacheStaleTablero();
         clearSession();
         window.location.href = '/login';
         setLoading(false);
@@ -1566,19 +1643,34 @@ export default function TableroEjecutivo() {
         // REGLA: No apagar loading durante reintentos, NO limpiar datos
       } else {
         // =========================================================================
-        // ERROR FINAL: NO usar fallback, NO limpiar datos
-        // V2 es fuente única - si falla, mantener datos anteriores
+        // ERROR FINAL: Sin fallback inventado; conservar último dato válido STALE
+        // únicamente si coincide con el mismo periodo seleccionado.
         // =========================================================================
-        const errorMsg = `Error al actualizar: ${error.message || 'Conexión no disponible'}`;
+        const backendDetail = error.response?.data?.detail;
+        const detailText = typeof backendDetail === 'string'
+          ? backendDetail
+          : (backendDetail?.message || error.message || 'Conexión no disponible');
+        const errorMsg = `Error al actualizar: ${detailText}`;
+        const selectionKey = construirClaveSeleccionTemporal(temporalSelection);
+        const currentMatchesSelection = Boolean(data && data._selection_key === selectionKey);
+        const cachedStale = currentMatchesSelection ? null : leerCacheStaleTablero(selectionKey);
+        let hasStalePreserved = currentMatchesSelection;
+
+        if (!currentMatchesSelection) {
+          if (cachedStale?.payload) {
+            setData(cachedStale.payload);
+            hasStalePreserved = true;
+          } else if (data && data._selection_key && data._selection_key !== selectionKey) {
+            setData(() => null);
+          }
+        }
+        setIsStaleData(hasStalePreserved);
         setRefreshError(errorMsg);
 
-        // NO setData(null) - mantener datos anteriores
-        // Sin fallback con cifras inventadas (eliminado 2026-06-09): V2 es fuente única.
+        logger.warn(`[REFRESH_LOG] ERROR_PRESERVED_DATA: requestId=${currentRequestId}, statusCode=${statusCode}, error=${error.message}, existingDataPreserved=${hasStalePreserved}, applied=false, reason=error_no_fallback`);
 
-        logger.warn(`[REFRESH_LOG] ERROR_PRESERVED_DATA: requestId=${currentRequestId}, statusCode=${statusCode}, error=${error.message}, existingDataPreserved=${!!data}, applied=false, reason=error_no_fallback`);
-
-        if (data) {
-          toast.error('Error al actualizar. Se mantienen los datos anteriores.', { duration: 5000 });
+        if (hasStalePreserved) {
+          toast.error('Error al actualizar. Se mantienen los datos anteriores (STALE).', { duration: 5000 });
         } else {
           toast.error('No se pudieron cargar los datos. Intente nuevamente.', { duration: 5000 });
         }
@@ -1591,12 +1683,13 @@ export default function TableroEjecutivo() {
   // P0 TAREA 1: Carga inicial
   useEffect(() => {
     logger.log('[P0-LOG] tablero_init: Carga inicial del tablero');
+    hasMountedRef.current = true;
     cargarDatos(0, true);
   }, []);  // Solo en montaje inicial
 
-  // P0 TAREA 1: Recargar cuando cambien los filtros
+  // P0 TAREA 1: Recargar cuando cambien los filtros (incluso si la carga inicial falló)
   useEffect(() => {
-    if (lastRefreshTime) {  // Solo si ya hubo una carga inicial
+    if (hasMountedRef.current) {
       logger.log('[P0-LOG] tablero_filters_changed: Recargando por cambio de filtros');
       cargarDatos(0, true);
     }
@@ -1646,49 +1739,7 @@ export default function TableroEjecutivo() {
     };
   }, [lastRefreshTime, cargarDatos]);
 
-  const presupuestoScope = (() => {
-    const periodo = data?.periodo || null;
-    if (!periodo) {
-      return {
-        fechaInicio: null,
-        fechaFin: null,
-        fechaCorte: null,
-        incluirDiaActual: true,
-        periodos: null,
-      };
-    }
-    if (periodo.modo_ventas_dia) {
-      const fechaOp = periodo.fecha_operacion
-        || (Array.isArray(periodo.fechas_operacion) && periodo.fechas_operacion.length > 0
-          ? [...periodo.fechas_operacion].sort().slice(-1)[0]
-          : null)
-        || periodo.fecha_corte_datos
-        || null;
-      return {
-        fechaInicio: null,
-        fechaFin: null,
-        fechaCorte: fechaOp ? String(fechaOp).slice(0, 10) : null,
-        incluirDiaActual: true,
-        periodos: null,
-      };
-    }
-    const periodosSeleccionados = Array.isArray(periodo.periodos_seleccionados)
-      ? periodo.periodos_seleccionados.flatMap((p) => (
-        (p.meses || []).map((m) => `${p.anio}-${String(m).padStart(2, '0')}`)
-      ))
-      : [];
-    return {
-      fechaInicio: periodo.fecha_inicio ? String(periodo.fecha_inicio).slice(0, 10) : null,
-      fechaFin: periodo.fecha_fin ? String(periodo.fecha_fin).slice(0, 10) : null,
-      fechaCorte: (periodo.fecha_corte_datos || periodo.fecha_fin)
-        ? String(periodo.fecha_corte_datos || periodo.fecha_fin).slice(0, 10)
-        : null,
-      incluirDiaActual: false,
-      periodos: periodo.modo_historico_explicito && periodosSeleccionados.length > 1
-        ? periodosSeleccionados.join(',')
-        : null,
-    };
-  })();
+  const presupuestoScope = construirAlcancePresupuesto(temporalSelection, data);
 
   return (
     <div className="space-y-4" data-testid="tablero-ejecutivo">
@@ -1799,15 +1850,19 @@ export default function TableroEjecutivo() {
             </CardContent>
           </Card>
 
-      {/* Banner de Error de Refresh (sin borrar datos) */}
+      {/* Banner de Error de Refresh (sin borrar datos - STALE explícito) */}
       {refreshError && data && (
-        <Card className="border-2 border-amber-400 bg-amber-50">
+        <Card className="border-2 border-amber-400 bg-amber-50" data-testid="tablero-kpis-stale-banner">
           <CardContent className="py-3 px-4 flex items-center justify-between">
             <div className="flex items-center gap-3">
               <AlertTriangle className="h-5 w-5 text-amber-600" />
               <div>
                 <p className="text-sm font-medium text-amber-800">{refreshError}</p>
-                <p className="text-xs text-amber-600">Los datos mostrados son de la última actualización exitosa.</p>
+                <p className="text-xs text-amber-600">
+                  {isStaleData
+                    ? 'Estado STALE: se conserva el último dato válido del mismo periodo mientras se restablece el servicio.'
+                    : 'Los datos mostrados son de la última actualización exitosa.'}
+                </p>
               </div>
             </div>
             <Button
@@ -1820,6 +1875,29 @@ export default function TableroEjecutivo() {
               }}
             >
               <RefreshCw className="h-4 w-4 mr-1" />
+              Reintentar
+            </Button>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Aislamiento de error en carga inicial sin ocultar controles ni presupuestos */}
+      {!loading && !data && refreshError && (
+        <Card className="border-2 border-amber-400 bg-zinc-900 text-white" data-testid="tablero-kpis-error-card">
+          <CardContent className="py-8 text-center">
+            <AlertTriangle className="h-10 w-10 text-amber-400 mx-auto mb-3" />
+            <p className="text-base font-semibold text-amber-300">No se pudieron cargar los KPIs comerciales</p>
+            <p className="text-sm text-zinc-300 mt-1">{refreshError}</p>
+            <Button
+              variant="outline"
+              size="sm"
+              className="mt-4 border-amber-400 text-amber-300 hover:bg-amber-500/10"
+              onClick={() => {
+                setRefreshError(null);
+                cargarDatos(0, true);
+              }}
+            >
+              <RefreshCw className="h-4 w-4 mr-2" />
               Reintentar
             </Button>
           </CardContent>
@@ -1863,10 +1941,17 @@ export default function TableroEjecutivo() {
               <div className="col-span-2 md:col-span-1 flex flex-col text-center">
                 <p className="text-xs text-zinc-400 uppercase tracking-wide">{data?.periodo?.modo_ventas_dia ? 'Ventas del Día' : 'Acumulado Cerrado'}</p>
                 <p className="text-3xl font-bold text-green-400">{data.totales.ventas != null ? formatCurrency(data.totales.ventas) : 'Sin datos'}</p>
-                <p className="text-xs text-zinc-400 mt-1">&nbsp;</p>
+                <p
+                  className="text-[11px] text-amber-300/90 mt-1"
+                  title={data?.periodo?.etiquetas?.tooltip_inmediato || ''}
+                >
+                  {data?.periodo?.modo_ventas_dia && (data?.periodo?.comparativo_intradia_vs_jornada_completa ?? true)
+                    ? 'Intradía parcial vs jornada cerrada'
+                    : '\u00A0'}
+                </p>
                 <div className="flex gap-4 mt-auto pt-2 justify-center">
                   {!esMultiMes && (
-                    <div className="text-center">
+                    <div className="text-center" title={data?.periodo?.etiquetas?.tooltip_inmediato || ''}>
                       <span className="text-xs text-zinc-400 block">{data?.periodo?.modo_ventas_dia ? 'vs Día Ant.' : 'vs Mes'}</span>
                       <p className={`font-bold ${data.totales.var_vs_mes_ant >= 0 ? 'text-green-400' : 'text-red-400'}`}>
                         {formatPercent(data.totales.var_vs_mes_ant)}

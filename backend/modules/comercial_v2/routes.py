@@ -798,6 +798,58 @@ def _require_unidades_permitidas(
     return unidades_permitidas
 
 
+def _es_unidad_no_pos_sql_aislable(unidad_id: str) -> bool:
+    """Identifica unidades del catálogo canónico que no operan con POS SQL.
+
+    Reutiliza exclusivamente resolvers canónicos:
+    - CorporateFilterService.resolver_unidad + UnidadesService
+    - core.system_type_utils (is_softrestaurant_system, is_mpro_system,
+      is_api_system, normalize_system_type)
+    - core.connections.pos_runtime_resolver._is_sql_data_source
+
+    Ejemplo canónico: DOGHAUS_MERIDA (`system_type='ENTERPRISE'`, `API_LOCAL`)
+    sin turnos operativos ni histórico en Comercial_KPIs_Diarios_v2.
+    Fail-closed estricto para unidades POS SQL (SoftRestaurant/MPRO),
+    identificadores desconocidos o tipos de sistema no reconocidos.
+    """
+    if not unidad_id or not str(unidad_id).strip():
+        return False
+    try:
+        from core.connections.pos_runtime_resolver import _is_sql_data_source
+        from core.system_type_utils import (
+            is_api_system,
+            is_mpro_system,
+            is_softrestaurant_system,
+            normalize_system_type,
+        )
+
+        resuelta = CorporateFilterService.resolver_unidad(unidad_id) or {}
+        codigo_resuelto = resuelta.get("codigo")
+        pk_resuelto = resuelta.get("pk")
+        info = (
+            (UnidadesService.get_by_codigo(codigo_resuelto) if codigo_resuelto else None)
+            or (UnidadesService.get_by_pk(pk_resuelto) if pk_resuelto else None)
+            or UnidadesService.get_by_codigo(unidad_id)
+            or UnidadesService.get_by_pk(unidad_id)
+        )
+        if not isinstance(info, dict):
+            return False
+
+        raw_sys = str(info.get("system_type") or info.get("sistema") or "").strip()
+        if is_softrestaurant_system(raw_sys) or is_mpro_system(raw_sys):
+            return False
+        if info.get("tipo_conexion") and not _is_sql_data_source(info):
+            return True
+        if is_api_system(raw_sys):
+            return True
+        return (
+            raw_sys.upper() == "ENTERPRISE"
+            and normalize_system_type(raw_sys) == "UNKNOWN"
+        )
+    except Exception:
+        return False
+
+
 def _resolver_fechas_operativas_comercial(unidades_permitidas: List[str]):
     """Ventana configurada por unidad o ultima fecha observada en SQL.
 
@@ -970,15 +1022,40 @@ async def comercial_v2_dashboard(
             fechas_operativas_por_unidad, unidades_sin_fecha_operativa = (
                 _resolver_fechas_operativas_comercial(unidades_permitidas)
             )
-            if unidades_sin_fecha_operativa:
+            unidades_aisladas_no_pos = [
+                u for u in unidades_sin_fecha_operativa
+                if _es_unidad_no_pos_sql_aislable(u)
+            ]
+            unidades_criticas_sin_fecha = [
+                u for u in unidades_sin_fecha_operativa
+                if u not in unidades_aisladas_no_pos
+            ]
+            if unidades_criticas_sin_fecha or not fechas_operativas_por_unidad:
                 raise HTTPException(
                     status_code=503,
                     detail={
                         "error": "FECHA_OPERACION_NO_DISPONIBLE",
                         "message": "No se pudo resolver la fecha operativa de todas las unidades",
-                        "unidades_sin_fecha_operativa": unidades_sin_fecha_operativa,
+                        "unidades_sin_fecha_operativa": (
+                            unidades_criticas_sin_fecha or unidades_sin_fecha_operativa
+                        ),
                     },
                 )
+
+            if unidades_aisladas_no_pos:
+                logger.warning(
+                    "[V2-DASHBOARD] Aisladas unidades no POS SQL sin fecha operativa=%s",
+                    unidades_aisladas_no_pos,
+                )
+
+            aisladas_norm = {str(u).strip().upper() for u in unidades_aisladas_no_pos}
+            unidades_operativas = [
+                u for u in unidades_permitidas
+                if str(u).strip().upper() not in aisladas_norm
+                and str(_resolver_unidad_codigo_runtime(u) or u).strip().upper() not in aisladas_norm
+            ]
+            if not unidades_operativas:
+                unidades_operativas = list(fechas_operativas_por_unidad.keys())
 
             fechas_operativas = set(fechas_operativas_por_unidad.values())
             fecha_operativa = max(fechas_operativas)
@@ -987,7 +1064,7 @@ async def comercial_v2_dashboard(
             totales = get_kpis_diarios_agregados(
                 fecha_inicio,
                 fecha_fin,
-                unidades_permitidas,
+                unidades_operativas,
                 meses_list,
                 excluir_dia_operativo_actual=True,
             )
@@ -996,7 +1073,7 @@ async def comercial_v2_dashboard(
             por_unidad_cerradas = get_kpis_por_unidad(
                 fecha_inicio,
                 fecha_fin,
-                unidades_permitidas,
+                unidades_operativas,
                 meses_list,
                 excluir_dia_operativo_actual=True,
             )
@@ -1030,6 +1107,8 @@ async def comercial_v2_dashboard(
                 "por_unidad_cerradas": por_unidad_cerradas,
                 "ventas_abiertas_hoy": ventas_abiertas_hoy,
                 "incluye_hoy": incluye_hoy,
+                "unidades_operativas": unidades_operativas,
+                "unidades_aisladas_no_pos": unidades_aisladas_no_pos,
             }
 
         sync_bundle = await asyncio.to_thread(_build_dashboard_sync)
@@ -1039,6 +1118,8 @@ async def comercial_v2_dashboard(
         por_unidad_cerradas = sync_bundle["por_unidad_cerradas"]
         ventas_abiertas_hoy = sync_bundle["ventas_abiertas_hoy"]
         incluye_hoy = sync_bundle["incluye_hoy"]
+        unidades_operativas = sync_bundle["unidades_operativas"]
+        unidades_aisladas_no_pos = sync_bundle["unidades_aisladas_no_pos"]
 
         # =====================================================================
         # UNIÓN DE UNIDADES: CERRADAS + ABIERTAS
@@ -1058,9 +1139,9 @@ async def comercial_v2_dashboard(
         # Unión de todas las unidades (cerradas + abiertas)
         todas_unidades_ids = set(cerradas_por_unidad.keys()) | set(abiertas_por_unidad.keys())
 
-        # Si no hay ninguna unidad con datos, incluir todas las permitidas (mostrar como "sin operación")
-        if not todas_unidades_ids and unidades_permitidas:
-            todas_unidades_ids = set(unidades_permitidas)
+        # Si no hay ninguna unidad con datos, incluir las operativas permitidas (mostrar como "sin operación")
+        if not todas_unidades_ids and unidades_operativas:
+            todas_unidades_ids = set(unidades_operativas)
 
         # Construir lista combinada de unidades
         por_unidad = []
@@ -1229,7 +1310,7 @@ async def comercial_v2_dashboard(
                 fecha_inicio,
                 fecha_fin,
                 fecha_max_datos,
-                unidades_permitidas
+                unidades_operativas
             )
 
             # Completar KPIs derivados canonicos en backend usando el estimador por dia de semana.
@@ -1280,12 +1361,12 @@ async def comercial_v2_dashboard(
                 ventas_reales_acumuladas=ventas_total_calc,
                 fechas_pendientes=fechas_pend,
                 historico_mes=(
-                    _consultar_diario_proyeccion(unidades_permitidas, fecha_inicio, fecha_fin_ef)
+                    _consultar_diario_proyeccion(unidades_operativas, fecha_inicio, fecha_fin_ef)
                     if fechas_pend else []
                 ),
                 historico_respaldo=(
                     _consultar_diario_proyeccion(
-                        unidades_permitidas,
+                        unidades_operativas,
                         fecha_inicio - timedelta(days=120),
                         fecha_inicio - timedelta(days=1),
                     )
@@ -1449,8 +1530,12 @@ async def comercial_v2_dashboard(
                 "contrato_acumulado": "CERRADO_SIN_DIA_OPERATIVO_ACTUAL"
             },
             "filtros_aplicados": {
-                "unidades": unidades_permitidas,
-                "unidad_especifica": unidad_negocio_pk
+                "unidades": unidades_operativas,
+                "unidad_especifica": unidad_negocio_pk,
+                **(
+                    {"unidades_sin_fecha_operativa_aisladas": unidades_aisladas_no_pos}
+                    if unidades_aisladas_no_pos else {}
+                ),
             }
         }
 
