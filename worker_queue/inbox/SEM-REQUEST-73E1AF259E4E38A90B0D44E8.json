@@ -1,0 +1,50 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 32,
+        "paths": [
+          "backend/modules/worker_mcp",
+          "tools/mirror_sync/worker_job_factory.py",
+          "tools/mirror_sync/worker_requester_rbac.py"
+        ],
+        "search_terms": [
+          "scheduler_paths",
+          "PREPARED_CHANGE_PATH_FORBIDDEN",
+          "sync_comercial_v2_job.py",
+          "sync_comercial_abiertas_v2_job.py",
+          "sync_comercial_v2_header_worker.py",
+          "bounded_context_path_ownership",
+          "SCHEDULER"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-73E1AF259E4E38A90B0D44E8",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-SCHEDULER-WORKERCONTROLP-76E41429A9280DD8 SCHEDULER->WORKER_CONTROL_PLANE] Solicitar al propietario del Control Plane contrato acotado de rutas de Scheduler para entrega HO-COMERCIALANALY-SCHEDULER-39056DF93EE2A7FD. INSPECT_SOURCE_HASHES devuelve PREPARED_CHANGE_PATH_FORBIDDEN para los dos jobs comerciales y el header worker. Acreditar vía autorizada sin ampliar privilegios, modificar código ni repetir auditoría SEM-REQUEST-BFE13830C55D4E2A14F34DE0. Solo Desarrollo, sin 8018 ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
