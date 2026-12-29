@@ -108,10 +108,13 @@ export default function IAAsistente() {
       setMensajes((prev) => [...prev, { rol: 'assistant', contenido: res.respuesta }]);
       cargarSesiones();
     } catch (e) {
-      toast.error(e.message || 'Error al obtener respuesta');
+      const detail = e?.response?.data?.detail || e?.message;
+      const notice = typeof detail === 'string' && detail.startsWith('Jarvis aún no tiene una ruta de IA autorizada')
+        ? detail : 'No fue posible generar una respuesta. Intenta de nuevo.';
+      toast.error(notice);
       setMensajes((prev) => [
         ...prev,
-        { rol: 'assistant', contenido: '⚠️ No fue posible generar una respuesta. Intenta de nuevo.' },
+        { rol: 'assistant', contenido: notice },
       ]);
     } finally {
       setEnviando(false);
@@ -148,33 +151,43 @@ export default function IAAsistente() {
               Aún no hay conversaciones
             </p>
           ) : (
-            sesiones.map((s) => (
+            sesiones.map((s, index) => {
+              const stamp = s.fecha_actualizacion || s.fecha_creacion;
+              const date = stamp && new Date(stamp);
+              const when = date && Number.isFinite(date.getTime()) ? date.toLocaleString(undefined, {dateStyle: 'short', timeStyle: 'short'}) : '';
+              const title = s.titulo?.trim() || 'Sin título';
+              const label = [title, when, '#' + (index + 1)].filter(Boolean).join(' · ');
+              return (
               <div
                 key={s.sesion_id}
                 className={`group flex items-center justify-between rounded-lg text-sm transition-colors ${
-                  sesionActiva === s.sesion_id ? 'bg-slate-100 text-slate-900' : 'text-slate-600 hover:bg-slate-50'
+                  sesionActiva === s.sesion_id ? 'bg-indigo-100 text-indigo-950 ring-1 ring-indigo-500' : 'text-slate-600 hover:bg-slate-50'
                 }`}
               >
                 <button
                   type="button"
                   data-testid={`ia-sesion-${s.sesion_id}`}
+                  aria-label={label}
+                  aria-pressed={sesionActiva === s.sesion_id}
                   aria-current={sesionActiva === s.sesion_id ? 'true' : undefined}
                   onClick={() => abrirSesion(s.sesion_id)}
-                  className="min-w-0 flex-1 rounded-l-lg px-3 py-2.5 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-600"
+                  className="min-w-0 flex-1 rounded-l-lg px-3 py-2.5 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-800 focus-visible:-outline-offset-2"
                 >
-                  <span className="block truncate">{s.titulo}</span>
+                  <span className="block truncate">{title}</span>
+                  <span className="block text-xs text-slate-600">{sesionActiva === s.sesion_id && 'Activa · '}{when} #{index + 1}</span>
                 </button>
                 <button
                   type="button"
                   data-testid={`ia-eliminar-sesion-${s.sesion_id}`}
-                  aria-label={`Eliminar conversación ${s.titulo || ''}`}
+                  aria-label={`Eliminar conversación ${label}`}
                   onClick={(e) => borrarSesion(e, s.sesion_id)}
-                  className="rounded-r-lg px-3 py-2.5 opacity-0 group-hover:opacity-100 focus:opacity-100 group-focus-within:opacity-100 text-slate-400 hover:text-red-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-600 transition-opacity"
+                  className="rounded-r-lg px-3 py-2.5 opacity-0 group-hover:opacity-100 focus:opacity-100 group-focus-within:opacity-100 text-slate-400 hover:text-red-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-800 focus-visible:-outline-offset-2 transition-opacity"
                 >
                   <Trash2 className="h-4 w-4" />
                 </button>
               </div>
-            ))
+              );
+            })
           )}
         </div>
       </aside>

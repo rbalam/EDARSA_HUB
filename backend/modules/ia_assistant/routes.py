@@ -117,6 +117,11 @@ def _translate_error(
         exc,
         service.LLMProviderError,
     ):
+        if str(exc) == "IA_INFERENCE_ROUTE_REQUIRED":
+            raise HTTPException(
+                status_code=503,
+                detail="Jarvis aún no tiene una ruta de IA autorizada. Solicita al administrador que valide la integración. No se obtuvo una respuesta.",
+            ) from exc
         raise HTTPException(
             status_code=503,
             detail=(
