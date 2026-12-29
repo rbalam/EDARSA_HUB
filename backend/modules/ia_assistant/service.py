@@ -633,6 +633,68 @@ async def enviar_mensaje(
         "source_policy": "EDARSAHUB_ONLY",
     }
 
+
+def projected_sales_advisory(*, authorized_unit_row, expected_cutoff):
+    """Internal only. Input must come from the scoped budget service, never chat.
+    Consume its forecast, operating calendar and daily goal without recomputing them.
+    The caller must verify access, synchronization and cutoff before delivery.
+    """
+    from datetime import date
+    from decimal import Decimal
+
+    row = authorized_unit_row
+    if not isinstance(row, dict) or not row.get("unidad_negocio_pk"):
+        return None
+    block = row.get("mensual")
+    if not isinstance(block, dict) or block.get("periodo_cerrado") is not False:
+        return None
+    forecast = block.get("proyeccion")
+    if not isinstance(forecast, dict):
+        return None
+    try:
+        first, cutoff, last = (date.fromisoformat(block[k]) for k in
+                               ("fecha_inicio", "fecha_corte", "fecha_fin"))
+    except (TypeError, KeyError, ValueError):
+        return None
+    if not (first <= cutoff < last and cutoff == expected_cutoff
+            and first.strftime("%Y-%m") == last.strftime("%Y-%m")):
+        return None
+    days = block.get("dias_operativos_restantes")
+    if type(days) is not int or not 0 < days <= (last - cutoff).days:
+        return None
+    level = forecast.get("nivel_confianza")
+    method = forecast.get("metodo")
+    if level not in ("MEDIA", "ALTA") or not isinstance(method, str) or not method.strip():
+        return None
+    values = (block.get("presupuesto_periodo"), forecast.get("ventas_proyectadas"),
+              block.get("meta_diaria_requerida"), block.get("ventas_reales"))
+    if any(type(v) not in (int, float, Decimal) or not Decimal(str(v)).is_finite()
+           or v <= 0 for v in values):
+        return None
+    target, projected, daily, actual = map(lambda v: Decimal(str(v)), values)
+    gap = forecast.get("desviacion_proyectada_monto")
+    if (type(gap) not in (int, float, Decimal) or not Decimal(str(gap)).is_finite()
+            or not actual <= projected < target
+            or Decimal(str(gap)) != projected - target):
+        return None
+    key = ("ventas_cierre", str(row["unidad_negocio_pk"]), first.isoformat())
+    return {
+        "dedup_key": key, "advisory_only": True, "side_effect": False,
+        "fuente": "comercial_v2.presupuestos_service", "corte": cutoff.isoformat(),
+        "metodo": method, "confianza": level,
+        "mensaje": (
+            f"Al {cutoff:%d/%m/%Y}, el cierre estimado es de ${projected:,.2f} "
+            f"frente a una meta de ${target:,.2f}. Riesgo de quedar "
+            f"${target - projected:,.2f} por debajo. Confianza {level.lower()}. "
+            f"Para alcanzar la meta se requieren ${daily:,.2f} por día operativo "
+            f"durante los {days} restantes. Revisa reservas y ticket promedio "
+            "por turno antes del próximo servicio. Si faltan reservas, revisa "
+            "disponibilidad y ocupación antes de ofrecer descuentos. "
+            "Compara la venta del siguiente día operativo con la meta diaria."
+        ),
+    }
+
+
 def health() -> Dict[str, Any]:
     schema = repository.schema_status()
 

@@ -7,6 +7,36 @@ import pytest
 from modules.ia_assistant import service
 
 
+
+def test_projected_sales_advisory_is_scoped_and_actionable():
+    from datetime import date
+    cutoff = date(2026, 9, 20)
+    projection = dict(ventas_proyectadas=900, desviacion_proyectada_monto=-100,
+                      nivel_confianza="MEDIA", metodo="historico")
+    month = dict(fecha_inicio="2026-09-01", fecha_fin="2026-09-30",
+                 fecha_corte=cutoff.isoformat(), periodo_cerrado=False,
+                 ventas_reales=600, presupuesto_periodo=1000,
+                 dias_operativos_restantes=10, meta_diaria_requerida=40,
+                 proyeccion=projection)
+    def evaluate(unit=7, **updates):
+        return service.projected_sales_advisory(
+            authorized_unit_row=dict(unidad_negocio_pk=unit, mensual={**month, **updates}),
+            expected_cutoff=cutoff)
+    result = evaluate()
+    assert result["advisory_only"] and not result["side_effect"]
+    assert "$100.00" in result["mensaje"] and "$40.00" in result["mensaje"]
+    assert evaluate()["dedup_key"] == result["dedup_key"] != evaluate(8)["dedup_key"]
+    assert evaluate(None) is None
+    for changes in (dict(periodo_cerrado=True), dict(fecha_corte="2026-09-19"),
+                    dict(dias_operativos_restantes=0), dict(ventas_reales=None),
+                    dict(presupuesto_periodo=0), dict(meta_diaria_requerida=float("nan"))):
+        assert evaluate(**changes) is None
+    for changes in (dict(nivel_confianza="BAJA"), dict(ventas_proyectadas=0),
+                    dict(desviacion_proyectada_monto=-1),
+                    dict(ventas_proyectadas=1100, desviacion_proyectada_monto=100)):
+        assert evaluate(proyeccion={**projection, **changes}) is None
+
+
 @pytest.fixture
 def no_transport(monkeypatch):
     original_import = builtins.__import__
