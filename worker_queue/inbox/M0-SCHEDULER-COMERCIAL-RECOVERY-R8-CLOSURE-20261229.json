@@ -1,0 +1,60 @@
+{
+  "actions": [
+    {
+      "expected_count": 1,
+      "expected_sha256": "2d0fc91e85f0e74182bc863a8f05698190c8cac659b90a1ac5f8b188e14eca51",
+      "new": "- **MMB4 (Certificación operativa: 3+ ciclos consecutivos en 5 unidades):** `DONE_4_OF_4_CONSECUTIVE_CYCLES_VERIFIED`\n  - **Evidencia R4 certificada y activa en Preview (`CERTIFIED_AND_ACTIVE_IN_PREVIEW`):** `M0-SCHEDULER-COMERCIAL-RECOVERY-R4-20261229` (`f3905829dcf72fab5eeb2b8e437b543d493cd1d2`, audit commit `d9dfafc74d844bddbaa0e055a60b68f21a81db2c`, `production_touched=false`, `preview_validations/M0-SCHEDULER-COMERCIAL-RECOVERY-R4-20261229.json` `ACTIVE_IN_PREVIEW`).\n  - **Evidencia R6 certificada y activa en Preview (`CERTIFIED_AND_ACTIVE_IN_PREVIEW`):** `M0-SCHEDULER-COMERCIAL-RECOVERY-R6-20261229` (`0af61f293d450314a37d5d54eab66a29768bf312`, audit commit `c47718f72e7eb2f2c6021545f4b1335462e26872`, `production_touched=false`, `preview_validations/M0-SCHEDULER-COMERCIAL-RECOVERY-R6-20261229.json` `ACTIVE_IN_PREVIEW`).\n  - **Reconciliación V4.3 post-desconexión R7->R8 (`p0_gate_verdict=PASS`):** `execute_post_disconnection_autonomous_recovery()` verificó R4, R6 y `HO-COMERCIALANALY-SCHEDULER-52156032A88F195A` (`RETURNED_TO_SOURCE`, `dependency_satisfied=true`, 4/4 criterios MB14), registrando `KL-V43-2380242AFAB2` y `AGENT-SESSION-INTERRUPTION-7A1661F4-20261229` con evidencia persistida fuera de `/tmp` (`maintenance/m0_scheduler_comercial_recovery_r8_evidence_20261229.json`, `sha256=2331b7235ff3c30ad558e56a32edbd713555609e53172089f7274112f096851d`).\n  - **4/4 ciclos consecutivos limpios de `sync_comercial_v2` en vivo (`HRLectura`, `EDARSAHUB`):**\n    1. **Ciclo #1 (`ID=573254`, `RunID=b9f28ed858a0`, `03:04:27..03:05:07 UTC`, `40.2s`):** `Exito=True`, `5/5`, `det_ok=15`, `det_fail=0`, `det_omit=5`, `pagos=OK (5/5)`.\n    2. **Ciclo #2 (`ID=573268`, `RunID=2da9b8ca44a2`, `03:19:42..03:20:36 UTC`, `53.9s`):** `Exito=True`, `5/5`, `det_ok=15`, `det_fail=0`, `det_omit=5`, `pagos=OK (5/5)`.\n    3. **Ciclo #3 (`ID=573288`, `RunID=c49e33c1e8ad`, `03:34:52..03:35:50 UTC`, `57.6s`):** `Exito=True`, `5/5`, `det_ok=15`, `det_fail=0`, `det_omit=5`, `pagos=OK (5/5)`.\n    4. **Ciclo #4 (`ID=573317`, `RunID=602aa1e916bf`, `03:50:20..03:52:01 UTC`, `101.5s`):** `Exito=True`, `5/5`, `det_ok=15`, `det_fail=0`, `det_omit=5`, `pagos=OK (5/5)`.\n  - **Conciliación actualizada 5 unidades contra SQL canónico (`2026-12-29T04:02:27Z`, `2026-12-21..2026-12-28`):** `130MID`, `130QRO`, `CIENFUEGOS`, `ESTELAR`, `ORIGEN` conciliadas `100%` en días cerrados entre `Comercial_KPIs_Diarios_v2`, `vw_Comercial_KPIs_Diarios_v2_Runtime` y `Comercial_Inteligencia_VentasDetalleProducto` (`chk_diff=0.00`, `cpp_diff=0.00`, `0` duplicados desde `2026-12-01`, `0` tickets rezagados en `Comercial_Ventas_Dia_Abiertas_v2`; día en curso `2026-12-28` fresco `2s..137s` en las 5 unidades).\n- **MMB5 (Vigilancia permanente JARVIS + Knowledge Loop + Repair Planner):** `VERIFIED_ACTIVE_IN_PREVIEW`\n  - **Watchdog periódico verificado en vivo:** `jarvis_worker_continuity_watchdog` (`enabled=True`, `interval_seconds=1800`) ejecutó `ID=573327` (`RunID=36dced60e472`, `2026-12-29T04:00:08Z`, ciclo `#7554`, `healthy=True`) y `worker_control_plane` mantiene ciclo `#7557` activo (`autonomous_continuity_state.json`).\n  - **7 detectores permanentes read-only verificados en vivo (`observar_salud_scheduler_comercial`):** `dual_owner=True (P0)`, `partial_sync=True (P1, solo pod Prod 2/5)`, `stale_data=False`, `reconciliation_diff=False`, `orphan_locks=False`, `kpi_regression=True (2 filas históricas pre-R4 del 2026-12-25)`, `recurrent_failures=True (P0, solo pod Prod 2/5)`.\n  - **Knowledge Loop + Repair Planner activos:** todas las anomalías mapean fail-closed a `LESSON-P0-COMERCIAL-SCHEDULER-DUAL-OWNER-AND-HOLIDAY-HOMOLOGATION-20261229` con `next_step=HUMAN_APPROVAL_REQUIRED`, más registro `KL-V43-2380242AFAB2`.\n\n## NEXT\n\n1. **Única intervención humana pendiente:** Aprobar **Opción A** (recomendada: `EDARSA_SCHEDULER_TRIGGER_ENABLED=false` en Producción `stock-tracker-990` + desactivar cron de `.github/workflows/prod-sync-comercial-abiertas-trigger.yml` conservando `workflow_dispatch`) u **Opción B** (promoción completa vía `edarsahub.release-manifest.v1`) conforme al paquete aislado y 100% reversible `docs/operacion/PAQUETE_RESOLUCION_DOBLE_PROPIETARIO_SCHEDULER_COMERCIAL_20261229.md` (`maintenance/m0_dual_owner_resolution_package_20261229.json`, `production_touched=false`, `doghaus_8018_touched=false`).",
+      "old": "- **MMB4 (Certificación operativa: 3 ciclos consecutivos en 5 unidades):** `IN_PROGRESS_R5_LIVE_VERIFICATION`\n  - **Evidencia R4 certificada:** `M0-SCHEDULER-COMERCIAL-RECOVERY-R4-20261229` (`f3905829dcf72fab5eeb2b8e437b543d493cd1d2`) publicado y certificado en `origin/worker/results` (`d9dfafc74d844bddbaa0e055a60b68f21a81db2c`, `certification=CERTIFIED`, `percent_complete=100`, `production_touched=false`) + atestación SHA-bound `f3905829dcf72fab5eeb2b8e437b543d493cd1d2.json` `PASS`.\n  - **Ciclo `02:49:14 UTC` (`runnervmee2he:2214`, `ID=573235`):** corrió sobre checkout `d3470c8ea5` previo a R4 (`Exito=False`, `partial`, `det_fail=4`).\n  - **Ciclo #1 en vivo sobre R4 (`ID=573254`, `03:04:27..03:05:07 UTC`, run `52437937217`):** `Exito=True`, `5/5` unidades `SUCCESS`, `det_ok=15`, `det_fail=0`, `det_omit=5`, `pagos_ok=20`, `pagos_fail=0`.\n  - **Pruebas no-DML reconciliadas sin reducir cobertura:** `test_sync_comercial_v2_detail_runtime_no_dml.py` y `test_sync_comercial_v2_multi_operational_date_no_dml.py`.\n- **MMB5 (Vigilancia permanente JARVIS + Knowledge Loop + Repair Planner):** `IMPLEMENTED_R5_7_DETECTORS`\n  - 7 detectores permanentes read-only en `conciliacion_jarvis.py` (`observar_salud_scheduler_comercial` / `evaluar_salud_scheduler_comercial`): doble propietario, sincronizaciones parciales, datos desactualizados, diferencias de conciliación, locks huérfanos, regresiones de KPIs y fallos recurrentes.\n  - Taxonomía y evaluación Repair Planner / Knowledge Loop en `worker_repair_auto_loop.py` (`FAILURE_TAXONOMY_RULES`, `assess_knowledge_loop_cycle`, lección actualizada con SHA certificado `f3905829dc`).\n  - Cableado persistente en `worker_autonomous_continuity.py` (`jarvis_worker_continuity_watchdog` + `worker_control_plane`, sin servicios paralelos).\n  - Verificador fail-closed MB14 para reconciliar `HO-COMERCIALANALY-SCHEDULER-52156032A88F195A` en `worker_cross_domain_handoff.py`.\n\n## NEXT\n\n1. Certificar R5 (`M0-SCHEDULER-COMERCIAL-RECOVERY-R5-20261229`) en `Edarsahub_Desarrollo` y `origin/worker/results`.\n2. Completar observación en vivo de Ciclos #2 y #3 consecutivos en `Scheduler_BitacoraJobs` (`sync_comercial_v2` y `sync_comercial_abiertas_v2`), emitir evidencia operativa `ACTIVE_IN_PREVIEW` y reconciliar `HO-COMERCIALANALY-SCHEDULER-52156032A88F195A`.\n3. Esperar autorización humana única para ejecutar Opción A u Opción B en Producción (`PAQUETE_RESOLUCION_DOBLE_PROPIETARIO_SCHEDULER_COMERCIAL_20261229.md`) para retirar el segundo propietario productivo `r-3d62892f-...` (`production_touched=false`).",
+      "path": "docs/agent-governance/checkpoints/M0_SCHEDULER_COMERCIAL_RECOVERY_R2.md",
+      "type": "replace_text"
+    },
+    {
+      "expected_count": 1,
+      "expected_sha256": "687d3af724d2fb63d403e8663ea8da8e30ed4efa7ba925e9a2841cb386e1d179",
+      "new": "## 5. Evidencia operativa actualizada (Cierre R8 — `2026-12-29T04:04Z`)\n\n- **Ciclos consecutivos limpios verificados (`sync_comercial_v2`):** **4/4** (`ID=573254`, `573268`, `573288`, `573317`; `5/5` unidades, `0` fallos de detalle, `0` fallos ISCAM).\n- **Reconciliación Worker V4 (`p0_gate_verdict=PASS`):** `M0-SCHEDULER-COMERCIAL-RECOVERY-R4-20261229` (`f3905829dc`) y `M0-SCHEDULER-COMERCIAL-RECOVERY-R6-20261229` (`0af61f293d`) en estado `CERTIFIED_AND_ACTIVE_IN_PREVIEW`; `HO-COMERCIALANALY-SCHEDULER-52156032A88F195A` en `RETURNED_TO_SOURCE` (`dependency_satisfied=true`).\n- **Doble propietario aún activo en Producción (solo lectura `HRLectura`, `04:01:21Z`):** el pod `r-3d62892f-c298-4ec6-9783-31bc6ae70ec1-6fdcbc868c-wxkfv:22` mantiene vivo `sync_comercial_abiertas_v2_wake_owner` (`HeartbeatAt=2026-12-29 04:01:21.859`), provocando las únicas alertas activas en JARVIS (`DUAL_OWNER_DETECTED` y `RECURRENT_SYNC_FAILURE_DETECTED`).\n- **Preimagen SHA-256 verificada para cambio aislado de repositorio (Opción A):**\n  - Archivo: `.github/workflows/prod-sync-comercial-abiertas-trigger.yml`\n  - `preimage_sha256`: `9c3d1350a6c238023bfd3e57718d4dda7a4ea1afe5b6c0c359e2d56a64282a20`\n  - Manifiesto estructurado persistido fuera de `/tmp`: `.git/universal-worker-queue/maintenance/m0_dual_owner_resolution_package_20261229.json`\n  - Evidencia operativa consolidada: `.git/universal-worker-queue/maintenance/m0_scheduler_comercial_recovery_r8_evidence_20261229.json` (`sha256=2331b7235ff3c30ad558e56a32edbd713555609e53172089f7274112f096851d`)\n\n## 6. Solicitud única de autorización humana específica\n\n> **AUTORIZACIÓN SOLICITADA (ÚNICA):**\n> Aprobar la ejecución de la **Opción A** (recomendada: establecer `EDARSA_SCHEDULER_TRIGGER_ENABLED=false` en Producción `stock-tracker-990` para retirar el segundo propietario roto `r-3d62892f-...`, preservando intacto el ejecutor funcional de GitHub Actions `5/5`, y desactivar el cron en `.github/workflows/prod-sync-comercial-abiertas-trigger.yml` vía Universal Worker V4) **o** indicar si prefiere **Opción B** (promoción completa de `Edarsahub_Desarrollo` a Producción mediante `edarsahub.release-manifest.v1`).",
+      "old": "## 5. Solicitud única de autorización humana específica\n\n> **AUTORIZACIÓN SOLICITADA (ÚNICA):**\n> Aprobar la ejecución de la **Opción A** (recomendada: establecer `EDARSA_SCHEDULER_TRIGGER_ENABLED=false` en Producción `stock-tracker-990` para retirar el segundo propietario roto `r-3d62892f-...`, preservando intacto el ejecutor funcional de GitHub Actions `5/5`, y desactivar el cron en `.github/workflows/prod-sync-comercial-abiertas-trigger.yml`) **o** indicar si prefiere **Opción B** (promoción completa de `Edarsahub_Desarrollo` a Producción mediante `edarsahub.release-manifest.v1`).",
+      "path": "docs/operacion/PAQUETE_RESOLUCION_DOBLE_PROPIETARIO_SCHEDULER_COMERCIAL_20261229.md",
+      "type": "replace_text"
+    }
+  ],
+  "base_sha": "0af61f293d450314a37d5d54eab66a29768bf312",
+  "checks": [
+    {
+      "type": "static_lint"
+    },
+    {
+      "type": "impact_analysis"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "M0-SCHEDULER-COMERCIAL-RECOVERY-R8-CLOSURE-20261229",
+  "mode": "MUTATION",
+  "objective": "GO M0 SCHEDULER COMERCIAL RECOVERY R8 — Persistencia canónica de cierre operativo: actualizar checkpoint M0_SCHEDULER_COMERCIAL_RECOVERY_R2.md y paquete aislado reversible PAQUETE_RESOLUCION_DOBLE_PROPIETARIO_SCHEDULER_COMERCIAL_20261229.md con evidencia verificada de 4/4 ciclos consecutivos limpios de sync_comercial_v2, conciliación actualizada de 5 unidades contra SQL canónico, reconciliación V4.3 CERTIFIED_AND_ACTIVE_IN_PREVIEW de R4 y R6 sin republicarlos ni repetir sus pruebas, y confirmación de vigilancia periódica JARVIS + Knowledge Loop. Producción y DOGHAUS 8018 intactos.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "GO M0 SCHEDULER COMERCIAL RECOVERY R8 2026-12-29",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "ANTIGRAVITY"
+  },
+  "scheduling": {
+    "bounded_context": "SCHEDULER",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "SCHEDULER",
+      "COMERCIAL_ANALYTICS",
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "HIGH",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
