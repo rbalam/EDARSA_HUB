@@ -4,7 +4,7 @@
   "branch": "Edarsahub_Desarrollo",
   "convergence_status": "SYNC",
   "development_sha": "fd9158ea6e40fa42e5ca1742b5aa830324ea9070",
-  "generated_at_utc": "2026-12-29T02:07:39Z",
+  "generated_at_utc": "2026-12-29T02:09:27Z",
   "history": {
     "done_total_local": 4718,
     "pending_total_local": 0,
@@ -16,28 +16,28 @@
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 92,
+      "age_seconds": 200,
       "job_id": "M0-COMERCIAL-KPI-RECOVERY-R4-20261229",
-      "reason": null,
-      "state": "RUNNING"
+      "reason": "El worker no termino esta orden dentro del tiempo esperado.",
+      "state": "BLOCKED"
     }
   ],
   "local_development_sha": "fd9158ea6e40fa42e5ca1742b5aa830324ea9070",
   "oldest_pending_age_seconds": 0,
   "production_touched": false,
-  "queue_blocked": 0,
+  "queue_blocked": 1,
   "queue_depth": 1,
   "queue_done_local_recent": 0,
   "queue_pending": 0,
   "queue_rejected_recent": 0,
   "queue_result_ready_recent": 0,
-  "queue_running": 1,
+  "queue_running": 0,
   "remote_development_sha": "fd9158ea6e40fa42e5ca1742b5aa830324ea9070",
   "runtime": {
     "current_job_id": "M0-COMERCIAL-KPI-RECOVERY-R4-20261229",
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-29T02:07:38Z",
-    "last_receive_utc": "2026-12-29T02:07:33Z",
+    "last_cycle_utc": "2026-12-29T02:08:54Z",
+    "last_receive_utc": "2026-12-29T02:08:49Z",
     "last_terminal_utc": "2026-12-28T17:17:59Z",
     "pid": "88",
     "runtime_fingerprint": {
