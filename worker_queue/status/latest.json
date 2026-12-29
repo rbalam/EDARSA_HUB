@@ -4,11 +4,11 @@
   "branch": "Edarsahub_Desarrollo",
   "convergence_status": "SYNC",
   "development_sha": "3d1cef0efc97272af3e430252ed109785788fbc3",
-  "generated_at_utc": "2026-12-29T04:48:36Z",
+  "generated_at_utc": "2026-12-29T04:50:37Z",
   "history": {
     "done_total_local": 4751,
     "pending_total_local": 0,
-    "processing_total_local": 0,
+    "processing_total_local": 1,
     "rejected_total_local": 1640,
     "results_total_local": 3434
   },
@@ -16,124 +16,130 @@
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 2518,
+      "age_seconds": 2639,
       "job_id": "M0-SCHEDULER-COMERCIAL-RECOVERY-R8-CLOSURE-20261229",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1390,
+      "age_seconds": 1511,
       "job_id": "SEM-IA_ASSISTANT-REPOSITORY_CONTRACT_AUDIT_BOUNDE-0AF0ECAAAF13DCAC7377",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2577,
+      "age_seconds": 2698,
       "job_id": "SEM-IA_ASSISTANT-REPOSITORY_CONTRACT_AUDIT_BOUNDE-1D9D6CE0712C86D1DD79",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1756,
+      "age_seconds": 1877,
       "job_id": "SEM-IA_ASSISTANT-REPOSITORY_CONTRACT_AUDIT_BOUNDE-3610C02BBAEE9059BE00",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2750,
+      "age_seconds": 2871,
       "job_id": "SEM-IA_ASSISTANT-REPOSITORY_CONTRACT_AUDIT_BOUNDE-5A97C1561CB61E958847",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1072,
+      "age_seconds": 1193,
       "job_id": "SEM-IA_ASSISTANT-REPOSITORY_CONTRACT_AUDIT_BOUNDE-812515CF7CC32FF6F344",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2302,
+      "age_seconds": 2423,
       "job_id": "SEM-IA_ASSISTANT-REPOSITORY_CONTRACT_AUDIT_BOUNDE-ABABB5C4CCA569E73CC3",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 76,
+      "age_seconds": 197,
       "job_id": "SEM-IA_ASSISTANT-REPOSITORY_CONTRACT_AUDIT_BOUNDE-B7F7EA73110F09137DFD",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2698,
+      "age_seconds": 2819,
       "job_id": "SEM-IA_ASSISTANT-REPOSITORY_CONTRACT_AUDIT_BOUNDE-D494985A6CA73002F1D9",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1050,
+      "age_seconds": 1171,
       "job_id": "SEM-REQUEST-8965416197F91EA0B719B836",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 649,
+      "age_seconds": 770,
       "job_id": "SEM-REQUEST-933B4DE21085229194BA6AE7",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1413,
+      "age_seconds": 1534,
       "job_id": "SEM-REQUEST-A03B266E4370456BD2F20F19",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1022,
+      "age_seconds": 1143,
       "job_id": "SEM-REQUEST-BF8DAABE490A954068CD785B",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 471,
+      "age_seconds": 592,
       "job_id": "SEM-REQUEST-CE6B2F900C9F43533E827426",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 56,
+      "age_seconds": 177,
       "job_id": "SEM-REQUEST-F7338B28A465987DA746F102",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1808,
+      "age_seconds": 1929,
       "job_id": "SEM-WORKER_RUNTIME_CONVERGENCE-REPOSITORY_CONTRACT_AUDIT_BOUNDE-7623031CBAA1B86BEE8A",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1077,
+      "age_seconds": 1198,
       "job_id": "WORKER-MMB2-MMB5-R4-TRANSPORT-M6-M0-UNBLOCK-20261229",
       "reason": null,
       "state": "RESULT_READY"
+    },
+    {
+      "age_seconds": 84,
+      "job_id": "SEM-REQUEST-55F5AAF7C5155B28F895D5B6",
+      "reason": null,
+      "state": "RUNNING"
     }
   ],
   "local_development_sha": "3d1cef0efc97272af3e430252ed109785788fbc3",
   "oldest_pending_age_seconds": 0,
   "production_touched": false,
   "queue_blocked": 0,
-  "queue_depth": 0,
+  "queue_depth": 1,
   "queue_done_local_recent": 0,
   "queue_pending": 0,
   "queue_rejected_recent": 0,
   "queue_result_ready_recent": 17,
-  "queue_running": 0,
+  "queue_running": 1,
   "remote_development_sha": "3d1cef0efc97272af3e430252ed109785788fbc3",
   "runtime": {
-    "current_job_id": null,
+    "current_job_id": "SEM-REQUEST-55F5AAF7C5155B28F895D5B6",
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-29T04:48:09Z",
-    "last_receive_utc": "2026-12-29T04:48:04Z",
+    "last_cycle_utc": "2026-12-29T04:50:01Z",
+    "last_receive_utc": "2026-12-29T04:49:56Z",
     "last_terminal_utc": "2026-12-29T04:47:39Z",
     "pid": "89",
     "runtime_fingerprint": {
