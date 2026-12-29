@@ -4,41 +4,53 @@
   "branch": "Edarsahub_Desarrollo",
   "convergence_status": "SYNC",
   "development_sha": "647e00df68a04c1081be6a118848f4c196784b4a",
-  "generated_at_utc": "2026-12-29T06:20:21Z",
+  "generated_at_utc": "2026-12-29T06:22:18Z",
   "history": {
-    "done_total_local": 4763,
+    "done_total_local": 4764,
     "pending_total_local": 0,
-    "processing_total_local": 0,
+    "processing_total_local": 1,
     "rejected_total_local": 1642,
-    "results_total_local": 3448
+    "results_total_local": 3449
   },
   "intake_sla_breached": false,
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 9,
+      "age_seconds": 51,
+      "job_id": "SEM-REQUEST-8EA04FADFCFDCEC4FFA048EB",
+      "reason": null,
+      "state": "RESULT_READY"
+    },
+    {
+      "age_seconds": 125,
       "job_id": "WORKER-COMERCIAL-POS-MULTISISTEMA-API-LOCAL-R1-20261229",
       "reason": null,
       "state": "RESULT_READY"
+    },
+    {
+      "age_seconds": 60,
+      "job_id": "WORKER-COMERCIAL-POS-MULTISISTEMA-API-LOCAL-R2-20261229",
+      "reason": null,
+      "state": "RUNNING"
     }
   ],
   "local_development_sha": "647e00df68a04c1081be6a118848f4c196784b4a",
   "oldest_pending_age_seconds": 0,
   "production_touched": false,
   "queue_blocked": 0,
-  "queue_depth": 0,
+  "queue_depth": 1,
   "queue_done_local_recent": 0,
   "queue_pending": 0,
   "queue_rejected_recent": 0,
-  "queue_result_ready_recent": 1,
-  "queue_running": 0,
+  "queue_result_ready_recent": 2,
+  "queue_running": 1,
   "remote_development_sha": "647e00df68a04c1081be6a118848f4c196784b4a",
   "runtime": {
-    "current_job_id": null,
+    "current_job_id": "WORKER-COMERCIAL-POS-MULTISISTEMA-API-LOCAL-R2-20261229",
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-29T06:20:21Z",
-    "last_receive_utc": "2026-12-29T06:20:16Z",
-    "last_terminal_utc": "2026-12-29T06:20:12Z",
+    "last_cycle_utc": "2026-12-29T06:22:13Z",
+    "last_receive_utc": "2026-12-29T06:22:08Z",
+    "last_terminal_utc": "2026-12-29T06:21:26Z",
     "pid": "89",
     "runtime_fingerprint": {
       "active_mcp_backend_tree_sha": "de8dc8d7f120247c0e8efe93dd33b39b0d8ab5a8d082b5dff53b42150bce0819",
@@ -49,20 +61,32 @@
       "expected_generation": "20261117-universal-job-worker-lifecycle-v4",
       "generation_aligned": true,
       "mcp_backend_process_identity": {
-        "backend": null,
-        "mcp": null,
+        "backend": {
+          "alive": true,
+          "attested_starttime_ticks": 103553143,
+          "cmdline_match": true,
+          "cwd_canonical": true,
+          "live_starttime_ticks": 103553143,
+          "pid": 23345
+        },
+        "mcp": {
+          "alive": true,
+          "attested_starttime_ticks": 103554252,
+          "cmdline_match": true,
+          "cwd_canonical": true,
+          "live_starttime_ticks": 103554252,
+          "pid": 24704
+        },
         "production_touched": false,
-        "reason": "UNAUTHORIZED_LOCAL_DEPENDENCIES_PRESENT",
+        "reason": null,
         "schema": "edarsahub.mcp-backend-process-verification.v1",
-        "status": "UNAUTHORIZED_LOCAL_DEPENDENCIES",
-        "unauthorized_local_dependencies": [
-          "backend/core/scheduler/jobs/sync_comercial_abiertas_v2_job.py"
-        ],
-        "verified": false,
-        "workspace_clean_for_identity_paths": false
+        "status": "VERIFIED_LIVE_PROCESS_IDENTITY",
+        "unauthorized_local_dependencies": [],
+        "verified": true,
+        "workspace_clean_for_identity_paths": true
       },
-      "mcp_backend_runtime_verified": false,
-      "mcp_backend_tree_aligned": false,
+      "mcp_backend_runtime_verified": true,
+      "mcp_backend_tree_aligned": true,
       "mcp_backend_tree_sha": "de8dc8d7f120247c0e8efe93dd33b39b0d8ab5a8d082b5dff53b42150bce0819",
       "production_touched": false,
       "required_capabilities": [
