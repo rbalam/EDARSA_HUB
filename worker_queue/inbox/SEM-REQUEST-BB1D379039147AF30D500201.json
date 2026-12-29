@@ -1,0 +1,111 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "def select_pos_sales_source(unit_server_id: str, rows: Iterable[dict[str, Any]]) -> dict[str, str]:\n    server_id = str(unit_server_id or \"\").strip().lower()\n    rows = list(rows)\n    empresas = {r.get(\"empresa_id\") for r in rows if str(r.get(\"server_id\") or \"\").lower() == server_id}\n    if len(empresas) != 1:\n        raise ValueError(\"POS_EMPRESA_AMBIGUA\")\n    candidates = [\n        r for r in rows\n        if r.get(\"empresa_id\") in empresas\n        and str(r.get(\"rol_conexion\") or \"\").strip().upper() in SALES_ROLES\n        and _flag(r.get(\"activo\"))\n        and _flag(r.get(\"visible_en_operaciones\"))\n        and _pos_family(r.get(\"system_type\"))\n    ]\n    if len(candidates) != 1:\n        raise ValueError(\"POS_ORIGEN_NO_UNICO\")\n    source = candidates[0]\n    if str(source.get(\"server_id\") or \"\").lower() != server_id:\n        raise ValueError(\"POS_ORIGEN_DISTINTO_A_UNIDAD\")\n",
+      "path": "backend/modules/comercial_v2/pos_sales_source.py",
+      "replacement": "def _branch(value: Any) -> str:\n    # Los códigos son identificadores, no números. Conservar ceros iniciales.\n    code = str(value if value is not None else \"\").strip().upper()\n    return \"\" if code == \"DEFAULT\" else code\n\n\ndef select_branch_pos(rows, empresa_id, role, sucursal_id, *, expected_server=None):\n    \"\"\"Resolver una sola conexión de venta para la sucursal solicitada.\"\"\"\n    role = str(role or \"\").strip().upper()\n    if not empresa_id or role not in SALES_ROLES:\n        raise ValueError(\"POS_EMPRESA_O_ROL_INVALIDO\")\n    branch = _branch(sucursal_id)\n    candidates = [\n        r for r in rows\n        if r.get(\"empresa_id\") == empresa_id\n        and str(r.get(\"rol_conexion\") or \"\").strip().upper() == role\n        and _flag(r.get(\"activo\"))\n    ]\n    def code(row):\n        return _branch(row.get(\"codigo_sucursal\")) or _branch(row.get(\"numero_sucursal\"))\n\n    if branch:\n        matches = [r for r in candidates if code(r) == branch]\n    else:\n        matches = []\n    # Compatibilidad solo para un servidor POS exclusivo ya vinculado y sin\n    # código de sucursal en la relación. Nunca elegir por prioridad o nombre.\n    if expected_server and len(candidates) == 1 and not code(candidates[0]):\n        matches = candidates\n    if len(matches) != 1:\n        raise ValueError(\"POS_ORIGEN_NO_UNICO\")\n    source = matches[0]\n    server = str(source.get(\"server_id\") or \"\").strip().lower()\n    if not server or (expected_server and server != str(expected_server).strip().lower()):\n        raise ValueError(\"POS_ORIGEN_DISTINTO_A_UNIDAD\")\n    if sum(str(r.get(\"server_id\") or \"\").strip().lower() == server for r in candidates) != 1:\n        raise ValueError(\"POS_SERVIDOR_AMBIGUO\")\n    return source\n\n\ndef select_pos_sales_source(unit_server_id: str, rows: Iterable[dict[str, Any]]) -> dict[str, str]:\n    server_id = str(unit_server_id or \"\").strip().lower()\n    rows = list(rows)\n    anchors = [\n        r for r in rows if server_id and str(r.get(\"server_id\") or \"\").strip().lower() == server_id\n        and _flag(r.get(\"activo\")) and _flag(r.get(\"visible_en_operaciones\"))\n        and str(r.get(\"rol_conexion\") or \"\").strip().upper() in SALES_ROLES\n    ]\n    if len({r.get(\"empresa_id\") for r in anchors}) != 1:\n        raise ValueError(\"POS_EMPRESA_AMBIGUA\")\n    if len(anchors) != 1:\n        raise ValueError(\"POS_ORIGEN_NO_UNICO\")\n    anchor = anchors[0]\n    if \"unidad_pk\" in anchor and not anchor[\"unidad_pk\"]:\n        raise ValueError(\"POS_UNIDAD_NO_VINCULADA\")\n    if (str(anchor.get(\"tipo_conexion\") or \"\").strip().upper() == \"API_LOCAL\") != (\n        str(anchor[\"rol_conexion\"]).strip().upper() == \"VENTAS_DIA_API_LOCAL\"\n    ):\n        raise ValueError(\"POS_TRANSPORTE_INCOMPATIBLE\")\n    source = select_branch_pos(\n        [r for r in rows if _flag(r.get(\"visible_en_operaciones\")) and _pos_family(r.get(\"system_type\")) == \"SoftRestaurant\"],\n        anchor[\"empresa_id\"], anchor[\"rol_conexion\"], anchor.get(\"sucursal_origen_id\"),\n        expected_server=server_id,\n    )\n",
+      "source_sha256": "0c4c9c38a703a1658aa52a68e08293f74182b03d12ad0093916c61f648188be6",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "               es.RolConexion AS rol_conexion,",
+      "path": "backend/modules/comercial_v2/pos_sales_source.py",
+      "replacement": "               es.RolConexion AS rol_conexion,\n               es.CodigoSucursalSistema AS codigo_sucursal,\n               es.NumeroSucursalSistema AS numero_sucursal,\n               u.id AS unidad_pk, u.sucursal_origen_id,",
+      "source_sha256": "f75683cbed292a2edf443ed0d7329a6a92f963659cfeaa609aa5af48bcc26980",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "        WHERE es.EmpresaID IN (",
+      "path": "backend/modules/comercial_v2/pos_sales_source.py",
+      "replacement": "        LEFT JOIN dbo.Unidades_Negocio u ON u.server_id = sc.id AND ISNULL(u.activo, 1) = 1\n        WHERE es.EmpresaID IN (",
+      "source_sha256": "4d705f906b4e6b3863e3b7ef80562d99565f8d0876de854d8b3b906675fe411d",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "        get_connection_for_role,",
+      "path": "backend/modules/comercial_v2/mpro_closed_api.py",
+      "replacement": "        get_empresa_connections,",
+      "source_sha256": "68e57fca9c4c4ad82569219a503120fee31a9ad6e43ac9f36bf88c2e09f7b507",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    relation = get_connection_for_role(\n        empresa.empresa_id,\n        MPRO_CLOSED_SALES_API_ROLE,\n    )\n    if not relation:",
+      "path": "backend/modules/comercial_v2/mpro_closed_api.py",
+      "replacement": "    from .pos_sales_source import select_branch_pos\n\n    unit = UnidadesService.get_by_codigo(unidad_codigo)\n    if not unit or str(unit.get(\"unidad_negocio_pk\") or \"\").lower() != str(unidad_negocio_pk).lower():\n        return None\n    relations = get_empresa_connections(empresa.empresa_id)\n    try:\n        selected = select_branch_pos(\n            ({\"empresa_id\": rel.empresa_id, \"server_id\": rel.servidor_id,\n              \"rol_conexion\": rel.rol_conexion, \"activo\": rel.activo,\n              \"codigo_sucursal\": rel.codigo_sucursal_sistema,\n              \"numero_sucursal\": rel.numero_sucursal_sistema,\n              \"relation\": rel} for rel in relations),\n            empresa.empresa_id, MPRO_CLOSED_SALES_API_ROLE, unit.get(\"sucursal_origen_id\"),\n        )\n        relation = selected[\"relation\"]\n    except ValueError:",
+      "source_sha256": "5bcb2d32a3f0be89ea403908225a73461360475dbb57bab6cf6623fc8df7606e",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "          AND tipo_conexion = 'API_LOCAL'\n          AND activo = 1",
+      "path": "backend/modules/comercial_v2/mpro_closed_api.py",
+      "replacement": "          AND tipo_conexion = 'API_LOCAL'\n          AND visible_en_operaciones = 1\n          AND activo = 1",
+      "source_sha256": "88b2ddb55c07fd3c5be3d330c64d21f6ea8ee0d16b789a2f710aed30f017bb94",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    if not row or not str(row.get(\"api_url\") or \"\").strip():",
+      "path": "backend/modules/comercial_v2/mpro_closed_api.py",
+      "replacement": "    from .pos_sales_source import _pos_family\n    if not row or _pos_family(row.get(\"system_type\")) != \"MPRO\" or not str(row.get(\"api_url\") or \"\").strip():",
+      "source_sha256": "3b78bdf78bd29a0d7ca7349ee60c02a9bb13590c945186a0fd31072ba92c5e83",
+      "type": "replace_text"
+    },
+    {
+      "content": "\"\"\"Pruebas herméticas de enrutamiento. Ningún servidor ni folio real.\"\"\"\nfrom types import SimpleNamespace\nfrom unittest.mock import Mock\n\nimport pytest\n\nfrom modules.comercial_v2 import pos_sales_source as pos\n\n\ndef source(branch, server, **overrides):\n    return dict({\n        \"empresa_id\": 91, \"server_id\": server, \"system_type\": \"SoftRestaurant\",\n        \"rol_conexion\": \"VENTAS_DIA_API_LOCAL\", \"tipo_conexion\": \"API_LOCAL\",\n        \"activo\": 1, \"visible_en_operaciones\": 1, \"unidad_pk\": \"unit-\" + branch,\n        \"sucursal_origen_id\": branch, \"codigo_sucursal\": branch,\n    }, **overrides)\n\n\n@pytest.fixture\ndef enterprise():\n    return [\n        source(\"MID\", \"pos-mid\"), source(\"GDA\", \"pos-gda\"),\n        source(\"CENTRAL\", \"shared\", system_type=\"ENTERPRISE\",\n               rol_conexion=\"PRINCIPAL_SQL\", tipo_conexion=\"DATA_SOURCE\"),\n    ]\n\n\ndef test_enterprise_compartido_no_se_elige_como_pos(enterprise, monkeypatch):\n    registry = Mock(return_value=enterprise)\n    monkeypatch.setattr(pos, \"fetch_all_dict_readonly\", registry)\n    sales = {\"pos-mid\": (\"folio-1\", 110), \"pos-gda\": (\"folio-1\", 230)}\n    for rows in (enterprise, list(reversed(enterprise))):\n        registry.return_value = rows\n        selected = [pos.resolve_pos_sales_source(server)[\"server_id\"]\n                    for server in (\"pos-mid\", \"pos-gda\")]\n        assert selected == [\"pos-mid\", \"pos-gda\"]\n        assert [sales[key] for key in selected] == [(\"folio-1\", 110), (\"folio-1\", 230)]\n    with pytest.raises(ValueError):\n        pos.resolve_pos_sales_source(\"shared\")\n\n\n@pytest.mark.parametrize(\"bad\", [\n    {\"sucursal_origen_id\": \"GDA\"}, {\"codigo_sucursal\": \"GDA\"},\n    {\"unidad_pk\": None}, {\"activo\": 0}, {\"visible_en_operaciones\": 0},\n    {\"sucursal_origen_id\": \"\"}, {\"tipo_conexion\": \"DATA_SOURCE\"},\n])\ndef test_no_redirigir_a_otra_sucursal(enterprise, bad):\n    enterprise[0].update(bad)\n    with pytest.raises(ValueError):\n        pos.select_pos_sales_source(\"pos-mid\", enterprise)\n\n\ndef test_ambiguedad_y_aislamiento(enterprise):\n    enterprise.append(source(\"MID\", \"otro-pos\"))\n    with pytest.raises(ValueError):\n        pos.select_pos_sales_source(\"pos-mid\", enterprise)\n    assert pos.select_pos_sales_source(\"pos-gda\", enterprise)[\"server_id\"] == \"pos-gda\"\n\n\ndef test_aislar_empresa_y_conservar_ceros():\n    rows = [source(\"0021\", \"one\"), source(\"21\", \"two\"), source(\"0021\", \"three\", empresa_id=92)]\n    assert pos.select_pos_sales_source(\"one\", rows)[\"server_id\"] == \"one\"\n    assert pos.select_pos_sales_source(\"two\", rows)[\"server_id\"] == \"two\"\n\n\ndef test_sql_unico_existente():\n    row = source(\"A\", \"sql-a\", rol_conexion=\"PRINCIPAL_SQL\", tipo_conexion=\"DATA_SOURCE\")\n    assert pos.select_pos_sales_source(\"sql-a\", [row])[\"transporte\"] == \"DATA_SOURCE\"\n\n\n@pytest.mark.parametrize(\"code,branch,server\", [(\"ORIGEN\", \"0023\", \"alpha\"), (\"130QRO\", \"0021\", \"beta\")])\ndef test_mpro_selecciona_por_sucursal_no_por_prioridad(monkeypatch, code, branch, server):\n    from core import empresa_resolver\n    from core.unidades_service import UnidadesService\n    from core.sql_first import db\n    from modules.comercial_v2.mpro_closed_api import resolve_mpro_closed_api\n\n    def relation(key, sid):\n        return SimpleNamespace(empresa_id=91, servidor_id=sid, rol_conexion=\"VENTAS_DIA_API_LOCAL\",\n                               activo=True, codigo_sucursal_sistema=key, numero_sucursal_sistema=None)\n\n    monkeypatch.setattr(UnidadesService, \"resolver_codigo\", staticmethod(lambda pk: code))\n    monkeypatch.setattr(UnidadesService, \"get_by_codigo\", staticmethod(lambda unit: {\n        \"unidad_negocio_pk\": \"test-pk\", \"sucursal_origen_id\": branch}))\n    monkeypatch.setattr(empresa_resolver, \"resolve_empresa_by_alias\", lambda alias: SimpleNamespace(empresa_id=91))\n    relations = [relation(\"0023\", \"alpha\"), relation(\"0021\", \"beta\")]\n    monkeypatch.setattr(empresa_resolver, \"get_empresa_connections\", lambda company: relations)\n    lookup = Mock(return_value={\"nombre\": \"mock\", \"system_type\": \"MPRO\", \"api_url\": \"https://pos.invalid\"})\n    monkeypatch.setattr(db, \"fetch_one_dict_readonly\", lookup)\n    result = resolve_mpro_closed_api(\"test-pk\")\n    assert (result[\"server_id\"], result[\"sucursal_id\"]) == (server, branch)\n    assert lookup.call_args.args[1] == (server,)\n    relations.append(relation(branch, \"ambiguous\"))\n    assert resolve_mpro_closed_api(\"test-pk\") is None\n    assert lookup.call_count == 1\n",
+      "path": "backend/tests/test_comercial_pos_por_sucursal.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-COMERCIAL-POS-SUCURSAL-SR-MPRO-20261229-R2",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/comercial_v2/pos_sales_source.py",
+        "backend/modules/comercial_v2/mpro_closed_api.py",
+        "backend/tests/test_comercial_pos_por_sucursal.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_comercial_pos_por_sucursal.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-BB1D379039147AF30D500201",
+  "mode": "MUTATION",
+  "objective": "MMB1 Desarrollo. Selección del POS por empresa, rol y código de sucursal en adaptadores comerciales SoftRestaurant y MPRO de cierres y selector multisistema. Probar MID y GDA simulados con Enterprise compartido, folios coincidentes, ambigüedad y compatibilidad. Sin conexiones reales ni cambios de horarios, datos, 8018 o Producción. Intradía MPRO requiere entrega separada del Scheduler.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMERCIAL_ANALYTICS",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "COMERCIAL_ANALYTICS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
