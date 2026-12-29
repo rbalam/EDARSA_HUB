@@ -1,0 +1,50 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 40,
+        "paths": [
+          "backend/core/scheduler/jobs/sync_comercial_abiertas_v2_job.py",
+          "backend/modules/comercial_v2/sync_comercial_edarsahub.py",
+          "backend/modules/comercial_v2/mappers.py"
+        ],
+        "search_terms": [
+          "QUERY_SOFTRESTAURANT_CERRADAS_HOY",
+          "fecha_operacion_sql",
+          "offset_hours",
+          "propinas_cerradas_dia",
+          "ventas_total",
+          "num_cheques",
+          "tickets_cerrados_dia"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-F4BBFB55162C66D5387C6B20",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-DOGHAUS-COMERCIALANALY-E396A9447A891098 DOGHAUS->COMERCIAL_ANALYTICS] Conciliar primer cierre de POS contra intradía del 28 dic tras primer incremental SUCCESS de las 07:54 UTC, evidencia SEM-REQUEST-FFA39766AEA766F11644B7C9. Diferencia +624.80 MXN, -4 tickets, -5 pax. Revisar criterio de turno, fecha de cheque y propina sin inferir causa ni sumar fuentes. Solo Desarrollo sin escrituras, 8018 ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMERCIAL_ANALYTICS",
+    "conflict_domains": [
+      "COMERCIAL_ANALYTICS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
