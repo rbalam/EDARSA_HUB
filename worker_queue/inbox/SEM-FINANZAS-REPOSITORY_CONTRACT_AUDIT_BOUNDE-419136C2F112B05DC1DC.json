@@ -1,0 +1,49 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 35,
+        "paths": [
+          "backend/modules/finanzas/",
+          "frontend/src/pages/Finanzas.js",
+          "frontend/src/components/finanzas/FinanzasDashboard.jsx",
+          "backend/modules/comercial_v2/presupuestos_repository.py"
+        ],
+        "search_terms": [
+          "ingresos_ejecutados",
+          "ingresos_presupuestados",
+          "dashboard",
+          "Finanzas_Presupuestos",
+          "Monto_Ejecutado"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-FINANZAS-REPOSITORY_CONTRACT_AUDIT_BOUNDE-419136C2F112B05DC1DC",
+  "mode": "READ_ONLY",
+  "objective": "Localizar contrato de lectura de ingresos ejecutados y presupuestados por unidad y periodo en Tablero Financiero para conciliación con Comercial y Jarvis, sin escritura ni acceso a Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "FINANZAS",
+    "conflict_domains": [
+      "FINANZAS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
