@@ -1,0 +1,51 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 35,
+        "paths": [
+          "backend/core/utils/operational_window.py",
+          "backend/core/scheduler/jobs/sync_comercial_v2_job.py",
+          "backend/core/scheduler/jobs/sync_comercial_abiertas_v2_job.py"
+        ],
+        "search_terms": [
+          "get_operational_window",
+          "get_fecha_operacion",
+          "unidad_negocio_pk",
+          "unidad_negocio_id",
+          "horarios",
+          "cruza_medianoche",
+          "turno_operativo_codigo",
+          "fallback"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-0CDCD7344A9088AC0EB7FCE4",
+  "mode": "READ_ONLY",
+  "objective": "Verificar en Desarrollo las claves de resolución de horario por PK y código para incremental y ventas del día y su comportamiento cuando no hay días activos. Solo contrato del Scheduler, sin iniciar ventas ni tocar 8018 ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SCHEDULER",
+    "conflict_domains": [
+      "SCHEDULER"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
