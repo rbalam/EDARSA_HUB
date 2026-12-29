@@ -4,7 +4,7 @@
   "branch": "Edarsahub_Desarrollo",
   "convergence_status": "SYNC",
   "development_sha": "d3470c8ea52b4a816698bb6b8dd0eb2955a8a325",
-  "generated_at_utc": "2026-12-29T02:18:05Z",
+  "generated_at_utc": "2026-12-29T02:21:09Z",
   "history": {
     "done_total_local": 4720,
     "pending_total_local": 0,
@@ -16,13 +16,13 @@
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 490,
+      "age_seconds": 675,
       "job_id": "M0-COMERCIAL-KPI-RECOVERY-R4-20261229",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 168,
+      "age_seconds": 352,
       "job_id": "WORKER-ALIGN-HEAD-R2-MMB3-MMB5-CONVERGENCE-R1-20261229",
       "reason": null,
       "state": "RESULT_READY"
@@ -42,10 +42,10 @@
   "runtime": {
     "current_job_id": null,
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-29T02:17:29Z",
-    "last_receive_utc": "2026-12-29T02:18:05Z",
+    "last_cycle_utc": "2026-12-29T02:20:30Z",
+    "last_receive_utc": "2026-12-29T02:21:06Z",
     "last_terminal_utc": "2026-12-29T02:15:17Z",
-    "pid": "273525",
+    "pid": "80",
     "runtime_fingerprint": {
       "active_mcp_backend_tree_sha": "c698202e50d6f04ccf60bf0da5d9af19a7f2b9c4107f2696d8177c4f196c12ce",
       "active_worker_code_tree_sha": "af8c443a2617834e3ecf8605f6aaf588610674b0",
@@ -57,19 +57,19 @@
       "mcp_backend_process_identity": {
         "backend": {
           "alive": true,
-          "attested_starttime_ticks": 65608887,
+          "attested_starttime_ticks": 65636616,
           "cmdline_match": true,
           "cwd_canonical": true,
-          "live_starttime_ticks": 65608887,
-          "pid": 276533
+          "live_starttime_ticks": 65636616,
+          "pid": 1111
         },
         "mcp": {
           "alive": true,
-          "attested_starttime_ticks": 65611117,
+          "attested_starttime_ticks": 65638254,
           "cmdline_match": true,
           "cwd_canonical": true,
-          "live_starttime_ticks": 65611117,
-          "pid": 278341
+          "live_starttime_ticks": 65638254,
+          "pid": 3139
         },
         "production_touched": false,
         "reason": null,
