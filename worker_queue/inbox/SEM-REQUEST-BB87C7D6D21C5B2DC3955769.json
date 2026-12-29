@@ -1,0 +1,57 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 90,
+        "paths": [
+          "backend/core/server_registry.py",
+          "backend/modules/api_connections",
+          "backend/modules/integrations_center",
+          "backend/modules/sync_historicos/catalog_service.py",
+          "backend/modules/softrestaurant",
+          "backend/modules/softrestaurant_adapter",
+          "backend/modules/integrations_runtime",
+          "backend/core/scheduler/jobs/sync_comercial_v2_job.py"
+        ],
+        "search_terms": [
+          "API_LOCAL",
+          "get_api_connections_for_adapters",
+          "SOFTRESTAURANT",
+          "visible_en_operaciones",
+          "list_servers",
+          "adapter",
+          "VENTAS_DIA_API_LOCAL",
+          "planner_inputs",
+          "unidad_negocio_id"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-BB87C7D6D21C5B2DC3955769",
+  "mode": "READ_ONLY",
+  "objective": "Localizar contratos vigentes de adaptación SQL y API local para el sincronizador existente en Desarrollo, origen elegible, filtro operativo y asignación. Sin datos ni escrituras.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
