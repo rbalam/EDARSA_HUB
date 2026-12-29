@@ -1,0 +1,49 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 40,
+        "paths": [
+          "backend/modules/comercial_v2/",
+          "frontend/src/",
+          "backend/tests/"
+        ],
+        "search_terms": [
+          "ventas_abiertas",
+          "ventas_cerradas_dia",
+          "total_estimado_dia",
+          "fecha_operativa_vigente",
+          "ventas_sin_propina",
+          "Comercial_Ventas_Dia_Abiertas_v2"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-721ECD2622AFD6CB46538A46",
+  "mode": "READ_ONLY",
+  "objective": "Localizar contratos y consumidores de consolidación Ventas del Día en backend y frontend, reutilizando SQL certificado SEM-REQUEST-7B3081F0D385ED30F055720E y auditoría scheduler SEM-REQUEST-F4BBFB55162C66D5387C6B20. Identificar selección de abiertas versus cerradas, fecha operativa, ventas sin propina y paridad Ejecutivo Comercial Inteligencia; localizar pruebas existentes y puntos de corrección sin modificar archivos ni repetir extracción. No afirmar causa raíz si evidencia de símbolos insuficiente.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMERCIAL_ANALYTICS",
+    "conflict_domains": [
+      "COMERCIAL_ANALYTICS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
