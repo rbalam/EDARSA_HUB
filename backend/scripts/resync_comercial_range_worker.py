@@ -80,7 +80,8 @@ def main() -> int:
         return 4
 
     if args.commit:
-        run_id = f"WORKER-COMERCIAL-{unit}-{fi:%Y%m%d}-{ff:%Y%m%d}-{uuid.uuid4().hex[:8]}"
+        # sync_run_id/run_id admiten 50 caracteres: el formato cabe para cualquier código de unidad.
+        run_id = f"RANGE-{fi:%y%m%d}-{ff:%y%m%d}-{uuid.uuid4().hex[:8]}-{unit}"[:50]
         result = asyncio.run(
             _ejecutar_sync_real(
                 unit,

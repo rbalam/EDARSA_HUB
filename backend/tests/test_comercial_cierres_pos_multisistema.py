@@ -88,3 +88,13 @@ def test_no_hardcoded_units(literal):
                 "modules/integrations_runtime/api_local_connection.py", "scripts/backfill_detalle_producto_pendientes.py",
                 "core/scheduler/jobs/inteligencia_comercial_enrich.py"):
         assert literal not in (root / rel).read_text()
+
+
+def test_range_worker_run_id_fits_sql_columns_for_long_unit_codes():
+    from pathlib import Path
+    text = (Path(__file__).resolve().parents[1] / "scripts/resync_comercial_range_worker.py").read_text()
+    line = next(x for x in text.splitlines() if "run_id = f\"RANGE-" in x)
+    fi = ff = date(2026, 9, 1)
+    unit = "X" * 40
+    run_id = eval(line.split("=", 1)[1].strip(), {"fi": fi, "ff": ff, "unit": unit, "uuid": __import__("uuid")})
+    assert len(run_id) <= 50 and run_id.startswith("RANGE-260901-260901-")
