@@ -1,0 +1,67 @@
+{
+  "base_sha": "b0db9eb76c449728ad0c93fcea3745b2849e8d6d",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_RESULT_DETAIL_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-29T15:56:04Z",
+  "execution_base_sha": "b0db9eb76c449728ad0c93fcea3745b2849e8d6d",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-C5BB78212ECA111C7FA0F84C",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-29T17:13:41Z",
+  "quality_gate": "PASS",
+  "result_detail_evidence": {
+    "checks": [
+      {
+        "blockers": [
+          "check_failed:consumer_regression_tests"
+        ],
+        "certification": "NOT_CERTIFIED",
+        "evidence_availability": {
+          "autonomous_engineering_evidence": "NOT_APPLICABLE",
+          "maintenance_history_evidence": "NOT_APPLICABLE",
+          "qa_stress_evidence": "NOT_APPLICABLE",
+          "repository_contract_evidence": "NOT_APPLICABLE",
+          "sql_readonly_evidence": "NOT_APPLICABLE",
+          "worker_result_semantic_evidence": "NOT_APPLICABLE"
+        },
+        "evidence_status": "FAILED_RESULT_NO_STRUCTURED_EVIDENCE",
+        "evidence_truncated": false,
+        "failed_checks": [
+          {
+            "assertion_lines": [],
+            "output": "{\"executed\": [\"tests/test_api_local_readonly_connection.py\", \"tests/test_comercial_cierres_pos_multisistema.py\", \"tests/test_comercial_engine_family_canonical_parity_20261016.py\", \"tests/test_comercial_pos_sales_source_multisistema.py\", \"tests/test_comercial_v2_unidad_identity_v1_contract.py\", \"tests/test_mpro_closed_api_isolation_contract.py\", \"tests/test_mpro_closed_transversal_consumers_20261014.py\"], \"mode\": \"CONSUMER_REGRESSION_TESTS\", \"new_failures\": [\"tests/test_comercial_pos_sales_source_multisistema.py::test_fails_closed_when_source_is_not_unique_or_unsupported[rows1-POS_ORIGEN_NO_UNICO]\", \"tests/test_comercial_pos_sales_source_multisistema.py::test_fails_closed_when_source_is_not_unique_or_unsupported[rows2-POS_ORIGEN_NO_UNICO]\", \"tests/test_comercial_pos_sales_source_multisistema.py::test_fails_closed_when_source_is_not_unique_or_unsupported[rows3-POS_ORIGEN_NO_UNICO]\", \"tests/test_comercial_pos_sales_source_multisistema.py::test_fails_closed_when_source_is_not_unique_or_uns",
+            "returncode": 1,
+            "status": "FAIL",
+            "type": "consumer_regression_tests"
+          }
+        ],
+        "files_changed": [
+          "backend/modules/comercial_v2/mpro_closed_api.py",
+          "backend/modules/comercial_v2/pos_sales_source.py",
+          "backend/tests/test_comercial_pos_por_sucursal.py"
+        ],
+        "percent_complete": 80,
+        "production_touched": false,
+        "quality_gate": "FAIL",
+        "result_status": "GIT_TESTS_FAILED",
+        "source_completed_at_utc": "2026-12-29T15:54:27Z",
+        "source_job_id": "SEM-REQUEST-BB1D379039147AF30D500201",
+        "source_terminal": true,
+        "tests": "FAIL"
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-29T15:56:04Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
