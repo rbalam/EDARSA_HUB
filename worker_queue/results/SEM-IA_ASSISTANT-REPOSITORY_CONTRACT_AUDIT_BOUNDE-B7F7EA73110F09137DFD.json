@@ -1,0 +1,310 @@
+{
+  "base_sha": "1a06093b5d5472c074f913d48e24e56fa712b30f",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-29T04:47:19Z",
+  "execution_base_sha": "1a06093b5d5472c074f913d48e24e56fa712b30f",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-IA_ASSISTANT-REPOSITORY_CONTRACT_AUDIT_BOUNDE-B7F7EA73110F09137DFD",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-29T04:56:06Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "backend.modules.ia_assistant",
+            "connections": [],
+            "file_sha256": "a2058ff2a47bf69fc2a8a2640c8d4574e9586f68937413acf28bafa05478acba",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "core.rbac.middleware",
+              "fastapi",
+              "modules.ia_assistant",
+              "modules.ia_assistant.worker_routes",
+              "pydantic",
+              "typing",
+              "uuid"
+            ],
+            "integrations": [
+              "mpro"
+            ],
+            "matched_terms": [
+              "ia_permission"
+            ],
+            "path": "backend/modules/ia_assistant/routes.py",
+            "rbac_contracts": [],
+            "routes": [
+              "/capacidades",
+              "/chat",
+              "/health",
+              "/sesiones",
+              "/sesiones/{sesion_id}",
+              "/sesiones/{sesion_id}/mensajes"
+            ],
+            "scheduler_contracts": [],
+            "sha256": "a2058ff2a47bf69fc2a8a2640c8d4574e9586f68937413acf28bafa05478acba",
+            "size_bytes": 9338,
+            "symbols": [
+              "ChatRequest",
+              "CrearSesionRequest",
+              "_current_email",
+              "_translate_error",
+              "chat",
+              "crear_sesion",
+              "eliminar_sesion",
+              "health",
+              "listar_capacidades",
+              "listar_sesiones",
+              "obtener_mensajes"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "e151896f47d3392b92016bd341c6bb6939b86ddb7c2e2cb12df36db27195571b",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "iaasistente",
+              "listarsesiones"
+            ],
+            "path": "frontend/src/pages/IAAsistente.jsx",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "e151896f47d3392b92016bd341c6bb6939b86ddb7c2e2cb12df36db27195571b",
+            "size_bytes": 12055,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "frontend",
+            "connections": [],
+            "file_sha256": "a1d8ef1c216d0feef9881e2295aafa07bb9e71b59fb33f135c23da6a911ec59b",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "listarsesiones"
+            ],
+            "path": "frontend/src/services/iaAssistantApi.js",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "a1d8ef1c216d0feef9881e2295aafa07bb9e71b59fb33f135c23da6a911ec59b",
+            "size_bytes": 1344,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.comercial_v2",
+            "connections": [],
+            "file_sha256": "2ec82eec0f8dbb4e1b5f3e49d1c3b2b44156e3d846f5226c011d8db8372e6c4f",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "asyncio",
+              "calendar",
+              "core.rbac_helper_sql",
+              "core.security",
+              "core.unidades_service",
+              "core.user_access_context",
+              "core.utils.operational_window",
+              "datetime",
+              "fastapi",
+              "logging",
+              "presupuestos_repository",
+              "presupuestos_service",
+              "pydantic",
+              "routes",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "_construir_payload_presupuestos"
+            ],
+            "path": "backend/modules/comercial_v2/presupuestos_routes.py",
+            "rbac_contracts": [
+              "get_current_user"
+            ],
+            "routes": [
+              "/alertas",
+              "/mensual",
+              "/resumen",
+              "/serie-diaria"
+            ],
+            "scheduler_contracts": [],
+            "sha256": "2ec82eec0f8dbb4e1b5f3e49d1c3b2b44156e3d846f5226c011d8db8372e6c4f",
+            "size_bytes": 14907,
+            "symbols": [
+              "PresupuestoMensualUpsertRequest",
+              "_construir_payload_presupuestos",
+              "_construir_resumen_presupuestos_sync",
+              "_parse_periodos_param",
+              "_puede_editar_presupuesto",
+              "_resolver_alcance_unidades",
+              "_resolver_fechas_consulta",
+              "guardar_presupuesto_mensual",
+              "obtener_alertas_presupuestos",
+              "obtener_resumen_presupuestos",
+              "obtener_serie_diaria_presupuestos"
+            ],
+            "tables_referenced": [
+              "Finanzas_Presupuestos"
+            ]
+          },
+          {
+            "candidate_ownership": "backend.modules.costos_margenes",
+            "connections": [],
+            "file_sha256": "bb913459cd181f995bff91ec90d036e9f3aa38cdecee0407b30c5ace21d14173",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "core.corporate_filters.request_resolver",
+              "core.security",
+              "datetime",
+              "decimal",
+              "fastapi",
+              "fastapi.concurrency",
+              "modules.costos_margenes.alertas_rentabilidad_service",
+              "modules.costos_margenes.configuracion_repository",
+              "modules.costos_margenes.reglas_margen_service",
+              "modules.costos_margenes.repository",
+              "modules.costos_margenes.routes",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "get_sync_status",
+              "obtener_alertas_e_impacto_economico",
+              "sync_completo"
+            ],
+            "path": "backend/modules/costos_margenes/routes_alertas_rentabilidad.py",
+            "rbac_contracts": [
+              "get_current_user"
+            ],
+            "routes": [
+              "/alertas-rentabilidad/impacto-economico"
+            ],
+            "scheduler_contracts": [],
+            "sha256": "bb913459cd181f995bff91ec90d036e9f3aa38cdecee0407b30c5ace21d14173",
+            "size_bytes": 5042,
+            "symbols": [
+              "obtener_alertas_e_impacto_economico"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.costos_margenes",
+            "connections": [],
+            "file_sha256": "0184f90710869a668ae7e4323d0642f114f4be7ecc3120da6362ac59ba8ace92",
+            "helpers": [],
+            "imports": [
+              "core.corporate_filters.service",
+              "core.db",
+              "core.server_registry",
+              "core.unidades_service",
+              "datetime",
+              "decimal",
+              "modules.costos_margenes.costeo_receta",
+              "typing"
+            ],
+            "integrations": [
+              "mpro"
+            ],
+            "matched_terms": [
+              "costo_desactualizado",
+              "get_sync_status"
+            ],
+            "path": "backend/modules/costos_margenes/repository.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "0184f90710869a668ae7e4323d0642f114f4be7ecc3120da6362ac59ba8ace92",
+            "size_bytes": 50797,
+            "symbols": [
+              "_get_edarsahub_connection",
+              "_mpro_comercial_where",
+              "_mpro_menu_pos_where",
+              "_run_scoped",
+              "_safe_decimal",
+              "get_familias_productos",
+              "get_insumos_producto",
+              "get_producto_by_id",
+              "get_productos_con_costos",
+              "get_receta_elaborado",
+              "get_receta_producto",
+              "get_resumen_costos_margenes",
+              "get_subfamilias_productos",
+              "get_sync_status",
+              "get_unidades_negocio"
+            ],
+            "tables_referenced": [
+              "Comercial_ClasificacionesProducto",
+              "Comercial_MPRO_MenuPOS_Sync",
+              "Producto_MapeoOrigen",
+              "Producto_Presentaciones"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "6838768b36f1943104ac1a365d6a9ac92afd6d62de1c23e66c967825ffe7835b",
+            "helpers": [],
+            "imports": [
+              "modules.comercial_analytics.repository_tickets",
+              "modules.ia_assistant",
+              "pathlib",
+              "pytest"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "test_catalog_prioritizes_user_intent_over_current_view"
+            ],
+            "path": "backend/tests/test_ia_global_rbac_data_scope_r14.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "6838768b36f1943104ac1a365d6a9ac92afd6d62de1c23e66c967825ffe7835b",
+            "size_bytes": 3681,
+            "symbols": [
+              "fake",
+              "test_catalog_prioritizes_user_intent_over_current_view",
+              "test_discount_repository_rejects_unit_outside_profile_scope",
+              "test_discount_repository_returns_edarsahub_dataset",
+              "test_planner_declares_view_is_not_authorization_boundary"
+            ],
+            "tables_referenced": []
+          }
+        ],
+        "head_sha": "1a06093b5d5472c074f913d48e24e56fa712b30f",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 7,
+          "scanned_files": 7,
+          "skipped_sensitive": 0
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-29T04:47:18Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
