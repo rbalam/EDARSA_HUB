@@ -4,77 +4,77 @@
   "branch": "Edarsahub_Desarrollo",
   "convergence_status": "SYNC",
   "development_sha": "d3470c8ea52b4a816698bb6b8dd0eb2955a8a325",
-  "generated_at_utc": "2026-12-29T02:43:06Z",
+  "generated_at_utc": "2026-12-29T02:44:38Z",
   "history": {
     "done_total_local": 4724,
     "pending_total_local": 0,
-    "processing_total_local": 1,
-    "rejected_total_local": 1635,
-    "results_total_local": 3402
+    "processing_total_local": 0,
+    "rejected_total_local": 1636,
+    "results_total_local": 3403
   },
   "intake_sla_breached": false,
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 1991,
+      "age_seconds": 2083,
       "job_id": "M0-COMERCIAL-KPI-RECOVERY-R4-20261229",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1019,
+      "age_seconds": 83,
+      "job_id": "M0-SCHEDULER-COMERCIAL-RECOVERY-R2-20261229",
+      "reason": null,
+      "state": "RESULT_READY"
+    },
+    {
+      "age_seconds": 1111,
       "job_id": "SEM-ARQ_COMMITS-WORKER_RESULT_DETAIL_READ-8F7E0573DA57985E1342",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 955,
+      "age_seconds": 1047,
       "job_id": "SEM-JARVIS-AUTONOMOUS_ENGINEERING_SELF_DIAG-5FA4F6116E6D6878B044",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 756,
+      "age_seconds": 848,
       "job_id": "SEM-JARVIS-WORKER_PYTEST_CERTIFICATION_READ-E34121B4D14C0100C025",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 140,
+      "age_seconds": 232,
       "job_id": "SEM-REQUEST-611EEA5ECC7FB4DB2D320E5F",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 1669,
+      "age_seconds": 1761,
       "job_id": "WORKER-ALIGN-HEAD-R2-MMB3-MMB5-CONVERGENCE-R1-20261229",
       "reason": null,
       "state": "RESULT_READY"
-    },
-    {
-      "age_seconds": 19,
-      "job_id": "M0-SCHEDULER-COMERCIAL-RECOVERY-R2-20261229",
-      "reason": null,
-      "state": "RUNNING"
     }
   ],
   "local_development_sha": "d3470c8ea52b4a816698bb6b8dd0eb2955a8a325",
   "oldest_pending_age_seconds": 0,
   "production_touched": false,
   "queue_blocked": 0,
-  "queue_depth": 1,
+  "queue_depth": 0,
   "queue_done_local_recent": 0,
   "queue_pending": 0,
   "queue_rejected_recent": 0,
-  "queue_result_ready_recent": 6,
-  "queue_running": 1,
+  "queue_result_ready_recent": 7,
+  "queue_running": 0,
   "remote_development_sha": "d3470c8ea52b4a816698bb6b8dd0eb2955a8a325",
   "runtime": {
-    "current_job_id": "M0-SCHEDULER-COMERCIAL-RECOVERY-R2-20261229",
+    "current_job_id": null,
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-29T02:43:05Z",
-    "last_receive_utc": "2026-12-29T02:43:00Z",
-    "last_terminal_utc": "2026-12-29T02:40:46Z",
+    "last_cycle_utc": "2026-12-29T02:44:14Z",
+    "last_receive_utc": "2026-12-29T02:44:38Z",
+    "last_terminal_utc": "2026-12-29T02:43:14Z",
     "pid": "80",
     "runtime_fingerprint": {
       "active_mcp_backend_tree_sha": "c698202e50d6f04ccf60bf0da5d9af19a7f2b9c4107f2696d8177c4f196c12ce",
