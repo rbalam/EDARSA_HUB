@@ -1,0 +1,53 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 15,
+        "paths": [
+          "backend/modules/comercial_v2/softrestaurant_source.py",
+          "backend/tests/test_comercial_softrestaurant_source.py",
+          "backend/core/scheduler/jobs/sync_comercial_v2_job.py",
+          "backend/core/scheduler/jobs/sync_comercial_abiertas_v2_job.py",
+          "backend/modules/comercial_v2/sync_comercial_edarsahub.py"
+        ],
+        "search_terms": [
+          "softrestaurant_source",
+          "read_intraday",
+          "read_closed_days",
+          "resolve_api_sales_server",
+          "validate_intraday",
+          "resolve_sales_source",
+          "_get_unidades_from_edarsahub",
+          "sync_softrestaurant_ventas_cerradas"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-6EDDA2E4F1B78A1F59D4AEED",
+  "mode": "READ_ONLY",
+  "objective": "Verificación de despliegue del adaptador 54bdfd3 y sus pruebas en Preview mediante huellas y comprobación de consumidores en los jobs comerciales existentes. Sin conexiones externas ni cambios de datos, 8018 o Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMERCIAL_ANALYTICS",
+    "conflict_domains": [
+      "COMERCIAL_ANALYTICS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
