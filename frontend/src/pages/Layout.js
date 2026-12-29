@@ -1,6 +1,7 @@
 import { Outlet, useLocation, Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import logger from '@/services/logger';
+import { useTheme } from 'next-themes';
 import { Button } from '@/components/ui/button';
 import EnterpriseNavigationMenu from '@/components/navigation/EnterpriseNavigationMenu';
 import { 
@@ -9,7 +10,7 @@ import {
   Package, 
   Bell, 
   Users, 
-  LogOut,
+  LogOut, Moon, Sun,
   Menu,
   X,
   ShoppingCart,
@@ -123,7 +124,15 @@ const ENABLE_HARDCODED_MENU_FALLBACK = false;
 const USE_ENTERPRISE_MENU = true; // Enterprise visual activo con fuente SQL canónica
 
 const Layout = () => {
+  const { theme, resolvedTheme, setTheme } = useTheme();
+  const ThemeIcon = resolvedTheme === 'dark' ? Moon : Sun;
   const location = useLocation();
+  useEffect(() => {
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    const main = document.querySelector('main[data-testid="main-content"]');
+    const motion = main?.animate?.([{ opacity: 0.74 }, { opacity: 1 }], { duration: 150, easing: 'ease-out' });
+    return () => motion?.cancel();
+  }, [location.pathname]);
   const navigate = useNavigate();
   const { user, logout } = useAuth();
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -814,7 +823,7 @@ const Layout = () => {
             </div>
           )}
 
-          <nav className="min-h-0 flex-1 overflow-y-auto p-4 space-y-1" data-testid="sidebar-nav">
+          <nav aria-label="Menú principal" className="bos-menu min-h-0 flex-1 overflow-y-auto p-4 space-y-1" data-testid="sidebar-nav">
             {/* P5-10B: Menú Enterprise (agrupado y buscable) */}
             {USE_ENTERPRISE_MENU ? (
               <EnterpriseNavigationMenu
@@ -1108,6 +1117,18 @@ const Layout = () => {
           </nav>
 
           <div className={`${sidebarCollapsed ? 'p-3' : 'p-4'} border-t border-zinc-800`}>
+            <label className="relative mb-1 flex min-h-11 items-center gap-2 rounded-xl px-2 text-zinc-200 hover:bg-white/10 focus-within:ring-2 focus-within:ring-sky-300" title="Apariencia">
+              <ThemeIcon aria-hidden="true" className="h-5 w-5 shrink-0" />
+              {!sidebarCollapsed && <span>Apariencia</span>}
+              <select aria-label="Apariencia" value={theme || 'original'} onChange={event => setTheme(event.target.value)}
+                className={sidebarCollapsed ? 'absolute inset-0 w-full cursor-pointer opacity-0' : 'ml-auto min-h-11 cursor-pointer bg-transparent text-sm text-white'}
+                style={{colorScheme: 'dark'}}>
+                <option value="original">BOS original</option>
+                <option value="light">Claro</option>
+                <option value="dark">Oscuro</option>
+                <option value="system">Sistema</option>
+              </select>
+            </label>
             <Button
               variant="ghost"
               className={`text-zinc-400 hover:text-white hover:bg-zinc-800 ${
@@ -1135,7 +1156,7 @@ const Layout = () => {
       {/* Overlay for mobile */}
       {sidebarOpen && (
         <div 
-          className="fixed inset-x-0 top-16 bottom-0 bg-black/50 z-30 lg:hidden"
+          className="bos-scrim fixed inset-x-0 top-16 bottom-0 bg-black/50 z-30 lg:hidden"
           onClick={() => setSidebarOpen(false)}
         />
       )}

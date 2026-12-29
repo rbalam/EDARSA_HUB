@@ -1,6 +1,7 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { Toaster } from 'sonner';
 import { AuthProvider } from '@/contexts/AuthContext';
+import { ThemeProvider, useTheme } from 'next-themes';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import WorkerConsole from '@/pages/WorkerConsole';
 import Login from '@/pages/Login';
@@ -109,6 +110,7 @@ import AdminHub from './pages/AdminHub';
 import IAAsistente from './pages/IAAsistente';
 
 function App() {
+  const { resolvedTheme } = useTheme();
   return (
     <AuthProvider>
       <BrowserRouter>
@@ -241,11 +243,17 @@ function App() {
             <Route path="*" element={<CatchAllRedirect />} />
           </Routes>
           
-          <Toaster position="top-right" richColors />
+          <Toaster theme={resolvedTheme === 'dark' ? 'dark' : 'light'} position="top-right" richColors />
         </div>
       </BrowserRouter>
     </AuthProvider>
   );
 }
 
-export default App;
+export default function BosApp() {
+  return (
+    <ThemeProvider attribute="data-bos-theme" themes={['original', 'light', 'dark']} enableColorScheme={false} storageKey="edarsahub.bos.theme" defaultTheme="original" enableSystem disableTransitionOnChange>
+      <App />
+    </ThemeProvider>
+  );
+}

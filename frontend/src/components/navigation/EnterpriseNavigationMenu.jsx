@@ -542,7 +542,7 @@ export default function EnterpriseNavigationMenu({
         className={[
           "w-full rounded-xl transition-all",
           active
-            ? "bg-white/12 text-white shadow-sm"
+            ? "bos-current bg-white/12 text-white shadow-sm"
             : disabled
               ? "text-zinc-600"
               : "text-zinc-400 hover:bg-white/8 hover:text-white"
@@ -556,8 +556,9 @@ export default function EnterpriseNavigationMenu({
             onClick={() => navigateTo(item)}
             disabled={disabled}
             aria-disabled={disabled}
+            aria-current={active && !disabled ? "page" : undefined}
             className={[
-              "flex min-w-0 flex-1 items-start gap-3 text-left",
+              "bos-item flex min-w-0 flex-1 items-start gap-3 text-left",
               disabled
                 ? "cursor-not-allowed"
                 : "cursor-pointer"
@@ -702,7 +703,7 @@ export default function EnterpriseNavigationMenu({
               aria-label={`Ir a ${groupStyle.label}`}
               data-testid={`enterprise-collapsed-group-${group.id}`}
               className={[
-                "flex h-11 w-full items-center justify-center rounded-xl transition-all",
+                "bos-compact flex h-11 w-full items-center justify-center rounded-xl transition-all",
                 expandedGroupId === group.id
                   ? "bg-white/10 text-white"
                   : "text-zinc-400 hover:bg-white/8 hover:text-white"
@@ -888,7 +889,8 @@ export default function EnterpriseNavigationMenu({
               <button
                 type="button"
                 onClick={() => toggleGroup(group.id)}
-                className={[
+                aria-expanded={groupExpanded}
+                className={["bos-group",
                   "flex w-full items-start gap-3 rounded-xl px-3 py-3 text-left transition-all",
                   groupExpanded
                     ? "bg-white/[0.04] text-zinc-300"
@@ -942,7 +944,8 @@ export default function EnterpriseNavigationMenu({
                             section.id
                           )
                         }
-                        className={[
+                        aria-expanded={sectionExpanded}
+                className={["bos-section",
                           "flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-[13px] font-semibold leading-snug transition-all",
                           sectionExpanded
                             ? "text-zinc-300"
@@ -962,7 +965,7 @@ export default function EnterpriseNavigationMenu({
                       </button>
 
                       {sectionExpanded && (
-                        <div className="space-y-1 pl-1">
+                        <div className="bos-submenu space-y-1 pl-1">
                           {renderSectionItems(section.items)}
                         </div>
                       )}
