@@ -1,0 +1,36 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "job_id": "SEM-REQUEST-EA6C28B5BA4DDE886ED23119"
+      },
+      "type": "worker_result_detail_read"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-E20FE702F581ABC5AE848A2C",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-ARQCOMMITS-WORKERCONTROLP-73DC7559F3770FD4 ARQ_COMMITS->WORKER_CONTROL_PLANE] Entregar hallazgo incremental al frente existente Intelligent Sovereignty, vinculado a HO-ARQCOMMITS-WORKERCONTROLP-BADDF7470444C95C: lector SEM-REQUEST-AEB1821D9C8590D023283789 certificado pero conserva TRUNCATED del origen SEM-REQUEST-EA6C28B5BA4DDE886ED23119. Reconciliar en plan existente, no repetir lector ni auditoría, verificar propietario canónico, preservar ARQ_COMMITS exclusivamente alineación. Sin cambios ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
