@@ -1,0 +1,58 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "frontend/src/pages/IAAsistente.jsx",
+          "backend/modules/ia_assistant/",
+          "backend/tests/test_ia_assistant_egress_boundary.py",
+          "frontend/src/components/ia/IAContextual.jsx"
+        ],
+        "search_terms": [
+          "ventas",
+          "sesiones",
+          "session",
+          "aria-pressed",
+          "focus-visible",
+          "chat",
+          "capabilities",
+          "fallback",
+          "evidence",
+          "rbac",
+          "consulta",
+          "gateway",
+          "maximas",
+          "errores"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-611EEA5ECC7FB4DB2D320E5F",
+  "mode": "READ_ONLY",
+  "objective": "Auditar M10 Jarvis: contratos de consulta de ventas y cobertura, permisos y respuesta sin evidencia, sesiones, selección, foco, pruebas y máximas arquitectónicas en Desarrollo",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "IA_ASSISTANT",
+    "conflict_domains": [
+      "IA_ASSISTANT"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
