@@ -1,0 +1,49 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 28,
+        "paths": [
+          "backend/modules/comercial_v2/pos_sales_source.py",
+          "backend/modules/comercial_v2/sync_comercial_edarsahub.py",
+          "backend/modules/integrations_runtime/api_local_sync.py"
+        ],
+        "search_terms": [
+          "resolve_pos_sales_source",
+          "ServidorID",
+          "RolConexion",
+          "POS_ORIGEN_NO_UNICO",
+          "resolve_api_local_sync_config",
+          "_resolve_api_local_pos_config"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-159255E4E95274301CBFD9C9",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-DOGHAUS-CONEXIONESCOMU-FA4607EFCF1A4A94 DOGHAUS->CONEXIONES_COMUNICACIONES] Solicitar al dominio CONEXIONES_COMUNICACIONES (Servidores y APIs) resolver dependencia de homologación DOGHAUS: identificar DOGHAUS MID por ID persistente en catálogo canónico, validar disponibilidad de fuentes sincronizadas Back Office y Comercial, informar capacidad autorizada de lectura o plan técnico si falta. DOGHAUS GDA aún no creada. Reutilizar antecedentes, no repetir auditoría 8017, sin secretos, sin LIVE, sin cambios ni producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
