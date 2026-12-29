@@ -1,0 +1,196 @@
+{
+  "base_sha": "0af61f293d450314a37d5d54eab66a29768bf312",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-29T04:03:37Z",
+  "execution_base_sha": "0af61f293d450314a37d5d54eab66a29768bf312",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-IA_ASSISTANT-REPOSITORY_CONTRACT_AUDIT_BOUNDE-D494985A6CA73002F1D9",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-29T07:30:03Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "backend.modules.ia_assistant",
+            "connections": [],
+            "file_sha256": "a9a3aee0b4f0618fec6158ba84d3089093c005f8200854ab7339f0bc9c5e8502",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "calendar",
+              "datetime",
+              "fastapi",
+              "fastapi.routing",
+              "httpx",
+              "math",
+              "modules.comercial.service",
+              "re",
+              "starlette.concurrency",
+              "starlette.routing",
+              "typing",
+              "urllib.parse"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "comercial",
+              "plan",
+              "query",
+              "resolve",
+              "sales",
+              "scope",
+              "sql"
+            ],
+            "path": "backend/modules/ia_assistant/query_bridge.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "a9a3aee0b4f0618fec6158ba84d3089093c005f8200854ab7339f0bc9c5e8502",
+            "size_bytes": 21505,
+            "symbols": [
+              "_is_sensitive_key",
+              "_matches_catalog_operation",
+              "_monthly_sales_intent",
+              "_normalize_marker",
+              "_operation_map",
+              "_parameter_rows",
+              "_path_allowed",
+              "_safe_param_value",
+              "_safe_path_segment",
+              "_search_words",
+              "build_readonly_catalog",
+              "catalog_for_prompt",
+              "execute_catalog_operation",
+              "execute_planned_queries",
+              "monthly_sales_answer",
+              "read",
+              "sanitize_payload"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.ia_assistant",
+            "connections": [],
+            "file_sha256": "a2058ff2a47bf69fc2a8a2640c8d4574e9586f68937413acf28bafa05478acba",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "core.rbac.middleware",
+              "fastapi",
+              "modules.ia_assistant",
+              "modules.ia_assistant.worker_routes",
+              "pydantic",
+              "typing",
+              "uuid"
+            ],
+            "integrations": [
+              "mpro"
+            ],
+            "matched_terms": [
+              "permission",
+              "plan",
+              "query",
+              "sales",
+              "sql"
+            ],
+            "path": "backend/modules/ia_assistant/routes.py",
+            "rbac_contracts": [],
+            "routes": [
+              "/capacidades",
+              "/chat",
+              "/health",
+              "/sesiones",
+              "/sesiones/{sesion_id}",
+              "/sesiones/{sesion_id}/mensajes"
+            ],
+            "scheduler_contracts": [],
+            "sha256": "a2058ff2a47bf69fc2a8a2640c8d4574e9586f68937413acf28bafa05478acba",
+            "size_bytes": 9338,
+            "symbols": [
+              "ChatRequest",
+              "CrearSesionRequest",
+              "_current_email",
+              "_translate_error",
+              "chat",
+              "crear_sesion",
+              "eliminar_sesion",
+              "health",
+              "listar_capacidades",
+              "listar_sesiones",
+              "obtener_mensajes"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "0eb72d535cf7beb253978e17b65161df9c753372e47ff7f5ea35c9441d8028f8",
+            "helpers": [],
+            "imports": [
+              "asyncio",
+              "builtins",
+              "fastapi",
+              "modules.comercial",
+              "modules.ia_assistant",
+              "pytest",
+              "types"
+            ],
+            "integrations": [
+              "mpro"
+            ],
+            "matched_terms": [
+              "comercial",
+              "egress",
+              "plan",
+              "query",
+              "resolve",
+              "sales",
+              "sql"
+            ],
+            "path": "backend/tests/test_ia_assistant_egress_boundary.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "0eb72d535cf7beb253978e17b65161df9c753372e47ff7f5ea35c9441d8028f8",
+            "size_bytes": 4699,
+            "symbols": [
+              "guarded_import",
+              "no_transport",
+              "read",
+              "test_business_context_cannot_reach_transport_or_save",
+              "test_contextual_planner_fails_closed",
+              "test_jarvis_monthly_sales",
+              "test_system_planner_cannot_reach_transport",
+              "test_unclassified_payload_cannot_reach_transport"
+            ],
+            "tables_referenced": []
+          }
+        ],
+        "head_sha": "39d509e254516ef18ede0bdaf290480152eede30",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 3,
+          "scanned_files": 3,
+          "skipped_sensitive": 0
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-29T04:03:36Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
