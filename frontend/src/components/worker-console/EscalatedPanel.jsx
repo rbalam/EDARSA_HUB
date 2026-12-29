@@ -24,6 +24,17 @@ const EscalatedRow = ({ item, onChanged }) => {
         {item.source_domain} → {item.target_domain} · {item.requested_capability || "sin capacidad"} · {String(item.created_at_utc || "").slice(0, 10)}
       </p>
       {item.reason && <p className="text-sm text-zinc-300 mb-2">{item.reason}</p>}
+      {item.review_pending_without_executor === true && (
+        <div className="rounded-lg border border-amber-500/30 p-3 mb-3 text-sm text-zinc-300" data-testid="wc-review-pending-without-executor">
+          <p className="font-medium text-amber-300">Revisión humana pendiente · sin ejecutor técnico</p>
+          <p>Dominio responsable: {item.owner_domain || item.target_domain || "Por determinar"}. No hay resultado vinculado ni aprobación registrada por esta vista.</p>
+          {(item.acceptance_criteria || []).length > 0 && (
+            <ul className="list-disc pl-5 mt-2 space-y-1">
+              {item.acceptance_criteria.map((criterion, index) => <li key={index}>{criterion}</li>)}
+            </ul>
+          )}
+        </div>
+      )}
       <RecommendationNote item={item} />
       <div className="flex flex-wrap gap-2">
         {Object.keys(DECISION_LABELS).map((a) => (
@@ -57,7 +68,7 @@ export const EscalatedPanel = ({ onChanged }) => {
   useEffect(load, [load]);
 
   const changed = () => { load(); onChanged(); };
-  const items = (data?.items || []).filter((i) => !onlyBlocking || i.blocks_requests.length > 0);
+  const items = (data?.items || []).filter((i) => !onlyBlocking || i.blocks_requests.length > 0 || i.review_pending_without_executor === true);
 
   return (
     <section aria-labelledby="wc-escalated-heading" data-testid="wc-escalated-panel" className="space-y-3">
@@ -67,7 +78,7 @@ export const EscalatedPanel = ({ onChanged }) => {
         </h2>
         <label className="inline-flex items-center gap-2 text-sm text-zinc-300">
           <input type="checkbox" checked={onlyBlocking} onChange={(e) => setOnlyBlocking(e.target.checked)} data-testid="wc-escalated-only-blocking-toggle" />
-          Solo los que bloquean
+          Bloqueos y revisiones sin ejecutor
         </label>
       </div>
       {error && <p className="text-sm text-red-400" data-testid="wc-escalated-error">{error}</p>}

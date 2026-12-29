@@ -63,6 +63,28 @@ def _make_handoff(
     }
 
 
+def test_mmb8_escalated_review_visibility_is_readonly(monkeypatch):
+    pending = _make_handoff("HO-MMB8-PENDING", "WORKER_CONTROL_PLANE", "SEC_RBAC")
+    pending.update(owner_domain="SEC_RBAC", executor_status="UNASSIGNED_NO_EXECUTOR", acceptance_criteria=["Dictamen humano"], resolution_job_id=None)
+    bound = _make_handoff("HO-MMB8-BOUND", "WORKER_CONTROL_PLANE", "DBA_INFRA")
+    bound.update(executor_status="UNASSIGNED_NO_EXECUTOR", resolution_job_id="EXISTING-JOB")
+    closed = _make_handoff("HO-MMB8-CLOSED", "WORKER_CONTROL_PLANE", "SEC_RBAC", state="RETURNED_TO_SOURCE")
+    records = [pending, bound, closed]
+    before = json.dumps(records, sort_keys=True)
+    monkeypatch.setattr(G, "_load_handoffs", lambda: records)
+    monkeypatch.setattr(G, "list_review_requests", lambda: {"items": []})
+    monkeypatch.setattr(G, "recommendation_for", lambda _hid: None)
+    result = G.list_escalated()
+    items = {item["handoff_id"]: item for item in result["items"]}
+    assert items["HO-MMB8-PENDING"]["review_pending_without_executor"] is True
+    assert items["HO-MMB8-PENDING"]["blocks_requests"] == []
+    assert items["HO-MMB8-PENDING"]["acceptance_criteria"] == ["Dictamen humano"]
+    assert items["HO-MMB8-BOUND"]["review_pending_without_executor"] is False
+    assert "HO-MMB8-CLOSED" not in items
+    assert json.dumps(records, sort_keys=True) == before
+    assert result["production_touched"] is False
+
+
 def test_bounded_handoff_summary_prevents_transport_closed_and_pins_objective_hint(tmp_path):
     handoffs_dir = tmp_path / "maintenance" / "handoffs"
     handoffs_dir.mkdir(parents=True, exist_ok=True)

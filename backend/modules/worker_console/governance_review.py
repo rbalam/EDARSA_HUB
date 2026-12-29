@@ -155,6 +155,10 @@ def list_escalated() -> Dict[str, Any]:
         items.append({
             **_summary(h),
             "owner_domain": h.get("owner_domain"),
+            "review_pending_without_executor": (
+                _dom(h.get("executor_status")) == "UNASSIGNED_NO_EXECUTOR"
+                and not h.get("resolution_job_id")
+            ),
             "requested_capability": h.get("requested_capability"),
             "source_job_id": h.get("source_job_id"),
             "resolution_job_id": h.get("resolution_job_id"),
