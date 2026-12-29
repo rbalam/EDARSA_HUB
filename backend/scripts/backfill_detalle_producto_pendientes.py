@@ -141,7 +141,25 @@ def ejecutar_backfill(
         raise ValueError("fecha_fin debe ser mayor que fecha_inicio")
 
     run_id = f"backfill_detalle_{datetime.utcnow():%Y%m%d_%H%M%S}_{uuid.uuid4().hex[:6]}"
-    unidades_raw = get_unidades_negocio_pos(unidades or None)
+    try:
+        unidades_cfg = [get_pos_config_for_unidad(row) for row in get_unidades_negocio_pos(unidades or None)]
+    except RuntimeError as exc:
+        # Unidades cuyo POS sólo existe por API_LOCAL no aparecen en el catálogo SQL directo.
+        if not str(exc).startswith(("Ninguna unidad configurada coincide", "No existen unidades POS activas")):
+            raise
+        unidades_cfg = []
+    resueltas = {
+        str(cfg.get(key) or "").strip().upper()
+        for cfg in unidades_cfg
+        for key in ("unidad_codigo", "unidad_pk", "unidad_nombre")
+    }
+    faltantes = [u for u in (unidades or []) if str(u).strip().upper() not in resueltas]
+    if faltantes or not unidades:
+        from modules.comercial_v2.pos_sales_source import list_api_local_pos_configs
+
+        unidades_cfg += list_api_local_pos_configs(faltantes or None)
+    if not unidades_cfg:
+        raise RuntimeError("Ninguna unidad configurada coincide con: " + ", ".join(unidades or []))
     runtime_rows = _load_runtime_rows(
         fecha_inicio,
         fecha_fin,
@@ -164,8 +182,7 @@ def ejecutar_backfill(
         "filas_insertadas": 0,
     }
 
-    for unidad_row in unidades_raw:
-        cfg = get_pos_config_for_unidad(unidad_row)
+    for cfg in unidades_cfg:
         unidad_codigo = str(cfg.get("unidad_codigo") or "").strip()
         if not unidad_codigo:
             raise RuntimeError("Unidad sin código canónico")

@@ -117,6 +117,7 @@ def execute_api_local_readonly(
     *,
     timeout_seconds: int = DEFAULT_API_LOCAL_TIMEOUT_SECONDS,
     request_get=requests.get,
+    scalar_column: str | None = None,
 ) -> List[Dict[str, Any]]:
     """Ejecuta una unica consulta READ_ONLY mediante el contrato API_LOCAL.
 
@@ -163,6 +164,10 @@ def execute_api_local_readonly(
         rows = []
     if not isinstance(rows, list):
         raise ApiLocalSyncError("API_LOCAL_INVALID_DATA")
+
+    if scalar_column and rows and not any(isinstance(row, (dict, list)) for row in rows):
+        # API_LOCAL colapsa resultados de una sola columna a valores simples.
+        rows = [{scalar_column: row} for row in rows]
 
     if not all(isinstance(row, dict) for row in rows):
         raise ApiLocalSyncError("API_LOCAL_ROWS_MUST_BE_OBJECTS")

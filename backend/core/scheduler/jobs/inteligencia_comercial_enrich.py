@@ -40,6 +40,12 @@ BATCH_SIZE = 500
 
 
 def _connect_pos(cfg):
+    if cfg.get("api_local"):
+        from modules.integrations_runtime.api_local_connection import (
+            ApiLocalReadonlyConnection,
+        )
+
+        return ApiLocalReadonlyConnection(cfg["api_local"], as_dict=True, timeout=240)
     connection_config = dict(cfg)
     connection_config.setdefault("login_timeout", 10)
     connection_config.setdefault("timeout", 240)
@@ -373,31 +379,36 @@ def _write_payments_only(unidad_codigo, sistema, pagos, fi, ff):
 
 def resync_pagos_unidad(unidad_codigo, fecha_inicio, fecha_fin, dry_run=False):
     """Resincroniza SOLO pagos por ticket para SoftRestaurant o ManagementPro en [fi, ff)."""
+    from modules.comercial_v2.pos_sales_source import list_api_local_pos_configs
+
     try:
-        context = resolve_pos_runtime_context(
-            unidad_codigo,
-            expected_system_types=("SOFTRESTAURANT", "MANAGEMENTPRO"),
-        )
+        api_local_cfgs = list_api_local_pos_configs([unidad_codigo])
+        if api_local_cfgs:
+            cfg = dict(api_local_cfgs[0])
+        else:
+            context = resolve_pos_runtime_context(
+                unidad_codigo,
+                expected_system_types=("SOFTRESTAURANT", "MANAGEMENTPRO"),
+            )
+            cfg = context.external_connection_config(as_dict=True)
+            cfg.update({
+                "unidad": context.unidad_codigo,
+                "unidad_codigo": context.unidad_codigo,
+                "unidad_pk": context.unidad_negocio_pk,
+                "sucursal_origen_id": context.sucursal_origen_id,
+                "server_id": context.server_id,
+                "system_type": context.system_type,
+            })
     except Exception as e:
         return {
             "unidad": unidad_codigo,
             "error": f"config POS no resuelta: {type(e).__name__}",
         }
 
-    cfg = context.external_connection_config(as_dict=True)
-    cfg.update({
-        "unidad": context.unidad_codigo,
-        "unidad_codigo": context.unidad_codigo,
-        "unidad_pk": context.unidad_negocio_pk,
-        "sucursal_origen_id": context.sucursal_origen_id,
-        "server_id": context.server_id,
-        "system_type": context.system_type,
-    })
-
-    system = (context.system_type or "").upper()
+    system = (cfg.get("system_type") or "").upper()
     is_mpro = "MPRO" in system or "MANAG" in system
     sistema_origen = "MPRO" if is_mpro else "SoftRestaurant"
-    codigo = context.unidad_codigo
+    codigo = cfg["unidad_codigo"]
 
     try:
         if is_mpro:

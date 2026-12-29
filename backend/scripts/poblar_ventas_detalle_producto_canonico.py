@@ -393,6 +393,12 @@ def _parse_sql_server_host_port(raw_host: Any, raw_port: Any = None) -> Tuple[st
 
 
 def get_pos_connection(config: Dict[str, Any]):
+    if config.get("api_local"):
+        from modules.integrations_runtime.api_local_connection import (
+            ApiLocalReadonlyConnection,
+        )
+
+        return ApiLocalReadonlyConnection(config["api_local"], as_dict=True, timeout=180)
     host, port, _instance = _parse_sql_server_host_port(
         config.get("host"),
         config.get("port") or 1433,

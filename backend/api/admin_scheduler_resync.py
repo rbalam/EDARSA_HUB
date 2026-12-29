@@ -260,6 +260,7 @@ def _validar_conectividad(
     """
     try:
         from modules.comercial_v2.sync_comercial_edarsahub import (
+            _resolve_api_local_pos_config,
             get_server_connection_config,
             execute_query_on_server,
             ConnectionStatus
@@ -268,7 +269,7 @@ def _validar_conectividad(
         config = get_server_connection_config(
             server_id,
             unidad_negocio_pk,
-        )
+        ) or _resolve_api_local_pos_config(server_id)
         
         if not config:
             return {'conectado': False, 'error': 'Servidor no encontrado en Servidores_Conexiones'}
@@ -1975,6 +1976,7 @@ async def _ejecutar_dry_run(
         ConnectionStatus,
         QUERY_MPRO_VENTAS_CERRADAS,
         _agrupar_ventas_cerradas_por_fecha_operacion,
+        _resolve_api_local_pos_config,
         build_softrestaurant_ventas_cerradas_query,
         execute_query_on_server,
         get_server_connection_config,
@@ -1989,7 +1991,7 @@ async def _ejecutar_dry_run(
         config = get_server_connection_config(
             unidad_config['server_id'],
             unidad_config.get('unidad_negocio_pk'),
-        )
+        ) or _resolve_api_local_pos_config(unidad_config['server_id'])
         
         if not config:
             return {'success': False, 'error_message': 'Config de servidor no encontrada'}

@@ -566,18 +566,12 @@ async def execute_sync_comercial_v2(db=None, detail_commit: bool = True, solo_un
             results["detalles_unidades"].append(detalle)
             
             if resultado.success:
-                if unidad.get("transporte") == "API_LOCAL":
-                    # Detalle y pagos ISCAM aún no tienen adaptador API_LOCAL: omitir de forma explícita.
-                    detalle["detalle_producto_status"] = "OMITIDO_SIN_ADAPTADOR_API_LOCAL"
-                    detalle["pagos_iscam_status"] = "OMITIDO_SIN_ADAPTADOR_API_LOCAL"
-                    results["detalle_producto_omitidos"] += 1
-                else:
-                    post_header_queue.append((
-                        unidad_id,
-                        fecha_inicio,
-                        fecha_fin,
-                        detalle,
-                    ))
+                post_header_queue.append((
+                    unidad_id,
+                    fecha_inicio,
+                    fecha_fin,
+                    detalle,
+                ))
 
                 results["unidades_exitosas"] += 1
                 results["total_insertados"] += resultado.records_inserted

@@ -58,7 +58,7 @@ def test_loader_keeps_current_units_and_adds_multisystem_with_transport(monkeypa
     assert [u["unidad_negocio_id"] for u in mpro] == ["B"]
 
 
-def test_api_local_unit_skips_iscam_without_marking_cycle_partial(monkeypatch):
+def test_api_local_unit_queues_iscam_detail_and_payments(monkeypatch):
     rows = [_unit("A", "SOFTRESTAURANT_PRO"), _unit("D", "ENTERPRISE", POS)]
     import core.unidades_service as us
     import modules.comercial_v2.pos_sales_source as pss
@@ -73,9 +73,9 @@ def test_api_local_unit_skips_iscam_without_marking_cycle_partial(monkeypatch):
     monkeypatch.setattr(bf, "ejecutar_backfill", lambda **kw: calls.append(kw["unidades"]) or (None, {"unidades": [{"dias": [{"status": "YA_CONCILIADO"}]}]}))
     monkeypatch.setattr(enrich, "resync_pagos_unidad", lambda u, *a, **k: calls.append([u]) or {"pagos_extraidos": 0})
     res = asyncio.run(job.execute_sync_comercial_v2(detail_commit=False))
-    assert {tuple(c) for c in calls} == {("A",)}
+    assert {tuple(c) for c in calls} == {("A",), ("D",)}
     doghaus = next(d for d in res["detalles_unidades"] if d["unidad_negocio_id"] == "D")
-    assert doghaus["detalle_producto_status"] == "OMITIDO_SIN_ADAPTADOR_API_LOCAL"
+    assert doghaus["detalle_producto_status"] == "YA_CONCILIADO"
     assert job._resolve_estatus_general(res) == "COMPLETADO"
 
 
@@ -84,5 +84,7 @@ def test_no_hardcoded_units(literal):
     from pathlib import Path
     root = Path(__file__).resolve().parents[1]
     for rel in ("core/scheduler/jobs/sync_comercial_v2_job.py", "modules/comercial_v2/sync_comercial_edarsahub.py",
-                "scripts/sync_comercial_v2_header_worker.py", "modules/comercial_v2/pos_sales_source.py"):
+                "scripts/sync_comercial_v2_header_worker.py", "modules/comercial_v2/pos_sales_source.py",
+                "modules/integrations_runtime/api_local_connection.py", "scripts/backfill_detalle_producto_pendientes.py",
+                "core/scheduler/jobs/inteligencia_comercial_enrich.py"):
         assert literal not in (root / rel).read_text()

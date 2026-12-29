@@ -1,8 +1,11 @@
 """Origen POS de ventas por proceso y rol de conexión, para unidades multisistema."""
+import logging
 from collections.abc import Iterable
 from typing import Any
 
 from core.sql_first.db import fetch_all_dict_readonly
+
+logger = logging.getLogger(__name__)
 
 SALES_ROLES = {"VENTAS_DIA_API_LOCAL", "PRINCIPAL_SQL"}
 
@@ -65,3 +68,50 @@ def resolve_pos_sales_source(unit_server_id: str) -> dict[str, str]:
         (str(unit_server_id),),
     )
     return select_pos_sales_source(unit_server_id, rows)
+
+
+def list_api_local_pos_configs(unidades: Iterable[str] | None = None) -> list[dict[str, Any]]:
+    """Configuración POS de sólo lectura para unidades cuyo origen de ventas es API_LOCAL SoftRestaurant."""
+    from modules.comercial_v2.sync_comercial_edarsahub import (
+        _resolve_api_local_pos_config,
+    )
+
+    wanted = {str(u).strip().upper() for u in (unidades or []) if str(u).strip()}
+    rows = fetch_all_dict_readonly(
+        """
+        SELECT CONVERT(varchar(36), u.id) AS unidad_pk, u.codigo AS unidad_codigo, u.nombre AS unidad_nombre,
+               LOWER(CONVERT(varchar(36), u.server_id)) AS server_id, u.sucursal_origen_id
+        FROM dbo.Unidades_Negocio u
+        JOIN dbo.Servidores_Conexiones s ON s.id = u.server_id
+        WHERE ISNULL(u.activo, 1) = 1 AND ISNULL(s.activo, 1) = 1
+          AND UPPER(LTRIM(RTRIM(ISNULL(s.tipo_conexion, '')))) = 'API_LOCAL'
+        ORDER BY u.codigo
+        """
+    )
+    configs = []
+    for row in rows:
+        ids = {str(row.get(k) or "").strip().upper() for k in ("unidad_pk", "unidad_codigo", "unidad_nombre")}
+        if wanted and not wanted & ids:
+            continue
+        try:
+            api = _resolve_api_local_pos_config(row["server_id"])
+            if not api:
+                continue
+        except Exception as exc:
+            if wanted:
+                raise
+            logger.warning("Unidad API_LOCAL %s omitida: %s", row.get("unidad_codigo"), exc)
+            continue
+        configs.append({
+            "unidad": str(row["unidad_codigo"]).strip(),
+            "unidad_pk": str(row["unidad_pk"]).strip(),
+            "unidad_codigo": str(row["unidad_codigo"]).strip(),
+            "unidad_nombre": str(row["unidad_nombre"]).strip(),
+            "server_id": row["server_id"],
+            "sucursal_origen_id": str(row.get("sucursal_origen_id") or "").strip(),
+            "system_type": "SOFTRESTAURANT",
+            "tipo_conexion": "API_LOCAL",
+            "api_local": api["api_local"],
+            "source": "dbo.Sistema_EmpresasServidores.RolConexion->API_LOCAL",
+        })
+    return configs
