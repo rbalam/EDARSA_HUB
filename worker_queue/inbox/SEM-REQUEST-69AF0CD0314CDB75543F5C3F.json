@@ -1,0 +1,58 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 65,
+        "paths": [
+          "backend/core/unidades_service.py",
+          "backend/modules/comercial_v2/sync_comercial_edarsahub.py",
+          "backend/modules/comercial_v2/schemas.py",
+          "backend/modules/comercial_v2/adapters",
+          "backend/modules/comercial_v2/sources",
+          "backend/modules/comercial_v2/services"
+        ],
+        "search_terms": [
+          "API_LOCAL",
+          "SOFTRESTAURANT",
+          "adapter",
+          "get_unidades",
+          "SQL_SERVER",
+          "server_registry",
+          "idempotency",
+          "stale",
+          "rollback",
+          "commit",
+          "visible_en_operaciones",
+          "get_api_connections_for_adapters"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-69AF0CD0314CDB75543F5C3F",
+  "mode": "READ_ONLY",
+  "objective": "Auditar en Desarrollo el contrato interno entre unidades, sincronizador comercial y adaptadores en los módulos que importa el job certificado. Localizar filtros por origen, atomicidad y preservación de datos vigentes. Solo metadatos de código sin consultas externas, sin cambios ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "CONEXIONES_COMUNICACIONES",
+    "conflict_domains": [
+      "CONEXIONES_COMUNICACIONES"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
