@@ -1,0 +1,52 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 60,
+        "paths": [
+          "backend/modules/comercial_v2/",
+          "frontend/src/",
+          "backend/tests/"
+        ],
+        "search_terms": [
+          "horarios",
+          "horario_operativo",
+          "horarios_operativos",
+          "configuracion_operativa",
+          "ConfiguracionOperativa",
+          "operational_hours",
+          "operating_hours",
+          "dias_especiales",
+          "turnos"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-3047C87F540B9CFC0D91AB2D",
+  "mode": "READ_ONLY",
+  "objective": "MMB1–MMB3: identificar contratos existentes de Configuración Operativa de Unidades, su componente de interfaz, flujo de carga y guardado, fechas, horarios, turnos y días especiales, y pruebas funcionales existentes. Reutilizar catálogo canónico; no modificar archivos ni datos; no tocar Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMERCIAL_ANALYTICS",
+    "conflict_domains": [
+      "COMERCIAL_ANALYTICS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
