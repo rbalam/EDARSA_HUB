@@ -1,0 +1,106 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "from core.config.edarsahub_config import get_edarsahub_write_sql_config\n\n    cfg = get_edarsahub_write_sql_config()",
+      "path": "backend/modules/comercial_v2/presupuestos_repository.py",
+      "replacement": "from core.config.edarsahub_config import get_edarsahub_sql_config\n\n    cfg = get_edarsahub_sql_config(profile=\"writer\")\n    if cfg.profile != \"writer\":\n        raise RuntimeError(\"Perfil de escritura de presupuestos no disponible\")",
+      "source_sha256": "d4d25259a4cda1a18e260dd4a0a99deb7cf147ffae3f2378ad772aed4ffa5af3",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "server=cfg[\"host\"],\n        port=int(cfg[\"port\"]),\n        database=cfg[\"database\"],\n        user=cfg[\"username\"],\n        password=cfg[\"password\"],",
+      "path": "backend/modules/comercial_v2/presupuestos_repository.py",
+      "replacement": "server=cfg.host,\n        port=int(cfg.port),\n        database=cfg.database,\n        user=cfg.user,\n        password=cfg.password,\n        autocommit=False,",
+      "source_sha256": "5461f96c3ab4404b35288feb4a276ed951edbb118b35b4333b211dfd75b837b4",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "SELECT TOP 1 PresupuestoID\n            FROM dbo.Finanzas_Presupuestos",
+      "path": "backend/modules/comercial_v2/presupuestos_repository.py",
+      "replacement": "SELECT TOP 2 PresupuestoID\n            FROM dbo.Finanzas_Presupuestos WITH (UPDLOCK, HOLDLOCK)",
+      "source_sha256": "549bc8c4a53130127905f99d65619a121d8bbd2f33f18a42828e910b8384679a",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "        existing = cur.fetchone()",
+      "path": "backend/modules/comercial_v2/presupuestos_repository.py",
+      "replacement": "        matches = cur.fetchall()\n        if len(matches) > 1:\n            raise ValueError(\"Existen varios presupuestos activos para la misma unidad, categoría y mes\")\n        existing = matches[0] if matches else None",
+      "source_sha256": "b7e34e00b2af03a8b7583cfd6397be6876de32256aa7dda2cbad3bf2a4c984a5",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "        conn.commit()",
+      "path": "backend/modules/comercial_v2/presupuestos_repository.py",
+      "replacement": "        cur.execute(\n            \"\"\"\n            SELECT PresupuestoID, Monto_Presupuestado\n            FROM dbo.Finanzas_Presupuestos\n            WHERE PresupuestoID = %s AND Activo = 1\n              AND UnidadNegocioID = CAST(%s AS UNIQUEIDENTIFIER)\n              AND Anio = %s AND Mes = %s\n            \"\"\",\n            (pid, pk_clean, int(anio), int(mes)),\n        )\n        persisted = cur.fetchone()\n        if not persisted or float(persisted[\"Monto_Presupuestado\"]) != monto:\n            raise RuntimeError(\"No se pudo verificar el presupuesto mensual\")\n        conn.commit()\n    except Exception:\n        conn.rollback()\n        raise",
+      "source_sha256": "fc96203e9904c5af5ba29fa74acd65a5914c4205cc7af8a75d8881975f45cf24",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    unidades = await _resolver_alcance_unidades(current_user, body.unidad_negocio_pk)\n    unidad = unidades[0]",
+      "path": "backend/modules/comercial_v2/presupuestos_routes.py",
+      "replacement": "    requested = body.unidad_negocio_pk.strip()\n    if not requested or requested.lower() in {\"all\", \"todas\", \"todos\"}:\n        raise HTTPException(422, \"Seleccione una unidad específica para el presupuesto\")\n    unidades = await _resolver_alcance_unidades(current_user, requested)\n    if len(unidades) != 1:\n        raise HTTPException(409, \"La unidad del presupuesto no es inequívoca\")\n    unidad = unidades[0]",
+      "source_sha256": "2ec82eec0f8dbb4e1b5f3e49d1c3b2b44156e3d846f5226c011d8db8372e6c4f",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "def test_planner_declares_view_is_not_authorization_boundary():",
+      "path": "backend/tests/test_ia_global_rbac_data_scope_r14.py",
+      "replacement": "@pytest.mark.parametrize(\"count,verified\", [(0, True), (1, True), (2, True), (0, False)])\ndef test_budget_unit_writer_and_atomicity(monkeypatch, count, verified):\n    from types import SimpleNamespace\n    from unittest.mock import MagicMock\n    import pymssql\n    from core.config import edarsahub_config\n    from modules.comercial_v2.presupuestos_repository import upsert_presupuesto_mensual_finanzas\n\n    cfg = SimpleNamespace(profile=\"writer\", host=\"invalid\", port=1, database=\"test\",\n                          user=\"test\", password=\"\")\n    config = MagicMock(return_value=cfg)\n    monkeypatch.setattr(edarsahub_config, \"get_edarsahub_sql_config\", config)\n    connect = MagicMock()\n    monkeypatch.setattr(pymssql, \"connect\", connect)\n    conn = connect.return_value\n    cur = conn.cursor.return_value\n    cur.fetchall.return_value = [{\"PresupuestoID\": i + 1} for i in range(count)]\n    cur.fetchone.return_value = {\"PresupuestoID\": 1, \"Monto_Presupuestado\": 120 if verified else 0}\n    args = dict(unidad_negocio_pk=\"00000000-0000-0000-0000-000000000001\",\n                anio=2026, mes=12, monto_presupuestado=120, usuario_email=\"test\")\n    if count > 1 or not verified:\n        with pytest.raises(ValueError if count > 1 else RuntimeError):\n            upsert_presupuesto_mensual_finanzas(**args)\n        conn.rollback.assert_called_once()\n        conn.commit.assert_not_called()\n    else:\n        result = upsert_presupuesto_mensual_finanzas(**args)\n        assert result[\"action\"] == (\"UPDATED\" if count else \"CREATED\")\n        conn.commit.assert_called_once()\n    config.assert_called_once_with(profile=\"writer\")\n    assert connect.call_args.kwargs[\"autocommit\"] is False\n    assert \"UPDLOCK, HOLDLOCK\" in cur.execute.call_args_list[0].args[0]\n    if count:\n        assert all(\"INSERT INTO\" not in call.args[0] for call in cur.execute.call_args_list)\n    conn.close.assert_called_once()\n\n\ndef test_planner_declares_view_is_not_authorization_boundary():",
+      "source_sha256": "1844dfcf70981c844ff6ee5e213e65bca5e7acea95a93be7f6efe9df0cb13b4a",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-COMERCIAL-PRESUPUESTO-WRITER-647E00DF-R1",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/comercial_v2/presupuestos_repository.py",
+        "backend/modules/comercial_v2/presupuestos_routes.py",
+        "backend/tests/test_ia_global_rbac_data_scope_r14.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_ia_global_rbac_data_scope_r14.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-25121786B55D272A224E197A",
+  "mode": "MUTATION",
+  "objective": "Corregir guardado mensual Comercial en Desarrollo con perfil writer canónico, transacción, rechazo de alcance ambiguo, control de duplicados y verificación previa al commit. Pruebas simuladas sin escritura SQL real ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMERCIAL_ANALYTICS",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "COMERCIAL_ANALYTICS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
