@@ -1,0 +1,54 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 40,
+        "paths": [
+          "backend/core/scheduler/jobs/sync_comercial_abiertas_v2_job.py",
+          "backend/core/scheduler/jobs/sync_comercial_v2_job.py",
+          "backend/modules/comercial_v2/softrestaurant_source.py"
+        ],
+        "search_terms": [
+          "VENTAS_DIA_API_LOCAL",
+          "API_LOCAL",
+          "resolve_sales_source",
+          "resolve_api_sales_server",
+          "SOFTRESTAURANT_PRO",
+          "_get_unidades_from_edarsahub",
+          "system_type",
+          "_run_header_sync_isolated",
+          "server_registry",
+          "last_valid",
+          "STALE"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-BFE13830C55D4E2A14F34DE0",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-COMERCIALANALY-SCHEDULER-39056DF93EE2A7FD COMERCIAL_ANALYTICS->SCHEDULER] Habilitar por el propietario autorizado la integración del adaptador POS por rol en los dos puntos existentes backend/core/scheduler/jobs/sync_comercial_v2_job.py y backend/scripts/sync_comercial_v2_header_worker.py. PREPARED_CHANGE_PATH_FORBIDDEN en ambos. Reutilizar auditoría SEM-REQUEST-06A1F32A21666B6804C2E42F. No duplicar el job. Solicitar plan técnico y autorización específica antes de mutar. Solo Desarrollo, preservar KPIs de cinco unidades, no modificar datos, 8018 ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SCHEDULER",
+    "conflict_domains": [
+      "SCHEDULER"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
