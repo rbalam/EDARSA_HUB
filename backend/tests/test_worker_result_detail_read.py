@@ -45,6 +45,37 @@ def _write_result(
     )
 
 
+@pytest.mark.parametrize("structured", [True, False])
+def test_consumer_failure_projection(tmp_path, monkeypatch, structured):
+    evidence = {
+        "mode": "CONSUMER_REGRESSION_TESTS", "executed": ["x" * 1500],
+        "result": "NEW_FAILURES", "new_failures": [
+            "tests/test_budget.py::test_save[PRIVATE]", "../PRIVATE"
+        ], "preexisting_failures": ["tests/test_old.py::test_old"],
+        "output_tail": "ERROR tests/test_import.py - PRIVATE",
+    }
+    check = {"type": "consumer_regression_tests", "status": "FAIL",
+             "output": json.dumps(evidence, sort_keys=True)}
+    if structured:
+        check.update(consumer_tests_evidence=evidence, output="partial")
+    monkeypatch.setattr(detail, "RESULTS", tmp_path)
+    _write_result(tmp_path, {"schema": "edarsahub.worker-result.v2",
+                  "job_id": SOURCE_JOB, "status": "GIT_TESTS_FAILED", "checks": [check]})
+    report = detail.collect(SOURCE_JOB)
+    output = report["failed_checks"][0]["output"]
+    assert report["evidence_truncated"]
+    assert "test_save (new_failures)" in output
+    assert "test_old (preexisting_failures)" in output
+    assert "test_import.py" in output
+    assert "PRIVATE" not in json.dumps(report)
+    assert len(output.encode()) <= detail.MAX_OUTPUT_BYTES
+
+
+def test_generic_failure_clipping():
+    assert detail._failure_detail({"output": "short"}) == ("short", False)
+    assert detail._failure_detail({"output": "a" * 1001})[1]
+
+
 def test_detail_reader_returns_only_bounded_failure_evidence(
     tmp_path,
     monkeypatch,

@@ -124,6 +124,42 @@ def _safe_output(value: Any) -> str:
     return text
 
 
+def _failure_detail(check: dict) -> tuple[str, bool]:
+    raw = check.get("output")
+    raw = raw if isinstance(raw, str) else ""
+    clipped = len(raw.encode("utf-8")) > MAX_OUTPUT_BYTES or any(
+        len(line) > 1000 for line in raw.splitlines()
+    )
+    if check.get("type") != "consumer_regression_tests":
+        return _safe_output(raw), clipped
+    evidence = check.get("consumer_tests_evidence")
+    if not isinstance(evidence, dict):
+        try:
+            evidence = json.loads(raw)
+        except (ValueError, RecursionError):
+            return _safe_output(raw), clipped
+    if not isinstance(evidence, dict) or evidence.get("mode") != "CONSUMER_REGRESSION_TESTS":
+        return _safe_output(raw), clipped
+    result = evidence.get("result")
+    if result not in ("NEW_FAILURES", "PYTEST_ERROR", "BASE_UNAVAILABLE"):
+        return _safe_output(raw), clipped
+    rows = ["result=" + result]
+    for field in ("new_failures", "preexisting_failures", "output_tail"):
+        nodes = evidence.get(field, [])
+        if field == "output_tail" and isinstance(nodes, str):
+            nodes = re.findall(r"^(?:FAILED|ERROR) (\S+)", nodes[-4000:], re.M)
+        if not isinstance(nodes, list):
+            continue
+        rows.append(f"{field}_nodes={len(nodes)}")
+        for value in nodes[:8]:
+            node = value.partition("[")[0] if isinstance(value, str) else ""
+            if len(node) <= 256 and re.fullmatch(
+                r"(?:backend/)?tests/(?:\w+/)*test_\w+\.py(?:::\w+)*", node, re.ASCII
+            ) and not has_sensitive_marker(node):
+                rows.append(f"FAILED {node} ({field})")
+    return _safe_output("\n".join(rows)), True
+
+
 def _assertion_lines(output: str) -> list[str]:
     rows: list[str] = []
 
@@ -664,6 +700,7 @@ def collect(job_id: str) -> dict[str, Any]:
     checks = payload.get("checks")
     checks = checks if isinstance(checks, list) else []
 
+    detail_truncated = False
     failed_checks: list[dict[str, Any]] = []
 
     for raw in checks:
@@ -675,9 +712,8 @@ def collect(job_id: str) -> dict[str, Any]:
         ).strip().upper() != "FAIL":
             continue
 
-        output = _safe_output(
-            raw.get("output")
-        )
+        output, clipped = _failure_detail(raw)
+        detail_truncated |= clipped
 
         returncode = raw.get("returncode")
 
@@ -838,7 +874,7 @@ def collect(job_id: str) -> dict[str, Any]:
             failed_checks
         ),
         "evidence_status": typed["evidence_status"],
-        "evidence_truncated": typed["evidence_truncated"],
+        "evidence_truncated": typed["evidence_truncated"] or detail_truncated,
         "evidence_summary": typed["evidence_summary"],
         "evidence_availability": typed["evidence_availability"],
         "repository_contract_evidence": typed["repository_contract_evidence"],
