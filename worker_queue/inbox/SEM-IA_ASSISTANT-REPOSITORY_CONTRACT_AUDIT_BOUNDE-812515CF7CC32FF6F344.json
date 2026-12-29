@@ -1,0 +1,58 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 100,
+        "paths": [
+          "backend/modules/",
+          "backend/core/"
+        ],
+        "search_terms": [
+          "notificacion_service",
+          "notificaciones_service",
+          "notification_service",
+          "canales_notificacion",
+          "notification_preferences",
+          "preferencias_notificacion",
+          "email_service",
+          "whatsapp_service",
+          "alexa",
+          "chatbot",
+          "bandeja_actividades",
+          "notification_dispatcher",
+          "canal_email",
+          "notificar_usuario",
+          "crear_notificacion",
+          "enviar_notificacion"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-IA_ASSISTANT-REPOSITORY_CONTRACT_AUDIT_BOUNDE-812515CF7CC32FF6F344",
+  "mode": "READ_ONLY",
+  "objective": "Jarvis M19-M21 localizar mecanismos canónicos existentes de avisos, bandeja de actividades, chat, correo, voz y WhatsApp, preferencias y deduplicación para reutilizar en Desarrollo. Solo código sin activar mensajes ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "IA_ASSISTANT",
+    "conflict_domains": [
+      "IA_ASSISTANT"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
