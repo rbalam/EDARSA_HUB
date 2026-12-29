@@ -1,0 +1,194 @@
+{
+  "base_sha": "0af61f293d450314a37d5d54eab66a29768bf312",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-29T04:10:13Z",
+  "execution_base_sha": "0af61f293d450314a37d5d54eab66a29768bf312",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-IA_ASSISTANT-REPOSITORY_CONTRACT_AUDIT_BOUNDE-ABABB5C4CCA569E73CC3",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-29T07:28:08Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "backend.modules.comercial_v2",
+            "connections": [],
+            "file_sha256": "1cca1f256ea1524065116405d80bc83f0180f329e25d15080e2e095daa2db494",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "calendar",
+              "dataclasses",
+              "datetime",
+              "periodos",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "proyeccion_cierre"
+            ],
+            "path": "backend/modules/comercial_v2/presupuestos_service.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "1cca1f256ea1524065116405d80bc83f0180f329e25d15080e2e095daa2db494",
+            "size_bytes": 36860,
+            "symbols": [
+              "UmbralesAlertaPresupuesto",
+              "_consolidar",
+              "_prev_month_range",
+              "_redondear1",
+              "_redondear2",
+              "_shift_year",
+              "_sumar_rango_unidad",
+              "_sumar_ventas_historicas_rango",
+              "_venta_unidad_dia_operativo",
+              "_venta_unidad_en_fecha",
+              "calcular_cumplimiento_pct",
+              "calcular_desviacion",
+              "calcular_resumen_presupuestos_ventas",
+              "clasificar_estado_cumplimiento",
+              "construir_bloque_periodo",
+              "distribuir_presupuesto_mensual_diario",
+              "evaluar_alertas_presupuesto",
+              "ordenar_alertas_por_severidad"
+            ],
+            "tables_referenced": [
+              "Comercial_KPIs_Diarios_v2",
+              "Finanzas_Presupuestos",
+              "RH_Calendario_Laboral",
+              "Sistema_HorariosServicioUnidad"
+            ]
+          },
+          {
+            "candidate_ownership": "backend.modules.ia_assistant",
+            "connections": [],
+            "file_sha256": "1ffca6164a27653c8d69651c4f5685aeacf58f6ae1d0da10afdb0c60ae8fd48c",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "core.agent_capability_policy",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "build_jarvis_proactive_insight",
+              "proactive_insight"
+            ],
+            "path": "backend/modules/ia_assistant/proactive_collective_advisor.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "1ffca6164a27653c8d69651c4f5685aeacf58f6ae1d0da10afdb0c60ae8fd48c",
+            "size_bytes": 3400,
+            "symbols": [
+              "build_jarvis_proactive_insight"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "5361b86ec66c40682a31e97cf36742b4d9e11e5c7a6d8c8f6abf53b827828702",
+            "helpers": [],
+            "imports": [
+              "modules.ia_assistant.proactive_collective_advisor"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "build_jarvis_proactive_insight",
+              "proactive_insight"
+            ],
+            "path": "backend/tests/test_mb41_m8_4_jarvis_proactive_intelligence_contract.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "5361b86ec66c40682a31e97cf36742b4d9e11e5c7a6d8c8f6abf53b827828702",
+            "size_bytes": 2335,
+            "symbols": [
+              "_valid_sql_ctx",
+              "test_m8_4_emits_r1_advisory_insight_with_verifiable_baseline",
+              "test_m8_4_fails_closed_without_sql_rbac_consent_or_neutrality"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "60885c23ca758171be1b399f2a13fb3981103843b66118537a5861a37081e17e",
+            "helpers": [],
+            "imports": [
+              "importlib.util",
+              "pathlib"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "proyeccion_mensual"
+            ],
+            "path": "backend/tests/test_projection_month_no_fixed_may_fallback.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "60885c23ca758171be1b399f2a13fb3981103843b66118537a5861a37081e17e",
+            "size_bytes": 1082,
+            "symbols": [
+              "test_mass_updater_does_not_invent_may_days",
+              "test_python_helper_rejects_invalid_month_instead_of_may",
+              "test_sql_has_no_fixed_may_fallback"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "844930f2dfba2a615016b6e12c12cd48d7b2a55b75d1e006ea48247766e28304",
+            "helpers": [],
+            "imports": [
+              "pathlib"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "proyeccion_mensual"
+            ],
+            "path": "backend/tests/test_projection_year_no_current_year_fallback.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "844930f2dfba2a615016b6e12c12cd48d7b2a55b75d1e006ea48247766e28304",
+            "size_bytes": 708,
+            "symbols": [
+              "test_invalid_year_is_not_replaced_with_current_year",
+              "test_month_and_year_invalid_periods_fail_closed"
+            ],
+            "tables_referenced": []
+          }
+        ],
+        "head_sha": "39d509e254516ef18ede0bdaf290480152eede30",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 5,
+          "scanned_files": 1932,
+          "skipped_sensitive": 647
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-29T04:10:09Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
