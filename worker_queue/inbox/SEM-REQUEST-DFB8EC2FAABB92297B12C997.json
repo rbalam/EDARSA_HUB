@@ -1,0 +1,149 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "    Request,\n",
+      "path": "backend/modules/ia_assistant/routes.py",
+      "replacement": "    Request,\n    Response,\n",
+      "source_sha256": "a2058ff2a47bf69fc2a8a2640c8d4574e9586f68937413acf28bafa05478acba",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "@router.get(\"/health\")",
+      "path": "backend/modules/ia_assistant/routes.py",
+      "replacement": "def _preventive_sales(summary, unit, cutoff):\n    rows = summary.get(\"por_unidad\") or []\n    if len(rows) != 1 or summary.get(\"fecha_referencia\") != cutoff.isoformat():\n        return None\n    row = rows[0]\n    if (str(row.get(\"unidad_negocio_pk\") or \"\").lower() != unit[\"unidad_negocio_pk\"]\n            or row.get(\"unidad_codigo\") != unit[\"codigo\"]):\n        return None\n    return service.projected_sales_advisory(authorized_unit_row=row, expected_cutoff=cutoff)\n\n\n@router.get(\"/alertas-preventivas\")\nasync def alertas_preventivas(\n    response: Response,\n    posicion: int = 0,\n    current_user: dict = Depends(require_explicit_permission_dual(IA_PERMISSION)),\n):\n    \"\"\"One authorized unit per request. Do not store messages or dispatch externally.\"\"\"\n    from datetime import timedelta\n    from fastapi.concurrency import run_in_threadpool\n    from modules.comercial_v2 import presupuestos_routes as budgets\n    from modules.costos_margenes.routes_alertas_rentabilidad import obtener_alertas_e_impacto_economico\n\n    response.headers[\"Cache-Control\"] = \"private, no-store\"\n    ctx = await run_in_threadpool(access.build_ai_access_context, current_user)\n    if ctx.get(\"authorized\") is not True or ctx.get(\"source\") != \"RBAC_SQL\" or ctx.get(\"source_policy\") != \"EDARSAHUB_ONLY\":\n        raise HTTPException(403, \"Sin autorización para consultar alertas.\")\n    units = await budgets._resolver_alcance_unidades(current_user)\n    if not 0 <= posicion < len(units):\n        raise HTTPException(422, \"No hay una unidad disponible en esa posición.\")\n    unit = units[posicion]\n    pk, code = unit[\"unidad_negocio_pk\"], unit[\"codigo\"]\n    result = {\"siguiente\": posicion + 1 if posicion + 1 < len(units) else None,\n              \"avisos\": [], \"parcial\": False}\n    if not pk or not code or sum(u[\"unidad_negocio_pk\"] == pk or u[\"codigo\"] == code for u in units) != 1:\n        return {**result, \"parcial\": True}\n    dates = await run_in_threadpool(budgets.get_fechas_operativas_actuales, [code])\n    day = dates.get(code)\n    today = budgets.get_mexico_now().date()\n    if not day or day > today or day < today - timedelta(days=1):\n        return {**result, \"parcial\": True}\n    cutoff = day - timedelta(days=1)\n    if cutoff.month != day.month:\n        return result\n    try:\n        summary = await run_in_threadpool(\n            budgets._construir_resumen_presupuestos_sync, unidades=[unit],\n            fecha_inicio=None, fecha_fin=None, anio=cutoff.year, mes=cutoff.month,\n            fecha_corte=cutoff, incluir_dia_actual=False, meses_acumulado=None)\n        notice = _preventive_sales(summary, unit, cutoff)\n        if notice:\n            result[\"avisos\"].append({**notice, \"unidad\": unit[\"nombre\"], \"tipo\": \"Ventas\"})\n    except Exception:\n        result[\"parcial\"] = True\n    try:\n        report = await obtener_alertas_e_impacto_economico(\n            unidad=code, fecha_inicio=cutoff.replace(day=1), fecha_fin=cutoff,\n            horizonte_estimacion_dias=30, umbral_variacion_costo_pct=None,\n            solo_con_receta=True, limit=100, current_user=current_user)\n        if report.get(\"sincronizacion_verificada\") is not True or report.get(\"unidad\") != code:\n            return {**result, \"parcial\": True}\n        if report.get(\"cobertura_parcial\"):\n            result[\"parcial\"] = True\n        notices = query_bridge.projected_margin_advisories(\n            report, authorized_unit_pk=pk, expected_cutoff=cutoff, sync_verified=True)\n        for item in notices[:3]:\n            result[\"avisos\"].append({**item, \"unidad\": unit[\"nombre\"], \"tipo\": \"Rentabilidad\"})\n    except HTTPException as exc:\n        if exc.status_code != 403:\n            result[\"parcial\"] = True\n    except Exception:\n        result[\"parcial\"] = True\n    return result\n\n\n@router.get(\"/health\")",
+      "source_sha256": "1ed5b4a3aa1ee651483328e34ea7bf162d9bb695efe928e18c829e2275e0381c",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "  listarSesiones,\n",
+      "path": "frontend/src/pages/IAAsistente.jsx",
+      "replacement": "  listarSesiones,\n  consultarAlertas,\n",
+      "source_sha256": "e151896f47d3392b92016bd341c6bb6939b86ddb7c2e2cb12df36db27195571b",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "const SUGERENCIAS = [",
+      "path": "frontend/src/pages/IAAsistente.jsx",
+      "replacement": "function AlertasPreventivas() {\n  const [estado, cambiar] = useState({ avisos: [], parcial: false, cargando: true });\n  useEffect(() => {\n    let active = true;\n    let controller;\n    const refresh = async () => {\n      if (document.hidden || !active) return;\n      controller?.abort();\n      const request = new AbortController();\n      controller = request;\n      const avisos = new Map();\n      let parcial = false;\n      let posicion = 0;\n      cambiar({ avisos: [], parcial: false, cargando: true });\n      try {\n        while (posicion !== null) {\n          const data = await consultarAlertas(posicion, request.signal);\n          if (!active || request.signal.aborted) return;\n          for (const aviso of data.avisos) {\n            avisos.set(JSON.stringify(aviso.dedup_key), aviso);\n          }\n          parcial = parcial || data.parcial;\n          if (data.siguiente !== null && data.siguiente !== posicion + 1) {\n            parcial = true;\n            break;\n          }\n          posicion = data.siguiente;\n          cambiar({ avisos: [...avisos.values()], parcial, cargando: posicion !== null });\n        }\n      } catch (error) {\n        if (!active || request.signal.aborted) return;\n        if ([401, 403].includes(error.response?.status)) avisos.clear();\n        parcial = true;\n      }\n      if (active && !request.signal.aborted) {\n        cambiar({ avisos: [...avisos.values()], parcial, cargando: false });\n      }\n    };\n    const visibility = () => {\n      if (document.hidden) {\n        controller?.abort();\n        cambiar({ avisos: [], parcial: false, cargando: true });\n      } else refresh();\n    };\n    refresh();\n    document.addEventListener('visibilitychange', visibility);\n    return () => {\n      active = false;\n      controller?.abort();\n      document.removeEventListener('visibilitychange', visibility);\n    };\n  }, []);\n  return (\n    <aside aria-label=\"Alertas preventivas\" className=\"max-h-48 overflow-y-auto border-b px-6 py-3 text-sm\">\n      <h2 className=\"font-semibold\">Alertas preventivas</h2>\n      <p role=\"status\">{estado.cargando ? 'Revisando los últimos cortes…' :\n        estado.parcial ? 'Revisión parcial. Faltan datos verificables para algunas consultas.' :\n        estado.avisos.length ? 'Proyecciones sujetas a cambios. Hasta tres productos por unidad.' :\n        'Sin alertas verificables para mostrar.'}</p>\n      {estado.avisos.map(a => (\n        <article key={JSON.stringify(a.dedup_key)} className=\"mt-2 rounded-lg border p-3\">\n          <h3 className=\"font-semibold\">{a.unidad} · {a.tipo}{a.producto_codigo ? ' · ' + a.producto_codigo : ''}</h3>\n          <p>{a.mensaje}</p>\n          <small>Corte {a.corte} · {a.tipo === 'Ventas' ? 'Presupuesto comercial' : 'Costos y márgenes'}\n            {a.confianza ? ' · Confianza ' + a.confianza : ''}</small>\n        </article>\n      ))}\n    </aside>\n  );\n}\n\nconst SUGERENCIAS = [",
+      "source_sha256": "ac8ddc8b83d812be1df6269df1830ec626f559d1ce29e2e75c23cb8eb72db5e9",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "        <IACapabilityCatalog />",
+      "path": "frontend/src/pages/IAAsistente.jsx",
+      "replacement": "        <IACapabilityCatalog />\n        <AlertasPreventivas />",
+      "source_sha256": "704776c3a9a3a8c05df3172dd2a646c1f1206b375db3e2e50f2bb111f0b396d3",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "export const iaHealth = () =>",
+      "path": "frontend/src/services/iaAssistantApi.js",
+      "replacement": "export const consultarAlertas = (posicion, signal) =>\n  unwrap(api.get('/ia/alertas-preventivas', { params: { posicion }, signal }));\n\nexport const iaHealth = () =>",
+      "source_sha256": "a1d8ef1c216d0feef9881e2295aafa07bb9e71b59fb33f135c23da6a911ec59b",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    productos, _ = await run_in_threadpool(",
+      "path": "backend/modules/costos_margenes/routes_alertas_rentabilidad.py",
+      "replacement": "    productos, total = await run_in_threadpool(",
+      "source_sha256": "bb913459cd181f995bff91ec90d036e9f3aa38cdecee0407b30c5ace21d14173",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    productos_con_margen = _resolver_margen_efectivo_productos(\n        productos,\n        unidad_pk=scope.unidad_pk,\n        servidor_id=scope.server_id,\n        current_user=current_user,\n    )",
+      "path": "backend/modules/costos_margenes/routes_alertas_rentabilidad.py",
+      "replacement": "    if not scope.unidad_codigo or scope.active_units_on_server > 1:\n        raise HTTPException(409, \"No se pudo aislar la unidad para el análisis de costos.\")\n    codigos = set()\n    for item in productos:\n        codigo = str(item.get(\"id_producto_origen\") or \"\").strip()\n        if (not codigo or codigo.casefold() in codigos\n                or str(item.get(\"server_id\") or \"\").lower() != str(scope.server_id).lower()\n                or str(item.get(\"unidad_negocio_pk\") or \"\").lower() != str(scope.unidad_pk).lower()):\n            raise HTTPException(409, \"No se pudo conciliar el catálogo de la unidad.\")\n        codigos.add(codigo.casefold())\n        item[\"codigo\"] = codigo\n    productos_con_margen = await run_in_threadpool(\n        _resolver_margen_efectivo_productos, productos,\n        empresa_id=scope.empresa_id, unidad_pk=scope.unidad_pk,\n        servidor_id=scope.server_id, usuario_id=_get_sql_usuario_id(current_user),\n    )",
+      "source_sha256": "618c50f6996e296ac09af8555c117d7892c23fffdf15453208c80759c1e30629",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    sync_st = await run_in_threadpool(get_sync_status, scope.server_id, scope.unidad_pk)\n    desactualizado = not bool((sync_st or {}).get(\"sync_completo\", True))",
+      "path": "backend/modules/costos_margenes/routes_alertas_rentabilidad.py",
+      "replacement": "    sync_st = await run_in_threadpool(get_sync_status, scope.server_id)\n    desactualizado = not (\n        sync_st and sync_st.get(\"estado\") == \"EDARSAHUB_SQL\"\n        and sync_st.get(\"costo_desactualizado\") is False\n        and not sync_st.get(\"errores\")\n        and str(sync_st.get(\"servidor_id_filtro\")) == str(scope.server_id)\n    )",
+      "source_sha256": "dc7d167fde165952d373f407a0084cc6ae0aa420690796bddfa2e42042d47361",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    resultado[\"unidad\"] = str(unidad_codigo)",
+      "path": "backend/modules/costos_margenes/routes_alertas_rentabilidad.py",
+      "replacement": "    resultado[\"sincronizacion_verificada\"] = not desactualizado\n    resultado[\"cobertura_parcial\"] = len(productos) < total or not productos\n    resultado[\"unidad\"] = str(unidad_codigo)",
+      "source_sha256": "9382e8523463be28ecbceacae25b455a19d9793ae8d05d85826ea95f7c870a13",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "def test_catalog_prioritizes_user_intent_over_current_view():",
+      "path": "backend/tests/test_ia_global_rbac_data_scope_r14.py",
+      "replacement": "def test_jarvis_preventive_sales_rejects_wrong_scope_and_cutoff(monkeypatch):\n    from datetime import date\n    from modules.ia_assistant import routes\n    unit = {\"unidad_negocio_pk\": \"x\", \"codigo\": \"X\"}\n    cutoff = date(2026, 9, 15)\n    monkeypatch.setattr(routes.service, \"projected_sales_advisory\", lambda **kw: {\"ok\": True})\n    def check(rows, day=\"2026-09-15\"):\n        return routes._preventive_sales({\"por_unidad\": rows, \"fecha_referencia\": day}, unit, cutoff)\n    row = {\"unidad_negocio_pk\": \"x\", \"unidad_codigo\": \"X\"}\n    assert check([row]) == {\"ok\": True}\n    assert check([row, row]) is None\n    assert check([row], \"2026-09-14\") is None\n    assert check([{**row, \"unidad_codigo\": \"Y\"}]) is None\n    assert check([{**row, \"unidad_negocio_pk\": \"y\"}]) is None\n\n\ndef test_jarvis_preventive_denies_missing_sql_authority(monkeypatch):\n    import asyncio\n    from fastapi import HTTPException, Response\n    from modules.ia_assistant import routes\n    monkeypatch.setattr(routes.access, \"build_ai_access_context\", lambda user: {\"authorized\": False})\n    with pytest.raises(HTTPException) as exc:\n        asyncio.run(routes.alertas_preventivas(Response(), 0, {}))\n    assert exc.value.status_code == 403\n\n\ndef test_jarvis_automatic_sales_and_margin_only_for_verified_cut(monkeypatch):\n    import asyncio\n    from datetime import date\n    from fastapi import Response\n    from modules.ia_assistant import routes\n    from modules.comercial_v2 import presupuestos_routes as budgets\n    from modules.costos_margenes import routes_alertas_rentabilidad as margins\n    unit = dict(unidad_negocio_pk=\"abc\", codigo=\"U\", nombre=\"Unidad\")\n    async def allowed(user):\n        return [unit]\n    report = dict(sincronizacion_verificada=True, unidad=\"U\")\n    async def costs(**kwargs):\n        assert kwargs[\"unidad\"] == \"U\"\n        assert kwargs[\"fecha_fin\"] == date(2026, 9, 15)\n        return report\n    monkeypatch.setattr(routes.access, \"build_ai_access_context\", lambda u: dict(\n        authorized=True, source=\"RBAC_SQL\", source_policy=\"EDARSAHUB_ONLY\"))\n    monkeypatch.setattr(budgets, \"_resolver_alcance_unidades\", allowed)\n    monkeypatch.setattr(budgets, \"get_fechas_operativas_actuales\", lambda codes: {\"U\": date(2026, 9, 16)})\n    from datetime import datetime\n    monkeypatch.setattr(budgets, \"get_mexico_now\", lambda: datetime(2026, 9, 16))\n    monkeypatch.setattr(budgets, \"_construir_resumen_presupuestos_sync\", lambda **kw: dict(\n        fecha_referencia=\"2026-09-15\", por_unidad=[dict(unit, unidad_codigo=\"U\")]))\n    monkeypatch.setattr(routes.service, \"projected_sales_advisory\", lambda **kw: dict(mensaje=\"ventas\"))\n    monkeypatch.setattr(margins, \"obtener_alertas_e_impacto_economico\", costs)\n    monkeypatch.setattr(routes.query_bridge, \"projected_margin_advisories\", lambda *args, **kw: [dict(mensaje=\"margen\")])\n    def run():\n        return asyncio.run(routes.alertas_preventivas(Response(), 0, {}))\n    assert [item[\"tipo\"] for item in run()[\"avisos\"]] == [\"Ventas\", \"Rentabilidad\"]\n    report[\"sincronizacion_verificada\"] = False\n    data = run()\n    assert data[\"parcial\"] and [item[\"tipo\"] for item in data[\"avisos\"]] == [\"Ventas\"]\n\n\ndef test_catalog_prioritizes_user_intent_over_current_view():",
+      "source_sha256": "6838768b36f1943104ac1a365d6a9ac92afd6d62de1c23e66c967825ffe7835b",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "      AND producto_codigo_fuente NOT LIKE '\\_\\_%' ESCAPE '\\'",
+      "path": "backend/modules/costos_margenes/alertas_rentabilidad_service.py",
+      "replacement": "      AND LEFT(producto_codigo_fuente, 2) <> '__'",
+      "source_sha256": "53e4ad8acc87c1efd6d2c399f37a1725e2d7df68b4bcaca31d3e92b862c58997",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-JARVIS-ALERTAS-UI-3D1CEF0E-R3",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/ia_assistant/routes.py",
+        "backend/modules/costos_margenes/routes_alertas_rentabilidad.py",
+        "backend/tests/test_ia_global_rbac_data_scope_r14.py",
+        "backend/modules/costos_margenes/alertas_rentabilidad_service.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_ia_assistant_egress_boundary.py",
+        "backend/tests/test_ia_assistant_system_access.py",
+        "backend/tests/test_ia_global_rbac_data_scope_r14.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-DFB8EC2FAABB92297B12C997",
+  "mode": "MUTATION",
+  "objective": "Jarvis R3 conectar en Preview alertas preventivas de ventas y margen al abrir o volver a Jarvis, solo unidades autorizadas, sin persistencia ni envíos. Alinear contratos de margen, vigencia de costos e identificadores de producto y probar alcance.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "IA_ASSISTANT",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "IA_ASSISTANT"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
