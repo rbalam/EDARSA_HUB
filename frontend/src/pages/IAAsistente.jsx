@@ -4,11 +4,83 @@ import { toast } from 'sonner';
 import IACapabilityCatalog from '../components/ia/IACapabilityCatalog';
 import {
   listarSesiones,
+  consultarAlertas,
   crearSesion,
   obtenerMensajes,
   eliminarSesion,
   enviarMensaje,
 } from '../services/iaAssistantApi';
+
+function AlertasPreventivas() {
+  const [estado, cambiar] = useState({ avisos: [], parcial: false, cargando: true });
+  useEffect(() => {
+    let active = true;
+    let controller;
+    const refresh = async () => {
+      if (document.hidden || !active) return;
+      controller?.abort();
+      const request = new AbortController();
+      controller = request;
+      const avisos = new Map();
+      let parcial = false;
+      let posicion = 0;
+      cambiar({ avisos: [], parcial: false, cargando: true });
+      try {
+        while (posicion !== null) {
+          const data = await consultarAlertas(posicion, request.signal);
+          if (!active || request.signal.aborted) return;
+          for (const aviso of data.avisos) {
+            avisos.set(JSON.stringify(aviso.dedup_key), aviso);
+          }
+          parcial = parcial || data.parcial;
+          if (data.siguiente !== null && data.siguiente !== posicion + 1) {
+            parcial = true;
+            break;
+          }
+          posicion = data.siguiente;
+          cambiar({ avisos: [...avisos.values()], parcial, cargando: posicion !== null });
+        }
+      } catch (error) {
+        if (!active || request.signal.aborted) return;
+        if ([401, 403].includes(error.response?.status)) avisos.clear();
+        parcial = true;
+      }
+      if (active && !request.signal.aborted) {
+        cambiar({ avisos: [...avisos.values()], parcial, cargando: false });
+      }
+    };
+    const visibility = () => {
+      if (document.hidden) {
+        controller?.abort();
+        cambiar({ avisos: [], parcial: false, cargando: true });
+      } else refresh();
+    };
+    refresh();
+    document.addEventListener('visibilitychange', visibility);
+    return () => {
+      active = false;
+      controller?.abort();
+      document.removeEventListener('visibilitychange', visibility);
+    };
+  }, []);
+  return (
+    <aside aria-label="Alertas preventivas" className="max-h-48 overflow-y-auto border-b px-6 py-3 text-sm">
+      <h2 className="font-semibold">Alertas preventivas</h2>
+      <p role="status">{estado.cargando ? 'Revisando los últimos cortes…' :
+        estado.parcial ? 'Revisión parcial. Faltan datos verificables para algunas consultas.' :
+        estado.avisos.length ? 'Proyecciones sujetas a cambios. Hasta tres productos por unidad.' :
+        'Sin alertas verificables para mostrar.'}</p>
+      {estado.avisos.map(a => (
+        <article key={JSON.stringify(a.dedup_key)} className="mt-2 rounded-lg border p-3">
+          <h3 className="font-semibold">{a.unidad} · {a.tipo}{a.producto_codigo ? ' · ' + a.producto_codigo : ''}</h3>
+          <p>{a.mensaje}</p>
+          <small>Corte {a.corte} · {a.tipo === 'Ventas' ? 'Presupuesto comercial' : 'Costos y márgenes'}
+            {a.confianza ? ' · Confianza ' + a.confianza : ''}</small>
+        </article>
+      ))}
+    </aside>
+  );
+}
 
 const SUGERENCIAS = [
   'Resume estos datos de ventas y dame 3 insights',
@@ -204,6 +276,7 @@ export default function IAAsistente() {
           </div>
         </header>
         <IACapabilityCatalog />
+        <AlertasPreventivas />
 
         <div ref={scrollRef} className="flex-1 overflow-y-auto px-6 py-6 space-y-6" data-testid="ia-mensajes" role="log" aria-label="Mensajes de la conversación" aria-live="polite" aria-relevant="additions">
           {mensajes.length === 0 && !enviando ? (

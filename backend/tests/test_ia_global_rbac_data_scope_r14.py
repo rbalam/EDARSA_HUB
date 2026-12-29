@@ -10,6 +10,66 @@ ROUTES = ROOT / "modules/comercial_analytics/routes.py"
 SERVICE = ROOT / "modules/ia_assistant/service.py"
 
 
+def test_jarvis_preventive_sales_rejects_wrong_scope_and_cutoff(monkeypatch):
+    from datetime import date
+    from modules.ia_assistant import routes
+    unit = {"unidad_negocio_pk": "x", "codigo": "X"}
+    cutoff = date(2026, 9, 15)
+    monkeypatch.setattr(routes.service, "projected_sales_advisory", lambda **kw: {"ok": True})
+    def check(rows, day="2026-09-15"):
+        return routes._preventive_sales({"por_unidad": rows, "fecha_referencia": day}, unit, cutoff)
+    row = {"unidad_negocio_pk": "x", "unidad_codigo": "X"}
+    assert check([row]) == {"ok": True}
+    assert check([row, row]) is None
+    assert check([row], "2026-09-14") is None
+    assert check([{**row, "unidad_codigo": "Y"}]) is None
+    assert check([{**row, "unidad_negocio_pk": "y"}]) is None
+
+
+def test_jarvis_preventive_denies_missing_sql_authority(monkeypatch):
+    import asyncio
+    from fastapi import HTTPException, Response
+    from modules.ia_assistant import routes
+    monkeypatch.setattr(routes.access, "build_ai_access_context", lambda user: {"authorized": False})
+    with pytest.raises(HTTPException) as exc:
+        asyncio.run(routes.alertas_preventivas(Response(), 0, {}))
+    assert exc.value.status_code == 403
+
+
+def test_jarvis_automatic_sales_and_margin_only_for_verified_cut(monkeypatch):
+    import asyncio
+    from datetime import date
+    from fastapi import Response
+    from modules.ia_assistant import routes
+    from modules.comercial_v2 import presupuestos_routes as budgets
+    from modules.costos_margenes import routes_alertas_rentabilidad as margins
+    unit = dict(unidad_negocio_pk="abc", codigo="U", nombre="Unidad")
+    async def allowed(user):
+        return [unit]
+    report = dict(sincronizacion_verificada=True, unidad="U")
+    async def costs(**kwargs):
+        assert kwargs["unidad"] == "U"
+        assert kwargs["fecha_fin"] == date(2026, 9, 15)
+        return report
+    monkeypatch.setattr(routes.access, "build_ai_access_context", lambda u: dict(
+        authorized=True, source="RBAC_SQL", source_policy="EDARSAHUB_ONLY"))
+    monkeypatch.setattr(budgets, "_resolver_alcance_unidades", allowed)
+    monkeypatch.setattr(budgets, "get_fechas_operativas_actuales", lambda codes: {"U": date(2026, 9, 16)})
+    from datetime import datetime
+    monkeypatch.setattr(budgets, "get_mexico_now", lambda: datetime(2026, 9, 16))
+    monkeypatch.setattr(budgets, "_construir_resumen_presupuestos_sync", lambda **kw: dict(
+        fecha_referencia="2026-09-15", por_unidad=[dict(unit, unidad_codigo="U")]))
+    monkeypatch.setattr(routes.service, "projected_sales_advisory", lambda **kw: dict(mensaje="ventas"))
+    monkeypatch.setattr(margins, "obtener_alertas_e_impacto_economico", costs)
+    monkeypatch.setattr(routes.query_bridge, "projected_margin_advisories", lambda *args, **kw: [dict(mensaje="margen")])
+    def run():
+        return asyncio.run(routes.alertas_preventivas(Response(), 0, {}))
+    assert [item["tipo"] for item in run()["avisos"]] == ["Ventas", "Rentabilidad"]
+    report["sincronizacion_verificada"] = False
+    data = run()
+    assert data["parcial"] and [item["tipo"] for item in data["avisos"]] == ["Ventas"]
+
+
 def test_catalog_prioritizes_user_intent_over_current_view():
     catalog = [
         {

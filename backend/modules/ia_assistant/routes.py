@@ -10,6 +10,7 @@ from fastapi import (
     Depends,
     HTTPException,
     Request,
+    Response,
 )
 from pydantic import BaseModel, Field
 
@@ -140,6 +141,81 @@ def _translate_error(
         ) from exc
 
     raise exc
+
+
+def _preventive_sales(summary, unit, cutoff):
+    rows = summary.get("por_unidad") or []
+    if len(rows) != 1 or summary.get("fecha_referencia") != cutoff.isoformat():
+        return None
+    row = rows[0]
+    if (str(row.get("unidad_negocio_pk") or "").lower() != unit["unidad_negocio_pk"]
+            or row.get("unidad_codigo") != unit["codigo"]):
+        return None
+    return service.projected_sales_advisory(authorized_unit_row=row, expected_cutoff=cutoff)
+
+
+@router.get("/alertas-preventivas")
+async def alertas_preventivas(
+    response: Response,
+    posicion: int = 0,
+    current_user: dict = Depends(require_explicit_permission_dual(IA_PERMISSION)),
+):
+    """One authorized unit per request. Do not store messages or dispatch externally."""
+    from datetime import timedelta
+    from fastapi.concurrency import run_in_threadpool
+    from modules.comercial_v2 import presupuestos_routes as budgets
+    from modules.costos_margenes.routes_alertas_rentabilidad import obtener_alertas_e_impacto_economico
+
+    response.headers["Cache-Control"] = "private, no-store"
+    ctx = await run_in_threadpool(access.build_ai_access_context, current_user)
+    if ctx.get("authorized") is not True or ctx.get("source") != "RBAC_SQL" or ctx.get("source_policy") != "EDARSAHUB_ONLY":
+        raise HTTPException(403, "Sin autorización para consultar alertas.")
+    units = await budgets._resolver_alcance_unidades(current_user)
+    if not 0 <= posicion < len(units):
+        raise HTTPException(422, "No hay una unidad disponible en esa posición.")
+    unit = units[posicion]
+    pk, code = unit["unidad_negocio_pk"], unit["codigo"]
+    result = {"siguiente": posicion + 1 if posicion + 1 < len(units) else None,
+              "avisos": [], "parcial": False}
+    if not pk or not code or sum(u["unidad_negocio_pk"] == pk or u["codigo"] == code for u in units) != 1:
+        return {**result, "parcial": True}
+    dates = await run_in_threadpool(budgets.get_fechas_operativas_actuales, [code])
+    day = dates.get(code)
+    today = budgets.get_mexico_now().date()
+    if not day or day > today or day < today - timedelta(days=1):
+        return {**result, "parcial": True}
+    cutoff = day - timedelta(days=1)
+    if cutoff.month != day.month:
+        return result
+    try:
+        summary = await run_in_threadpool(
+            budgets._construir_resumen_presupuestos_sync, unidades=[unit],
+            fecha_inicio=None, fecha_fin=None, anio=cutoff.year, mes=cutoff.month,
+            fecha_corte=cutoff, incluir_dia_actual=False, meses_acumulado=None)
+        notice = _preventive_sales(summary, unit, cutoff)
+        if notice:
+            result["avisos"].append({**notice, "unidad": unit["nombre"], "tipo": "Ventas"})
+    except Exception:
+        result["parcial"] = True
+    try:
+        report = await obtener_alertas_e_impacto_economico(
+            unidad=code, fecha_inicio=cutoff.replace(day=1), fecha_fin=cutoff,
+            horizonte_estimacion_dias=30, umbral_variacion_costo_pct=None,
+            solo_con_receta=True, limit=100, current_user=current_user)
+        if report.get("sincronizacion_verificada") is not True or report.get("unidad") != code:
+            return {**result, "parcial": True}
+        if report.get("cobertura_parcial"):
+            result["parcial"] = True
+        notices = query_bridge.projected_margin_advisories(
+            report, authorized_unit_pk=pk, expected_cutoff=cutoff, sync_verified=True)
+        for item in notices[:3]:
+            result["avisos"].append({**item, "unidad": unit["nombre"], "tipo": "Rentabilidad"})
+    except HTTPException as exc:
+        if exc.status_code != 403:
+            result["parcial"] = True
+    except Exception:
+        result["parcial"] = True
+    return result
 
 
 @router.get("/health")

@@ -89,7 +89,27 @@ def test_all_endpoints_require_explicit_ia_permission():
                 or ""
             )
 
-    assert len(endpoints) == 7
+    expected_routes = {
+        ("get", "/health"),
+        ("get", "/capacidades"),
+        ("get", "/sesiones"),
+        ("post", "/sesiones"),
+        ("get", "/sesiones/{sesion_id}/mensajes"),
+        ("delete", "/sesiones/{sesion_id}"),
+        ("post", "/chat"),
+        ("get", "/alertas-preventivas"),
+    }
+    registered = [
+        (decorator.func.attr, ast.literal_eval(decorator.args[0]))
+        for node in tree.body
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+        for decorator in node.decorator_list
+        if isinstance(decorator, ast.Call)
+        and isinstance(decorator.func, ast.Attribute)
+        and decorator.func.attr in methods
+    ]
+    assert len(endpoints) == len(registered) == len(expected_routes)
+    assert set(registered) == expected_routes
 
     for endpoint in endpoints:
         assert (

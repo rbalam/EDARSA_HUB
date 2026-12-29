@@ -66,7 +66,7 @@ async def obtener_alertas_e_impacto_economico(
     if dias_periodo > 366:
         raise HTTPException(status_code=422, detail="El periodo comparable máximo es de 366 días")
 
-    productos, _ = await run_in_threadpool(
+    productos, total = await run_in_threadpool(
         get_productos_con_costos,
         unidad_negocio_pk=scope.unidad_pk,
         servidor_id=scope.server_id,
@@ -74,11 +74,21 @@ async def obtener_alertas_e_impacto_economico(
         page_size=2000,
         solo_con_receta=solo_con_receta,
     )
-    productos_con_margen = _resolver_margen_efectivo_productos(
-        productos,
-        unidad_pk=scope.unidad_pk,
-        servidor_id=scope.server_id,
-        current_user=current_user,
+    if not scope.unidad_codigo or scope.active_units_on_server > 1:
+        raise HTTPException(409, "No se pudo aislar la unidad para el análisis de costos.")
+    codigos = set()
+    for item in productos:
+        codigo = str(item.get("id_producto_origen") or "").strip()
+        if (not codigo or codigo.casefold() in codigos
+                or str(item.get("server_id") or "").lower() != str(scope.server_id).lower()
+                or str(item.get("unidad_negocio_pk") or "").lower() != str(scope.unidad_pk).lower()):
+            raise HTTPException(409, "No se pudo conciliar el catálogo de la unidad.")
+        codigos.add(codigo.casefold())
+        item["codigo"] = codigo
+    productos_con_margen = await run_in_threadpool(
+        _resolver_margen_efectivo_productos, productos,
+        empresa_id=scope.empresa_id, unidad_pk=scope.unidad_pk,
+        servidor_id=scope.server_id, usuario_id=_get_sql_usuario_id(current_user),
     )
     config_ef = await run_in_threadpool(
         resolver_configuracion_efectiva,
@@ -98,8 +108,13 @@ async def obtener_alertas_e_impacto_economico(
         fecha_fin=f_fin,
     )
     umbrales = await run_in_threadpool(obtener_umbrales)
-    sync_st = await run_in_threadpool(get_sync_status, scope.server_id, scope.unidad_pk)
-    desactualizado = not bool((sync_st or {}).get("sync_completo", True))
+    sync_st = await run_in_threadpool(get_sync_status, scope.server_id)
+    desactualizado = not (
+        sync_st and sync_st.get("estado") == "EDARSAHUB_SQL"
+        and sync_st.get("costo_desactualizado") is False
+        and not sync_st.get("errores")
+        and str(sync_st.get("servidor_id_filtro")) == str(scope.server_id)
+    )
 
     resultado = calcular_impacto_economico_macrolote_k(
         productos_con_margen,
@@ -110,6 +125,8 @@ async def obtener_alertas_e_impacto_economico(
         umbral_variacion_costo_pct=Decimal(str(umbral_variacion_costo_pct)) if umbral_variacion_costo_pct is not None else None,
         datos_desactualizados=desactualizado,
     )
+    resultado["sincronizacion_verificada"] = not desactualizado
+    resultado["cobertura_parcial"] = len(productos) < total or not productos
     resultado["unidad"] = str(unidad_codigo)
     resultado["unidad_negocio_pk"] = str(scope.unidad_pk)
     resultado["fecha_inicio"] = f_ini.isoformat()

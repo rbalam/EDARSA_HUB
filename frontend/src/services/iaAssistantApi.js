@@ -9,6 +9,9 @@ const unwrap = async (promise) => {
   return response.data;
 };
 
+export const consultarAlertas = (posicion, signal) =>
+  unwrap(api.get('/ia/alertas-preventivas', { params: { posicion }, signal }));
+
 export const iaHealth = () =>
   unwrap(
     api.get('/ia/health')

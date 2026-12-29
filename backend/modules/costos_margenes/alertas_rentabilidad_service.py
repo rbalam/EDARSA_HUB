@@ -372,7 +372,7 @@ def obtener_ventas_netas_periodo_comparable(
       AND fecha_operacion >= %s
       AND fecha_operacion <= %s
       AND producto_codigo_fuente IS NOT NULL
-      AND producto_codigo_fuente NOT LIKE '\_\_%' ESCAPE '\'
+      AND LEFT(producto_codigo_fuente, 2) <> '__'
       AND ISNULL(cantidad, 0) > 0
     GROUP BY LTRIM(RTRIM(producto_codigo_fuente))
     """
