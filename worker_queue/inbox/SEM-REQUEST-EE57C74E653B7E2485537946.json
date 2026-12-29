@@ -1,0 +1,53 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 12,
+        "paths": [
+          "backend/core/scheduler/jobs/sync_comercial_v2_job.py",
+          "backend/core/scheduler/jobs/sync_comercial_abiertas_v2_job.py",
+          "backend/modules/comercial_v2/sync_comercial_edarsahub.py",
+          "backend/modules/comercial_v2/pos_sales_source.py"
+        ],
+        "search_terms": [
+          "resolve_pos_sales_source",
+          "pos_sales_source",
+          "read_closed_days",
+          "softrestaurant_source",
+          "resolve_api_sales_server",
+          "_execute_sr_query",
+          "API_LOCAL",
+          "_run_header_sync_isolated",
+          "sync_softrestaurant_ventas_cerradas"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-EE57C74E653B7E2485537946",
+  "mode": "READ_ONLY",
+  "objective": "Verificar versión de cierres local pendiente de alineación 9e5a8b0d tras el primer snapshot de ventas del día en DOGHAUS. Distinguir integración concurrente del POS por rol, sin sobrescribir archivos ni activar trabajos. Desarrollo sin SQL, 8018 ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SCHEDULER",
+    "conflict_domains": [
+      "SCHEDULER"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
