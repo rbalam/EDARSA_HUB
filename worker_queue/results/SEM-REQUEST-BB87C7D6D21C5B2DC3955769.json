@@ -1,0 +1,1132 @@
+{
+  "base_sha": "4eac15a0d481628154307b6d8d0343defb50435c",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-29T04:57:55Z",
+  "execution_base_sha": "4eac15a0d481628154307b6d8d0343defb50435c",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-BB87C7D6D21C5B2DC3955769",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-29T05:27:30Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "backend.core.server_registry.py",
+            "connections": [
+              "get_sql_connection",
+              "sql_first"
+            ],
+            "file_sha256": "047347e8292e5cecfced2004b17bb4eefc98a87bab5a009ad07d3aafe954ae1b",
+            "helpers": [
+              "get_sql_connection"
+            ],
+            "imports": [
+              "core.auth.sql_user_identity",
+              "core.config.edarsahub_config",
+              "core.connections.operational_scope",
+              "core.db",
+              "core.rbac_sql.service",
+              "core.secret_manager",
+              "core.sql_first.db",
+              "core.system_type_utils",
+              "datetime",
+              "json",
+              "logging",
+              "os",
+              "pymssql",
+              "typing",
+              "uuid"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "api_local",
+              "list_servers",
+              "softrestaurant",
+              "visible_en_operaciones"
+            ],
+            "path": "backend/core/server_registry.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "047347e8292e5cecfced2004b17bb4eefc98a87bab5a009ad07d3aafe954ae1b",
+            "size_bytes": 86241,
+            "symbols": [
+              "ServerRegistrySQLError",
+              "_encrypt_secret_fail_closed",
+              "_execute_sql_write",
+              "_get_server_by_id_from_sql",
+              "_get_servers_from_sql",
+              "_get_unidades_from_sql",
+              "_parse_json_field",
+              "_parse_tipos_movimiento",
+              "_resolve_sql_rbac_scope_for_user",
+              "_serialize_catalog_field",
+              "_sql_row_to_server_dict",
+              "create_server",
+              "delete_server",
+              "filter_servers_by_user_permissions",
+              "get_connection_config",
+              "get_decrypted_credentials",
+              "get_server_by_id",
+              "get_server_by_unidad_codigo",
+              "get_server_connection_info",
+              "get_server_connection_info_with_secrets",
+              "get_server_sucursales",
+              "get_visible_servers_for_operaciones",
+              "list_operational_servers",
+              "list_servers",
+              "list_unidades_negocio",
+              "map_sql_to_api_server_response",
+              "mask_sensitive_fields",
+              "normalize_server_record",
+              "normalize_system_type",
+              "normalize_unidad_codigo",
+              "resolve_server_context",
+              "resolve_unidad_by_server_sucursal",
+              "update_server",
+              "validate_registry_integrity",
+              "validate_server_payload"
+            ],
+            "tables_referenced": [
+              "Servidores_Conexiones",
+              "Usuario_Catalogo"
+            ]
+          },
+          {
+            "candidate_ownership": "backend.modules.api_connections",
+            "connections": [],
+            "file_sha256": "aabcda85e8618c6af1779b58e68b055ff0c51e74a6e4a3068c670494052781e5",
+            "helpers": [],
+            "imports": [
+              "core.corporate_filters.service",
+              "core.unidades_service",
+              "modules.integrations_center",
+              "repository",
+              "routes",
+              "universal_test_routes"
+            ],
+            "integrations": [
+              "mpro"
+            ],
+            "matched_terms": [
+              "adapter",
+              "api_local",
+              "get_api_connections_for_adapters"
+            ],
+            "path": "backend/modules/api_connections/__init__.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "aabcda85e8618c6af1779b58e68b055ff0c51e74a6e4a3068c670494052781e5",
+            "size_bytes": 1864,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.api_connections",
+            "connections": [
+              "sql_first"
+            ],
+            "file_sha256": "936b4099acdc3959bb50aaef8d2b575ca1d52f533e06b807e98b694b48824607",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "core.connections.edarsahub_writer_connection",
+              "core.sql_first.db",
+              "core.unidades_service",
+              "typing",
+              "uuid"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "api_local",
+              "unidad_negocio_id",
+              "ventas_dia_api_local"
+            ],
+            "path": "backend/modules/api_connections/assignment_repository.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "936b4099acdc3959bb50aaef8d2b575ca1d52f533e06b807e98b694b48824607",
+            "size_bytes": 29380,
+            "symbols": [
+              "_uuid_text",
+              "deactivate_api_operational_assignment",
+              "list_api_operational_assignments",
+              "list_api_units",
+              "list_eligible_api_operational_targets",
+              "list_inventory_assignments",
+              "upsert_api_operational_assignment"
+            ],
+            "tables_referenced": [
+              "Servidores_Conexiones",
+              "Sistema_Empresas",
+              "Sistema_EmpresasServidores",
+              "Sistema_SucursalServidorMapeo",
+              "Sistema_Sucursales",
+              "Unidades_Negocio"
+            ]
+          },
+          {
+            "candidate_ownership": "backend.modules.api_connections",
+            "connections": [
+              "sql_first"
+            ],
+            "file_sha256": "bc0cd9547070cb8cff62074ca7a4c94d8f3f2faa385718524a92e9730ff816c1",
+            "helpers": [],
+            "imports": [
+              "core.cerebro",
+              "core.connections.edarsahub_writer_connection",
+              "core.corporate_filters.service",
+              "core.secret_manager",
+              "core.sql_first.connection_factory",
+              "core.unidades_service",
+              "datetime",
+              "json",
+              "logging",
+              "modules.consultas_sql.validator",
+              "modules.integrations_runtime.api_local_sync",
+              "modules.integrations_runtime.health",
+              "modules.integrations_runtime.rest_transport",
+              "os",
+              "re",
+              "requests",
+              "time",
+              "typing",
+              "urllib.parse",
+              "uuid",
+              "zoneinfo"
+            ],
+            "integrations": [
+              "mpro"
+            ],
+            "matched_terms": [
+              "adapter",
+              "api_local",
+              "get_api_connections_for_adapters",
+              "ventas_dia_api_local",
+              "visible_en_operaciones"
+            ],
+            "path": "backend/modules/api_connections/repository.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "bc0cd9547070cb8cff62074ca7a4c94d8f3f2faa385718524a92e9730ff816c1",
+            "size_bytes": 49630,
+            "symbols": [
+              "_default_api_replication_policy",
+              "_describe_api_local_error",
+              "_encrypt_api_key_fail_closed",
+              "_format_duplicate_api_error",
+              "_log_operation",
+              "_parse_safe_adhoc_https_url",
+              "_sanitize_audit_payload",
+              "_sanitize_audit_value",
+              "_sql_execute_write",
+              "_sql_fetch_all",
+              "_sql_row_to_api_dict",
+              "_validate_api_id",
+              "check_duplicate_api",
+              "create_api_connection",
+              "delete_api_connection",
+              "execute_test_query",
+              "get_api_connection",
+              "get_api_connection_by_id_full",
+              "get_api_connection_sql",
+              "get_api_connection_with_decrypted_key",
+              "get_api_connections_for_adapters",
+              "get_api_replication_policy",
+              "get_decrypted_api_key",
+              "init_api_connections_repository",
+              "list_api_connections",
+              "list_api_connections_sql",
+              "normalize_api_replication_policy",
+              "parse_json",
+              "sync_all_to_mongo_cache",
+              "test_api_connection_health",
+              "update_api_connection",
+              "update_api_replication_policy"
+            ],
+            "tables_referenced": [
+              "Servidores_ConexionEstado",
+              "Servidores_Conexiones",
+              "Servidores_Conexiones_Log",
+              "Sistema_EmpresasServidores"
+            ]
+          },
+          {
+            "candidate_ownership": "backend.modules.api_connections",
+            "connections": [],
+            "file_sha256": "fcda857244e5fb5be530423abc8f85fd76bca7a3248db343668ba9adc4e7bc9b",
+            "helpers": [],
+            "imports": [
+              "assignment_repository",
+              "core.auth.sql_user_identity",
+              "core.corporate_filters.service",
+              "core.rbac.middleware",
+              "core.rbac_sql.runtime",
+              "core.rbac_sql.service",
+              "core.unidades_service",
+              "fastapi",
+              "fastapi.security",
+              "json",
+              "logging",
+              "modules.consultas_sql.validator",
+              "modules.integrations_runtime.rest_transport",
+              "pydantic",
+              "repository",
+              "time",
+              "typing",
+              "universal_test_routes",
+              "urllib.parse"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "api_local",
+              "softrestaurant",
+              "unidad_negocio_id",
+              "ventas_dia_api_local",
+              "visible_en_operaciones"
+            ],
+            "path": "backend/modules/api_connections/routes.py",
+            "rbac_contracts": [
+              "get_current_user"
+            ],
+            "routes": [
+              "/check-duplicate",
+              "/sync-cache",
+              "/test",
+              "/test-query-draft",
+              "/{api_id}",
+              "/{api_id}/assignments",
+              "/{api_id}/assignments/{empresa_id}/{rol_conexion}",
+              "/{api_id}/business-units",
+              "/{api_id}/replication-policy",
+              "/{api_id}/test",
+              "/{api_id}/test-query"
+            ],
+            "scheduler_contracts": [],
+            "sha256": "fcda857244e5fb5be530423abc8f85fd76bca7a3248db343668ba9adc4e7bc9b",
+            "size_bytes": 40065,
+            "symbols": [
+              "ApiConnectionCreate",
+              "ApiConnectionUpdate",
+              "ApiOperationalAssignmentRequest",
+              "ApiReplicationPolicyRequest",
+              "TestConnectionRequest",
+              "TestQueryDraftRequest",
+              "TestQueryRequest",
+              "_authorized_api_eligible_branches",
+              "_authorized_api_units",
+              "_authorized_api_units_with_meta",
+              "_enforce_api_connection_scope",
+              "_enforce_empresa_scope",
+              "_filter_api_connections_for_user",
+              "_raise_api_value_error",
+              "_resolve_verified_usuario_id",
+              "api_business_units",
+              "check_dup",
+              "create_api",
+              "create_or_reactivate_api_assignment",
+              "delete_api",
+              "get_api",
+              "get_current_user",
+              "get_replication_policy",
+              "list_api_assignments",
+              "list_apis",
+              "put_replication_policy",
+              "remove_api_assignment",
+              "set_verify_token",
+              "sync_to_mongo",
+              "test_connection",
+              "test_connection_by_id",
+              "test_query_by_connection",
+              "test_query_draft",
+              "update_api"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.api_connections",
+            "connections": [
+              "get_sql_connection",
+              "sql_first"
+            ],
+            "file_sha256": "519fa0780deeee083ce63da0b004ed353cf4dbdb74c8eeb72afccbfec12afdb5",
+            "helpers": [
+              "get_sql_connection"
+            ],
+            "imports": [
+              "assignment_repository",
+              "core.auth.sql_user_identity",
+              "core.config.edarsahub_config",
+              "core.corporate_filters.service",
+              "core.rbac.middleware",
+              "core.rbac_sql.runtime",
+              "core.secret_manager",
+              "core.sql_first.db",
+              "core.unidades_service",
+              "fastapi",
+              "fastapi.security",
+              "httpx",
+              "logging",
+              "pydantic",
+              "re",
+              "time",
+              "typing",
+              "urllib.parse"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "api_local",
+              "visible_en_operaciones"
+            ],
+            "path": "backend/modules/api_connections/universal_test_routes.py",
+            "rbac_contracts": [
+              "get_current_user"
+            ],
+            "routes": [
+              "/api-connections/{connection_id}/test-connection",
+              "/api-connections/{connection_id}/test-connectivity",
+              "/api-connections/{connection_id}/universal-query-test"
+            ],
+            "scheduler_contracts": [],
+            "sha256": "519fa0780deeee083ce63da0b004ed353cf4dbdb74c8eeb72afccbfec12afdb5",
+            "size_bytes": 45358,
+            "symbols": [
+              "APIConnectionTestRequest",
+              "_build_safe_url",
+              "_filter_response_headers",
+              "_mask_headers",
+              "_mask_params",
+              "_mask_url_if_sensitive",
+              "_normalize_connection_id_param",
+              "_validate_no_sql_in_endpoint_path",
+              "_validate_no_sql_params",
+              "execute_api_connection_test",
+              "get_api_connection_access_result",
+              "get_api_connection_raw_for_auth",
+              "get_api_connection_with_secret",
+              "get_current_user",
+              "set_verify_token",
+              "test_api_connection_secure",
+              "test_api_connectivity_simple",
+              "validate_api_connection_access"
+            ],
+            "tables_referenced": [
+              "Servidores_Conexiones"
+            ]
+          },
+          {
+            "candidate_ownership": "backend.modules.integrations_center",
+            "connections": [],
+            "file_sha256": "53ef5114de766825846a5b33fec87a58705a81a0df0e2fc111ad69e08c1a7b90",
+            "helpers": [],
+            "imports": [],
+            "integrations": [],
+            "matched_terms": [
+              "adapter"
+            ],
+            "path": "backend/modules/integrations_center/EDARSA_CONNECT_MASTER_DESIGN.md",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "53ef5114de766825846a5b33fec87a58705a81a0df0e2fc111ad69e08c1a7b90",
+            "size_bytes": 5528,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.integrations_center",
+            "connections": [
+              "sql_first"
+            ],
+            "file_sha256": "1db23f3ea4f529f97615d812a87e141ab8450c770fed5156f9850742918ddce8",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "core.sql_first.connection_factory",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "adapter"
+            ],
+            "path": "backend/modules/integrations_center/api_factory_repository.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "1db23f3ea4f529f97615d812a87e141ab8450c770fed5156f9850742918ddce8",
+            "size_bytes": 4406,
+            "symbols": [
+              "_rows",
+              "get_overview",
+              "list_apis",
+              "list_consumer_grants",
+              "list_consumers",
+              "list_versions"
+            ],
+            "tables_referenced": [
+              "Sistema_ApiFactoryApi",
+              "Sistema_ApiFactoryConsumer",
+              "Sistema_ApiFactoryConsumerGrant",
+              "Sistema_ApiFactoryVersion"
+            ]
+          },
+          {
+            "candidate_ownership": "backend.modules.integrations_center",
+            "connections": [],
+            "file_sha256": "533d3516e8679afaed94007f416bd0599446e7735294525121212ef049888a89",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "homologation",
+              "typing",
+              "urllib.parse"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "adapter",
+              "api_local"
+            ],
+            "path": "backend/modules/integrations_center/api_local_contract_detector.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "533d3516e8679afaed94007f416bd0599446e7735294525121212ef049888a89",
+            "size_bytes": 2554,
+            "symbols": [
+              "api_local_contract_payload",
+              "detect_api_local_contract"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.integrations_center",
+            "connections": [],
+            "file_sha256": "2aa694d8f910d9c09645296ea952f0e50c90ad33d4da0a2d0694c06be79de9a6",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "dataclasses",
+              "enum",
+              "hashlib",
+              "json",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "adapter"
+            ],
+            "path": "backend/modules/integrations_center/homologation.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "2aa694d8f910d9c09645296ea952f0e50c90ad33d4da0a2d0694c06be79de9a6",
+            "size_bytes": 5890,
+            "symbols": [
+              "CertificationSource",
+              "DomainCertification",
+              "HomologationProfile",
+              "HomologationStatus",
+              "aggregate_domain_status",
+              "canonical_contract_payload",
+              "compatibility_status",
+              "compute_schema_fingerprint",
+              "empty_connection_homologation"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.integrations_center",
+            "connections": [],
+            "file_sha256": "adfde821c3c3403f39f122f0cee6343ad7bfc0af3abb8ec0c975ad94672bc940",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "communications_routes",
+              "core.rbac.middleware",
+              "core.security",
+              "dataclasses",
+              "fastapi",
+              "fastapi.responses",
+              "json",
+              "logging",
+              "rdp_metadata_export",
+              "rdp_metadata_import",
+              "typing"
+            ],
+            "integrations": [
+              "sap"
+            ],
+            "matched_terms": [
+              "api_local"
+            ],
+            "path": "backend/modules/integrations_center/routes.py",
+            "rbac_contracts": [
+              "get_current_user"
+            ],
+            "routes": [
+              "/api-factory/apis",
+              "/api-factory/apis/{api_id}/versions",
+              "/api-factory/consumers",
+              "/api-factory/consumers/{consumer_id}/grants",
+              "/api-factory/overview",
+              "/catalogs",
+              "/communications",
+              "/connections",
+              "/connections/{connection_id}",
+              "/overview",
+              "/remote-access/rdp-export",
+              "/remote-access/rdp-preview"
+            ],
+            "scheduler_contracts": [],
+            "sha256": "adfde821c3c3403f39f122f0cee6343ad7bfc0af3abb8ec0c975ad94672bc940",
+            "size_bytes": 8177,
+            "symbols": [
+              "_meta",
+              "api_factory_apis",
+              "api_factory_consumer_grants",
+              "api_factory_consumers",
+              "api_factory_overview",
+              "api_factory_versions",
+              "catalogs",
+              "communications",
+              "connection_detail",
+              "connections",
+              "overview",
+              "rdp_export",
+              "rdp_preview"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.integrations_center",
+            "connections": [],
+            "file_sha256": "c0cd0935d1262cf4d629bb1ece25bda7408e405ceceb3c6c07a899056c90f721",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "api.admin_core_connections",
+              "collections",
+              "core.auth.sql_user_identity",
+              "core.rbac_helper_sql",
+              "core.rbac_sql.service",
+              "core.server_registry",
+              "homologation",
+              "homologation_repository",
+              "logging",
+              "modules.api_connections.assignment_repository",
+              "modules.api_connections.repository",
+              "modules.sync_historicos.catalog_service",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "adapter",
+              "api_local",
+              "list_servers",
+              "planner_inputs",
+              "unidad_negocio_id",
+              "visible_en_operaciones"
+            ],
+            "path": "backend/modules/integrations_center/service.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "c0cd0935d1262cf4d629bb1ece25bda7408e405ceceb3c6c07a899056c90f721",
+            "size_bytes": 16348,
+            "symbols": [
+              "_attach_api_assignments",
+              "_attach_health",
+              "_bool",
+              "_connection_evidence_coverage",
+              "_id_key",
+              "_is_verified_sql_superadmin",
+              "_normalize_connection",
+              "_scope_sucursales",
+              "get_catalogs",
+              "get_communications_summary",
+              "get_connection_detail",
+              "get_overview",
+              "list_connections"
+            ],
+            "tables_referenced": [
+              "Servidores_ConexionEstado",
+              "Servidores_Conexiones"
+            ]
+          },
+          {
+            "candidate_ownership": "backend.modules.sync_historicos",
+            "connections": [
+              "get_sql_connection",
+              "sql_first"
+            ],
+            "file_sha256": "066b6c07af9cfb39d822fcbd3fecebb910db390fe43acf2f7c536037a3d2df52",
+            "helpers": [
+              "get_sql_connection"
+            ],
+            "imports": [
+              "__future__",
+              "collections",
+              "core.sql_first.db",
+              "core.system_capability_resolver",
+              "modules.sistema.sync_catalogo_service",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "planner_inputs"
+            ],
+            "path": "backend/modules/sync_historicos/catalog_service.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "066b6c07af9cfb39d822fcbd3fecebb910db390fe43acf2f7c536037a3d2df52",
+            "size_bytes": 11893,
+            "symbols": [
+              "_internal_catalog",
+              "_rows",
+              "_system_type_rows",
+              "_unit_rows",
+              "get_catalog_payload",
+              "planner_inputs"
+            ],
+            "tables_referenced": [
+              "Servidores_Conexiones",
+              "Sistema_SucursalServidorMapeo",
+              "Sistema_Sucursales",
+              "Sistema_Tipos",
+              "Unidades_Negocio"
+            ]
+          },
+          {
+            "candidate_ownership": "backend.modules.integrations_runtime",
+            "connections": [],
+            "file_sha256": "7e54efb0a137b004cfb46a4f19328b2fbf390e6d0060904b8f963dfec90ba3df",
+            "helpers": [],
+            "imports": [
+              "api_local_sync",
+              "external_ids",
+              "health",
+              "scope_materializer",
+              "sucursal_scope",
+              "sync_ledger"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "api_local"
+            ],
+            "path": "backend/modules/integrations_runtime/__init__.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "7e54efb0a137b004cfb46a4f19328b2fbf390e6d0060904b8f963dfec90ba3df",
+            "size_bytes": 1158,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.integrations_runtime",
+            "connections": [],
+            "file_sha256": "31e6222144a1bab5312055865329c2a03c77988e2ade227c0a72893940d5fc6a",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "core.server_registry",
+              "dataclasses",
+              "read_only_sql",
+              "requests",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "api_local"
+            ],
+            "path": "backend/modules/integrations_runtime/api_local_sync.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "31e6222144a1bab5312055865329c2a03c77988e2ade227c0a72893940d5fc6a",
+            "size_bytes": 5233,
+            "symbols": [
+              "ApiLocalSyncConfig",
+              "ApiLocalSyncError",
+              "classify_api_local_http_error",
+              "execute_api_local_readonly",
+              "resolve_api_local_sync_config"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.integrations_runtime",
+            "connections": [],
+            "file_sha256": "9b55b3fe949bd25e2984c152a4bd913bbee3f5e5388ff8c1c2cacc445b3443db",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "typing",
+              "uuid"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "unidad_negocio_id"
+            ],
+            "path": "backend/modules/integrations_runtime/external_ids.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "9b55b3fe949bd25e2984c152a4bd913bbee3f5e5388ff8c1c2cacc445b3443db",
+            "size_bytes": 3448,
+            "symbols": [
+              "ExternalIdentifierConflict",
+              "_normalized_scope",
+              "_uuid",
+              "ensure_external_identifier"
+            ],
+            "tables_referenced": [
+              "Sistema_IdentificadoresExternos"
+            ]
+          },
+          {
+            "candidate_ownership": "backend.modules.integrations_runtime",
+            "connections": [],
+            "file_sha256": "556f34a6434be8d0c751d33cd1d85b056841b693852a3c1f90fe1edfa5189d37",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "dataclasses",
+              "external_ids",
+              "sucursal_scope",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "unidad_negocio_id"
+            ],
+            "path": "backend/modules/integrations_runtime/scope_materializer.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "556f34a6434be8d0c751d33cd1d85b056841b693852a3c1f90fe1edfa5189d37",
+            "size_bytes": 2183,
+            "symbols": [
+              "MaterializedSucursalScope",
+              "materialize_external_sucursal_scope_atomic"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.integrations_runtime",
+            "connections": [],
+            "file_sha256": "99dcf117e2ce8a0ffe8df4d05f361220ca410ce3cec7ea24be673d90b07ad3ae",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "datetime",
+              "typing",
+              "uuid"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "unidad_negocio_id"
+            ],
+            "path": "backend/modules/integrations_runtime/sync_ledger.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "99dcf117e2ce8a0ffe8df4d05f361220ca410ce3cec7ea24be673d90b07ad3ae",
+            "size_bytes": 3216,
+            "symbols": [
+              "_idempotency_key",
+              "_utc_naive",
+              "_valid_uuid",
+              "enrich_sync_start",
+              "mark_sync_finished"
+            ],
+            "tables_referenced": [
+              "Servidores_Conexiones",
+              "Sistema_Sync_Catalogo",
+              "Sync_Control_Ejecuciones",
+              "Unidades_Negocio"
+            ]
+          },
+          {
+            "candidate_ownership": "backend.modules.integrations_runtime",
+            "connections": [],
+            "file_sha256": "0c4ace37f72a7fd5cbe7e13d0253c36067a6f9e53c5c5e34223048b90f361269",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "channels",
+              "file_processor",
+              "homologation",
+              "persistence",
+              "robot"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "adapter"
+            ],
+            "path": "backend/modules/integrations_runtime/toast_robot/__init__.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "0c4ace37f72a7fd5cbe7e13d0253c36067a6f9e53c5c5e34223048b90f361269",
+            "size_bytes": 2937,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.integrations_runtime",
+            "connections": [],
+            "file_sha256": "6cd892329ee5ae8aeb549aaa76db281a89cefeca31630292051027f13ab6bcc6",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "dataclasses",
+              "datetime",
+              "enum",
+              "rest_retry",
+              "rest_transport",
+              "time",
+              "toast_auth",
+              "toast_orders_pagination",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "adapter"
+            ],
+            "path": "backend/modules/integrations_runtime/toast_robot/channels.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "6cd892329ee5ae8aeb549aaa76db281a89cefeca31630292051027f13ab6bcc6",
+            "size_bytes": 17656,
+            "symbols": [
+              "FailClosedToastMcpStub",
+              "ToastChannel",
+              "ToastChannelDecision",
+              "ToastChannelError",
+              "ToastChannelPolicy",
+              "ToastMcpAdapterProtocol",
+              "ToastOfficialApiChannelAdapter",
+              "ToastSftpChannelAdapter",
+              "ToastSftpTransportProtocol",
+              "__init__",
+              "__post_init__",
+              "_attempt",
+              "_bounded_get",
+              "_now",
+              "acquire_bearer_token",
+              "assert_authorized",
+              "fetch_business_day_files",
+              "fetch_orders",
+              "fetch_orders_window",
+              "is_official_mcp_available",
+              "list_files",
+              "read_file",
+              "select_toast_channel"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.integrations_runtime",
+            "connections": [],
+            "file_sha256": "ae6ccf8a599e78c669ee37f54b87cf69c35e612df1723a1ea24a1e0bd5b3afb5",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "dataclasses",
+              "datetime",
+              "decimal",
+              "external_ids",
+              "file_processor",
+              "hashlib",
+              "typing",
+              "uuid"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "unidad_negocio_id"
+            ],
+            "path": "backend/modules/integrations_runtime/toast_robot/homologation.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "ae6ccf8a599e78c669ee37f54b87cf69c35e612df1723a1ea24a1e0bd5b3afb5",
+            "size_bytes": 18761,
+            "symbols": [
+              "ToastHomologationDecision",
+              "ToastHomologationIncident",
+              "ToastMultichannelHomologator",
+              "_IndexedOrderSignature",
+              "__init__",
+              "_bind_keys",
+              "_norm_uuid",
+              "build_canonical_sale_id",
+              "materialize_location_identifiers_sql",
+              "register_verified_bridge",
+              "resolve_order"
+            ],
+            "tables_referenced": [
+              "Sistema_IdentificadoresExternos",
+              "Sync_Sales"
+            ]
+          },
+          {
+            "candidate_ownership": "backend.modules.integrations_runtime",
+            "connections": [],
+            "file_sha256": "b767f75f328411b2d75d6f31ee6bb4821b193c1963feb798683be6f19f5ae6c1",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "channels",
+              "dataclasses",
+              "datetime",
+              "decimal",
+              "file_processor",
+              "hashlib",
+              "homologation",
+              "json",
+              "persistence",
+              "threading",
+              "time",
+              "typing",
+              "uuid",
+              "zoneinfo"
+            ],
+            "integrations": [
+              "netpay"
+            ],
+            "matched_terms": [
+              "adapter"
+            ],
+            "path": "backend/modules/integrations_runtime/toast_robot/robot.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "b767f75f328411b2d75d6f31ee6bb4821b193c1963feb798683be6f19f5ae6c1",
+            "size_bytes": 51017,
+            "symbols": [
+              "ToastDateBlock",
+              "ToastExecutionCheckpoint",
+              "ToastFreshnessStatus",
+              "ToastQuotaGuard",
+              "ToastRobotConfig",
+              "ToastRobotRunResult",
+              "ToastUniversalRobot",
+              "__init__",
+              "_emit_alert",
+              "_persist_orders_batch",
+              "cancel_run",
+              "consume",
+              "evaluate_data_freshness",
+              "get_checkpoint",
+              "get_status",
+              "import_manual_bundle",
+              "normalize_toast_api_order",
+              "pause_run",
+              "resume_run",
+              "run_sync",
+              "select_channel",
+              "split_toast_date_range",
+              "to_json"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.core.scheduler",
+            "connections": [],
+            "file_sha256": "1236bb24e99733c0534bf6f6f1aec8370c60e9a3194318c60d4be5d16395f00f",
+            "helpers": [],
+            "imports": [
+              "asyncio",
+              "core.scheduler.jobs.inteligencia_comercial_enrich",
+              "core.scheduler.locks",
+              "core.unidades_service",
+              "core.utils.operational_window",
+              "datetime",
+              "json",
+              "logging",
+              "modules.comercial_v2.schemas",
+              "modules.comercial_v2.sync_comercial_edarsahub",
+              "os",
+              "pathlib",
+              "scripts.backfill_detalle_producto_pendientes",
+              "subprocess",
+              "sys",
+              "types",
+              "typing",
+              "uuid"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "softrestaurant",
+              "unidad_negocio_id"
+            ],
+            "path": "backend/core/scheduler/jobs/sync_comercial_v2_job.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "1236bb24e99733c0534bf6f6f1aec8370c60e9a3194318c60d4be5d16395f00f",
+            "size_bytes": 30132,
+            "symbols": [
+              "_get_unidades_from_edarsahub",
+              "_resolve_estatus_general",
+              "_run_header_sync_isolated",
+              "_run_manual_locked",
+              "_sync_detalle_post_header",
+              "_sync_pagos_post_header",
+              "_unit_selected",
+              "execute_sync_comercial_v2",
+              "run_sync_comercial_v2_manual"
+            ],
+            "tables_referenced": []
+          }
+        ],
+        "head_sha": "4eac15a0d481628154307b6d8d0343defb50435c",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 23,
+          "scanned_files": 49,
+          "skipped_sensitive": 22
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-29T04:57:54Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
