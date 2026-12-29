@@ -33,6 +33,14 @@ def main():
         origin = (SistemaOrigen.SOFTRESTAURANT if "SOFTRESTAURANT" in system
                   else SistemaOrigen.MPRO if "MPRO" in system else None)
         if origin is None:
+            from modules.comercial_v2.pos_sales_source import resolve_pos_sales_source
+
+            try:
+                if resolve_pos_sales_source(u.get("server_id"))["sistema"] == "SoftRestaurant":
+                    origin = SistemaOrigen.SOFTRESTAURANT
+            except ValueError:
+                origin = None
+        if origin is None:
             emit({"success": False, "error_message": "SYSTEM_NOT_SUPPORTED"})
             return 4
         sucursal = u.get("sucursal_origen_id") or "DEFAULT"

@@ -149,6 +149,20 @@ def _get_unidades_from_edarsahub() -> tuple:
                 unidades_sr.append(entry)
             elif 'MPRO' in sistema:
                 unidades_mpro.append(entry)
+            else:
+                # Unidad multisistema (p. ej. Backoffice): origen de ventas por rol de conexión.
+                from modules.comercial_v2.pos_sales_source import (
+                    resolve_pos_sales_source,
+                )
+
+                try:
+                    fuente = resolve_pos_sales_source(entry["server_id"])
+                except Exception as exc:  # noqa: BLE001 - aislar la unidad
+                    logger.error(f"[SYNC_V2] Sin origen POS de ventas para {entry['unidad_negocio_id']} ({sistema}): {exc}")
+                    continue
+                entry["sistema"] = fuente["sistema"].upper()
+                entry["transporte"] = fuente["transporte"]
+                unidades_sr.append(entry)
         
         logger.info(f"[SYNC_V2] Cargadas {len(unidades_sr)} unidades SoftRestaurant, {len(unidades_mpro)} unidades MPRO desde EDARSAHUB")
         
@@ -552,12 +566,18 @@ async def execute_sync_comercial_v2(db=None, detail_commit: bool = True, solo_un
             results["detalles_unidades"].append(detalle)
             
             if resultado.success:
-                post_header_queue.append((
-                    unidad_id,
-                    fecha_inicio,
-                    fecha_fin,
-                    detalle,
-                ))
+                if unidad.get("transporte") == "API_LOCAL":
+                    # Detalle y pagos ISCAM aún no tienen adaptador API_LOCAL: omitir de forma explícita.
+                    detalle["detalle_producto_status"] = "OMITIDO_SIN_ADAPTADOR_API_LOCAL"
+                    detalle["pagos_iscam_status"] = "OMITIDO_SIN_ADAPTADOR_API_LOCAL"
+                    results["detalle_producto_omitidos"] += 1
+                else:
+                    post_header_queue.append((
+                        unidad_id,
+                        fecha_inicio,
+                        fecha_fin,
+                        detalle,
+                    ))
 
                 results["unidades_exitosas"] += 1
                 results["total_insertados"] += resultado.records_inserted

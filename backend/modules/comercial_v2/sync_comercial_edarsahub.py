@@ -188,6 +188,19 @@ def execute_query_on_server(
 
     del context
 
+    api = (server_config or {}).get("api_local")
+    if api is not None:
+        from modules.integrations_runtime.api_local_sync import (
+            ApiLocalSyncError,
+            execute_api_local_readonly,
+        )
+
+        try:
+            return execute_api_local_readonly(api, query), ConnectionStatus.ONLINE
+        except (ApiLocalSyncError, ValueError) as exc:
+            logger.error("Error consultando POS API_LOCAL: %s", exc)
+            return [], ConnectionStatus.OFFLINE
+
     from core.sql_first.connection_factory import (
         get_external_sql_connection,
     )
@@ -610,7 +623,7 @@ def _agrupar_ventas_cerradas_por_fecha_operacion(rows, config, fecha_inicio=None
 
 QUERY_SOFTRESTAURANT_VENTAS_CERRADAS_DIA = """
 SELECT
-    CONVERT(datetime, '{fecha_operacion} 12:00:00 AM') AS fecha_hora,
+    CONVERT(datetime, '{fecha_operacion_sql}', 112) AS fecha_hora,
     CONVERT(date, '{fecha_operacion}') AS fecha_operacion,
     SUM(ch.totalalimentossindescuentos) AS alimentos,
     SUM(ch.totalbebidassindescuentos) AS bebidas,
@@ -718,6 +731,24 @@ def _es_fila_cerrada_sin_actividad(row: Dict[str, Any]) -> bool:
     return cheques == 0 and pax == 0 and abs(ventas) < 1e-6 and abs(propinas) < 1e-6
 
 
+def _resolve_api_local_pos_config(server_id: str) -> dict[str, Any] | None:
+    """Origen POS API_LOCAL validado por rol de conexión; None si la unidad no lo usa."""
+    import asyncio
+    from concurrent.futures import ThreadPoolExecutor
+
+    from modules.integrations_runtime.api_local_sync import (
+        resolve_api_local_sync_config,
+    )
+
+    from .pos_sales_source import resolve_pos_sales_source
+
+    if resolve_pos_sales_source(server_id)["transporte"] != "API_LOCAL":
+        return None
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        api = pool.submit(asyncio.run, resolve_api_local_sync_config(str(server_id))).result()
+    return {"api_local": api}
+
+
 def sync_softrestaurant_ventas_cerradas(
     config: UnidadNegocioConfig,
     fecha_inicio: date,
@@ -739,7 +770,7 @@ def sync_softrestaurant_ventas_cerradas(
         server_config = get_server_connection_config(
             config.server_id,
             config.unidad_negocio_pk,
-        )
+        ) or _resolve_api_local_pos_config(config.server_id)
         if not server_config:
             result.error_message = f"No se encontró configuración para server_id {config.server_id}"
             return result
