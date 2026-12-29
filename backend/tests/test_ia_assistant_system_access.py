@@ -62,6 +62,28 @@ def _demo_app() -> FastAPI:
     return app
 
 
+def test_margin_projection_requires_scope_freshness_and_real_sales():
+    from datetime import date
+    from modules.ia_assistant.query_bridge import projected_margin_advisories
+    row = dict(codigo="A", ventas_netas_periodo=1000, brecha_margen_pp=5, alertas=[],
+               impacto_economico_historico=dict(tipo="HISTORICO_REAL", dias_medidos=10, monto=50),
+               estimacion_impacto_futuro=dict(tipo="ESTIMACION_PROYECTADA", horizonte_dias=30, monto=150))
+    report = dict(unidad_negocio_pk="7", fecha_inicio="2026-09-01", fecha_fin="2026-09-10",
+                  dias_periodo_comparable=10, horizonte_estimacion_dias=30, productos_priorizados=[row])
+    def read(unit=7, fresh=True):
+        return projected_margin_advisories(report, authorized_unit_pk=unit,
+            expected_cutoff=date(2026, 9, 10), sync_verified=fresh)
+    assert "$150.00" in read()[0]["mensaje"]
+    assert not read()[0]["side_effect"] and read()[0]["advisory_only"]
+    assert not read(unit=8) and not read(fresh=False)
+    report["productos_priorizados"] = [row, row]
+    assert not read()
+    for override in (dict(ventas_netas_periodo=0), dict(brecha_margen_pp=float("nan")),
+                     dict(alertas=[dict(tipo_alerta="DATOS_DESACTUALIZADOS")])):
+        report["productos_priorizados"] = [{**row, **override}]
+        assert not read()
+
+
 def test_catalog_is_internal_get_only_and_fail_closed():
     catalog = query_bridge.build_readonly_catalog(_demo_app())
     operation_ids = {row["operation_id"] for row in catalog}

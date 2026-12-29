@@ -636,6 +636,72 @@ async def monthly_sales_answer(request, catalog, message):
     return answer, source
 
 
+def projected_margin_advisories(report, *, authorized_unit_pk, expected_cutoff, sync_verified):
+    """Only for a server-scoped Costos y Márgenes result, never for client input."""
+    from datetime import date
+    from math import isfinite
+
+    if sync_verified is not True or not authorized_unit_pk or not isinstance(report, dict):
+        return []
+    if (str(report.get("unidad_negocio_pk") or "") != str(authorized_unit_pk)
+            or type(expected_cutoff) is not date):
+        return []
+    try:
+        start = date.fromisoformat(report["fecha_inicio"])
+        end = date.fromisoformat(report["fecha_fin"])
+    except (ValueError, KeyError, TypeError):
+        return []
+    days = report.get("dias_periodo_comparable")
+    horizon = report.get("horizonte_estimacion_dias")
+    rows = report.get("productos_priorizados")
+    if (end != expected_cutoff or type(days) is not int or days != (end-start).days + 1
+            or not 1 <= days <= 366 or type(horizon) is not int or not 1 <= horizon <= 365
+            or not isinstance(rows, list) or len(rows) > 500):
+        return []
+    results = []
+    seen = set()
+    for item in rows:
+        if not isinstance(item, dict):
+            return []
+        flags = item.get("alertas")
+        if not isinstance(flags, list) or any(
+                not isinstance(f, dict) or f.get("tipo_alerta") == "DATOS_DESACTUALIZADOS"
+                for f in flags):
+            return []
+        estimate = item.get("estimacion_impacto_futuro")
+        hist = item.get("impacto_economico_historico")
+        if not isinstance(estimate, dict) or not isinstance(hist, dict):
+            continue
+        if (estimate.get("tipo") != "ESTIMACION_PROYECTADA" or estimate.get("horizonte_dias") != horizon
+                or hist.get("tipo") != "HISTORICO_REAL" or hist.get("dias_medidos") != days):
+            continue
+        product = item.get("codigo")
+        if not isinstance(product, str) or not product.strip():
+            continue
+        key = (str(authorized_unit_pk), product.strip().casefold(), "margen", horizon)
+        if key in seen:
+            return []
+        seen.add(key)
+        amount = estimate.get("monto")
+        gap = item.get("brecha_margen_pp")
+        if not all(type(x) in (float, int) and isfinite(x) and x > 0
+                   for x in (amount, gap, hist.get("monto"), item.get("ventas_netas_periodo"))):
+            continue
+        results.append({
+            "dedup_key": key, "advisory_only": True, "side_effect": False,
+            "producto_codigo": product, "corte": end.isoformat(),
+            "fuente": "costos_margenes.alertas_rentabilidad_service",
+            "mensaje": (
+                f"Margen {gap:.2f} puntos por debajo del objetivo. Si continúa el ritmo "
+                f"de los últimos {days} días, la brecha estimada para los próximos "
+                f"{horizon} días es de ${amount:,.2f}. Es una proyección lineal. "
+                "Revisa el costo de los insumos y el rendimiento de la receta antes "
+                "de cambiar el precio. Vuelve a medir el margen tras el siguiente corte."
+            ),
+        })
+    return results
+
+
 async def execute_planned_queries(
     app: Any,
     catalog: Iterable[Mapping[str, Any]],
