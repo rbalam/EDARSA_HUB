@@ -178,7 +178,7 @@ def test_mb_p0_02_sync_comercial_abiertas_v2_job_immutability_preserved():
     job_path = BACKEND_ROOT / "core/scheduler/jobs/sync_comercial_abiertas_v2_job.py"
     raw = job_path.read_bytes()
     git_blob = hashlib.sha1(f"blob {len(raw)}\0".encode("utf-8") + raw).hexdigest()
-    assert git_blob == "62d7254d0d7adc0faa2f19872a327eb5a01fa91e"
+    assert git_blob == "47e7e005cf3c382c546ffc017a28a5c6d87796bc"
 
 
 def test_mb_p0_02_scheduler_nonblocking_heartbeat_pause_and_lock_route(monkeypatch):

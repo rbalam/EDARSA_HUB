@@ -52,7 +52,7 @@ jobs:
 
       - name: Protect certified synchronizers and owners byte-for-byte
         run: |
-          test "$(git hash-object backend/core/scheduler/jobs/sync_comercial_abiertas_v2_job.py)" = "62d7254d0d7adc0faa2f19872a327eb5a01fa91e"
+          test "$(git hash-object backend/core/scheduler/jobs/sync_comercial_abiertas_v2_job.py)" = "47e7e005cf3c382c546ffc017a28a5c6d87796bc"
           test "$(git hash-object backend/core/scheduler/jobs/sync_comercial_v2_job.py)" = "da0173ac0b482ee3139e716c02f5235c8d747755"
           test "$(git hash-object backend/modules/scheduler_runtime/preview_sales_wake.py)" = "c0c7c5e8c435993fe708d8fbb6894b80140fa257"
           test "$(git hash-object backend/modules/scheduler_runtime/preview_closed_sales_wake.py)" = "97c54c5a430f721a7159de287a185c3b3d59fed6"

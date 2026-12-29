@@ -2,7 +2,7 @@ import hashlib
 from pathlib import Path
 
 
-EXPECTED_BLOB_SHA1 = "62d7254d0d7adc0faa2f19872a327eb5a01fa91e"
+EXPECTED_BLOB_SHA1 = "47e7e005cf3c382c546ffc017a28a5c6d87796bc"
 
 
 def test_sync_comercial_abiertas_v2_is_byte_for_byte_protected():

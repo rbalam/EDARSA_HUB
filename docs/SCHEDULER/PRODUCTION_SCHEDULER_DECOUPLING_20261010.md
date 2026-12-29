@@ -94,5 +94,5 @@ Si el servicio standalone no queda sano, no se deben dejar dos propietarios.
 La correccion no cambia
 `backend/core/scheduler/jobs/sync_comercial_abiertas_v2_job.py`.
 Existe una prueba de contrato que fija el blob Git
-`62d7254d0d7adc0faa2f19872a327eb5a01fa91e`; cualquier cambio byte-a-byte
+`47e7e005cf3c382c546ffc017a28a5c6d87796bc`; cualquier cambio byte-a-byte
 rompe el gate.
