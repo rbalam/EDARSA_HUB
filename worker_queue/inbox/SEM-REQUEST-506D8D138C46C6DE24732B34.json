@@ -1,0 +1,74 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "        prompt_catalog = query_bridge.catalog_for_prompt(",
+      "path": "backend/modules/ia_assistant/routes.py",
+      "replacement": "        local = await query_bridge.monthly_sales_answer(http_request, catalog, message)\n        if local is not None:\n            answer, source = local\n            if not repository.save_exchange(\n                sesion_id=session_id, usuario_email=_current_email(current_user),\n                user_text=message, assistant_text=answer,\n            ):\n                raise service.SessionNotFoundError(\"Sesión no encontrada\")\n            return {\n                \"success\": True, \"sesion_id\": session_id, \"respuesta\": answer,\n                \"modelo\": \"KPIsCanonicosService\", \"data_sources\": [source],\n                \"datasets\": [], \"acciones_ui\": [], \"source_policy\": \"EDARSAHUB_ONLY\",\n                \"contexto_vista_aceptado\": bool(view_context),\n            }\n        prompt_catalog = query_bridge.catalog_for_prompt(",
+      "source_sha256": "f33fbf856aa8eb84d0106a564e7c081df54eede3647de7d429adf5eb7f4eb558",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "async def execute_planned_queries(",
+      "path": "backend/modules/ia_assistant/query_bridge.py",
+      "replacement": "\ndef _monthly_sales_intent(message):\n    import calendar\n    import datetime\n\n    text = \" \".join(message.casefold().split()).strip(\"¿? .\")\n    if not re.search(r\"\\bventas\\b\", text):\n        return None\n    months = \"enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre\".split()\n    period = re.search(r\"\\b(\" + \"|\".join(months) + r\") (?:de |del )?([0-9]{4})\\b\", text)\n    if not period:\n        return None\n    month, year = months.index(period[1]) + 1, int(period[2])\n    if not year:\n        return None\n    last = calendar.monthrange(year, month)[1]\n    span = re.search(r\"\\b(?:del? |desde el )?(\\d{1,2}) al (\\d{1,2}) de $\", text[:period.start()])\n    if span and (int(span[1]), int(span[2])) != (1, last):\n        return None\n    prefix = text[:span.start() if span else period.start()].strip()\n    suffix = text[period.end():].split(\". \", 1)[0]\n    if not re.match(r\"^(?:(?:consulta en edarsahub|dame|consulta|muéstrame|cuáles fueron) )?(?:las )?ventas\\b\", prefix):\n        return None\n    name = re.sub(r\"^.*?\\bventas\\b(?: reales)?(?: sin propina)?\", \"\", prefix).strip()\n    name = re.sub(r\"(?:^| )(?:del mes de|de|del)$\", \"\", name).strip()\n    suffix = re.sub(r\" en mxn$\", \"\", suffix).strip()\n    if name and suffix:\n        return None\n    unit = re.sub(r\"^(?:de |en )?(?:la )?(?:sucursal de |unidad de negocio )?\", \"\", name or suffix)\n    if not unit or not re.fullmatch(r\"[\\w° .&'-]{1,100}\", unit):\n        return None\n    return unit, datetime.date(year, month, 1), datetime.date(year, month, last)\n\n\nasync def monthly_sales_answer(request, catalog, message):\n    \"\"\"Read only the authenticated Comercial dashboard. Never invoke inference.\"\"\"\n    import math\n    from starlette.concurrency import run_in_threadpool\n    from fastapi import HTTPException\n\n    intent = _monthly_sales_intent(message)\n    if intent is None:\n        return None\n    unit, start, end = intent\n\n    async def read(path, **params):\n        matches = [op for op in catalog if op.get(\"path\") == path]\n        if len(matches) != 1:\n            raise HTTPException(503, \"No se pudo identificar la consulta autorizada de Comercial.\")\n        op = matches[0][\"operation_id\"]\n        result = await execute_catalog_operation(\n            request.app, catalog, {\"operation_id\": op, **params},\n            authorization=request.headers.get(\"authorization\"),\n            cookie=request.headers.get(\"cookie\"),\n        )\n        if result.get(\"status_code\") in (401, 403):\n            raise HTTPException(403, \"No se autorizó la consulta de Comercial.\")\n        if result.get(\"ok\") is not True:\n            raise HTTPException(503, \"No fue posible consultar Comercial.\")\n        return result.get(\"data\"), op\n\n    units, _ = await read(\"/api/unidades-negocio\")\n    if not isinstance(units, list) or len(units) >= MAX_LIST_ITEMS:\n        raise HTTPException(503, \"Catálogo de unidades incompleto.\")\n    matches = [u for u in units if isinstance(u, dict) and unit in {\n        \" \".join(str(u.get(key) or \"\").casefold().split()) for key in (\"nombre\", \"codigo\")\n    }]\n    if len(matches) != 1:\n        raise HTTPException(422, \"Especifica el código de una unidad autorizada y única.\")\n    row = matches[0]\n    sid = row.get(\"server_id\")\n    branch = str(row.get(\"sucursal_origen_id\") or \"DEFAULT\")\n    if not sid or not row.get(\"id\") or row.get(\"config_origin\") != \"EDARSAHUB_SQL\":\n        raise HTTPException(503, \"La unidad no tiene vínculo verificado.\")\n    from modules.comercial.service import _resolver_unidad_pks_dashboard\n    keys = await run_in_threadpool(_resolver_unidad_pks_dashboard, sid, branch)\n    if len(keys) != 1 or str(keys[0]).casefold() != str(row[\"id\"]).casefold():\n        raise HTTPException(409, \"No se pudo aislar la unidad en Comercial.\")\n    report, source = await read(\n        \"/api/comercial/dashboard/{server_id}\", path_params={\"server_id\": sid},\n        query_params={\"sucursal\": branch, \"periodo\": \"mes\", \"meses\": start.strftime(\"%m\"),\n                      \"anios\": str(start.year), \"tipo_comparacion\": \"mes_completo\"},\n    )\n    if (not isinstance(report, dict) or report.get(\"source_status\") != \"SUCCESS\"\n            or report.get(\"source_type\") != \"KPIsCanonicosService\"\n            or report.get(\"fecha_inicio\") != start.isoformat()\n            or report.get(\"fecha_fin\") != end.isoformat()):\n        raise HTTPException(503, \"Comercial no confirmó el periodo y la fuente solicitados.\")\n    amount = (report.get(\"kpis\") or {}).get(\"ventas_periodo\")\n    if type(amount) not in (float, int) or not math.isfinite(amount) or amount == 0:\n        raise HTTPException(503, \"No hay un importe verificable para el periodo.\")\n    answer = (f\"{row['nombre']} · {start:%d/%m/%Y} al {end:%d/%m/%Y}. \"\n              f\"Ventas del periodo: ${amount:,.2f} MXN. \"\n              \"Fuente: Tablero Comercial de EDARSAHUB, KPI ventas_periodo. \"\n              \"El tablero no desglosa las propinas en este indicador.\")\n    return answer, source\n\n\nasync def execute_planned_queries(",
+      "source_sha256": "a4ceb0909e164279b0645822eeae98e95951f3dc9eb55ef26e089340c014dc2b",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "def test_contextual_planner_fails_closed(no_transport, monkeypatch):",
+      "path": "backend/tests/test_ia_assistant_egress_boundary.py",
+      "replacement": "\n@pytest.mark.parametrize(\"case, expected\", [\n    (\"ok\", 200), (\"denied\", 403), (\"ambiguous\", 422), (\"wrong_unit\", 409),\n    (\"stale\", 503), (\"wrong_period\", 503), (\"missing\", 503),\n])\ndef test_jarvis_monthly_sales(no_transport, monkeypatch, case, expected):\n    from types import SimpleNamespace\n    from fastapi import HTTPException\n    from modules.ia_assistant import query_bridge as bridge\n    from modules.comercial import service as commercial\n\n    catalog = [{\"operation_id\": \"units\", \"path\": \"/api/unidades-negocio\"},\n               {\"operation_id\": \"sales\", \"path\": \"/api/comercial/dashboard/{server_id}\"}]\n    row = dict(nombre=\"Centro\", codigo=\"CTR\", id=\"u\", server_id=\"s\", config_origin=\"EDARSAHUB_SQL\")\n    monkeypatch.setattr(commercial, \"_resolver_unidad_pks_dashboard\",\n                        lambda *_: [\"x\" if case == \"wrong_unit\" else \"u\"])\n\n    async def read(app, ops, spec, **kwargs):\n        if spec[\"operation_id\"] == \"units\":\n            return dict(ok=True, data=[row, row] if case == \"ambiguous\" else [row])\n        assert spec[\"path_params\"] == {\"server_id\": \"s\"}\n        assert spec[\"query_params\"][\"meses\"] == \"09\"\n        assert spec[\"query_params\"][\"anios\"] == \"2026\"\n        if case == \"denied\":\n            return dict(ok=False, status_code=403)\n        return dict(ok=True, data=dict(\n            source_status=\"STALE\" if case == \"stale\" else \"SUCCESS\",\n            source_type=\"KPIsCanonicosService\", fecha_inicio=\"2026-09-01\",\n            fecha_fin=\"2026-09-28\" if case == \"wrong_period\" else \"2026-09-30\",\n            kpis={\"ventas_periodo\": None if case == \"missing\" else 1234.56},\n        ))\n\n    monkeypatch.setattr(bridge, \"execute_catalog_operation\", read)\n    message = \"Consulta en EDARSAHUB las ventas reales sin propina de Centro del 1 al 30 de septiembre de 2026 en MXN. Indica fuente y corte.\"\n    assert bridge._monthly_sales_intent(\"Dame las ventas del mes de septiembre del 2026 de la sucursal de Centro\")[0] == \"centro\"\n    assert bridge._monthly_sales_intent(message.replace(\"30 de\", \"15 de\")) is None\n    assert bridge._monthly_sales_intent(\"ventas por mesero\") is None\n    call = bridge.monthly_sales_answer(SimpleNamespace(app=None, headers={}), catalog, message)\n    if expected == 200:\n        answer, op = asyncio.run(call)\n        assert \"$1,234.56\" in answer and op == \"sales\"\n    else:\n        with pytest.raises(HTTPException) as err:\n            asyncio.run(call)\n        assert err.value.status_code == expected\n\n\ndef test_contextual_planner_fails_closed(no_transport, monkeypatch):",
+      "source_sha256": "f0c2c9555416bb7a6ceb9de86e260fdace461a7178ad2300a859b6a4cacdae77",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-JARVIS-M11-8DEE06E0C4F1-R1",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/ia_assistant/routes.py",
+        "backend/modules/ia_assistant/query_bridge.py",
+        "backend/tests/test_ia_assistant_egress_boundary.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_ia_assistant_egress_boundary.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-506D8D138C46C6DE24732B34",
+  "mode": "MUTATION",
+  "objective": "Preparar respuesta mensual local de Jarvis por catálogo GET y KPI Comercial, con RBAC, validación de periodo y unidad, sin inferencia externa ni SQL directo. Solo Desarrollo.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "IA_ASSISTANT",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "IA_ASSISTANT"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
