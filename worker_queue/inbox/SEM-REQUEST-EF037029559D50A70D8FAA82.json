@@ -1,0 +1,65 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "    if not criteria or pending or set(criteria) != handoff_mod._GENERIC_ACCEPTANCE_CRITERIA:",
+      "path": "tools/mirror_sync/worker_v43_coordination.py",
+      "replacement": "    # Escalated incident reviews need owner evidence before any technical binding.\n    if (\n        hid and target and pending and state == \"ESCALATED_HUMAN_REQUIRED\"\n        and _clean(record.get(\"source_domain\")).upper() == \"WORKER_CONTROL_PLANE\"\n        and _clean(record.get(\"owner_domain\")).upper() == target\n        and exec_status == \"UNASSIGNED_NO_EXECUTOR\"\n        and exc_code == \"HANDOFF_NO_EXECUTOR_STALLED\"\n        and record.get(\"requires_human_intervention\") is True\n        and not assigned and not record.get(\"assigned_executor\")\n        and not record.get(\"has_executor\") and not record.get(\"source_job_id\")\n        and not record.get(\"requested_constraints\")\n        and handoff_mod._is_pure_readonly_incident_review(\n            handoff_mode=record.get(\"handoff_mode\"),\n            auto_dispatch=record.get(\"auto_dispatch\"),\n            requested_capability=requested,\n            incident_id=record.get(\"incident_id\"),\n        )\n    ):\n        return decision(\n            \"REQUIRE_OWNER_REVIEW\",\n            reason_code=\"INCIDENT_REVIEW_PENDING_OWNER_EVIDENCE\",\n            verified_cause=f\"Revisión escalada de {target} sin resultado ni capacidad declarada. Despacho automático desactivado.\",\n            required_action=(\n                f\"{target}: emitir dictamen sobre los {len(pending)} criterios de {hid}. \"\n                \"En Revisiones, vincular únicamente evidencia certificada aplicable al expediente existente. \"\n                \"Si falta evidencia, mantener pendiente y especificar el contrato técnico autorizado.\"\n            ),\n        )\n    if not criteria or pending or set(criteria) != handoff_mod._GENERIC_ACCEPTANCE_CRITERIA:",
+      "source_sha256": "54744d813d646120e85fc4674e28316ca55cc020e3e75a0badb45ac1dcb3bc82",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "def test_doghaus_8017_knowledge_loop_registration_and_gold_maxim_17() -> None:",
+      "path": "backend/tests/test_p0_jarvis_control_plane_coordination_doghaus8017.py",
+      "replacement": "def test_incident_review_requires_owner_evidence_without_dispatch() -> None:\n    record = {\n        \"handoff_id\": \"HO-REVIEW\", \"incident_id\": \"INC-REVIEW\", \"source_domain\": \"WORKER_CONTROL_PLANE\",\n        \"owner_domain\": \"DBA_INFRA\", \"target_domain\": \"DBA_INFRA\", \"handoff_mode\": \"READ_ONLY\",\n        \"production_allowed\": False, \"production_touched\": False, \"grants_target_permissions\": False,\n        \"lifecycle_state\": \"ESCALATED_HUMAN_REQUIRED\", \"executor_status\": \"UNASSIGNED_NO_EXECUTOR\",\n        \"exception_code\": \"HANDOFF_NO_EXECUTOR_STALLED\", \"requires_human_intervention\": True,\n        \"auto_dispatch\": False, \"acceptance_criteria\": [\"Independent review\", \"QA attestation\"],\n    }\n    for domain in (\"DBA_INFRA\", \"SEC_RBAC\"):\n        case = dict(record, owner_domain=domain, target_domain=domain)\n        plan = v43_coord.plan_jarvis_handoff(case)\n        assert plan[\"action\"] == \"REQUIRE_OWNER_REVIEW\"\n        assert plan[\"candidate\"] is None and not plan[\"grants_target_permissions\"]\n        assert plan[\"required_evidence_to_close\"] == record[\"acceptance_criteria\"]\n        assert plan[\"recommended_sub_mode\"] == \"NONE\" and not plan[\"exact_allowed_constraint_keys\"]\n        assert domain in plan[\"required_action\"]\n    for overrides in ({\"incident_id\": None}, {\"owner_domain\": \"OTHER\"}, {\"auto_dispatch\": True},\n                      {\"source_job_id\": \"JOB\"}, {\"requires_human_intervention\": False}):\n        assert v43_coord.plan_jarvis_handoff({**record, **overrides})[\"action\"] == \"REQUIRE_DOMAIN_CONTRACT\"\n    for overrides, action in [\n        ({\"production_allowed\": True}, \"REQUIRE_POLICY_REVIEW\"),\n        ({\"handoff_mode\": \"MUTATION\"}, \"REQUIRE_POLICY_REVIEW\"),\n        ({\"resolution_job_id\": \"JOB\"}, \"FOLLOW_EXISTING_RESULT\"),\n        ({\"dependency_satisfied\": True}, \"PRESERVE_EXISTING_STATE\"),\n        ({\"requested_capability\": \"READ_ONLY_CANARY\"}, \"PRESERVE_DISABLED_DISPATCH\"),\n    ]:\n        assert v43_coord.plan_jarvis_handoff({**record, **overrides})[\"action\"] == action\n\n\ndef test_doghaus_8017_knowledge_loop_registration_and_gold_maxim_17() -> None:",
+      "source_sha256": "8dfa4b666c773177787252bb54c4a74b5d07faab05aef036aa637a4c580b34f5",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-MMB9-JARVIS-OWNER-REVIEW-5D56A669-R1",
+  "checks": [
+    {
+      "paths": [
+        "tools/mirror_sync/worker_v43_coordination.py",
+        "backend/tests/test_p0_jarvis_control_plane_coordination_doghaus8017.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_p0_jarvis_control_plane_coordination_doghaus8017.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-EF037029559D50A70D8FAA82",
+  "mode": "MUTATION",
+  "objective": "MMB9 Desarrollo. JARVIS debe distinguir escalamiento de revisión humana de un despacho técnico pendiente, dirigir los criterios al dueño sin conceder permisos ni ejecutar, cerrar, crear o sustituir expedientes. Preservar RBAC y revisiones. Sin SQL, AGY, 8018 ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
