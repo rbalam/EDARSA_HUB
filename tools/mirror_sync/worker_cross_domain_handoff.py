@@ -2488,7 +2488,29 @@ def _validate_semantic_owner_request(
     if not matched or not result_domain:
         raise HandoffSecurityError("HANDOFF_RESOLUTION_DOMAIN_MISMATCH")
     cap = _select_compatible_readonly_capability(rec)
-    if not cap or cap != rec.get("requested_capability") or cap == "READ_ONLY_CANARY":
+    # Legacy passive owners have no requested dispatch capability. Require
+    # the same signed-result reference, domain, capability and previous owner.
+    restore = False
+    if (rec.get("requested_capability") is None and rec.get("auto_dispatch") is False
+            and rec.get("requested_constraints") in (None, {})
+            and rec.get("requires_human_intervention") is True
+            and rec.get("assigned_capability") == "PREPARED_CHANGE_LIFECYCLE"
+            and rec.get("assigned_executor") == f"universal-worker-v4:{tgt}:SEMANTIC_RESOLUTION_OWNER"
+            and rec.get("source_domain") == "ARQ_COMMITS" and tgt == "WORKER_CONTROL_PLANE"
+            and verified.get("quality_gate") == "PASS" and verified.get("tests") == "PASS"
+            and re.fullmatch(r"[0-9a-f]{40}", _clean(ev.get("published_result_commit")))):
+        history = rec.get("history")
+        owners = [x for x in history if isinstance(x, Mapping)
+                  and x.get("event") == "SEMANTIC_BLOCKER_OWNER_ASSIGNED"] if isinstance(history, list) else []
+        last = owners[-1] if owners else {}
+        detail = last.get("details")
+        restore = (last.get("resolution_job_id") == jid and bool(last.get("at_utc"))
+                   and isinstance(detail, Mapping) and detail.get("target_domain") == tgt
+                   and detail.get("assigned_capability") == rec["assigned_capability"]
+                   and detail.get("dependency_satisfied_preserved") is False)
+        if restore:
+            cap = rec["assigned_capability"]
+    if not cap or (not restore and cap != rec.get("requested_capability")) or cap == "READ_ONLY_CANARY":
         raise HandoffSecurityError("HANDOFF_CAPABILITY_INCOMPATIBLE")
     check = resolve_compatible_capabilities(
         target_domain=tgt, handoff_mode="READ_ONLY", requested_capability=cap,
@@ -2517,7 +2539,7 @@ def _validate_semantic_owner_request(
         and old_evidence.get("acceptance_criteria_verified") is False
         and old_evidence.get("production_touched") is False
     )
-    retained = (same_owner and sem.get("capability_used") == cap and (old_cap == cap or reassigned))
+    retained = restore or (same_owner and sem.get("capability_used") == cap and (old_cap == cap or reassigned))
     if not already and (rec.get("has_executor") is not False or rec.get("executor_status") != "SEMANTIC_BLOCKER"
                         or ((rec.get("assigned_executor") or old_cap) and not retained)):
         raise HandoffConflictError("HANDOFF_OWNER_CONFLICT")
@@ -2546,7 +2568,15 @@ def _commit_semantic_owner_request(
         if not checked["duplicate"]:
             if rec != validated["existing_handoff"]:
                 raise HandoffConflictError("HANDOFF_OWNER_RECORD_CHANGED")
-            _assign_semantic_resolution_owner(rec, checked["target_domain"], checked["actor_email"])
+            if rec.get("requested_capability") is None:
+                # The locked validation verified the pre-existing passive owner.
+                # Do not infer a capability from text or enable dispatch.
+                rec.update(has_executor=True, executor_status="ASSIGNED_PENDING_TARGET_DELIVERY",
+                           next_allowed_action="DELIVER_DOMAIN_CRITERIA_RESOLUTION", updated_at_utc=utc_now())
+                _append_history(rec, "PASSIVE_SEMANTIC_OWNER_RESTORED", actor_email=checked["actor_email"],
+                                details={"assigned_capability": rec["assigned_capability"]})
+            else:
+                _assign_semantic_resolution_owner(rec, checked["target_domain"], checked["actor_email"])
             save_handoff(rec, state_root=state_root)
         return {"status": "EXISTS" if checked["duplicate"] else rec["executor_status"],
                 "handoff_updated": not checked["duplicate"], "duplicate_prevented": True,

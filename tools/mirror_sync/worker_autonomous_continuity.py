@@ -732,8 +732,10 @@ def _record_assignment_observations(state, report, *, now_dt, healthy, native_re
                     and 0 < (now_dt - dt).total_seconds() <= 72 * 3600]
             data["watchdog"] = (rows + [sample])[-MAX_HISTORY_ENTRIES:]
         previous[key] = data
-    # Bound storage and drop observations when the assignment changes or disappears.
-    if not report.get("isolated_errors"):
+    # A Control Plane subset cannot retire native Scheduler observations.
+    # Bindings are still isolated by assignment key. Prune on full native cycles.
+    if (source == _WATCHDOG_TRIGGER and native_reconcile and not report.get("isolated_errors")
+            and all(isinstance(k, str) and len(k) == 64 for k in keys)):
         previous = {k: previous[k] for k in keys if isinstance(k, str) and k in previous}
     if previous:
         state["assignment_observations"] = previous

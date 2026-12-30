@@ -899,6 +899,28 @@ def test_scoped_semantic_owner_claim_does_not_redispatch_or_close(tmp_path, monk
         wch.save_handoff({**rec, **changes}, state_root=tmp_path)
         with pytest.raises(wch.HandoffError):
             claim()
+    if target == "WORKER_CONTROL_PLANE":
+        legacy_cap = "PREPARED_CHANGE_LIFECYCLE"
+        proof["published_result_commit"] = "a" * 40
+        legacy = dict(rec, auto_dispatch=False, requested_capability=None, requested_constraints={},
+                      assigned_capability=legacy_cap, evidence_link=dict(rec["evidence_link"], **proof),
+                      assigned_executor=f"universal-worker-v4:{target}:SEMANTIC_RESOLUTION_OWNER",
+                      history=[dict(event="SEMANTIC_BLOCKER_OWNER_ASSIGNED", at_utc=wch.utc_now(),
+                                    resolution_job_id=jid, details=dict(target_domain=target,
+                                    assigned_capability=legacy_cap, dependency_satisfied_preserved=False))])
+        for invalid in (dict(history=[]), dict(auto_dispatch=True), dict(assigned_executor="foreign"),
+                        dict(requested_constraints={"action": "SUBMIT"}), dict(assigned_capability=cap)):
+            wch.save_handoff({**legacy, **invalid}, state_root=tmp_path)
+            with pytest.raises(wch.HandoffError):
+                claim()
+        wch.save_handoff(legacy, state_root=tmp_path)
+        assert claim()["status"] == "ASSIGNED_PENDING_TARGET_DELIVERY"
+        assert claim()["status"] == "EXISTS"
+        restored = wch.load_handoff(hid, state_root=tmp_path)
+        assert restored["assigned_capability"] == legacy_cap and restored["requested_capability"] is None
+        assert restored["requires_human_intervention"] and not restored["dependency_satisfied"]
+        assert not restored["source_resumed"] and not restored["auto_dispatch"]
+        proof.pop("published_result_commit")
     wch.save_handoff(dict(rec, history=[{"event": "CONCURRENT_EDIT"}]), state_root=tmp_path)
     with pytest.raises(wch.HandoffConflictError):
         wch._commit_semantic_owner_request(req, checked, current_user=actor, state_root=tmp_path, now_utc=None)
@@ -1023,6 +1045,14 @@ def test_native_assignment_watchdog_is_bound_and_read_only(tmp_path, target):
         wac.run_autonomous_continuity_cycle(**args, trigger_source=watch, reconcile_handoffs=True)
     after = wac.read_assignment_observations(key, state_root=root, now_dt=at)
     assert after["status"] == "OBSERVED" and not after["certified"]
+    partial = dict(report, jarvis_observation_keys=[])
+    state = wac.load_continuity_state(root)
+    state["last_trigger_source"] = "worker_control_plane"
+    wac._record_assignment_observations(state, partial, now_dt=at, healthy=True, native_reconcile=False)
+    assert state["assignment_observations"][key]["watchdog"][-1]["cycle"] == 4
+    state["last_trigger_source"] = watch
+    wac._record_assignment_observations(state, partial, now_dt=at, healthy=True, native_reconcile=True)
+    assert key not in state.get("assignment_observations", {})
     assert [v["cycles"] for v in after["watchdog_windows"].values()] == [1, 1]
     assert after["watchdog_windows"]["24h"]["max_gap_seconds"] == 86400
     assert wac.read_assignment_observations(key, state_root=root, now_dt=at + timedelta(minutes=31))["status"] == "STALE"
