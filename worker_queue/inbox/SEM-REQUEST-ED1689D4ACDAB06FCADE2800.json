@@ -1,0 +1,45 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 35,
+        "paths": [
+          "tools/mirror_sync/",
+          "backend/modules/worker_ingress/"
+        ],
+        "search_terms": [
+          "QA_STRESS",
+          "isolated_host",
+          "production_guard"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-ED1689D4ACDAB06FCADE2800",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-BOSQASTRESS-INFRASTRUCTURE-EE8EFA74D14834B6 BOS_QA_STRESS->INFRASTRUCTURE_DIAGNOSTICS] P0 aislamiento DEV QA M0-M7. M0 M2 acreditar host no productivo, capacidad y separación de red, procesos, volúmenes y cuotas de estrés. Reutilizar HO-BOSQASTRESS-INFRASTRUCTURE-7AEA2937FB78F3A7 sin repetir benchmark. Solo contratos en Desarrollo. M6 aportar evidencia y brechas. Sin acceso a Producción, SQL compartido, secretos, 8018 ni cargas.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "INFRASTRUCTURE_DIAGNOSTICS",
+    "conflict_domains": [
+      "INFRASTRUCTURE_DIAGNOSTICS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
