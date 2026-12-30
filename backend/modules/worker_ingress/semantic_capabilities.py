@@ -3015,6 +3015,21 @@ register_sql_readonly_profile(
 )
 
 
+# Cajas V1: discovery only; historical tickets are not an active motives catalogue.
+register_sql_readonly_profile(
+    SqlReadonlyProfile(
+        profile_code="CAJAS_MOTIVOS_CATALOGO_METADATA",
+        description="Descubrimiento de tablas y vistas candidatas para motivos de descuentos y bonificaciones sincronizados; metadatos solamente, sin filas de negocio.",
+        bounded_contexts=("COMERCIAL_POS",),
+        queries=(
+            {"name":"cajas_catalog_candidate_objects","sql":"SELECT s.name AS schema_name,o.name AS object_name,o.type AS object_type FROM sys.objects o JOIN sys.schemas s ON s.schema_id=o.schema_id WHERE s.name='dbo' AND o.type IN ('U','V') AND (o.name IN ('Tipo_Descuento','tipodescuento','Comercial_Inteligencia_VentasDetalleProducto') OR ((o.name LIKE 'Comercial%' OR o.name LIKE 'Finanzas%' OR o.name LIKE 'Catalogo%' OR o.name LIKE 'Sistema_Catalogo%') AND (o.name LIKE '%Descuent%' OR o.name LIKE '%Bonific%' OR o.name LIKE '%Motivo%'))) ORDER BY o.name"},
+            {"name":"cajas_catalog_candidate_columns","sql":"SELECT o.name AS object_name,c.column_id,c.name AS column_name,ty.name AS type_name,c.max_length,c.precision,c.scale,c.is_nullable FROM sys.objects o JOIN sys.schemas s ON s.schema_id=o.schema_id JOIN sys.columns c ON c.object_id=o.object_id JOIN sys.types ty ON ty.user_type_id=c.user_type_id WHERE s.name='dbo' AND o.type IN ('U','V') AND (o.name IN ('Tipo_Descuento','tipodescuento','Comercial_Inteligencia_VentasDetalleProducto') OR ((o.name LIKE 'Comercial%' OR o.name LIKE 'Finanzas%' OR o.name LIKE 'Catalogo%' OR o.name LIKE 'Sistema_Catalogo%') AND (o.name LIKE '%Descuent%' OR o.name LIKE '%Bonific%' OR o.name LIKE '%Motivo%'))) ORDER BY o.name,c.column_id"},
+            {"name":"cajas_catalog_candidate_relationships","sql":"SELECT o.name AS object_name,fk.name AS foreign_key_name,c.name AS column_name,rt.name AS referenced_table,rc.name AS referenced_column FROM sys.objects o JOIN sys.schemas s ON s.schema_id=o.schema_id JOIN sys.foreign_keys fk ON fk.parent_object_id=o.object_id JOIN sys.foreign_key_columns fc ON fc.constraint_object_id=fk.object_id JOIN sys.columns c ON c.object_id=o.object_id AND c.column_id=fc.parent_column_id JOIN sys.tables rt ON rt.object_id=fc.referenced_object_id JOIN sys.columns rc ON rc.object_id=rt.object_id AND rc.column_id=fc.referenced_column_id WHERE s.name='dbo' AND o.type IN ('U','V') AND (o.name IN ('Tipo_Descuento','tipodescuento','Comercial_Inteligencia_VentasDetalleProducto') OR ((o.name LIKE 'Comercial%' OR o.name LIKE 'Finanzas%' OR o.name LIKE 'Catalogo%' OR o.name LIKE 'Sistema_Catalogo%') AND (o.name LIKE '%Descuent%' OR o.name LIKE '%Bonific%' OR o.name LIKE '%Motivo%'))) ORDER BY o.name,fk.name,fc.constraint_column_id"},
+        ),
+    )
+)
+
+
 register_sql_readonly_profile(
     SqlReadonlyProfile(
         profile_code="RH_INTEGRIDAD_DENUNCIAS_SCHEMA_METADATA",
