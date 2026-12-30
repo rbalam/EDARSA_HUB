@@ -877,6 +877,22 @@ def test_scoped_semantic_owner_claim_does_not_redispatch_or_close(tmp_path, monk
 
     checked = wch.validate_handoff_constraints(req, current_user=actor, state_root=tmp_path, dry_run=True)
     assert checked["pending_update"] and not checked["duplicate"]
+    # A matching publication can arrive after the initial canonical evidence.
+    ts = "2026-01-01T00:00:00Z"
+    late = dict(proof, completed_at_utc=ts, certification_source="PUBLISHED_MARKER",
+                published_result_commit="a" * 40)
+    saved = dict(rec["evidence_link"], completed_at_utc=ts,
+                 certification_source="CANONICAL_RESULT", published_result_commit=None)
+    with monkeypatch.context() as patch:
+        patch.setattr(wch, "_verify_terminal_result_certification", lambda *args, **kw: late)
+        wch.save_handoff(dict(rec, evidence_link=saved), state_root=tmp_path)
+        assert wch.validate_handoff_constraints(req, current_user=actor, state_root=tmp_path, dry_run=True)["pending_update"]
+        for delta in (dict(published_result_commit="b"*40), dict(completed_at_utc=None),
+                      dict(certification_source="PUBLISHED_MARKER"), dict(commit_sha="c"*40)):
+            wch.save_handoff(dict(rec, evidence_link={**saved, **delta}), state_root=tmp_path)
+            with pytest.raises(wch.HandoffSecurityError, match="HANDOFF_TERMINAL_CERTIFICATION_INVALID"):
+                wch.validate_handoff_constraints(req, current_user=actor, state_root=tmp_path, dry_run=True)
+        wch.save_handoff(rec, state_root=tmp_path)
     assert wch.load_handoff(hid, state_root=tmp_path) == rec
     for field, value in (("assign_semantic_owner", 1), ("resolution_job_id", "JOB-OTHER"),
                          ("dependency_id", "DEP-OTHER"), ("auto_dispatch", True),

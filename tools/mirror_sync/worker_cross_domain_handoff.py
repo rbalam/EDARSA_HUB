@@ -2479,7 +2479,17 @@ def _validate_semantic_owner_request(
     if (not verified or verified.get("job_id") != jid or verified.get("status") != "READ_ONLY_COMPLETE"
             or verified.get("certification") != "CERTIFIED_READ_ONLY"
             or verified.get("production_touched") is not False
-            or any(verified.get(k) != ev.get(k) for k in ("status", "certification", "tests", "quality_gate", "published_result_commit"))):
+            or any(verified.get(k) != ev.get(k) for k in ("status", "certification", "tests", "quality_gate"))
+            or (verified.get("published_result_commit") != ev.get("published_result_commit")
+                and not (
+                    ev.get("published_result_commit") is None
+                    and ev.get("certification_source") == "CANONICAL_RESULT"
+                    and verified.get("certification_source") == "PUBLISHED_MARKER"
+                    and re.fullmatch(r"[0-9a-f]{40}", verified.get("published_result_commit") or "")
+                    and ev.get("completed_at_utc")
+                    and ev["completed_at_utc"] == verified.get("completed_at_utc")
+                    and ev.get("commit_sha") == verified.get("commit_sha")
+                ))):
         raise HandoffSecurityError("HANDOFF_TERMINAL_CERTIFICATION_INVALID")
     raw = _read_json_safe(state_root / "results" / f"{jid}.json") or {}
     matched, result_domain = _resolution_domain_matches_handoff(
