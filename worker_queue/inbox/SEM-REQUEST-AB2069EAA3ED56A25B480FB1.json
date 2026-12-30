@@ -1,0 +1,42 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "action": "VERIFY_ISOLATION",
+        "external_integrations_mode": "SYNTHETIC_MOCK_ONLY",
+        "git_branch": "Edarsahub_Desarrollo",
+        "sql_database_name": "SYNTHETIC_LAB_MEMORY",
+        "sql_target_mode": "SYNTHETIC_IN_MEMORY",
+        "synthetic_tenant_prefix": "SYNTH-CORP-",
+        "target_env": "SYNTHETIC_IN_MEMORY_LAB"
+      },
+      "type": "qa_stress_isolated_load"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-AB2069EAA3ED56A25B480FB1",
+  "mode": "READ_ONLY",
+  "objective": "M6 verificar únicamente aislamiento del laboratorio sintético en memoria en Desarrollo. Sin carga, SQL físico, conexiones externas ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "BOS_QA_STRESS",
+    "conflict_domains": [
+      "BOS_QA_STRESS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
