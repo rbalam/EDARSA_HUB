@@ -99,3 +99,14 @@ def test_v1_nunca_ejecuta_pos_externo():
     for estado in EstadoOperacion:
         s=replace(base(), operacion=estado)
         assert not evaluar_seguimiento_v1(s).puede_ejecutar_en_origen
+
+
+def test_estados_no_reconocidos_no_habilitan_continuidad_ni_cierre():
+    for campo in ("visto_bueno", "autorizacion", "operacion", "conciliacion",
+                  "momento_autorizacion", "permiso_origen"):
+        for estado in (None, "DESCONOCIDO_NO_CANONICO"):
+            d = evaluar_seguimiento_v1(replace(base(), **{campo: estado}))
+            assert d.puede_consultar
+            assert not d.puede_continuar and not d.puede_cerrar
+            assert not d.puede_ejecutar_en_origen
+            assert d.pendiente == "ESTADO_CANONICO_NO_VERIFICABLE"

@@ -1,7 +1,8 @@
 """Orquestacion de preparacion de incidencias con alcance SQL canónico.
 
 Los resolutores provienen de servicios existentes, nunca del body HTTP.
-No registra nada, no conecta a POS externo y no crea fuentes de datos.
+No conecta a POS externo ni crea fuentes de datos. El registro requiere el
+repositorio transaccional canónico explícitamente inyectado por el consumidor.
 """
 from __future__ import annotations
 
@@ -10,7 +11,8 @@ from typing import Any, Callable, Iterable, Mapping
 
 from modules.finanzas.incidencias_caja_access import validar_acceso_creacion_caja
 from modules.finanzas.incidencias_caja_application import (
-    DependenciasCrearCaja, preparar_expediente_v1,
+    DependenciasCrearCaja, RepositorioExpedientesCaja,
+    preparar_expediente_v1, registrar_expediente_v1,
 )
 from modules.finanzas.incidencias_caja_context import (
     AlcanceCaja, MotivoCajaCatalogo, RegistroCajaValidado, resolver_motivos_caja,
@@ -96,5 +98,35 @@ def preparar_caja_autenticada_v1(
             contextos_permitidos=acceso.relaciones_permitidas,
             motivos_vigentes=motivos,
             repositorio=None,
+        ),
+    )
+
+
+def registrar_caja_autenticada_v1(
+    *,
+    usuario_autenticado: Mapping[str, Any],
+    alcance_resuelto: AlcanceCaja,
+    solicitud: IncidenciaCajaCreate,
+    resolutores: ResolutoresCajaCanonicos,
+    repositorio: RepositorioExpedientesCaja | None = None,
+) -> str:
+    """Compone el registro existente sin activar HTTP, SQL ni POS.
+
+    El consumidor futuro debe inyectar exclusivamente el repositorio SQL
+    acreditado. Sin esa dependencia, falla cerrado y nunca genera folios.
+    """
+    acceso = validar_acceso_creacion_caja(
+        usuario_autenticado=usuario_autenticado,
+        alcance_resuelto=alcance_resuelto,
+        obtener_relaciones_canonicas=resolutores.relaciones_usuario,
+    )
+    motivos = _leer_motivos_canonicos(acceso.alcance, resolutores)
+    return registrar_expediente_v1(
+        solicitud,
+        acceso.alcance,
+        DependenciasCrearCaja(
+            contextos_permitidos=acceso.relaciones_permitidas,
+            motivos_vigentes=motivos,
+            repositorio=repositorio,
         ),
     )

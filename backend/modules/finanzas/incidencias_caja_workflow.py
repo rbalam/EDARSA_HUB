@@ -84,6 +84,19 @@ def evaluar_seguimiento_v1(s: SituacionIncidenciaCaja) -> SeguimientoIncidenciaC
         return SeguimientoIncidenciaCaja(False, False, False, False,
                                         "RBAC_RLS_DENEGADO", "ACCESO_DENEGADO")
 
+    # Una proyección incompleta o un estado no reconocido no puede dar cierre.
+    estados = (
+        (s.visto_bueno, EstadoVistoBueno),
+        (s.autorizacion, EstadoAutorizacion),
+        (s.operacion, EstadoOperacion),
+        (s.conciliacion, EstadoConciliacion),
+        (s.momento_autorizacion, MomentoAutorizacion),
+        (s.permiso_origen, PermisoOrigen),
+    )
+    if any(valor not in tuple(enum) for valor, enum in estados):
+        return SeguimientoIncidenciaCaja(True, False, False, False,
+                                        "ESTADO_CANONICO_NO_VERIFICABLE", "EN_GESTION")
+
     if s.visto_bueno in (EstadoVistoBueno.PENDIENTE, EstadoVistoBueno.OBSERVADO):
         return SeguimientoIncidenciaCaja(True, False, False, False,
                                         "VISTO_BUENO_PENDIENTE", "EN_GESTION")

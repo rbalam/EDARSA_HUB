@@ -59,3 +59,13 @@ def test_bloquea_url_no_canonica(url):
 def test_rechaza_falta_destinatario():
     with pytest.raises(NotificacionCajaNoAutorizada,match="INCOMPLETO"):
         preparar(replace(request(),destinatario_usuario_id=0))
+
+
+@pytest.mark.parametrize("url", [
+    "https://bos.example.com/comercial/cajas/CAJA-2",
+    "https://bos.example.com/comercial/cajas/CAJA-1/otra",
+    "https://bos.example.com/comercial/cajas/CAJA-1/../CAJA-2",
+])
+def test_intencion_no_puede_dirigir_a_otro_expediente(url):
+    with pytest.raises(NotificacionCajaNoAutorizada, match="URL_EXPEDIENTE"):
+        preparar(replace(request(), url_expediente=url))

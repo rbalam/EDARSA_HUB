@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from enum import Enum
-from urllib.parse import urlencode, urlsplit
+from urllib.parse import quote, urlsplit
 
 from core.communications.notifications.schemas import ChannelType, SendMode
 
@@ -85,7 +85,8 @@ def preparar_intencion_whatsapp_caja(
         or expected.path not in ("", "/") or expected.query or expected.fragment
         or target.scheme != "https" or target.netloc != expected.netloc
         or target.username or target.password
-        or not target.path.startswith("/comercial/cajas/")
+        or solicitud.folio in (".", "..")
+        or target.path != f"/comercial/cajas/{quote(solicitud.folio, safe='')}"
         or target.query or target.fragment
     ):
         raise NotificacionCajaNoAutorizada("URL_EXPEDIENTE_NO_AUTORIZADA")
