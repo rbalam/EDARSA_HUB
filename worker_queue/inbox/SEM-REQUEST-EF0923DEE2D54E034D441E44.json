@@ -1,0 +1,51 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 30,
+        "paths": [
+          "backend/core/server_registry.py",
+          "backend/modules/comercial_v2/ticket_snapshot.py",
+          "backend/modules/comercial_v2/ticket_contract.py",
+          "backend/modules/sistema/sync_catalogo_service.py"
+        ],
+        "search_terms": [
+          "enterprise",
+          "softrestaurant",
+          "managementpro",
+          "sucursal",
+          "tipodescuento",
+          "tipo_descuento",
+          "Sistema_Sync_Catalogo"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-EF0923DEE2D54E034D441E44",
+  "mode": "READ_ONLY",
+  "objective": "Identificar contrato canónico ya existente de Enterprise como backoffice compartido y SoftRestaurant como POS local, equivalencia MPRO, selección por sucursal y origen de tipos de descuento/bonificación para extender MMB4 sin duplicar sincronizadores, ventas, catálogos ni incidencias. Solo repositorio Desarrollo; sin LIVE, SQL ni Producción. Preservar R2 y commit 550db085.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMERCIAL_POS",
+    "conflict_domains": [
+      "COMERCIAL_POS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
