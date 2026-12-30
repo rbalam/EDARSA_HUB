@@ -1,0 +1,45 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 35,
+        "paths": [
+          "backend/core/",
+          "backend/modules/worker_console/"
+        ],
+        "search_terms": [
+          "EDARSAHUB_QA",
+          "environment_guard",
+          "qa_identity"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-90DAD4776FA9BB70BA872C5C",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-BOSQASTRESS-SECRBAC-8C4B65BE9946B420 BOS_QA_STRESS->SEC_RBAC] P0 aislamiento DEV QA M0-M7. M2 validar separación de identidades y permisos mínimos por ambiente, denegar credenciales compartidas y pruebas negativas. Solo contratos en Desarrollo. M6 aportar evidencia y brechas. Sin acceso a Producción, SQL compartido, secretos, 8018 ni cargas.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SEC_RBAC",
+    "conflict_domains": [
+      "SEC_RBAC"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
