@@ -1,0 +1,65 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "    raw = str(\n        os.environ.get(\"EDARSA_ENV\")\n        or os.environ.get(\"APP_ENV\")\n        or os.environ.get(\"ENVIRONMENT\")\n        or \"\"\n    ).strip().upper()\n\n    if \"PROD\" in raw:\n        return \"PRODUCTION\"\n    if \"PREVIEW\" in raw:\n        return \"PREVIEW\"\n    if \"DEV\" in raw:\n        return \"DEVELOPMENT\"\n    if \"TEST\" in raw:\n        return \"TEST\"\n    return \"UNKNOWN\"\n\n\ndef scheduler_enabled() -> bool:\n    return _truthy(\"SCHEDULER_ENABLED\", \"true\")\n\n\ndef runtime_role_required() -> bool:\n    return _truthy(ROLE_REQUIRED_ENV, \"false\")\n\n\ndef runtime_role() -> str:\n    raw = str(os.environ.get(ROLE_ENV) or \"\").strip().upper()\n    if not raw:\n        return LEGACY_EMBEDDED\n\n    if raw not in VALID_ROLES:\n        raise RuntimeError(f\"INVALID_EDARSA_RUNTIME_ROLE:{raw}\")\n\n    return raw\n\n\ndef runtime_policy_snapshot() -> Dict[str, object]:\n    role = runtime_role()\n    required = runtime_role_required()\n    explicitly_configured = bool(str(os.environ.get(ROLE_ENV) or \"\").strip())\n\n    return {\n        \"environment\": runtime_environment(),\n        \"role\": role,\n        \"role_required\": required,\n        \"role_explicit\": explicitly_configured,\n        \"scheduler_enabled\": scheduler_enabled(),\n        \"preview_commercial_internal_owner_enabled\": (\n            should_start_preview_commercial_internal_owner()\n        ),\n        \"legacy_fallback_active\": (\n            role == LEGACY_EMBEDDED and not explicitly_configured\n        ),\n    }\n\n\ndef should_start_preview_commercial_internal_owner() -> bool:\n    \"\"\"Whether PREVIEW_WEB may own the two commercial wake loops.\n\n    External ownership is the default after cutover. The internal Preview\n    owner remains available only as an explicit rollback switch.\n    \"\"\"\n    try:\n        return (\n            runtime_environment() == \"PREVIEW\"\n            and runtime_role() == PREVIEW_WEB\n            and _truthy(\n                PREVIEW_COMMERCIAL_INTERNAL_OWNER_ENV,\n                \"false\",\n            )\n        )\n    except RuntimeError:\n        return False\n\n\ndef should_start_embedded_scheduler() -> bool:\n    \"\"\"Return whether the FastAPI web process may own the scheduler.\n\n    During the staged migration, absence of an explicit role preserves legacy\n    behavior unless EDARSA_RUNTIME_ROLE_REQUIRED=1.  Once the cutover is\n    complete both Preview and Production web runtimes must set an explicit web\n    role, which makes this function fail closed.\n    \"\"\"\n    if not scheduler_enabled():\n        return False\n\n    if runtime_role_required() and not str(os.environ.get(ROLE_ENV) or \"\").strip():\n        return False\n\n    return runtime_role() == LEGACY_EMBEDDED\n\n\n",
+      "path": "backend/modules/scheduler_runtime/policy.py",
+      "replacement": "    aliases = {\n        \"PROD\": \"PRODUCTION\", \"PRODUCTION\": \"PRODUCTION\",\n        \"PREVIEW\": \"PREVIEW\", \"DEV\": \"DEVELOPMENT\", \"DEVELOPMENT\": \"DEVELOPMENT\",\n        \"TEST\": \"TEST\", \"QA\": \"QA\",\n    }\n    labels = {value.strip().upper() for key in (\"EDARSA_ENV\", \"APP_ENV\", \"ENVIRONMENT\")\n              if (value := os.environ.get(key, \"\")).strip()}\n    environments = {aliases.get(label, \"UNKNOWN\") for label in labels}\n    return environments.pop() if len(environments) == 1 else \"UNKNOWN\"\n\n\ndef scheduler_enabled() -> bool:\n    return _truthy(\"SCHEDULER_ENABLED\", \"true\")\n\n\ndef runtime_role_required() -> bool:\n    return _truthy(ROLE_REQUIRED_ENV, \"false\")\n\n\ndef runtime_role() -> str:\n    raw = str(os.environ.get(ROLE_ENV) or \"\").strip().upper()\n    if not raw:\n        return LEGACY_EMBEDDED\n\n    if raw not in VALID_ROLES:\n        raise RuntimeError(f\"INVALID_EDARSA_RUNTIME_ROLE:{raw}\")\n\n    return raw\n\n\ndef runtime_policy_snapshot() -> Dict[str, object]:\n    role = runtime_role()\n    required = runtime_role_required()\n    explicitly_configured = bool(str(os.environ.get(ROLE_ENV) or \"\").strip())\n\n    return {\n        \"environment\": runtime_environment(),\n        \"role\": role,\n        \"role_required\": required,\n        \"role_explicit\": explicitly_configured,\n        \"scheduler_enabled\": scheduler_enabled(),\n        \"preview_commercial_internal_owner_enabled\": (\n            should_start_preview_commercial_internal_owner()\n        ),\n        \"legacy_fallback_active\": (\n            not explicitly_configured and should_start_embedded_scheduler()\n        ),\n    }\n\n\ndef should_start_preview_commercial_internal_owner() -> bool:\n    \"\"\"Whether PREVIEW_WEB may own the two commercial wake loops.\n\n    External ownership is the default after cutover. The internal Preview\n    owner remains available only as an explicit rollback switch.\n    \"\"\"\n    try:\n        return (\n            runtime_environment() == \"PREVIEW\"\n            and runtime_role() == PREVIEW_WEB\n            and scheduler_enabled()\n            and _truthy(\n                PREVIEW_COMMERCIAL_INTERNAL_OWNER_ENV,\n                \"false\",\n            )\n        )\n    except RuntimeError:\n        return False\n\n\ndef should_start_embedded_scheduler() -> bool:\n    \"\"\"Keep staged legacy ownership only in unambiguous production.\"\"\"\n    if not scheduler_enabled() or runtime_environment() != \"PRODUCTION\":\n        return False\n    if runtime_role_required() and not str(os.environ.get(ROLE_ENV) or \"\").strip():\n        return False\n    return runtime_role() == LEGACY_EMBEDDED\n\n\n",
+      "source_sha256": "bc042eb842cf2cfeb82bfc7a043756ee9f90f774553f4ab0db20b4c6a98c813e",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "def test_legacy_default_is_preserved_only_during_staged_cutover(monkeypatch):\n    _clear(monkeypatch)\n\n    snapshot = policy.runtime_policy_snapshot()\n\n    assert snapshot[\"role\"] == policy.LEGACY_EMBEDDED\n    assert snapshot[\"legacy_fallback_active\"] is True\n    assert policy.should_start_embedded_scheduler() is True\n\n\n",
+      "path": "backend/tests/test_scheduler_runtime_policy.py",
+      "replacement": "@pytest.mark.parametrize(\"env\", [\"\", \"PREVIEW\", \"DEV\", \"DEVELOPMENT\", \"QA\", \"TEST\", \"NONPROD\", \"PREPROD\", \"PROD-QA\"])\n@pytest.mark.parametrize(\"role\", [\"\", policy.LEGACY_EMBEDDED])\ndef test_nonproduction_blocks_legacy(monkeypatch, env, role):\n    _clear(monkeypatch)\n    monkeypatch.setenv(\"EDARSA_ENV\", env)\n    monkeypatch.setenv(\"EDARSA_RUNTIME_ROLE\", role)\n    assert not policy.should_start_embedded_scheduler()\n    assert not policy.runtime_policy_snapshot()[\"legacy_fallback_active\"]\n    monkeypatch.setenv(\"EDARSA_RUNTIME_ROLE\", policy.PRODUCTION_SCHEDULER)\n    with pytest.raises(RuntimeError):\n        policy.require_standalone_production_scheduler()\n\n\ndef test_conflicting_environment_denied(monkeypatch):\n    _clear(monkeypatch)\n    monkeypatch.setenv(\"EDARSA_ENV\", \"PRODUCTION\")\n    monkeypatch.setenv(\"APP_ENV\", \"QA\")\n    assert policy.runtime_environment() == \"UNKNOWN\"\n    assert not policy.should_start_embedded_scheduler()\n\n\ndef test_disabled_scheduler_blocks_preview_rollback(monkeypatch):\n    _clear(monkeypatch)\n    monkeypatch.setenv(\"EDARSA_ENV\", \"PREVIEW\")\n    monkeypatch.setenv(\"EDARSA_RUNTIME_ROLE\", policy.PREVIEW_WEB)\n    monkeypatch.setenv(policy.PREVIEW_COMMERCIAL_INTERNAL_OWNER_ENV, \"1\")\n    monkeypatch.setenv(\"SCHEDULER_ENABLED\", \"false\")\n    assert not policy.should_start_preview_commercial_internal_owner()\n\n\ndef test_legacy_default_is_preserved_only_during_staged_cutover(monkeypatch):\n    _clear(monkeypatch)\n    monkeypatch.setenv(\"EDARSA_ENV\", \"PRODUCTION\")\n\n    snapshot = policy.runtime_policy_snapshot()\n\n    assert snapshot[\"role\"] == policy.LEGACY_EMBEDDED\n    assert snapshot[\"legacy_fallback_active\"] is True\n    assert policy.should_start_embedded_scheduler() is True\n\n\n",
+      "source_sha256": "b113842436f6306b7f9ff77abd624a0d0f4e9b66ab2ca56eacf116dfba31c3d3",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-P0-DEV-QA-M3-SCHEDULER-ISOLATION-R1",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/scheduler_runtime/policy.py",
+        "backend/tests/test_scheduler_runtime_policy.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_scheduler_runtime_policy.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-C786834CA376202A0BF9EAB9",
+  "mode": "MUTATION",
+  "objective": "Preparar M3 en Desarrollo. Bloquear scheduler heredado fuera de entorno productivo inequívoco y respetar apagado en Preview. Solo política y pruebas unitarias sin SQL ni despliegues.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SCHEDULER",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "SCHEDULER"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
