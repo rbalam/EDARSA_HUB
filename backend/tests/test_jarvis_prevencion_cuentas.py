@@ -1,0 +1,64 @@
+"""Caso de referencia del folio 20. Identificadores de catálogo simulados."""
+import pytest
+from modules.comercial_v2.prevencion_cuentas import evaluar_cuenta
+
+
+def caso(**cambios):
+    cab = dict(folio="20", mesa="AFUERA4", sistema_origen="SR", pax=6,
+               estado_ticket="ABIERTA", cantidad=1)
+    filas = [dict(cab, partida_origen_id=str(i), producto_codigo=str(i),
+                  producto_nombre=nombre, precio_unitario=precio)
+             for i, (nombre, precio) in enumerate([
+                 ("LIMONADA", 49), ("TECATE LIGHT BARRIL DRAFT 20 OZ", 99),
+                 ("86 AZUCAR", 0)], 1)]
+    datos = dict(unidad="DOGHAUS MERIDA", fecha_operativa="2026-12-29",
+                 sistema="SR", folio="20", partidas=filas,
+                 catalogo={"1": ("BEBIDA", 1), "2": ("BEBIDA", 1),
+                           "3": ("MODIFICADOR", 0)}, minutos=None, vigente=True,
+                 completa=True, dividida=False, limites=(10, 15, 25), objetivo=1)
+    datos.update(cambios)
+    return datos
+
+
+def test_folio_20_sin_inventar_antiguedad():
+    datos = caso()
+    assert sum(p["precio_unitario"] for p in datos["partidas"]) == 148
+    r = evaluar_cuenta(**datos)
+    assert (r["pax"], r["bebidas"], r["alimentos"], r["por_pax"]) == (6, 2, 0, 0.33)
+    assert r["diferencia_referencia"] == 4
+    assert r["estado"] == "FALTA_ANTIGUEDAD" and r["accion"] is None
+
+
+def test_transiciones_sin_duplicados():
+    anterior = None
+    for minutos, esperado in [(3, None), (10, "AVISAR_CAPITAN"), (12, None),
+                               (15, "CREAR_ACTIVIDAD"), (25, "ESCALAR_GERENTE"), (40, None)]:
+        anterior = evaluar_cuenta(**caso(minutos=minutos, anterior=anterior))
+        assert anterior["accion"] == esperado
+    datos = caso(anterior=anterior)
+    datos["catalogo"]["1"] = ("BEBIDA", 5)
+    assert evaluar_cuenta(**datos)["accion"] == "RESOLVER"
+    for p in datos["partidas"]:
+        p["estado_ticket"] = "CERRADA"
+    salida = evaluar_cuenta(**datos)
+    assert salida["accion"] == "RESOLVER"
+    datos["anterior"] = salida
+    assert evaluar_cuenta(**datos)["accion"] is None
+
+
+@pytest.mark.parametrize("cambio", [dict(vigente=False), dict(completa=False),
+    dict(dividida=True), dict(catalogo={}), dict(limites=(5,5,10)), dict(objetivo=0)])
+def test_incompleta_no_alerta(cambio):
+    r = evaluar_cuenta(**caso(minutos=30, **cambio))
+    assert r == {"estado": "SIN_VERIFICAR", "accion": None}
+
+
+def test_duplicado_cancelacion_y_conflicto():
+    datos = caso()
+    filas = datos["partidas"]
+    filas.append(dict(filas[0]))
+    assert evaluar_cuenta(**datos)["bebidas"] == 2
+    filas[1]["partida_fecha_baja"] = "2026-12-29"
+    assert evaluar_cuenta(**datos)["bebidas"] == 1
+    filas[-1]["cantidad"] = 2
+    assert evaluar_cuenta(**datos)["estado"] == "SIN_VERIFICAR"
