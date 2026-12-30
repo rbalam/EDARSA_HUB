@@ -1,0 +1,218 @@
+{
+  "base_sha": "f104969cdee3a6eb5672bce218d1d528ddcbdf8a",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-30T04:41:45Z",
+  "execution_base_sha": "f104969cdee3a6eb5672bce218d1d528ddcbdf8a",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-F29A72D69F043F4353A58A80",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-30T04:42:00Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "backend.modules.finanzas",
+            "connections": [
+              "sql_first"
+            ],
+            "file_sha256": "ecb3284f47a7b0399868cf73f60fcc770360f5a7769511f54f8d8814d0aa9d63",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "core.security",
+              "core.sql_first.db",
+              "csv",
+              "datetime",
+              "decimal",
+              "fastapi",
+              "fastapi.responses",
+              "io",
+              "modules.finanzas._sql_read_session",
+              "modules.finanzas.access",
+              "modules.finanzas.utils_bancarios",
+              "typing"
+            ],
+            "integrations": [
+              "mpro"
+            ],
+            "matched_terms": [
+              "coa_expedientes"
+            ],
+            "path": "backend/modules/finanzas/cxp_conciliacion_integral.py",
+            "rbac_contracts": [
+              "get_current_user"
+            ],
+            "routes": [
+              "/export"
+            ],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "ecb3284f47a7b0399868cf73f60fcc770360f5a7769511f54f8d8814d0aa9d63",
+            "size_bytes": 46131,
+            "symbols": [
+              "_build_finding",
+              "_coerce_date",
+              "_get_conciliacion_integral_11_dominios_impl",
+              "_ppd_deadline",
+              "_q",
+              "_register_domain",
+              "_sanitize_csv_cell",
+              "_table_exists",
+              "_to_decimal",
+              "_unit_where",
+              "endpoint_conciliacion_integral",
+              "endpoint_conciliacion_integral_export",
+              "get_conciliacion_integral_11_dominios",
+              "render_conciliacion_csv"
+            ],
+            "tables_referenced": [
+              "COA_ExpedienteEventos",
+              "COA_Expedientes",
+              "Compras_ConciliacionSAT",
+              "Compras_DocumentosFiscales",
+              "Compras_DocumentosFiscalesRelaciones",
+              "Compras_Ordenes",
+              "Compras_Recepciones",
+              "Finanzas_AuditoriaFinanciera",
+              "Finanzas_Cat_CuentasBancarias",
+              "Finanzas_CuentasPorPagar",
+              "Finanzas_CxP_DecisionesPago",
+              "Finanzas_CxP_PagosOrigenQueue",
+              "Finanzas_CxP_Sync",
+              "Finanzas_Pagos",
+              "Finanzas_Presupuestos",
+              "Finanzas_SaldosBancarios",
+              "Proveedor_Bancos",
+              "Proveedor_Catalogo",
+              "Sys_Scheduler_RuntimeState",
+              "Unidades_Negocio",
+              "Usuario_Autorizaciones",
+              "Usuario_TiposAutorizacion"
+            ]
+          },
+          {
+            "candidate_ownership": "backend.modules.finanzas",
+            "connections": [],
+            "file_sha256": "ff085570f6facce6e9daf5a3a52b43ad182cda578dec0ee18811729820bd855c",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "dataclasses",
+              "modules.finanzas.incidencias_caja_context",
+              "modules.finanzas.incidencias_caja_contracts",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "motivocajacatalogo"
+            ],
+            "path": "backend/modules/finanzas/incidencias_caja_application.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "ff085570f6facce6e9daf5a3a52b43ad182cda578dec0ee18811729820bd855c",
+            "size_bytes": 2303,
+            "symbols": [
+              "DependenciasCrearCaja",
+              "PersistenciaCajaNoDisponible",
+              "RepositorioExpedientesCaja",
+              "crear_si_no_existe",
+              "preparar_expediente_v1",
+              "registrar_expediente_v1"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.finanzas",
+            "connections": [],
+            "file_sha256": "8ac7cfe8b103c0180e1b4b1b90d8ef73a9ec57e93b548a954844ae6c68a734c3",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "dataclasses",
+              "hashlib",
+              "modules.finanzas.incidencias_caja_contracts",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "motivocajacatalogo"
+            ],
+            "path": "backend/modules/finanzas/incidencias_caja_context.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "8ac7cfe8b103c0180e1b4b1b90d8ef73a9ec57e93b548a954844ae6c68a734c3",
+            "size_bytes": 4001,
+            "symbols": [
+              "AlcanceCaja",
+              "CajasContextError",
+              "MotivoCajaCatalogo",
+              "RegistroCajaValidado",
+              "preparar_registro_caja"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.finanzas",
+            "connections": [],
+            "file_sha256": "b9675076b086378664c8843727d124682c15a96155abf0e0fd7f8276b966c83c",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "dataclasses",
+              "modules.finanzas.incidencias_caja_access",
+              "modules.finanzas.incidencias_caja_application",
+              "modules.finanzas.incidencias_caja_context",
+              "modules.finanzas.incidencias_caja_contracts",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "motivocajacatalogo",
+              "motivos_contextuales"
+            ],
+            "path": "backend/modules/finanzas/incidencias_caja_orchestration.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "b9675076b086378664c8843727d124682c15a96155abf0e0fd7f8276b966c83c",
+            "size_bytes": 2287,
+            "symbols": [
+              "CatalogoCajaNoVerificable",
+              "ResolutoresCajaCanonicos",
+              "preparar_caja_autenticada_v1"
+            ],
+            "tables_referenced": []
+          }
+        ],
+        "head_sha": "f104969cdee3a6eb5672bce218d1d528ddcbdf8a",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 4,
+          "scanned_files": 168,
+          "skipped_sensitive": 122
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-30T04:41:45Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
