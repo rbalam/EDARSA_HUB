@@ -1,0 +1,124 @@
+{
+  "base_sha": "c2e91e729ab1b7327879a07ab1ec617e2586be31",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-30T00:06:18Z",
+  "execution_base_sha": "c2e91e729ab1b7327879a07ab1ec617e2586be31",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-6D96ECF8A74CC61D5CEA6502",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-30T00:07:44Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "tools",
+            "connections": [],
+            "file_sha256": "567f95fd168b02a0c8f2666de559919a2b380bd70493676a19201822e234d8f6",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "datetime",
+              "hashlib",
+              "json",
+              "pathlib",
+              "subprocess",
+              "typing"
+            ],
+            "integrations": [
+              "netpay"
+            ],
+            "matched_terms": [
+              "build_release_manifest",
+              "deployment",
+              "emergent_platform_invariants",
+              "freeze_window",
+              "rollback",
+              "validate_release_manifest"
+            ],
+            "path": "tools/mirror_sync/release_manifest.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "567f95fd168b02a0c8f2666de559919a2b380bd70493676a19201822e234d8f6",
+            "size_bytes": 11451,
+            "symbols": [
+              "_git",
+              "_sha256_bytes",
+              "build_release_manifest",
+              "inspect_system_deps",
+              "validate_release_manifest"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "64e0694eb5ab347dc02c3979c06b280ab62feb060a0dc416dc00ad21d5be72a0",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "copy",
+              "hashlib",
+              "json",
+              "pathlib",
+              "subprocess",
+              "tools.mirror_sync.git_divergence_guard",
+              "tools.mirror_sync.release_manifest",
+              "tools.mirror_sync.worker_repair_auto_loop"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "build_release_manifest",
+              "deployment",
+              "emergent_platform_invariants",
+              "freeze_window",
+              "rollback",
+              "validate_release_manifest"
+            ],
+            "path": "backend/tests/test_mb_p0_07_deployment_governance_manifest_broadcast.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "64e0694eb5ab347dc02c3979c06b280ab62feb060a0dc416dc00ad21d5be72a0",
+            "size_bytes": 7073,
+            "symbols": [
+              "test_mb_p0_07_knowledge_loop_and_maximas_updated",
+              "test_mb_p0_07_release_manifest_fail_closed_and_ready_transitions",
+              "test_mb_p0_07_system_deps_clean_for_production"
+            ],
+            "tables_referenced": []
+          }
+        ],
+        "head_sha": "c2e91e729ab1b7327879a07ab1ec617e2586be31",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 2,
+          "scanned_files": 2,
+          "skipped_sensitive": 0
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-30T00:06:18Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
