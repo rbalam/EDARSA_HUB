@@ -79,3 +79,62 @@ def test_catalogo_vacio_o_fuera_de_alcance_no_habilita_captura(canonicos, provee
             usuario_autenticado=USUARIO, alcance_resuelto=ALCANCE,
             resolutores=ResolutoresCajaCanonicos(canonicos, proveedor),
         )
+
+
+def test_catalogos_maestros_cancelacion_y_descuento_misma_clave_origen(canonicos):
+    from modules.finanzas.incidencias_caja_contracts import TipoIncidenciaCaja
+
+    # Datos sintéticos ya homologados, sin consulta LIVE a Enterprise ni POS.
+    alcance = AlcanceCaja("E1", "U1", "S1", 10, "SOFTRESTAURANT", "SERV1")
+    cancelacion = MotivoCajaCatalogo(
+        "CAN", "001", "SOFTRESTAURANT", "E1", "U1", "S1", True,
+        frozenset({TipoIncidenciaCaja.CANCELACION}),
+    )
+    descuento = MotivoCajaCatalogo(
+        "DESC", "001", "SOFTRESTAURANT", "E1", "U1", "S1", True,
+        frozenset({TipoIncidenciaCaja.DESCUENTO}),
+    )
+    resolutores = ResolutoresCajaCanonicos(canonicos, lambda _: [cancelacion, descuento])
+    assert listar_motivos_caja_autenticada_v1(
+        usuario_autenticado=USUARIO, alcance_resuelto=alcance, resolutores=resolutores,
+        tipo_incidencia=TipoIncidenciaCaja.CANCELACION,
+    ) == (cancelacion,)
+    assert listar_motivos_caja_autenticada_v1(
+        usuario_autenticado=USUARIO, alcance_resuelto=alcance, resolutores=resolutores,
+        tipo_incidencia=TipoIncidenciaCaja.DESCUENTO,
+    ) == (descuento,)
+    solicitud = IncidenciaCajaCreate(
+        tipo="DESCUENTO", motivo_codigo="CAN", descripcion="Caso sintético",
+        solicitud_idempotencia="test-0002",
+    )
+    with pytest.raises(CajasContextError, match="MOTIVO_NO_DISPONIBLE_EN_CONTEXTO"):
+        preparar_caja_autenticada_v1(
+            usuario_autenticado=USUARIO, alcance_resuelto=alcance,
+            solicitud=solicitud, resolutores=resolutores,
+        )
+    solicitud = IncidenciaCajaCreate(
+        tipo="DESCUENTO", motivo_codigo="DESC", descripcion="Caso sintético",
+        solicitud_idempotencia="test-0003",
+    )
+    registro = preparar_caja_autenticada_v1(
+        usuario_autenticado=USUARIO, alcance_resuelto=alcance,
+        solicitud=solicitud, resolutores=resolutores,
+    )
+    assert registro.motivo_codigo_canonico == "DESC"
+    assert registro.motivo_codigo_origen == "001"
+
+
+def test_no_inferir_bonificacion_desde_descuento(canonicos):
+    from modules.finanzas.incidencias_caja_contracts import TipoIncidenciaCaja
+
+    alcance = AlcanceCaja("E1", "U1", "S1", 10, "SOFTRESTAURANT", "SERV1")
+    solo_descuento = MotivoCajaCatalogo(
+        "DESC", "001", "SOFTRESTAURANT", "E1", "U1", "S1", True,
+        frozenset({TipoIncidenciaCaja.DESCUENTO}),
+    )
+    resolutores = ResolutoresCajaCanonicos(canonicos, lambda _: [solo_descuento])
+    with pytest.raises(CatalogoCajaNoVerificable, match="CATALOGO_CANONICO_NO_DISPONIBLE"):
+        listar_motivos_caja_autenticada_v1(
+            usuario_autenticado=USUARIO, alcance_resuelto=alcance, resolutores=resolutores,
+            tipo_incidencia=TipoIncidenciaCaja.BONIFICACION,
+        )

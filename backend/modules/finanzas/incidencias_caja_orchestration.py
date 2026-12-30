@@ -15,7 +15,7 @@ from modules.finanzas.incidencias_caja_application import (
 from modules.finanzas.incidencias_caja_context import (
     AlcanceCaja, MotivoCajaCatalogo, RegistroCajaValidado, resolver_motivos_caja,
 )
-from modules.finanzas.incidencias_caja_contracts import IncidenciaCajaCreate
+from modules.finanzas.incidencias_caja_contracts import IncidenciaCajaCreate, TipoIncidenciaCaja
 
 
 class CatalogoCajaNoVerificable(RuntimeError):
@@ -46,6 +46,7 @@ def listar_motivos_caja_autenticada_v1(
     usuario_autenticado: Mapping[str, Any],
     alcance_resuelto: AlcanceCaja,
     resolutores: ResolutoresCajaCanonicos,
+    tipo_incidencia: TipoIncidenciaCaja | None = None,
 ) -> tuple[MotivoCajaCatalogo, ...]:
     """Lee opciones autorizadas, con la misma homologación que el registro.
 
@@ -63,6 +64,7 @@ def listar_motivos_caja_autenticada_v1(
         raise CatalogoCajaNoVerificable("CONTEXTO_CANONICO_INCOMPLETO")
     motivos = resolver_motivos_caja(
         alcance=alcance, motivos_vigentes=_leer_motivos_canonicos(alcance, resolutores),
+        tipo_incidencia=tipo_incidencia,
     )
     if not motivos:
         raise CatalogoCajaNoVerificable("CATALOGO_CANONICO_NO_DISPONIBLE")

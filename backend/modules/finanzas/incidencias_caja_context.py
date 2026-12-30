@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from hashlib import sha256
 from typing import Iterable
 
-from modules.finanzas.incidencias_caja_contracts import IncidenciaCajaCreate
+from modules.finanzas.incidencias_caja_contracts import IncidenciaCajaCreate, TipoIncidenciaCaja
 
 
 class CajasContextError(ValueError):
@@ -36,6 +36,9 @@ class MotivoCajaCatalogo:
     unidad_id: str | None
     sucursal_id: str | None
     activo: bool = True
+    # Los catálogos sincronizados deben indicar los tipos reales. None conserva
+    # compatibilidad de los resolutores históricos hasta su migración certificada.
+    tipos_incidencia: frozenset[TipoIncidenciaCaja] | None = None
 
 
 @dataclass(frozen=True)
@@ -52,6 +55,7 @@ def resolver_motivos_caja(
     alcance: AlcanceCaja,
     motivos_vigentes: Iterable[MotivoCajaCatalogo],
     codigo_canonico: str | None = None,
+    tipo_incidencia: TipoIncidenciaCaja | None = None,
 ) -> tuple[MotivoCajaCatalogo, ...]:
     """Seleccion única por código, compartida por captura y registro.
 
@@ -62,6 +66,9 @@ def resolver_motivos_caja(
     for motivo in motivos_vigentes:
         if not motivo.activo:
             continue
+        if tipo_incidencia is not None and motivo.tipos_incidencia is not None:
+            if tipo_incidencia not in motivo.tipos_incidencia:
+                continue
         if codigo_canonico is not None and motivo.codigo_canonico != codigo_canonico:
             continue
         if motivo.empresa_id is not None and motivo.empresa_id != alcance.empresa_id:
@@ -117,6 +124,7 @@ def preparar_registro_caja(
         alcance=alcance,
         motivos_vigentes=motivos_vigentes,
         codigo_canonico=solicitud.motivo_codigo,
+        tipo_incidencia=solicitud.tipo,
     )
     if not selected:
         raise CajasContextError("MOTIVO_NO_DISPONIBLE_EN_CONTEXTO")
