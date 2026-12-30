@@ -1,0 +1,426 @@
+{
+  "base_sha": "3e642cd5fe3dbdbc8613772c89a73353ac00903f",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-30T07:36:28Z",
+  "execution_base_sha": "3e642cd5fe3dbdbc8613772c89a73353ac00903f",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-14C208859DD8C49AE0DE905F",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-30T07:36:37Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "backend.core.utils",
+            "connections": [
+              "get_sql_connection",
+              "sql_first"
+            ],
+            "file_sha256": "5eafe5cb2c48079fcce321c4ec186aef764ad1e005105f3bc965f36703768a53",
+            "helpers": [
+              "get_sql_connection"
+            ],
+            "imports": [
+              "core.corporate_filters.service",
+              "core.sql_first.db",
+              "core.unidades_service",
+              "dataclasses",
+              "datetime",
+              "logging",
+              "os",
+              "typing",
+              "zoneinfo"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "operational_window",
+              "turno"
+            ],
+            "path": "backend/core/utils/operational_window.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "5eafe5cb2c48079fcce321c4ec186aef764ad1e005105f3bc965f36703768a53",
+            "size_bytes": 25701,
+            "symbols": [
+              "ResultadoVentanaOperativa",
+              "_extraer_codigo",
+              "_get_turnos_unidad",
+              "_hora_en_rango",
+              "_parse_time",
+              "_resolver_unidad_turnos_id",
+              "clear_turnos_cache",
+              "debug_operational_window",
+              "get_fecha_operacion",
+              "get_fecha_operacion_now",
+              "get_mexico_now",
+              "get_operational_datetime_range_for_fecha_operacion",
+              "get_operational_window",
+              "get_operational_window_legacy",
+              "get_query_date_range",
+              "get_sync_operational_window",
+              "get_turno_operativo",
+              "is_within_operational_hours"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.comercial_analytics",
+            "connections": [],
+            "file_sha256": "053ff39e03fe413fb2a8c95af538d0fc9aa10affa2f8999aaad2fa5502e1184d",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "core.utils.operational_window",
+              "datetime",
+              "modules.comercial_v2.repository_readonly",
+              "operational_service",
+              "typing"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "_apply_current_display_policy",
+              "_zero_closed_portion",
+              "fecha_operativa",
+              "operational_window",
+              "snapshot",
+              "turno",
+              "ventas_abiertas",
+              "ventas_cerradas_dia"
+            ],
+            "path": "backend/modules/comercial_analytics/repository_operational.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "053ff39e03fe413fb2a8c95af538d0fc9aa10affa2f8999aaad2fa5502e1184d",
+            "size_bytes": 16132,
+            "symbols": [
+              "OperationalDateResolutionError",
+              "_apply_current_display_policy",
+              "_normalize_date",
+              "_required",
+              "_snapshot_rows",
+              "_zero_closed_portion",
+              "build_current_operation",
+              "resolve_current_operational_context",
+              "resolve_current_operational_date"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.comercial_v2",
+            "connections": [],
+            "file_sha256": "5b8d3a7ab162cf5a976efbbccd8216cf2363cc771fe4cf7cfaa43e033208c920",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "asyncio",
+              "core.comercial_temporal_availability",
+              "core.security",
+              "core.unidades_service",
+              "core.utils.operational_window",
+              "dataclasses",
+              "datetime",
+              "decimal",
+              "fastapi",
+              "logging",
+              "modules.comercial_analytics.repository_operational",
+              "modules.comercial_analytics.repository_tickets",
+              "periodos",
+              "pydantic",
+              "repository_readonly",
+              "routes",
+              "statistics",
+              "typing"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "fecha_operativa",
+              "operational_window",
+              "snapshot",
+              "turno"
+            ],
+            "path": "backend/modules/comercial_v2/periodos_routes.py",
+            "rbac_contracts": [
+              "get_current_user"
+            ],
+            "routes": [
+              "/periodos/agregado",
+              "/periodos/contrato",
+              "/periodos/disponibles"
+            ],
+            "scheduler_contracts": [],
+            "sha256": "5b8d3a7ab162cf5a976efbbccd8216cf2363cc771fe4cf7cfaa43e033208c920",
+            "size_bytes": 42521,
+            "symbols": [
+              "PeriodoHistoricoSeleccionado",
+              "PeriodosHistoricosRequest",
+              "_actual_operativo",
+              "_consultar_agregado",
+              "_consultar_periodos_agregados",
+              "_consultar_periodos_disponibles",
+              "_consultar_resumen_comparativo_consolidado",
+              "_consultar_unidades_con_datos",
+              "_consultar_ventas_diarias",
+              "_fecha_sql",
+              "_fraccion_pendiente",
+              "_normalizar_periodos_historicos",
+              "_normalizar_unidad_solicitada",
+              "_perfil_intradia",
+              "_periodos_where_sql",
+              "_ponderar_corte",
+              "_proyeccion_por_turnos",
+              "_proyectar_dia",
+              "_rango_to_dict",
+              "_resumen_unidades_comparables",
+              "_scope_unidades",
+              "_tramos_servicio",
+              "construir_contrato_periodo_interno",
+              "enrich",
+              "obtener_contrato_periodo",
+              "obtener_periodos_agregados",
+              "obtener_periodos_disponibles",
+              "validar_meses"
+            ],
+            "tables_referenced": [
+              "Comercial_KPIs_Diarios_v2"
+            ]
+          },
+          {
+            "candidate_ownership": "backend.modules.comercial_v2",
+            "connections": [],
+            "file_sha256": "ccf9df1cc6afb076427962b6a0883327d14e3bada3d35df2b102e5b14feffad1",
+            "helpers": [],
+            "imports": [
+              "core.config.edarsahub_config",
+              "core.corporate_filters.service",
+              "core.db",
+              "core.server_registry",
+              "core.text_normalizer",
+              "core.unidades_service",
+              "core.utils.operational_window",
+              "datetime",
+              "decimal",
+              "logging",
+              "os",
+              "pytz",
+              "schemas",
+              "traceback",
+              "typing",
+              "uuid"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "fecha_operativa",
+              "operational_window",
+              "snapshot",
+              "ventas_abiertas",
+              "ventas_cerradas_dia"
+            ],
+            "path": "backend/modules/comercial_v2/repository_comercial_edarsahub.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "ccf9df1cc6afb076427962b6a0883327d14e3bada3d35df2b102e5b14feffad1",
+            "size_bytes": 28521,
+            "symbols": [
+              "_execute_query",
+              "_get_edarsahub_config",
+              "_nvarchar_literal",
+              "_ventas_dia_supports_detalle_json",
+              "get_kpis_diarios_v2",
+              "get_last_sync_log",
+              "get_stats_by_unidad_v2",
+              "get_stats_kpis_diarios_v2",
+              "get_sucursales_mpro",
+              "get_unidades_negocio_config",
+              "insert_sync_log",
+              "upsert_kpi_diario",
+              "upsert_ventas_dia_abiertas"
+            ],
+            "tables_referenced": [
+              "Comercial_KPIs_Diarios_v2",
+              "Comercial_Ventas_Dia_Abiertas_v2",
+              "Servidores_Conexiones",
+              "Unidades_Negocio"
+            ]
+          },
+          {
+            "candidate_ownership": "backend.modules.comercial_v2",
+            "connections": [
+              "sql_first"
+            ],
+            "file_sha256": "3083f575eea112342860051d30e18b9ad1852c2620b95f63bfba49f7e31c4519",
+            "helpers": [],
+            "imports": [
+              "asyncio",
+              "collections",
+              "concurrent.futures",
+              "core.connections.pos_runtime_resolver",
+              "core.server_registry",
+              "core.sql_first.connection_factory",
+              "core.unidades_service",
+              "datetime",
+              "decimal",
+              "logging",
+              "mappers",
+              "modules.integrations_runtime.api_local_sync",
+              "mpro_closed_api",
+              "pos_sales_source",
+              "repository_comercial_edarsahub",
+              "schemas",
+              "sys",
+              "time",
+              "typing",
+              "uuid"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "turno",
+              "ventas_abiertas",
+              "ventas_cerradas_dia"
+            ],
+            "path": "backend/modules/comercial_v2/sync_comercial_edarsahub.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "3083f575eea112342860051d30e18b9ad1852c2620b95f63bfba49f7e31c4519",
+            "size_bytes": 38694,
+            "symbols": [
+              "_agrupar_ventas_cerradas_por_fecha_operacion",
+              "_es_fila_cerrada_sin_actividad",
+              "_get_config_canonica_por_codigo",
+              "_get_config_value",
+              "_is_metric_key_for_operational_group",
+              "_is_number_for_operational_group",
+              "_normalizar_distinct_key",
+              "_normalizar_fecha_hora_value",
+              "_normalizar_fecha_operacion_value",
+              "_recalcular_derivados_ventas_cerradas",
+              "_resolve_api_local_pos_config",
+              "_resolver_unidad_negocio_pk_from_config",
+              "_resolver_unidad_negocio_pk_obligatoria",
+              "_row_to_dict",
+              "_sync_codigos_unidades_activas",
+              "_validar_payload_kpi_unidad_pk",
+              "build_softrestaurant_ventas_cerradas_query",
+              "execute_query_on_server",
+              "get_server_connection_config",
+              "sync_mpro_ventas_cerradas",
+              "sync_softrestaurant_ventas_cerradas",
+              "sync_todas_unidades_ventas_cerradas",
+              "sync_unidad_ventas_cerradas",
+              "test_sync_una_unidad_mpro",
+              "test_sync_una_unidad_softrestaurant"
+            ],
+            "tables_referenced": [
+              "Comercial_KPIs_Diarios_v2"
+            ]
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "c7ee4663fdbcd46b53139737fbc29ccf5f4f9a3edb6fdee4e31d7d6446033bbf",
+            "helpers": [],
+            "imports": [
+              "asyncio",
+              "core.utils",
+              "datetime",
+              "fastapi",
+              "modules.comercial_v2",
+              "os",
+              "pytest",
+              "types"
+            ],
+            "integrations": [
+              "mpro"
+            ],
+            "matched_terms": [
+              "fecha_operativa",
+              "operational_window",
+              "snapshot",
+              "turno",
+              "ventas_abiertas",
+              "ventas_cerradas_dia"
+            ],
+            "path": "backend/tests/test_comercial_v2_ventas_dia_fecha_operativa.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "c7ee4663fdbcd46b53139737fbc29ccf5f4f9a3edb6fdee4e31d7d6446033bbf",
+            "size_bytes": 12388,
+            "symbols": [
+              "FinCaptura",
+              "_comparativos_vacios",
+              "_fila",
+              "abiertas",
+              "agregado",
+              "comparativos",
+              "fecha_operacion_now",
+              "fin_captura",
+              "no_agregado",
+              "no_consulta",
+              "no_sql",
+              "scope",
+              "tarjetas",
+              "test_dashboard_meses_invalidos_falla_cerrado",
+              "test_dashboard_overlay_respeta_meses_exactos",
+              "test_dashboard_sin_fecha_para_una_unidad_no_devuelve_totales_parciales",
+              "test_repositorio_no_consulta_cuando_scope_es_vacio",
+              "test_resolver_no_lee_sql_si_ventanas_configuradas",
+              "test_resolver_rechaza_ventana_default_y_reutiliza_fecha_sql",
+              "test_scope_explicito_se_conserva_para_filtrar_repositorio",
+              "test_scope_vacio_falla_cerrado_antes_de_consultar_repositorio",
+              "test_ventas_dia_conserva_fecha_operativa_por_unidad",
+              "test_ventas_dia_sin_fecha_canonica_ni_sql_devuelve_503",
+              "ultimas_fechas_sql",
+              "unidades_permitidas",
+              "ventana",
+              "ventas_dia"
+            ],
+            "tables_referenced": []
+          }
+        ],
+        "head_sha": "3e642cd5fe3dbdbc8613772c89a73353ac00903f",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 6,
+          "scanned_files": 8,
+          "skipped_sensitive": 0
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-30T07:36:28Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
