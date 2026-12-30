@@ -1,0 +1,65 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "            or any(verified.get(k) != ev.get(k) for k in (\"status\", \"certification\", \"tests\", \"quality_gate\", \"published_result_commit\"))):",
+      "path": "tools/mirror_sync/worker_cross_domain_handoff.py",
+      "replacement": "            or any(verified.get(k) != ev.get(k) for k in (\"status\", \"certification\", \"tests\", \"quality_gate\"))\n            or (verified.get(\"published_result_commit\") != ev.get(\"published_result_commit\")\n                and not (\n                    ev.get(\"published_result_commit\") is None\n                    and ev.get(\"certification_source\") == \"CANONICAL_RESULT\"\n                    and verified.get(\"certification_source\") == \"PUBLISHED_MARKER\"\n                    and re.fullmatch(r\"[0-9a-f]{40}\", verified.get(\"published_result_commit\") or \"\")\n                    and ev.get(\"completed_at_utc\")\n                    and ev[\"completed_at_utc\"] == verified.get(\"completed_at_utc\")\n                    and ev.get(\"commit_sha\") == verified.get(\"commit_sha\")\n                ))):",
+      "source_sha256": "eb4cc5584582f904598febb9617f076aa710b34de8f1f093adee62820f9f5857",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    checked = wch.validate_handoff_constraints(req, current_user=actor, state_root=tmp_path, dry_run=True)\n    assert checked[\"pending_update\"] and not checked[\"duplicate\"]",
+      "path": "backend/tests/test_p0_jarvis_worker_autonomous_continuity.py",
+      "replacement": "    checked = wch.validate_handoff_constraints(req, current_user=actor, state_root=tmp_path, dry_run=True)\n    assert checked[\"pending_update\"] and not checked[\"duplicate\"]\n    # A matching publication can arrive after the initial canonical evidence.\n    ts = \"2026-01-01T00:00:00Z\"\n    late = dict(proof, completed_at_utc=ts, certification_source=\"PUBLISHED_MARKER\",\n                published_result_commit=\"a\" * 40)\n    saved = dict(rec[\"evidence_link\"], completed_at_utc=ts,\n                 certification_source=\"CANONICAL_RESULT\", published_result_commit=None)\n    with monkeypatch.context() as patch:\n        patch.setattr(wch, \"_verify_terminal_result_certification\", lambda *args, **kw: late)\n        wch.save_handoff(dict(rec, evidence_link=saved), state_root=tmp_path)\n        assert wch.validate_handoff_constraints(req, current_user=actor, state_root=tmp_path, dry_run=True)[\"pending_update\"]\n        for delta in (dict(published_result_commit=\"b\"*40), dict(completed_at_utc=None),\n                      dict(certification_source=\"PUBLISHED_MARKER\"), dict(commit_sha=\"c\"*40)):\n            wch.save_handoff(dict(rec, evidence_link={**saved, **delta}), state_root=tmp_path)\n            with pytest.raises(wch.HandoffSecurityError, match=\"HANDOFF_TERMINAL_CERTIFICATION_INVALID\"):\n                wch.validate_handoff_constraints(req, current_user=actor, state_root=tmp_path, dry_run=True)\n        wch.save_handoff(rec, state_root=tmp_path)",
+      "source_sha256": "be64b1d6c2c598ba8795f01e1a5da972e5e6817d6d1edd0f0ff0a189bf7b8ca0",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-P0-DEV-QA-LATE-MARKER-R1",
+  "checks": [
+    {
+      "paths": [
+        "tools/mirror_sync/worker_cross_domain_handoff.py",
+        "backend/tests/test_p0_jarvis_worker_autonomous_continuity.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_p0_jarvis_worker_autonomous_continuity.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-0D69A2AE8C32999D22AEF6B0",
+  "mode": "MUTATION",
+  "objective": "Preparar corrección acotada de asignación de responsables tras publicación tardía de resultado certificado. Preservar RBAC, verificación terminal y dominio. Sin ejecutar ni cerrar expedientes.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
