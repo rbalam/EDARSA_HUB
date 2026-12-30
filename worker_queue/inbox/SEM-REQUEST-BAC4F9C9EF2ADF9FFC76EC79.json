@@ -1,0 +1,47 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 40,
+        "paths": [
+          "backend/modules/comercial_analytics/repository_operational.py",
+          "backend/modules/comercial_v2/periodos_routes.py",
+          "backend/tests/"
+        ],
+        "search_terms": [
+          "ventas_cerradas_dia",
+          "runtime",
+          "snapshot",
+          "MPRO"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-BAC4F9C9EF2ADF9FFC76EC79",
+  "mode": "READ_ONLY",
+  "objective": "Diagnóstico focalizado de precedencia Runtime vs snapshot MPRO 130QRO diferencia 10307 acreditada SEM-REQUEST-A47F9712E4E53EFE4A598617; identificar contrato de selección intradía y pruebas existentes, sin repetir SQL ni modificar código.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMERCIAL_ANALYTICS",
+    "conflict_domains": [
+      "COMERCIAL_ANALYTICS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
