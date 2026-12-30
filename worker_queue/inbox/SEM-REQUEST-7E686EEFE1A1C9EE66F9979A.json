@@ -1,0 +1,81 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "    now_str = utc_now()\n    handoff[\"resolution_job_id\"] = _clean(certified_evidence.get(\"job_id\")) or handoff.get(\"resolution_job_id\")",
+      "path": "tools/mirror_sync/worker_cross_domain_handoff.py",
+      "replacement": "    # Keep a verified observation binding only for an unchanged read-only assessment.\n    prior_binding = None\n    if (handoff.get(\"source_domain\") == \"ARQ_COMMITS\" and not sem_eval[\"satisfied\"]\n            and capability_used == handoff.get(\"assigned_capability\")\n            and certified_evidence.get(\"job_id\") == handoff.get(\"resolution_job_id\")):\n        prior_binding = _jarvis_monitor_key(handoff, state_root=qroot)\n    now_str = utc_now()\n    handoff[\"resolution_job_id\"] = _clean(certified_evidence.get(\"job_id\")) or handoff.get(\"resolution_job_id\")",
+      "source_sha256": "196d82fd39882176b827ddc0e84146edd3c132848d901c7f32940e7d0469e773",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "        handoff[\"returned_at_utc\"] = now_str\n        _append_history(\n            handoff,\n            \"SEMANTIC_VALIDATION_UNSATISFIED\",",
+      "path": "tools/mirror_sync/worker_cross_domain_handoff.py",
+      "replacement": "        if prior_binding:\n            candidate = dict(handoff, has_executor=True, executor_status=\"ASSIGNED_PENDING_TARGET_DELIVERY\")\n            if _jarvis_monitor_key(candidate, state_root=qroot) == prior_binding:\n                handoff[\"has_executor\"] = True\n                handoff[\"executor_status\"] = \"ASSIGNED_PENDING_TARGET_DELIVERY\"\n                handoff[\"next_allowed_action\"] = \"DELIVER_DOMAIN_CRITERIA_RESOLUTION\"\n        handoff[\"returned_at_utc\"] = now_str\n        _append_history(\n            handoff,\n            \"SEMANTIC_VALIDATION_UNSATISFIED\",",
+      "source_sha256": "d04c006a64402e4fb16b1bb71414fb6cc0a6f66bc95413bc622311e293adad55",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "        view[\"jarvis_monitoring\"] = _jarvis_monitor_view(monitor_key, qroot, now_dt)",
+      "path": "tools/mirror_sync/worker_cross_domain_handoff.py",
+      "replacement": "        view[\"jarvis_monitoring\"] = _jarvis_monitor_view(monitor_key, qroot, now_dt)\n    elif (src == \"ARQ_COMMITS\" and tgt == \"JARVIS\"\n          and \"critical_integrity_fail_closed\" in (item.get(\"acceptance_criteria\") or [])\n          and item.get(\"executor_status\") == \"ASSIGNED_PENDING_TARGET_DELIVERY\"):\n        history = item.get(\"history\")\n        entries = history if isinstance(history, list) else []\n        matches = sum(1 for e in entries if isinstance(e, Mapping)\n                      and e.get(\"event\") == \"SEMANTIC_BLOCKER_OWNER_ASSIGNED\"\n                      and e.get(\"resolution_job_id\") == item.get(\"resolution_job_id\"))\n        view[\"jarvis_monitoring\"] = {\"status\": \"JARVIS_ASSIGNMENT_UNBOUND\", \"certified\": False,\n                                     \"matching_assignment_events\": matches}",
+      "source_sha256": "06e477640326026af3257d1b8c2651b71744597680504c4b40bd55635e2a45bc",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    assert key and len(key) == 64",
+      "path": "backend/tests/test_p0_jarvis_worker_autonomous_continuity.py",
+      "replacement": "    assert key and len(key) == 64\n    from copy import deepcopy\n    from unittest.mock import patch\n\n    for marker, retained in ((\"2\" * 40, True), (\"3\" * 40, False)):\n        sample = deepcopy(record)\n        proof = dict(record[\"evidence_link\"], job_id=jid, published_result_commit=marker)\n        assessment = dict(record[\"semantic_validation\"], resolution_stage=\"BLOCKER_IDENTIFIED_EVIDENCE_CERTIFIED\")\n        with patch.object(wch, \"evaluate_handoff_semantic_satisfaction\", return_value=assessment), \\\n                patch.object(wch, \"save_handoff\"):\n            result = wch.return_certified_handoff_to_source(\n                sample, certified_evidence=proof, semantic_assessment=assessment, capability_used=cap, state_root=root)\n        assert result[\"has_executor\"] is retained\n        assert not result[\"dependency_satisfied\"] and result[\"requires_human_intervention\"]\n        assert wch._jarvis_monitor_key(result) == (key if retained else None)\n    ambiguous = deepcopy(record)\n    ambiguous[\"history\"].append(dict(record[\"history\"][0]))\n    assert wch._jarvis_monitor_key(ambiguous) is None",
+      "source_sha256": "0654913d2431c01dbd301a2b92e8bb3a6a947bb4a92133be606fc847ece186fd",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-MMB12-JARVIS-PRESERVE-MONITOR-BINDING-39CB85D8-R1",
+  "checks": [
+    {
+      "paths": [
+        "tools/mirror_sync/worker_cross_domain_handoff.py",
+        "backend/tests/test_p0_jarvis_worker_autonomous_continuity.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_p0_jarvis_worker_autonomous_continuity.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-7E686EEFE1A1C9EE66F9979A",
+  "mode": "MUTATION",
+  "objective": "MMB12 JARVIS conservar asignación vigente de monitoreo ante observación idéntica sin cierre, diagnóstico de vínculo y pruebas en Desarrollo",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
