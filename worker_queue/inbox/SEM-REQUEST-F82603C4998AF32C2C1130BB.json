@@ -1,0 +1,73 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "def read_assignment_observations(",
+      "path": "tools/mirror_sync/worker_autonomous_continuity.py",
+      "replacement": "def _last_watchdog_gap(samples, state, now_dt):\n    \"\"\"Only inspect completed UTC slots after the first bound sample. Never credit history.\"\"\"\n    current = int(now_dt.timestamp()) // 1800\n    observed = {int(_parse_utc(row[\"at_utc\"]).timestamp()) // 1800 for row in samples}\n    if not observed:\n        return None\n    floor = max(current - 48, min(observed) + 1)\n    slot = next((n for n in range(current - 1, floor - 1, -1) if n not in observed), None)\n    if slot is None:\n        return None\n    start = datetime.fromtimestamp(slot * 1800, tz=timezone.utc)\n    end = start + timedelta(minutes=30)\n    history = state.get(\"cycle_history\")\n    evidence = \"HISTORY_INSUFFICIENT\"\n    if isinstance(history, list):\n        times = []\n        for row in history[-MAX_HISTORY_ENTRIES:]:\n            if not isinstance(row, dict):\n                continue\n            when = _parse_utc(row.get(\"at_utc\"))\n            if not when or when > now_dt:\n                continue\n            times.append(when)\n            if start <= when < end and row.get(\"trigger_source\") == _WATCHDOG_TRIGGER:\n                evidence = \"WATCHDOG_CYCLE_WITHOUT_BOUND_SAMPLE\"\n                break\n        else:\n            if times and min(times) <= start and max(times) >= end:\n                evidence = \"NO_WATCHDOG_CYCLE_IN_RETAINED_HISTORY\"\n    return {\"slot_start_utc\": utc_now(start), \"evidence\": evidence}\n\n\ndef read_assignment_observations(",
+      "source_sha256": "49ab5b50568d0314345ceb2bee7aceb921d74e0094f52e98590f1a90f75e9d3e",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "        \"last_watchdog\": last, \"age_seconds\": age, \"watchdog_windows\": windows,",
+      "path": "tools/mirror_sync/worker_autonomous_continuity.py",
+      "replacement": "        \"last_gap_24h\": _last_watchdog_gap(samples, state, now_dt),\n        \"last_watchdog\": last, \"age_seconds\": age, \"watchdog_windows\": windows,",
+      "source_sha256": "e57f38af552eaffbf1a1eb4f17d0f60c179d1a29b9c0834670a4ed4fb780a1d7",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "def test_jarvis_watchdog_coverage_counts_unique_slots(tmp_path):",
+      "path": "backend/tests/test_p0_jarvis_worker_autonomous_continuity.py",
+      "replacement": "def test_watchdog_gap_distinguishes_history_from_assignment(tmp_path):\n    now = datetime(2026, 12, 30, 1, 30, 10, tzinfo=timezone.utc)\n    key = \"b\" * 64\n    point = {\"cycle\": 1, \"trigger_source\": wac._WATCHDOG_TRIGGER,\n             \"at_utc\": \"2026-12-30T00:30:00Z\", \"healthy\": True}\n    state = {\"schema\": wac.CONTINUITY_STATE_SCHEMA, \"cycle_count\": 4, \"production_touched\": False,\n             \"assignment_observations\": {key: {\"watchdog\": [point]}}}\n\n    def read():\n        wac._atomic_write_json(wac.continuity_state_path(tmp_path), state)\n        view = wac.read_assignment_observations(key, state_root=tmp_path, now_dt=now)\n        assert view[\"status\"] == \"STALE\" and not view[\"certified\"]\n        assert view[\"watchdog_windows\"][\"24h\"][\"covered_slots\"] == 1\n        assert view[\"last_gap_24h\"][\"slot_start_utc\"] == \"2026-12-30T01:00:00Z\"\n        return view[\"last_gap_24h\"][\"evidence\"]\n\n    assert read() == \"HISTORY_INSUFFICIENT\"\n    state[\"cycle_history\"] = [point, {\"at_utc\": \"2026-12-30T01:10:00Z\", \"trigger_source\": \"worker_control_plane\"},\n                              {\"at_utc\": \"2026-12-30T01:30:00Z\", \"trigger_source\": \"worker_control_plane\"}]\n    assert read() == \"NO_WATCHDOG_CYCLE_IN_RETAINED_HISTORY\"\n    state[\"cycle_history\"][1][\"trigger_source\"] = wac._WATCHDOG_TRIGGER\n    assert read() == \"WATCHDOG_CYCLE_WITHOUT_BOUND_SAMPLE\"\n    assert wac._last_watchdog_gap([], state, now) is None\n    assert wac._last_watchdog_gap([point], state, now - timedelta(minutes=30)) is None\n\n\ndef test_jarvis_watchdog_coverage_counts_unique_slots(tmp_path):",
+      "source_sha256": "73fbc6c755ef6b57b4f8638650c9590d84d3b4623cf2d2c474982e86addc5e21",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-MMB11-JARVIS-WATCHDOG-EVIDENCE-CAA0F7ED-R1",
+  "checks": [
+    {
+      "paths": [
+        "tools/mirror_sync/worker_autonomous_continuity.py",
+        "backend/tests/test_p0_jarvis_worker_autonomous_continuity.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_p0_jarvis_worker_autonomous_continuity.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-F82603C4998AF32C2C1130BB",
+  "mode": "MUTATION",
+  "objective": "MMB11. Diagnosticar la discontinuidad del watchdog en el expediente HO-ARQCOMMITS-JARVIS-2212D6E1B39F9DBD. Solo Desarrollo, sin disparar ciclos, modificar Scheduler, SQL, permisos o Producción. Exponer la última franja completa sin muestra en 24h y contrastarla con el historial canónico de ciclos sin acreditar ciclos ni cambiar umbrales.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "JARVIS",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "JARVIS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
