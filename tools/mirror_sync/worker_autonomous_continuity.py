@@ -710,6 +710,14 @@ def _record_assignment_observations(state, report, *, now_dt, healthy, native_re
             or report.get("production_touched") is not False or report.get("error")):
         return
     keys = report.get("jarvis_observation_keys")
+    # Diagnostics only. Neither a stored trace nor a process marker counts as a cycle.
+    traces = state.get("assignment_report_trace")
+    traces = traces if isinstance(traces, dict) else {}
+    valid = (isinstance(keys, list) and len(keys) <= MAX_HISTORY_ENTRIES
+             and all(isinstance(k, str) and len(k) == 64 and not set(k) - set("0123456789abcdef")
+                     for k in keys))
+    traces[source] = {"cycle": state["cycle_count"], "keys": keys if valid else None}
+    state["assignment_report_trace"] = traces
     if not isinstance(keys, list) or (not keys and "assignment_observations" not in state):
         return
     previous = state.get("assignment_observations")
@@ -775,6 +783,28 @@ def _last_watchdog_gap(samples, state, now_dt):
     return {"slot_start_utc": utc_now(start), "evidence": evidence}
 
 
+def _assignment_trace(state, key):
+    """Expose only membership for the selected binding. Never return other keys or raw marker data."""
+    trace = state.get("assignment_report_trace")
+    result = {}
+    for name in ("worker_control_plane", _WATCHDOG_TRIGGER):
+        entry = trace.get(name) if isinstance(trace, dict) else None
+        if not isinstance(entry, dict):
+            continue
+        cycle, keys = entry.get("cycle"), entry.get("keys")
+        if type(cycle) is int and 0 < cycle <= state["cycle_count"]:
+            result[name] = {"cycle": cycle, "included": key in keys if isinstance(keys, list) else None}
+    root = Path(os.environ.get("EDARSAHUB_BOOTSTRAP_STATE", "/var/lib/edarsahub-bootstrap"))
+    marker = _read_json_safe(root / "control_plane_active_runtime.json") or {}
+    sha = marker.get("development_sha")
+    started = _parse_utc(marker.get("started_at_utc"))
+    if (marker.get("schema") == "edarsahub.control-plane-active-runtime.v1"
+            and marker.get("production_touched") is False and isinstance(sha, str)
+            and len(sha) == 40 and not set(sha) - set("0123456789abcdef") and started):
+        result["control_plane_start"] = {"development_sha": sha, "started_at_utc": utc_now(started)}
+    return result
+
+
 def read_assignment_observations(key: str, *, state_root: Path, now_dt: datetime) -> dict[str, Any]:
     """Read only the caller's binding. Never present observations as acceptance or as dispatched work."""
     state = load_continuity_state(state_root)
@@ -818,6 +848,7 @@ def read_assignment_observations(key: str, *, state_root: Path, now_dt: datetime
     return {
         "status": "NO_WATCHDOG_SAMPLE" if not last else (
             "STALE" if age > 30 * 60 else ("OBSERVED" if last["healthy"] else "UNHEALTHY")),
+        "producer_trace": _assignment_trace(state, key),
         "last_gap_24h": _last_watchdog_gap(samples, state, now_dt),
         "last_watchdog": last, "age_seconds": age, "watchdog_windows": windows,
         "last_control_plane": checked(data.get("last_control_plane"), "worker_control_plane"),

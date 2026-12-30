@@ -1177,6 +1177,33 @@ def test_watchdog_gap_distinguishes_history_from_assignment(tmp_path):
     assert wac._last_watchdog_gap([point], state, now - timedelta(minutes=30)) is None
 
 
+def test_assignment_trace_does_not_credit_a_missing_watchdog(tmp_path, monkeypatch):
+    monkeypatch.setenv("EDARSAHUB_BOOTSTRAP_STATE", str(tmp_path))
+    at = datetime.now(timezone.utc).replace(microsecond=0)
+    key, foreign = "a" * 64, "b" * 64
+    watch = "scheduler_jarvis_worker_continuity_watchdog"
+    state = wac.load_continuity_state(tmp_path)
+    state.update(cycle_count=1, production_touched=False, last_trigger_source=watch)
+    report = dict(schema=wch.SCHEMA_HANDOFF_RECONCILE, production_touched=False,
+                  jarvis_observation_keys=[key, foreign])
+    wac._record_assignment_observations(state, report, now_dt=at, healthy=True, native_reconcile=True)
+    state.update(cycle_count=2, last_trigger_source="worker_control_plane")
+    report["jarvis_observation_keys"] = [foreign]
+    wac._record_assignment_observations(state, report, now_dt=at, healthy=True, native_reconcile=False)
+    del state["assignment_observations"][key]
+    wac._atomic_write_json(wac.continuity_state_path(tmp_path), state)
+    marker = dict(schema="edarsahub.control-plane-active-runtime.v1", production_touched=False,
+                  development_sha="e" * 40, started_at_utc=wch.utc_now(), private_field="hidden")
+    wac._atomic_write_json(tmp_path / "control_plane_active_runtime.json", marker)
+    view = wac.read_assignment_observations(key, state_root=tmp_path, now_dt=at)
+    assert view["status"] == "NO_WATCHDOG_SAMPLE" and not view["certified"]
+    trace = view["producer_trace"]
+    assert trace[watch] == {"cycle": 1, "included": True}
+    assert trace["worker_control_plane"] == {"cycle": 2, "included": False}
+    assert trace["control_plane_start"]["development_sha"] == "e" * 40
+    assert foreign not in json.dumps(view) and "hidden" not in json.dumps(view)
+
+
 def test_jarvis_watchdog_coverage_counts_unique_slots(tmp_path):
     now = datetime.now(timezone.utc).replace(minute=30, second=20, microsecond=0)
     key = "b" * 64
