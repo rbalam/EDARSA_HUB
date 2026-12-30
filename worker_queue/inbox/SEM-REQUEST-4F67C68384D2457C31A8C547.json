@@ -1,0 +1,74 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "    cutoff = day - timedelta(days=1)",
+      "path": "backend/modules/ia_assistant/routes.py",
+      "replacement": "    try:\n        from datetime import datetime, timezone\n        from core.sql_first.db import fetch_all_dict_readonly\n        from modules.comercial_v2.repository_readonly import get_ventas_dia_abiertas\n        from modules.comercial_v2.prevencion_cuentas import avisos_sincronizados\n\n        avisos, parcial = await run_in_threadpool(\n            avisos_sincronizados, unit, day, leer=get_ventas_dia_abiertas,\n            consultar=fetch_all_dict_readonly, ahora=datetime.now(timezone.utc),\n            vigencia=timedelta(minutes=10))\n        result[\"avisos\"].extend(avisos)\n        result[\"parcial\"] |= parcial\n    except Exception:\n        result[\"parcial\"] = True\n    cutoff = day - timedelta(days=1)",
+      "source_sha256": "40f999d5cde92d779399e701ef814d046e4098b0766a87eb6212a4168435377b",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "                \"venta_atribuible_mxn\": None, \"resuelta\": corte[\"estado\"] == \"EN_REFERENCIA\"}\n    except (TypeError, ValueError, KeyError, InvalidOperation):\n        return None",
+      "path": "backend/modules/comercial_v2/prevencion_cuentas.py",
+      "replacement": "                \"venta_atribuible_mxn\": None, \"resuelta\": corte[\"estado\"] == \"EN_REFERENCIA\"}\n    except (TypeError, ValueError, KeyError, InvalidOperation):\n        return None\n\n\ndef avisos_sincronizados(unidad, dia, *, leer, consultar, ahora, vigencia):\n    \"\"\"Vista consultiva del último corte. Nunca despacha acciones ni expone datos de clientes.\"\"\"\n    from datetime import timedelta, timezone, datetime\n    from collections import defaultdict\n    pk, codigo = unidad[\"unidad_negocio_pk\"], unidad[\"codigo\"]\n    if not pk or not codigo or not str(codigo).strip() or ahora.utcoffset() is None:\n        return [], True\n    cortes = leer(dia, [pk], include_detalle_json=True)\n    if len(cortes) != 1:\n        return [], True\n    corte = cortes[0]\n    if (str(corte.get(\"unidad_negocio_pk\")).lower() != str(pk).lower()\n            or corte.get(\"unidad_negocio_codigo\") != codigo\n            or str(corte.get(\"fecha_operacion\"))[:10] != dia.isoformat()\n            or not corte.get(\"sync_run_id\")):\n        return [], True\n    sello = corte.get(\"fecha_ultima_actualizacion\")\n    if not isinstance(sello, datetime):\n        return [], True\n    if sello.utcoffset() is None:\n        sello = sello.replace(tzinfo=timezone.utc)  # SYSUTCDATETIME en el repositorio\n    if not timedelta(0) <= ahora - sello <= vigencia:\n        return [], True\n    if corte.get(\"tickets_abiertos\") == 0:\n        return [], False\n    filas = json.loads(corte.get(\"detalle_abiertas_json\") or \"[]\", parse_float=Decimal)\n    if not isinstance(filas, list) or not filas:\n        return [], True\n    cuentas, mesas, productos = defaultdict(list), set(), set()\n    for p in filas:\n        if not isinstance(p, dict):\n            return [], True\n        if p.get(\"estado_ticket\") == \"CERRADA\":\n            continue\n        if (p.get(\"estado_ticket\") != \"ABIERTA\" or not p.get(\"folio\")\n                or not p.get(\"mesa\") or not p.get(\"producto_codigo\")\n                or not p.get(\"sistema_origen\") or p[\"sistema_origen\"] != corte.get(\"sistema_origen\")):\n            return [], True\n        cuentas[p[\"folio\"]].append(p)\n        productos.add(p[\"producto_codigo\"])\n        mesas.add(str(p[\"mesa\"]).strip().casefold())\n    if (not cuentas or len(cuentas) != corte.get(\"tickets_abiertos\")\n            or len(mesas) != len(cuentas) or len(productos) > 500):\n        return [], True\n    # Código y nombre exactos por unidad. Si hubo más de un producto, no inferir.\n    marcadores = \",\".join([\"%s\"] * len(productos))\n    sql = f\"\"\"\n        SELECT TOP (1001) d.producto_codigo_fuente AS codigo, d.producto_nombre AS nombre,\n               MIN(cc.Codigo) AS clase\n        FROM Comercial_Inteligencia_VentasDetalleProducto d\n        LEFT JOIN Sync_Productos p ON p.ProductoID=d.producto_id\n        LEFT JOIN Comercial_ClasificacionesProducto cc\n          ON cc.ClasificacionProductoID=p.ClasificacionProductoID\n        WHERE d.activo=1 AND d.unidad_negocio_id=%s AND d.fecha_operacion BETWEEN %s AND %s\n          AND d.producto_codigo_fuente IN ({marcadores})\n        GROUP BY d.producto_codigo_fuente, d.producto_nombre\n        HAVING COUNT(DISTINCT d.producto_id)=1 AND COUNT(cc.Codigo)=COUNT(*)\n          AND COUNT(DISTINCT cc.Codigo)=1\n    \"\"\"\n    clases = {\"BEBIDAS\": \"BEBIDA\", \"ALIMENTOS\": \"ALIMENTO\"}\n    filas_catalogo = consultar(sql, (codigo, dia - timedelta(days=30), dia, *sorted(productos)))\n    if len(filas_catalogo) > 1000:\n        return [], True\n    catalogo = {(str(r[\"codigo\"]), r[\"nombre\"]): clases.get(r[\"clase\"]) for r in filas_catalogo}\n    avisos, parcial = [], False\n    for folio, lineas in cuentas.items():\n        tipos = {}\n        for p in lineas:\n            clave = p[\"producto_codigo\"]\n            tipo = catalogo.get((clave, p.get(\"producto_nombre\")))\n            if not tipo or tipos.setdefault(clave, (tipo, 1))[0] != tipo:\n                parcial = True\n                break\n        else:\n            if len({p.get(\"folio_origen\") or folio for p in lineas}) != 1:\n                parcial = True\n                continue\n            # Referencia inicial en unidades registradas. No presupone porciones ni edad.\n            r = evaluar_cuenta(unidad=pk, fecha_operativa=dia, sistema=corte[\"sistema_origen\"],\n                               folio=folio, partidas=lineas, catalogo=tipos, minutos=None,\n                               vigente=True, completa=True, dividida=False,\n                               limites=(10, 15, 25), objetivo=1)\n            if r[\"estado\"] == \"SIN_VERIFICAR\":\n                parcial = True\n            elif r[\"estado\"] == \"FALTA_ANTIGUEDAD\":\n                avisos.append(dict(\n                    dedup_key=(\"pax_bebidas\", str(pk), r[\"clave\"]), advisory_only=True,\n                    side_effect=False, unidad=unidad[\"nombre\"], tipo=\"Servicio\",\n                    fuente=\"Comercial_Ventas_Dia_Abiertas_v2\", corte=dia.isoformat(),\n                    metodo=\"unidades_por_comensal\", confianza=\"PRELIMINAR\",\n                    mensaje=(f\"Mesa {lineas[0]['mesa']}, folio {folio}: {r['pax']} comensales y \"\n                             f\"{r['bebidas']:g} bebidas registradas ({r['por_pax']:.2f} por persona). \"\n                             \"Verificar tiempo de servicio, personas presentes, cuentas divididas, \"\n                             \"bebidas compartidas y pedidos pendientes antes de intervenir.\")))\n    return avisos[:5], parcial or len(avisos) > 5",
+      "source_sha256": "bc7701c14ce0638481ff0adc41049425c34703f6e081d6f20b5fe9fc52aeb992",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    for cambio in (dict(clave=\"otro\"), dict(moneda=\"USD\"), dict(verificado=False),\n                   dict(instante=a[\"instante\"]), dict(id_aviso=\"otro\")):\n        assert medir_seguimiento(aviso=a, corte=dict(b, **cambio), minimo_minutos=10) is None",
+      "path": "backend/tests/test_jarvis_prevencion_cuentas.py",
+      "replacement": "    for cambio in (dict(clave=\"otro\"), dict(moneda=\"USD\"), dict(verificado=False),\n                   dict(instante=a[\"instante\"]), dict(id_aviso=\"otro\")):\n        assert medir_seguimiento(aviso=a, corte=dict(b, **cambio), minimo_minutos=10) is None\n\n\ndef test_aviso_corte_sincronizado_doghaus():\n    import json\n    from datetime import datetime, timedelta, timezone\n    from modules.comercial_v2.prevencion_cuentas import avisos_sincronizados\n    ahora = datetime(2026, 12, 29, 22, 30, tzinfo=timezone.utc)\n    dia = ahora.date()\n    unidad = dict(unidad_negocio_pk=\"pk\", codigo=\"unidad\", nombre=\"DOGHAUS MERIDA\")\n    lineas = caso()[\"partidas\"][:2]\n    for p in lineas:\n        p.update(sistema_origen=\"SOFTRESTAURANT\", folio_origen=\"920\", vendedor_nombre=\"PRIVADO\")\n    lineas[0][\"partida_comentario\"] = \"86 AZUCAR\"\n    corte = dict(unidad_negocio_pk=\"pk\", unidad_negocio_codigo=\"unidad\", fecha_operacion=dia,\n                 sistema_origen=\"SOFTRESTAURANT\", tickets_abiertos=1, sync_run_id=\"prueba\",\n                 fecha_ultima_actualizacion=ahora, detalle_abiertas_json=json.dumps(lineas))\n    def leer(fecha, unidades, include_detalle_json):\n        assert fecha == dia and unidades == [\"pk\"] and include_detalle_json\n        return [corte]\n    def consultar(sql, params):\n        assert params[0] == \"unidad\" and params[-2:] == (\"1\", \"2\")\n        return [dict(codigo=p[\"producto_codigo\"], nombre=p[\"producto_nombre\"], clase=\"BEBIDAS\")\n                for p in lineas]\n    args = dict(unidad=unidad, dia=dia, leer=leer, consultar=consultar, ahora=ahora,\n                vigencia=timedelta(minutes=10))\n    avisos, parcial = avisos_sincronizados(**args)\n    assert not parcial and len(avisos) == 1\n    assert \"6 comensales y 2 bebidas\" in avisos[0][\"mensaje\"]\n    assert \"0.33\" in avisos[0][\"mensaje\"] and \"PRIVADO\" not in str(avisos)\n    assert avisos[0][\"side_effect\"] is False\n    assert avisos_sincronizados(**args)[0][0][\"dedup_key\"] == avisos[0][\"dedup_key\"]\n    assert avisos_sincronizados(**dict(args, consultar=lambda *_: [])) == ([], True)\n    assert avisos_sincronizados(**dict(args, ahora=ahora+timedelta(minutes=11))) == ([], True)\n    corte[\"unidad_negocio_pk\"] = \"otra\"\n    assert avisos_sincronizados(**args) == ([], True)",
+      "source_sha256": "e9e47a0f857a28011f79f42e0a4f831546e92b952e51a4e1068b4cb254dbc619",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-JARVIS-MMB24-AVISOS-56643458-R1",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/ia_assistant/routes.py",
+        "backend/modules/comercial_v2/prevencion_cuentas.py",
+        "backend/tests/test_jarvis_prevencion_cuentas.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_jarvis_prevencion_cuentas.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-4F67C68384D2457C31A8C547",
+  "mode": "MUTATION",
+  "objective": "MMB24 conectar la lectura autorizada de alertas preventivas de Jarvis al corte de cuentas abiertas sincronizado de Comercial en Desarrollo, prueba DOGHAUS con datos de referencia sin envíos ni escrituras SQL.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "JARVIS",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "JARVIS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
