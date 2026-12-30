@@ -2549,7 +2549,14 @@ def _validate_semantic_owner_request(
         and old_evidence.get("acceptance_criteria_verified") is False
         and old_evidence.get("production_touched") is False
     )
-    retained = restore or (same_owner and sem.get("capability_used") == cap and (old_cap == cap or reassigned))
+    # Only restore a missing assignment after the catalog and terminal proof agree.
+    missing_assignment = (
+        old_cap is None and cap in SAFE_REUSABLE_READONLY_CAPABILITIES
+        and verified.get("tests") == "PASS" and verified.get("quality_gate") == "PASS"
+        and rec.get("requires_human_intervention") is True
+    )
+    retained = restore or (same_owner and sem.get("capability_used") == cap
+                           and (old_cap == cap or reassigned or missing_assignment))
     if not already and (rec.get("has_executor") is not False or rec.get("executor_status") != "SEMANTIC_BLOCKER"
                         or ((rec.get("assigned_executor") or old_cap) and not retained)):
         raise HandoffConflictError("HANDOFF_OWNER_CONFLICT")

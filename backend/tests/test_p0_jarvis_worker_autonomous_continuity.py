@@ -959,6 +959,19 @@ def test_scoped_semantic_owner_claim_does_not_redispatch_or_close(tmp_path, monk
     wch.save_handoff(retained, state_root=tmp_path)
     assert claim()["status"] == "ASSIGNED_PENDING_TARGET_DELIVERY"
     assert claim()["status"] == "EXISTS"
+    missing = dict(retained, assigned_capability=None, requires_human_intervention=True)
+    for delta in (dict(assigned_executor="foreign"), dict(requires_human_intervention=False),
+                  dict(semantic_validation=rec["semantic_validation"])):
+        wch.save_handoff({**missing, **delta}, state_root=tmp_path)
+        with pytest.raises(wch.HandoffConflictError, match="HANDOFF_OWNER_CONFLICT"):
+            claim()
+    wch.save_handoff(missing, state_root=tmp_path)
+    assert claim()["status"] == "ASSIGNED_PENDING_TARGET_DELIVERY"
+    assert claim()["status"] == "EXISTS"
+    restored_null = wch.load_handoff(hid, state_root=tmp_path)
+    assert restored_null["assigned_capability"] == cap and restored_null["has_executor"]
+    assert restored_null["resolution_job_id"] == jid and not restored_null["dependency_satisfied"]
+    assert restored_null["requires_human_intervention"] and not restored_null["source_resumed"]
     old_cap = "WORKER_RESULT_SEMANTIC_EXTRACT"
     prior = dict(resolution_job_id="JOB-OLD", previous_capability=old_cap,
                  exception_code="HANDOFF_SEMANTIC_CRITERIA_UNMET",
