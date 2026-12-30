@@ -21,7 +21,8 @@ def require(ok):
 
 
 def normalize(scope):
-    require(isinstance(scope, dict) and set(scope) == {"operation", "job_id", "commit_sha", "checks"})
+    require(isinstance(scope, dict) and set(scope) == {"operation", "job_id", "commit_sha", "checks", "handoff_id"})
+    require(isinstance(scope["handoff_id"], str) and re.fullmatch(r"HO-[A-Z0-9_-]{3,115}", scope["handoff_id"]))
     require(scope["operation"] == OP)
     require(isinstance(scope["job_id"], str) and re.fullmatch(r"SEM-REQUEST-[0-9A-F]{24}", scope["job_id"]))
     require(isinstance(scope["commit_sha"], str) and re.fullmatch(r"[a-f0-9]{40}", scope["commit_sha"]))
@@ -39,7 +40,12 @@ def normalize(scope):
 
 def verify(scope, queue, repo):
     scope = normalize(scope)
+    from tools.mirror_sync.worker_cross_domain_handoff import load_handoff
     jid = scope["job_id"]
+    handoff = load_handoff(scope["handoff_id"], state_root=queue)
+    require(handoff and handoff.get("handoff_id") == scope["handoff_id"]
+            and handoff.get("source_job_id") == jid
+            and handoff.get("target_domain") == "WORKER_CONTROL_PLANE")
     result = read_canonical_result(queue / "results" / (jid + ".json"), expected_job_id=jid)
     truth = build_job_status(result_read=result)
     from tools.mirror_sync.worker_lifecycle_recovery import GateAuthorizationError
