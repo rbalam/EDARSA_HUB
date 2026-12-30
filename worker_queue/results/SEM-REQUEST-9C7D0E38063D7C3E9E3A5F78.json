@@ -1,0 +1,71 @@
+{
+  "base_sha": "117c2be597bed51a4acbcc6ceb3f8ed1c36fdd79",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_RESULT_DETAIL_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-30T01:38:31Z",
+  "execution_base_sha": "117c2be597bed51a4acbcc6ceb3f8ed1c36fdd79",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-9C7D0E38063D7C3E9E3A5F78",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-30T01:38:40Z",
+  "quality_gate": "PASS",
+  "result_detail_evidence": {
+    "checks": [
+      {
+        "blockers": [
+          "check_failed:pytest"
+        ],
+        "certification": "NOT_CERTIFIED",
+        "evidence_availability": {
+          "autonomous_engineering_evidence": "NOT_APPLICABLE",
+          "maintenance_history_evidence": "NOT_APPLICABLE",
+          "qa_stress_evidence": "NOT_APPLICABLE",
+          "repository_contract_evidence": "NOT_APPLICABLE",
+          "sql_readonly_evidence": "NOT_APPLICABLE",
+          "worker_result_semantic_evidence": "NOT_APPLICABLE"
+        },
+        "evidence_status": "FAILED_RESULT_NO_STRUCTURED_EVIDENCE",
+        "evidence_truncated": false,
+        "failed_checks": [
+          {
+            "assertion_lines": [
+              "E   tools.mirror_sync.worker_lifecycle_recovery.GateAuthorizationError: PREVIEW_EVIDENCE_INVALID",
+              "FAILED tests/test_worker_preview_binding.py::test_preview_scope_and_record - ..."
+            ],
+            "output": "============================= test session starts ==============================\nplatform linux -- Python 3.11.18, pytest-9.0.2, pluggy-1.6.0\nrootdir: /tmp/edarsahub-worker-jobs/SEM-REQUEST-750E8706FB61A64D78D6B50B/backend\nconfigfile: pytest.ini\nplugins: anyio-4.12.1, asyncio-1.4.0\nasyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function\ncollected 4 items\n\ntests/test_bos_dark_mode_contract.py ...                                 [ 75%]\ntests/test_worker_preview_binding.py F                                   [100%]\n\n=================================== FAILURES ===================================\n________________________ test_preview_scope_and_record _________________________\ntests/test_worker_preview_binding.py:25: in test_preview_scope_and_record\n    pv.record(scope, tmp_path, tmp_path, \"GO-TEST\", \"2026-12-29T12:00:00Z\", 1)\n../tools/mirror_sync/worker_preview_binding.py:62: in record\n    require(verdict.get(\"valid\") is True and verdict.get(\"status\") == \"ACTIVE_IN_PREVIEW\")\n../tools/mirror_sync/worker_preview_binding.py:18: in require\n    raise GateAuthorizationError(\"PREVIEW_EVIDENCE_INVALID\")\nE   tools.mirror_sync.worker_lifecycle_recovery.GateAuthorizationError: PREVIEW_EVIDENCE_INVALID\n=========================== short test summary info ============================\nFAILED tests/test_worker_preview_binding.py::test_preview_scope_and_record - ...\n========================= 1 failed, 3 passed in 0.34s ==========================",
+            "returncode": 1,
+            "status": "FAIL",
+            "type": "pytest"
+          }
+        ],
+        "files_changed": [
+          "backend/modules/worker_ingress/semantic_capabilities.py",
+          "backend/tests/test_worker_preview_binding.py",
+          "tools/mirror_sync/worker_lifecycle_recovery.py",
+          "tools/mirror_sync/worker_preview_binding.py"
+        ],
+        "percent_complete": 80,
+        "production_touched": false,
+        "quality_gate": "FAIL",
+        "result_status": "GIT_TESTS_FAILED",
+        "source_completed_at_utc": "2026-12-30T01:37:26Z",
+        "source_job_id": "SEM-REQUEST-750E8706FB61A64D78D6B50B",
+        "source_terminal": true,
+        "tests": "FAIL"
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-30T01:38:31Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
