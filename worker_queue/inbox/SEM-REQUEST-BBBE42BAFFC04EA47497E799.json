@@ -1,0 +1,65 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "    rows = [\"result=\" + result]",
+      "path": "tools/mirror_sync/worker_result_detail_read.py",
+      "replacement": "    rows = [\"result=\" + result]\n    code = evidence.get(\"returncode\")\n    if type(code) is int and -255 <= code <= 255:\n        rows.append(f\"pytest_returncode={code}\")\n    tail = evidence.get(\"output_tail\")\n    if isinstance(tail, str):\n        tail = tail[-4000:]\n        for marker in (\n            \"ERROR collecting\", \"ERROR at setup\", \"ERROR at teardown\",\n            \"no tests ran\", \"file or directory not found\", \"unrecognized arguments\",\n            \"ModuleNotFoundError\", \"ImportError\", \"SyntaxError\", \"NameError\",\n            \"AttributeError\", \"ValueError\", \"TypeError\", \"RuntimeError\",\n            \"PermissionError\", \"FileNotFoundError\", \"INTERNALERROR\", \"KeyboardInterrupt\",\n            \"AssertionError\", \"TimeoutError\", \"ValidationError\", \"KeyError\",\n        ):\n            if marker in tail:\n                rows.append(\"pytest_marker=\" + marker)\n        for path in re.findall(r\"ERROR collecting ((?:backend/)?tests/[\\w/]+\\.py)\\b\", tail, re.ASCII)[:3]:\n            if len(path) <= 180 and not has_sensitive_marker(path):\n                rows.append(\"collection_path=\" + path)",
+      "source_sha256": "8f71ef4529e32ac0ce07bc307c0c9ba099f7e851159155e72e36d80281402c40",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "def test_generic_failure_clipping():",
+      "path": "backend/tests/test_worker_result_detail_read.py",
+      "replacement": "def test_pytest_error_diagnostics_are_bounded():\n    check = {\"type\": \"consumer_regression_tests\", \"consumer_tests_evidence\": {\n        \"mode\": \"CONSUMER_REGRESSION_TESTS\", \"result\": \"PYTEST_ERROR\",\n        \"returncode\": 2, \"output_tail\": \"ERROR collecting tests/test_example.py\\nImportError: PRIVATE\",\n    }}\n    output, truncated = detail._failure_detail(check)\n    assert truncated and \"pytest_returncode=2\" in output\n    assert \"pytest_marker=ImportError\" in output\n    assert \"collection_path=tests/test_example.py\" in output\n    assert \"PRIVATE\" not in output\n    check[\"consumer_tests_evidence\"][\"returncode\"] = True\n    assert \"pytest_returncode\" not in detail._failure_detail(check)[0]\n\n\ndef test_generic_failure_clipping():",
+      "source_sha256": "1af22109f1e9a6069bb7c69bbf153e92fa2e37f1d5d24cb8be52410c12d510f2",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-WK-PYTEST-ERROR-61DBAB9E-R2",
+  "checks": [
+    {
+      "paths": [
+        "tools/mirror_sync/worker_result_detail_read.py",
+        "backend/tests/test_worker_result_detail_read.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_worker_result_detail_read.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-BBBE42BAFFC04EA47497E799",
+  "mode": "MUTATION",
+  "objective": "Diagnosticar PYTEST_ERROR de Finanzas R2 en Desarrollo mostrando solo código de salida interno, fase y clases de error permitidas sin divulgar mensajes ni ejecutar de nuevo R2.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
