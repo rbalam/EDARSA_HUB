@@ -6009,6 +6009,12 @@ def return_certified_handoff_to_source(
         semantic_assessment=effective_semantic_assessment,
     )
 
+    # Keep a verified observation binding only for an unchanged read-only assessment.
+    prior_binding = None
+    if (handoff.get("source_domain") == "ARQ_COMMITS" and not sem_eval["satisfied"]
+            and capability_used == handoff.get("assigned_capability")
+            and certified_evidence.get("job_id") == handoff.get("resolution_job_id")):
+        prior_binding = _jarvis_monitor_key(handoff, state_root=qroot)
     now_str = utc_now()
     handoff["resolution_job_id"] = _clean(certified_evidence.get("job_id")) or handoff.get("resolution_job_id")
     handoff["certification"] = cert
@@ -6047,6 +6053,12 @@ def return_certified_handoff_to_source(
         handoff["exception_code"] = sem_eval.get("exception_code") or "HANDOFF_SEMANTIC_CRITERIA_UNMET"
         handoff["exception_reason"] = sem_eval.get("summary")
         handoff["exception_recorded_at_utc"] = now_str
+        if prior_binding:
+            candidate = dict(handoff, has_executor=True, executor_status="ASSIGNED_PENDING_TARGET_DELIVERY")
+            if _jarvis_monitor_key(candidate, state_root=qroot) == prior_binding:
+                handoff["has_executor"] = True
+                handoff["executor_status"] = "ASSIGNED_PENDING_TARGET_DELIVERY"
+                handoff["next_allowed_action"] = "DELIVER_DOMAIN_CRITERIA_RESOLUTION"
         handoff["returned_at_utc"] = now_str
         _append_history(
             handoff,
@@ -8343,6 +8355,16 @@ def _build_handoff_summary_view(
     monitor_key = _jarvis_monitor_key(item, state_root=qroot)
     if monitor_key:
         view["jarvis_monitoring"] = _jarvis_monitor_view(monitor_key, qroot, now_dt)
+    elif (src == "ARQ_COMMITS" and tgt == "JARVIS"
+          and "critical_integrity_fail_closed" in (item.get("acceptance_criteria") or [])
+          and item.get("executor_status") == "ASSIGNED_PENDING_TARGET_DELIVERY"):
+        history = item.get("history")
+        entries = history if isinstance(history, list) else []
+        matches = sum(1 for e in entries if isinstance(e, Mapping)
+                      and e.get("event") == "SEMANTIC_BLOCKER_OWNER_ASSIGNED"
+                      and e.get("resolution_job_id") == item.get("resolution_job_id"))
+        view["jarvis_monitoring"] = {"status": "JARVIS_ASSIGNMENT_UNBOUND", "certified": False,
+                                     "matching_assignment_events": matches}
     if src == "FIN_MARGENES" and tgt == "WORKER_CONTROL_PLANE":
         diagnostic = _margenes_catalog_diagnostic(item, qroot)
         if diagnostic is not None:

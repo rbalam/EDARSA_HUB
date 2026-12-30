@@ -972,6 +972,23 @@ def test_native_assignment_watchdog_is_bound_and_read_only(tmp_path, target):
     wch.save_handoff(record, state_root=root)
     key = wch._jarvis_monitor_key(record)
     assert key and len(key) == 64
+    from copy import deepcopy
+    from unittest.mock import patch
+
+    for marker, retained in (("2" * 40, True), ("3" * 40, False)):
+        sample = deepcopy(record)
+        proof = dict(record["evidence_link"], job_id=jid, published_result_commit=marker)
+        assessment = dict(record["semantic_validation"], resolution_stage="BLOCKER_IDENTIFIED_EVIDENCE_CERTIFIED")
+        with patch.object(wch, "evaluate_handoff_semantic_satisfaction", return_value=assessment), \
+                patch.object(wch, "save_handoff"):
+            result = wch.return_certified_handoff_to_source(
+                sample, certified_evidence=proof, semantic_assessment=assessment, capability_used=cap, state_root=root)
+        assert result["has_executor"] is retained
+        assert not result["dependency_satisfied"] and result["requires_human_intervention"]
+        assert wch._jarvis_monitor_key(result) == (key if retained else None)
+    ambiguous = deepcopy(record)
+    ambiguous["history"].append(dict(record["history"][0]))
+    assert wch._jarvis_monitor_key(ambiguous) is None
     for change in (dict(grants_target_permissions=True), dict(production_touched=True),
                    dict(source_resumed=True), dict(assigned_executor="other"), dict(history=[]),
                    dict(resolution_job_id="JOB-OTHER"), dict(dependency_satisfied=True)):
