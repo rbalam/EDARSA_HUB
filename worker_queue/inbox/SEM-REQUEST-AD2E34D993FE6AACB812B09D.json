@@ -1,0 +1,128 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "  const [dashboard, setDashboard] = useState(null);",
+      "path": "frontend/src/pages/Finanzas.js",
+      "replacement": "  const [dashboardResult, setDashboardResult] = useState(null);\n  const dashboardRequest = React.useRef(0);\n  const [permissionAttempt, retryPermissions] = React.useReducer(n => n + 1, 0);\n  const [permissionFailure, setPermissionFailure] = useState(false);",
+      "source_sha256": "122ea962519550f6c1ac91862ad8ad9fecb5654e0e52a2c3e73ddbe755895ab0",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    setEffectivePermissionsLoading(true);\n\n    api.get('/auth/me/effective-permissions')\n      .then((response) => {\n        if (mounted) setEffectivePermissions(response.data || {});",
+      "path": "frontend/src/pages/Finanzas.js",
+      "replacement": "    setEffectivePermissionsLoading(true);\n    setEffectivePermissions(null);\n    setPermissionFailure(false);\n    const controller = new AbortController();\n    api.get('/auth/me/effective-permissions', { signal: controller.signal, timeout: 30000 })\n      .then(({ data }) => {\n        if (!mounted) return;\n        if (!data || data.identity_resolved === false ||\n            (!Array.isArray(data.permissions_flat) && !Array.isArray(data.permissions))) {\n          setPermissionFailure(true);\n          return;\n        }\n        setEffectivePermissions(data);",
+      "source_sha256": "b3f4ab01478e888300cf7e8b23141f6f3a1bae43b6a0e31ff07d93f24f460236",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "        if (mounted) setEffectivePermissions({});",
+      "path": "frontend/src/pages/Finanzas.js",
+      "replacement": "        if (mounted) setPermissionFailure(true);",
+      "source_sha256": "38217541cb0581873ce447bf0c87fc9260f7594c9120ccf6adc3c7fbc52e4bdc",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "      mounted = false;\n    };\n  }, [authLoading]);",
+      "path": "frontend/src/pages/Finanzas.js",
+      "replacement": "      mounted = false;\n      controller.abort();\n    };\n  }, [authLoading, permissionAttempt, user?.usuario_id, user?.id]);",
+      "source_sha256": "5373f345cc3f0f904f0e8020e20fb921c518e6876dad86d7fb1ec29074c5688a",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "      {/* Navegación financiera */}",
+      "path": "frontend/src/pages/Finanzas.js",
+      "replacement": "      {!effectivePermissionsLoading && !finanzasPermissions.canView && (\n        <div role=\"status\" className=\"mb-4 flex flex-wrap items-center gap-3\">\n          <span>{permissionFailure\n            ? 'No se pudieron verificar los permisos de Presupuestos.'\n            : 'Presupuestos requiere el permiso FINANZAS_VER.'}</span>\n          <Button type=\"button\" variant=\"outline\" onClick={() => retryPermissions()}>\n            Volver a consultar permisos\n          </Button>\n        </div>\n      )}\n      {/* Navegación financiera */}",
+      "source_sha256": "54f942e5355f11f8207dfc8d262961ac2e3dac28d7289aa99d923e21aed3f525",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "  const loadDashboard = useCallback(async () => {\n    setLoading(true);\n    try {\n      const params = new URLSearchParams({\n        anio: filtroAnio,\n        mes: filtroMes,\n        ...(selectedUnidad && { unidad_negocio_pk: selectedUnidad })\n      });\n      const data = await fetchWithAuth(`/finanzas/dashboard?${params}`);\n      setDashboard(data);\n    } catch (error) {\n      logger.error('Error:', error);\n    } finally {\n      setLoading(false);\n    }\n  }, [fetchWithAuth, filtroAnio, filtroMes, selectedUnidad]);\n  \n",
+      "path": "frontend/src/pages/Finanzas.js",
+      "replacement": "  const dashboardScope = JSON.stringify([selectedUnidad, filtroAnio, filtroMes]);\n  const dashboard = dashboardResult?.scope === dashboardScope ? dashboardResult.data : null;\n  const loadDashboard = useCallback(async () => {\n    const seq = ++dashboardRequest.current;\n    setDashboardResult(null);\n    setLoading(true);\n    try {\n      const params = new URLSearchParams({\n        anio: filtroAnio,\n        mes: filtroMes,\n        ...(selectedUnidad && { unidad_negocio_pk: selectedUnidad })\n      });\n      const data = await fetchWithAuth(`/finanzas/dashboard?${params}`);\n      if (seq !== dashboardRequest.current) return;\n      setDashboardResult({ scope: dashboardScope, data: data?.success === false ? null : data });\n    } catch {\n      if (seq === dashboardRequest.current) setDashboardResult(null);\n    } finally {\n      if (seq === dashboardRequest.current) setLoading(false);\n    }\n  }, [fetchWithAuth, filtroAnio, filtroMes, selectedUnidad, dashboardScope]);\n\n",
+      "source_sha256": "f21cb86d4eddd9ca1f9f6e71c3536d665fb02c21453327826a55f0f575434469",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "  const kpis = dashboard?.kpis || {};",
+      "path": "frontend/src/components/finanzas/FinanzasDashboard.jsx",
+      "replacement": "  const kpis = dashboard?.kpis || {};\n  const hasAmount = value => (typeof value === 'number' ||\n    (typeof value === 'string' && value.trim() !== '')) && Number.isFinite(Number(value));\n  const complete = ['ingresos_ejecutados', 'ingresos_presupuestados', 'egresos_ejecutados',\n    'egresos_presupuestados', 'utilidad_real', 'utilidad_presupuestada', 'margen_utilidad',\n    'ingresos_var_mes_ant', 'egresos_var_mes_ant'].every(key => hasAmount(kpis[key]));",
+      "source_sha256": "9abd1b625cef19afb713438710c6b0b2ad6932a98faff46adf8b481fdcab462a",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "      {/* KPIs */}\n      <div className=\"grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4\" data-testid=\"dashboard-kpis\">\n        {/* Ingresos */}\n        <Card className=\"border-l-4 border-l-green-500\">\n          <CardContent className=\"pt-4\">\n            <div className=\"flex items-center justify-between\">\n              <div>\n                <p className=\"text-xs text-zinc-500 uppercase tracking-wide\">Ingresos</p>\n                <p className=\"text-2xl font-bold text-green-600\">{formatCurrency(kpis.ingresos_ejecutados)}</p>\n                <p className=\"text-xs text-zinc-400\">de {formatCurrency(kpis.ingresos_presupuestados)}</p>\n              </div>\n              <div className={`flex items-center gap-1 text-sm ${kpis.ingresos_var_mes_ant >= 0 ? 'text-green-600' : 'text-red-600'}`}>\n                {kpis.ingresos_var_mes_ant >= 0 ? <ChevronUp className=\"h-4 w-4\" /> : <ChevronDown className=\"h-4 w-4\" />}\n                {Math.abs(kpis.ingresos_var_mes_ant || 0)}%\n              </div>\n            </div>\n          </CardContent>\n        </Card>\n        \n        {/* Egresos */}\n        <Card className=\"border-l-4 border-l-red-500\">\n          <CardContent className=\"pt-4\">\n            <div className=\"flex items-center justify-between\">\n              <div>\n                <p className=\"text-xs text-zinc-500 uppercase tracking-wide\">Egresos</p>\n                <p className=\"text-2xl font-bold text-red-600\">{formatCurrency(kpis.egresos_ejecutados)}</p>\n                <p className=\"text-xs text-zinc-400\">de {formatCurrency(kpis.egresos_presupuestados)}</p>\n              </div>\n              <div className={`flex items-center gap-1 text-sm ${kpis.egresos_var_mes_ant <= 0 ? 'text-green-600' : 'text-red-600'}`}>\n                {kpis.egresos_var_mes_ant >= 0 ? <ChevronUp className=\"h-4 w-4\" /> : <ChevronDown className=\"h-4 w-4\" />}\n                {Math.abs(kpis.egresos_var_mes_ant || 0)}%\n              </div>\n            </div>\n          </CardContent>\n        </Card>\n        \n        {/* Utilidad */}\n        <Card className=\"border-l-4 border-l-blue-500\">\n          <CardContent className=\"pt-4\">\n            <div>\n              <p className=\"text-xs text-zinc-500 uppercase tracking-wide\">Utilidad</p>\n              <p className={`text-2xl font-bold ${kpis.utilidad_real >= 0 ? 'text-blue-600' : 'text-red-600'}`}>\n                {formatCurrency(kpis.utilidad_real)}\n              </p>\n              <p className=\"text-xs text-zinc-400\">Presupuestada: {formatCurrency(kpis.utilidad_presupuestada)}</p>\n            </div>\n          </CardContent>\n        </Card>\n        \n        {/* Margen */}\n        <Card className=\"border-l-4 border-l-purple-500\">\n          <CardContent className=\"pt-4\">\n            <div>\n              <p className=\"text-xs text-zinc-500 uppercase tracking-wide\">Margen de Utilidad</p>\n              <p className={`text-2xl font-bold ${kpis.margen_utilidad >= 0 ? 'text-purple-600' : 'text-red-600'}`}>\n                {kpis.margen_utilidad || 0}%\n              </p>\n              <p className=\"text-xs text-zinc-400\">{meses[filtroMes - 1]} {filtroAnio}</p>\n            </div>\n          </CardContent>\n        </Card>\n      </div>\n      \n",
+      "path": "frontend/src/components/finanzas/FinanzasDashboard.jsx",
+      "replacement": "      {loading || !dashboard || !complete ? (\n        <p role=\"status\" className=\"py-4 text-sm\" data-testid=\"finanzas-sin-corte\">\n          {loading ? 'Consultando indicadores…' : !dashboard\n            ? 'No se pudo obtener el corte financiero. Pulsa Actualizar para reintentar.'\n            : 'El corte está incompleto. Faltan indicadores verificables para esta selección.'}\n        </p>\n      ) : null}\n      {!loading && dashboard && <>\n      {/* KPIs */}\n      <div className=\"grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4\" data-testid=\"dashboard-kpis\">\n        {/* Ingresos */}\n        <Card className=\"border-l-4 border-l-green-500\">\n          <CardContent className=\"pt-4\">\n            <div className=\"flex items-center justify-between\">\n              <div>\n                <p className=\"text-xs text-zinc-500 uppercase tracking-wide\">Ingresos</p>\n                <p className=\"text-2xl font-bold text-green-600\">{hasAmount(kpis.ingresos_ejecutados) ? formatCurrency(kpis.ingresos_ejecutados) : 'Sin dato'}</p>\n                <p className=\"text-xs text-zinc-400\">de {hasAmount(kpis.ingresos_presupuestados) ? formatCurrency(kpis.ingresos_presupuestados) : 'Sin dato'}</p>\n              </div>{hasAmount(kpis.ingresos_var_mes_ant) ? (\n              <div className={`flex items-center gap-1 text-sm ${kpis.ingresos_var_mes_ant >= 0 ? 'text-green-600' : 'text-red-600'}`}>\n                {kpis.ingresos_var_mes_ant >= 0 ? <ChevronUp className=\"h-4 w-4\" /> : <ChevronDown className=\"h-4 w-4\" />}\n                {Math.abs(kpis.ingresos_var_mes_ant || 0)}%\n              </div>) : <span>Sin comparativo</span>}\n            </div>\n          </CardContent>\n        </Card>\n        \n        {/* Egresos */}\n        <Card className=\"border-l-4 border-l-red-500\">\n          <CardContent className=\"pt-4\">\n            <div className=\"flex items-center justify-between\">\n              <div>\n                <p className=\"text-xs text-zinc-500 uppercase tracking-wide\">Egresos</p>\n                <p className=\"text-2xl font-bold text-red-600\">{hasAmount(kpis.egresos_ejecutados) ? formatCurrency(kpis.egresos_ejecutados) : 'Sin dato'}</p>\n                <p className=\"text-xs text-zinc-400\">de {hasAmount(kpis.egresos_presupuestados) ? formatCurrency(kpis.egresos_presupuestados) : 'Sin dato'}</p>\n              </div>{hasAmount(kpis.egresos_var_mes_ant) ? (\n              <div className={`flex items-center gap-1 text-sm ${kpis.egresos_var_mes_ant <= 0 ? 'text-green-600' : 'text-red-600'}`}>\n                {kpis.egresos_var_mes_ant >= 0 ? <ChevronUp className=\"h-4 w-4\" /> : <ChevronDown className=\"h-4 w-4\" />}\n                {Math.abs(kpis.egresos_var_mes_ant || 0)}%\n              </div>) : <span>Sin comparativo</span>}\n            </div>\n          </CardContent>\n        </Card>\n        \n        {/* Utilidad */}\n        <Card className=\"border-l-4 border-l-blue-500\">\n          <CardContent className=\"pt-4\">\n            <div>\n              <p className=\"text-xs text-zinc-500 uppercase tracking-wide\">Utilidad</p>\n              <p className={`text-2xl font-bold ${kpis.utilidad_real >= 0 ? 'text-blue-600' : 'text-red-600'}`}>\n                {hasAmount(kpis.utilidad_real) ? formatCurrency(kpis.utilidad_real) : 'Sin dato'}\n              </p>\n              <p className=\"text-xs text-zinc-400\">Presupuestada: {hasAmount(kpis.utilidad_presupuestada) ? formatCurrency(kpis.utilidad_presupuestada) : 'Sin dato'}</p>\n            </div>\n          </CardContent>\n        </Card>\n        \n        {/* Margen */}\n        <Card className=\"border-l-4 border-l-purple-500\">\n          <CardContent className=\"pt-4\">\n            <div>\n              <p className=\"text-xs text-zinc-500 uppercase tracking-wide\">Margen de Utilidad</p>\n              <p className={`text-2xl font-bold ${kpis.margen_utilidad >= 0 ? 'text-purple-600' : 'text-red-600'}`}>\n                {hasAmount(kpis.margen_utilidad) ? kpis.margen_utilidad + '%' : 'Sin dato'}\n              </p>\n              <p className=\"text-xs text-zinc-400\">{meses[filtroMes - 1]} {filtroAnio}</p>\n            </div>\n          </CardContent>\n        </Card>\n      </div>\n      \n",
+      "source_sha256": "2758a03702a9921d0a2b2d7da17ed5a1e470fe5cf892f7ceb2e2f98e47908b49",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "      </Card>\n    </div>\n  );\n}",
+      "path": "frontend/src/components/finanzas/FinanzasDashboard.jsx",
+      "replacement": "      </Card>\n      </>}\n    </div>\n  );\n}",
+      "source_sha256": "6e80e6c21ac78d734086ba10d5b29dac53a9d0660ee9320c557370805bc1f7b7",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "def test_frontend_separates_tesoreria_ingresos_from_tesoreria_cxp():",
+      "path": "backend/tests/test_finanzas_cxp_tesoreria_p1_m4.py",
+      "replacement": "def test_finanzas_dashboard_scope_and_permissions_contract():\n    root = Path(__file__).resolve().parents[2] / \"frontend/src\"\n    page = (root / \"pages/Finanzas.js\").read_text(encoding=\"utf-8\")\n    panel = (root / \"components/finanzas/FinanzasDashboard.jsx\").read_text(encoding=\"utf-8\")\n    assert \"const canView = allowed('FINANZAS_VER')\" in page\n    assert \"finanzasPermissions.canView\" in page and \"retryPermissions()\" in page\n    assert \"setPermissionFailure(true)\" in page and \"controller.abort()\" in page\n    assert \"seq !== dashboardRequest.current\" in page\n    assert \"dashboardResult?.scope === dashboardScope\" in page\n    assert \"Number.isFinite(Number(value))\" in panel\n    assert \"finanzas-sin-corte\" in panel and \"loading || !dashboard || !complete\" in panel\n\n\ndef test_frontend_separates_tesoreria_ingresos_from_tesoreria_cxp():",
+      "source_sha256": "5f3bbf2bfcf07e1e87cc37144b0e380b4d0351a54f12af672ba6c74d11a15301",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-FINANZAS-PRESUPUESTOS-VISIBILIDAD-5ECFD03B-R2",
+  "checks": [
+    {
+      "paths": [
+        "backend/tests/test_finanzas_cxp_tesoreria_p1_m4.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_finanzas_cxp_tesoreria_p1_m4.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-AD2E34D993FE6AACB812B09D",
+  "mode": "MUTATION",
+  "objective": "Revalidar la visibilidad de presupuestos de Finanzas R2 tras corregir la recolección de pytest en caa0f7ed, solo en Desarrollo, sin cambios de datos ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "FINANZAS",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "FINANZAS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
