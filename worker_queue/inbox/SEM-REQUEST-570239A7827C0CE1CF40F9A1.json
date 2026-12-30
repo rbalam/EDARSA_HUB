@@ -1,0 +1,45 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 35,
+        "paths": [
+          "backend/core/",
+          "backend/modules/worker_ingress/"
+        ],
+        "search_terms": [
+          "EDARSAHUB_QA",
+          "EDARSAHUB_DEV",
+          "DBA_REGISTRY_HOST"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-570239A7827C0CE1CF40F9A1",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-BOSQASTRESS-SQLCONNECTIONS-4E4D0A70054AFA7E BOS_QA_STRESS->SQL_CONNECTIONS_8OF10] P0 aislamiento DEV QA M0-M7. M1 DBA verificar configuración de destinos DEV y QA separados y bloqueo de fallback, reutilizar HO-BOSQASTRESS-SQLCONNECTIONS-2F648375C82C7E39 sin repetir diagnóstico SQL. Solo contratos en Desarrollo. M6 aportar evidencia y brechas. Sin acceso a Producción, SQL compartido, secretos, 8018 ni cargas.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SQL_CONNECTIONS_8OF10",
+    "conflict_domains": [
+      "SQL_CONNECTIONS_8OF10"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
