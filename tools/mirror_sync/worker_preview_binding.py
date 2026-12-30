@@ -7,7 +7,9 @@ import tempfile
 from pathlib import Path
 
 from tools.mirror_sync.worker_result_status import validate_operational_preview_evidence
-from tools.mirror_sync.worker_v43_certification import reconcile_job_certification_truth
+from tools.mirror_sync.worker_result_reader import read_canonical_result
+from tools.mirror_sync.worker_result_status import build_job_status
+from tools.mirror_sync.worker_v43_certification import _git_is_ancestor
 
 OP = "PREVIEW_OPERATIONAL_VALIDATION"
 
@@ -38,11 +40,19 @@ def normalize(scope):
 def verify(scope, queue, repo):
     scope = normalize(scope)
     jid = scope["job_id"]
-    truth = reconcile_job_certification_truth(jid, state_root=queue, repo_root=repo)
-    require(truth.get("certified") is True and truth.get("git_in_dev_head") is True
-            and truth.get("production_touched") is False and truth.get("result_status") == "INTEGRATED"
-            and truth.get("commit_sha") == scope["commit_sha"]
-            and truth.get("published_certification") == "CERTIFIED")
+    result = read_canonical_result(queue / "results" / (jid + ".json"), expected_job_id=jid)
+    truth = build_job_status(result_read=result)
+    from tools.mirror_sync.worker_lifecycle_recovery import GateAuthorizationError
+    required = {"job_id": jid, "status": "INTEGRATED", "terminal_result_valid": True,
+                "code_certified": True, "certification": "CERTIFIED", "production_touched": False,
+                "tests": "PASS", "quality_gate": "PASS", "commit_sha": scope["commit_sha"],
+                "certified_source_sha": scope["commit_sha"]}
+    for key, expected in required.items():
+        actual = truth.get(key)
+        if type(actual) is not type(expected) or actual != expected:
+            raise GateAuthorizationError("PREVIEW_RESULT_MISMATCH_" + key.upper())
+    if _git_is_ancestor(repo, scope["commit_sha"]) is not True:
+        raise GateAuthorizationError("PREVIEW_COMMIT_NOT_IN_DEVELOPMENT")
     target = queue / "preview_validations" / (jid + ".json")
     require(not target.parent.is_symlink() and not os.path.lexists(target))
     return target

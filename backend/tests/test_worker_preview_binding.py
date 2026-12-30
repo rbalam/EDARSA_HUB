@@ -11,11 +11,18 @@ def test_preview_scope_and_record(tmp_path, monkeypatch):
                 dict(scope, checks=[dict(scope["checks"][0], result="FAIL")])]:
         with pytest.raises(GateAuthorizationError):
             pv.normalize(bad)
-    truth = dict(certified=True, git_in_dev_head=True, production_touched=False, result_status="INTEGRATED",
-                 published_certification="CERTIFIED", commit_sha=scope["commit_sha"])
-    monkeypatch.setattr(pv, "reconcile_job_certification_truth", lambda *a, **kw: truth)
-    for key, value in [("certified", False), ("production_touched", True), ("git_in_dev_head", False),
-                       ("commit_sha", "b"*40)]:
+    truth = dict(job_id=scope["job_id"], terminal_result_valid=True, code_certified=True,
+                 production_touched=False, status="INTEGRATED", tests="PASS", quality_gate="PASS",
+                 certification="CERTIFIED", commit_sha=scope["commit_sha"], certified_source_sha=scope["commit_sha"])
+    monkeypatch.setattr(pv, "read_canonical_result", lambda *a, **kw: object())
+    monkeypatch.setattr(pv, "build_job_status", lambda **kw: truth)
+    monkeypatch.setattr(pv, "_git_is_ancestor", lambda *a: False)
+    with pytest.raises(GateAuthorizationError):
+        pv.verify(scope, tmp_path, tmp_path)
+    monkeypatch.setattr(pv, "_git_is_ancestor", lambda *a: True)
+    for key, value in [("code_certified", False), ("production_touched", True), ("tests", "FAIL"),
+                       ("terminal_result_valid", False), ("quality_gate", "FAIL"), ("job_id", "other"),
+                       ("certified_source_sha", "b"*40), ("commit_sha", "b"*40)]:
         old = truth[key]
         truth[key] = value
         with pytest.raises(GateAuthorizationError):
