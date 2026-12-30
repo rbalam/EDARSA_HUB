@@ -1,0 +1,74 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "from tools.mirror_sync.worker_v43_certification import reconcile_job_certification_truth",
+      "path": "tools/mirror_sync/worker_preview_binding.py",
+      "replacement": "from tools.mirror_sync.worker_result_reader import read_canonical_result\nfrom tools.mirror_sync.worker_result_status import build_job_status\nfrom tools.mirror_sync.worker_v43_certification import _git_is_ancestor",
+      "source_sha256": "8882cd075c48cef469613297e567e44776b4b6b5df4200143d7a58433f5b8f63",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    truth = reconcile_job_certification_truth(jid, state_root=queue, repo_root=repo)\n    require(truth.get(\"certified\") is True and truth.get(\"git_in_dev_head\") is True\n            and truth.get(\"production_touched\") is False and truth.get(\"result_status\") == \"INTEGRATED\"\n            and truth.get(\"commit_sha\") == scope[\"commit_sha\"]\n            and truth.get(\"published_certification\") == \"CERTIFIED\")\n",
+      "path": "tools/mirror_sync/worker_preview_binding.py",
+      "replacement": "    result = read_canonical_result(queue / \"results\" / (jid + \".json\"), expected_job_id=jid)\n    truth = build_job_status(result_read=result)\n    from tools.mirror_sync.worker_lifecycle_recovery import GateAuthorizationError\n    required = {\"job_id\": jid, \"status\": \"INTEGRATED\", \"terminal_result_valid\": True,\n                \"code_certified\": True, \"certification\": \"CERTIFIED\", \"production_touched\": False,\n                \"tests\": \"PASS\", \"quality_gate\": \"PASS\", \"commit_sha\": scope[\"commit_sha\"],\n                \"certified_source_sha\": scope[\"commit_sha\"]}\n    for key, expected in required.items():\n        actual = truth.get(key)\n        if type(actual) is not type(expected) or actual != expected:\n            raise GateAuthorizationError(\"PREVIEW_RESULT_MISMATCH_\" + key.upper())\n    if _git_is_ancestor(repo, scope[\"commit_sha\"]) is not True:\n        raise GateAuthorizationError(\"PREVIEW_COMMIT_NOT_IN_DEVELOPMENT\")\n",
+      "source_sha256": "1c88555c8bc7ef51a4816627be1072c8220ff1494ac87173edb2e84fcf791f2b",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    truth = dict(certified=True, git_in_dev_head=True, production_touched=False, result_status=\"INTEGRATED\",\n                 published_certification=\"CERTIFIED\", commit_sha=scope[\"commit_sha\"])\n    monkeypatch.setattr(pv, \"reconcile_job_certification_truth\", lambda *a, **kw: truth)\n    for key, value in [(\"certified\", False), (\"production_touched\", True), (\"git_in_dev_head\", False),\n                       (\"commit_sha\", \"b\"*40)]:\n",
+      "path": "backend/tests/test_worker_preview_binding.py",
+      "replacement": "    truth = dict(job_id=scope[\"job_id\"], terminal_result_valid=True, code_certified=True,\n                 production_touched=False, status=\"INTEGRATED\", tests=\"PASS\", quality_gate=\"PASS\",\n                 certification=\"CERTIFIED\", commit_sha=scope[\"commit_sha\"], certified_source_sha=scope[\"commit_sha\"])\n    monkeypatch.setattr(pv, \"read_canonical_result\", lambda *a, **kw: object())\n    monkeypatch.setattr(pv, \"build_job_status\", lambda **kw: truth)\n    monkeypatch.setattr(pv, \"_git_is_ancestor\", lambda *a: False)\n    with pytest.raises(GateAuthorizationError):\n        pv.verify(scope, tmp_path, tmp_path)\n    monkeypatch.setattr(pv, \"_git_is_ancestor\", lambda *a: True)\n    for key, value in [(\"code_certified\", False), (\"production_touched\", True), (\"tests\", \"FAIL\"),\n                       (\"terminal_result_valid\", False), (\"quality_gate\", \"FAIL\"), (\"job_id\", \"other\"),\n                       (\"certified_source_sha\", \"b\"*40), (\"commit_sha\", \"b\"*40)]:\n",
+      "source_sha256": "2b37582b25986701a0e5df9fb68e2a85463d144c8497be45dfa1d088326df24b",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-CONTROL-PLANE-PREVIEW-VALIDATION-R9-20261229-R3",
+  "checks": [
+    {
+      "paths": [
+        "tools/mirror_sync/worker_preview_binding.py",
+        "backend/tests/test_worker_preview_binding.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_bos_dark_mode_contract.py",
+        "backend/tests/test_worker_preview_binding.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-B85FAA1E11ACA5C59F1246FE",
+  "mode": "MUTATION",
+  "objective": "Conciliar evidencia Preview R9 con el lector canónico de Worker V4, exigir certificación SHA, pruebas, integración y ascendencia Git en Desarrollo. Sin tocar Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
