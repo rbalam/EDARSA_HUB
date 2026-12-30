@@ -6067,6 +6067,7 @@ def return_certified_handoff_to_source(
                 "resolution_job_id": handoff["resolution_job_id"],
                 "resolution_stage": sem_eval["resolution_stage"],
                 "exception_code": handoff["exception_code"],
+                "assignment_preserved": handoff.get("has_executor") is True,
                 "unmet_criteria": sem_eval.get("unmet_criteria"),
                 "blockers": sem_eval.get("blockers"),
             },
@@ -7818,6 +7819,45 @@ def _jarvis_monitor_key(record: Mapping[str, Any], *, state_root: Path | None = 
     assignments = [entry for entry in history if isinstance(entry, Mapping)
                    and entry.get("event") == "SEMANTIC_BLOCKER_OWNER_ASSIGNED"
                    and entry.get("resolution_job_id") == job]
+    if len(assignments) > 1 and not commercial and target == "JARVIS":
+        # Distinct ownership epochs require an explicit intervening blocker.
+        # Never splice old samples into a new assignment or infer order from array position alone.
+        active = None
+        previous_at = None
+        for entry in history:
+            if not isinstance(entry, Mapping):
+                return None
+            event = entry.get("event")
+            if event not in ("SEMANTIC_BLOCKER_OWNER_ASSIGNED", "SEMANTIC_VALIDATION_UNSATISFIED"):
+                continue
+            if entry.get("resolution_job_id") != job or entry.get("requested_capability") != record["requested_capability"]:
+                return None
+            at = entry.get("at_utc")
+            try:
+                stamp = datetime.strptime(at, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+            except (TypeError, ValueError):
+                return None
+            if stamp > datetime.now(timezone.utc) or (previous_at is not None and stamp <= previous_at):
+                return None
+            previous_at = stamp
+            details = entry.get("details")
+            if not isinstance(details, Mapping) or entry.get("lifecycle_state") != "ESCALATED_HUMAN_REQUIRED":
+                return None
+            if event == "SEMANTIC_VALIDATION_UNSATISFIED":
+                if (details.get("resolution_job_id") != job
+                        or details.get("exception_code") != "HANDOFF_SEMANTIC_CRITERIA_UNMET"):
+                    return None
+                if details.get("assignment_preserved") is not True:
+                    active = None
+            else:
+                if (active is not None or details.get("target_domain") != target
+                        or details.get("assigned_capability") != record["assigned_capability"]
+                        or details.get("dependency_satisfied_preserved") is not False):
+                    return None
+                active = entry
+        if active is None or active is not assignments[-1]:
+            return None
+        assignments = [active]
     if len(assignments) != 1 or not assignments[0].get("at_utc"):
         return None
     binding = [record["handoff_id"], record["dependency_id"], record["payload_fingerprint"], target,

@@ -989,6 +989,22 @@ def test_native_assignment_watchdog_is_bound_and_read_only(tmp_path, target):
     ambiguous = deepcopy(record)
     ambiguous["history"].append(dict(record["history"][0]))
     assert wch._jarvis_monitor_key(ambiguous) is None
+    if target == "JARVIS":
+        owner = dict(record["history"][0], lifecycle_state=record["lifecycle_state"], requested_capability=cap,
+                     details=dict(target_domain=target, assigned_capability=cap, dependency_satisfied_preserved=False))
+        blocked = dict(owner, event="SEMANTIC_VALIDATION_UNSATISFIED", at_utc="2025-01-01T01:00:00Z",
+                       details=dict(resolution_job_id=jid, exception_code="HANDOFF_SEMANTIC_CRITERIA_UNMET"))
+        first = dict(owner, at_utc="2025-01-01T00:00:00Z")
+        fresh = dict(owner, at_utc="2025-01-01T02:00:00Z")
+        epoch = dict(record, history=[first, blocked, fresh])
+        current_key = wch._jarvis_monitor_key(epoch)
+        assert current_key and current_key != wch._jarvis_monitor_key(dict(record, history=[first]))
+        assert current_key == wch._jarvis_monitor_key(dict(record, history=[fresh]))
+        for bad in ([first, fresh], [first, blocked, first], [first, blocked, fresh, blocked],
+                    [first, dict(blocked, resolution_job_id="OTHER"), fresh],
+                    [first, dict(blocked, details=dict(blocked["details"], assignment_preserved=True)), fresh],
+                    [first, blocked, dict(fresh, details={})]):
+            assert wch._jarvis_monitor_key(dict(record, history=bad)) is None
     for change in (dict(grants_target_permissions=True), dict(production_touched=True),
                    dict(source_resumed=True), dict(assigned_executor="other"), dict(history=[]),
                    dict(resolution_job_id="JOB-OTHER"), dict(dependency_satisfied=True)):
