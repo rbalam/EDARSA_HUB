@@ -71,6 +71,20 @@ def test_consumer_failure_projection(tmp_path, monkeypatch, structured):
     assert len(output.encode()) <= detail.MAX_OUTPUT_BYTES
 
 
+def test_pytest_error_diagnostics_are_bounded():
+    check = {"type": "consumer_regression_tests", "consumer_tests_evidence": {
+        "mode": "CONSUMER_REGRESSION_TESTS", "result": "PYTEST_ERROR",
+        "returncode": 2, "output_tail": "ERROR collecting tests/test_example.py\nImportError: PRIVATE",
+    }}
+    output, truncated = detail._failure_detail(check)
+    assert truncated and "pytest_returncode=2" in output
+    assert "pytest_marker=ImportError" in output
+    assert "collection_path=tests/test_example.py" in output
+    assert "PRIVATE" not in output
+    check["consumer_tests_evidence"]["returncode"] = True
+    assert "pytest_returncode" not in detail._failure_detail(check)[0]
+
+
 def test_generic_failure_clipping():
     assert detail._failure_detail({"output": "short"}) == ("short", False)
     assert detail._failure_detail({"output": "a" * 1001})[1]

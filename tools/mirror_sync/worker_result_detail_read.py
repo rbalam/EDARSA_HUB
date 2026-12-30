@@ -144,6 +144,25 @@ def _failure_detail(check: dict) -> tuple[str, bool]:
     if result not in ("NEW_FAILURES", "PYTEST_ERROR", "BASE_UNAVAILABLE"):
         return _safe_output(raw), clipped
     rows = ["result=" + result]
+    code = evidence.get("returncode")
+    if type(code) is int and -255 <= code <= 255:
+        rows.append(f"pytest_returncode={code}")
+    tail = evidence.get("output_tail")
+    if isinstance(tail, str):
+        tail = tail[-4000:]
+        for marker in (
+            "ERROR collecting", "ERROR at setup", "ERROR at teardown",
+            "no tests ran", "file or directory not found", "unrecognized arguments",
+            "ModuleNotFoundError", "ImportError", "SyntaxError", "NameError",
+            "AttributeError", "ValueError", "TypeError", "RuntimeError",
+            "PermissionError", "FileNotFoundError", "INTERNALERROR", "KeyboardInterrupt",
+            "AssertionError", "TimeoutError", "ValidationError", "KeyError",
+        ):
+            if marker in tail:
+                rows.append("pytest_marker=" + marker)
+        for path in re.findall(r"ERROR collecting ((?:backend/)?tests/[\w/]+\.py)\b", tail, re.ASCII)[:3]:
+            if len(path) <= 180 and not has_sensitive_marker(path):
+                rows.append("collection_path=" + path)
     for field in ("new_failures", "preexisting_failures", "output_tail"):
         nodes = evidence.get(field, [])
         if field == "output_tail" and isinstance(nodes, str):
