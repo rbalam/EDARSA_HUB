@@ -95,3 +95,38 @@ def test_seguimiento_sin_atribucion_automatica():
     for cambio in (dict(clave="otro"), dict(moneda="USD"), dict(verificado=False),
                    dict(instante=a["instante"]), dict(id_aviso="otro")):
         assert medir_seguimiento(aviso=a, corte=dict(b, **cambio), minimo_minutos=10) is None
+
+
+def test_aviso_corte_sincronizado_doghaus():
+    import json
+    from datetime import datetime, timedelta, timezone
+    from modules.comercial_v2.prevencion_cuentas import avisos_sincronizados
+    ahora = datetime(2026, 12, 29, 22, 30, tzinfo=timezone.utc)
+    dia = ahora.date()
+    unidad = dict(unidad_negocio_pk="pk", codigo="unidad", nombre="DOGHAUS MERIDA")
+    lineas = caso()["partidas"][:2]
+    for p in lineas:
+        p.update(sistema_origen="SOFTRESTAURANT", folio_origen="920", vendedor_nombre="PRIVADO")
+    lineas[0]["partida_comentario"] = "86 AZUCAR"
+    corte = dict(unidad_negocio_pk="pk", unidad_negocio_codigo="unidad", fecha_operacion=dia,
+                 sistema_origen="SOFTRESTAURANT", tickets_abiertos=1, sync_run_id="prueba",
+                 fecha_ultima_actualizacion=ahora, detalle_abiertas_json=json.dumps(lineas))
+    def leer(fecha, unidades, include_detalle_json):
+        assert fecha == dia and unidades == ["pk"] and include_detalle_json
+        return [corte]
+    def consultar(sql, params):
+        assert params[0] == "unidad" and params[-2:] == ("1", "2")
+        return [dict(codigo=p["producto_codigo"], nombre=p["producto_nombre"], clase="BEBIDAS")
+                for p in lineas]
+    args = dict(unidad=unidad, dia=dia, leer=leer, consultar=consultar, ahora=ahora,
+                vigencia=timedelta(minutes=10))
+    avisos, parcial = avisos_sincronizados(**args)
+    assert not parcial and len(avisos) == 1
+    assert "6 comensales y 2 bebidas" in avisos[0]["mensaje"]
+    assert "0.33" in avisos[0]["mensaje"] and "PRIVADO" not in str(avisos)
+    assert avisos[0]["side_effect"] is False
+    assert avisos_sincronizados(**args)[0][0]["dedup_key"] == avisos[0]["dedup_key"]
+    assert avisos_sincronizados(**dict(args, consultar=lambda *_: [])) == ([], True)
+    assert avisos_sincronizados(**dict(args, ahora=ahora+timedelta(minutes=11))) == ([], True)
+    corte["unidad_negocio_pk"] = "otra"
+    assert avisos_sincronizados(**args) == ([], True)

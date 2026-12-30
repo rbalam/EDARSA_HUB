@@ -184,6 +184,20 @@ async def alertas_preventivas(
     today = budgets.get_mexico_now().date()
     if not day or day > today or day < today - timedelta(days=1):
         return {**result, "parcial": True}
+    try:
+        from datetime import datetime, timezone
+        from core.sql_first.db import fetch_all_dict_readonly
+        from modules.comercial_v2.repository_readonly import get_ventas_dia_abiertas
+        from modules.comercial_v2.prevencion_cuentas import avisos_sincronizados
+
+        avisos, parcial = await run_in_threadpool(
+            avisos_sincronizados, unit, day, leer=get_ventas_dia_abiertas,
+            consultar=fetch_all_dict_readonly, ahora=datetime.now(timezone.utc),
+            vigencia=timedelta(minutes=10))
+        result["avisos"].extend(avisos)
+        result["parcial"] |= parcial
+    except Exception:
+        result["parcial"] = True
     cutoff = day - timedelta(days=1)
     if cutoff.month != day.month:
         return result

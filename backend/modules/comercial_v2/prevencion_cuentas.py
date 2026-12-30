@@ -164,3 +164,100 @@ def medir_seguimiento(*, aviso, corte, minimo_minutos):
                 "venta_atribuible_mxn": None, "resuelta": corte["estado"] == "EN_REFERENCIA"}
     except (TypeError, ValueError, KeyError, InvalidOperation):
         return None
+
+
+def avisos_sincronizados(unidad, dia, *, leer, consultar, ahora, vigencia):
+    """Vista consultiva del último corte. Nunca despacha acciones ni expone datos de clientes."""
+    from datetime import timedelta, timezone, datetime
+    from collections import defaultdict
+    pk, codigo = unidad["unidad_negocio_pk"], unidad["codigo"]
+    if not pk or not codigo or not str(codigo).strip() or ahora.utcoffset() is None:
+        return [], True
+    cortes = leer(dia, [pk], include_detalle_json=True)
+    if len(cortes) != 1:
+        return [], True
+    corte = cortes[0]
+    if (str(corte.get("unidad_negocio_pk")).lower() != str(pk).lower()
+            or corte.get("unidad_negocio_codigo") != codigo
+            or str(corte.get("fecha_operacion"))[:10] != dia.isoformat()
+            or not corte.get("sync_run_id")):
+        return [], True
+    sello = corte.get("fecha_ultima_actualizacion")
+    if not isinstance(sello, datetime):
+        return [], True
+    if sello.utcoffset() is None:
+        sello = sello.replace(tzinfo=timezone.utc)  # SYSUTCDATETIME en el repositorio
+    if not timedelta(0) <= ahora - sello <= vigencia:
+        return [], True
+    if corte.get("tickets_abiertos") == 0:
+        return [], False
+    filas = json.loads(corte.get("detalle_abiertas_json") or "[]", parse_float=Decimal)
+    if not isinstance(filas, list) or not filas:
+        return [], True
+    cuentas, mesas, productos = defaultdict(list), set(), set()
+    for p in filas:
+        if not isinstance(p, dict):
+            return [], True
+        if p.get("estado_ticket") == "CERRADA":
+            continue
+        if (p.get("estado_ticket") != "ABIERTA" or not p.get("folio")
+                or not p.get("mesa") or not p.get("producto_codigo")
+                or not p.get("sistema_origen") or p["sistema_origen"] != corte.get("sistema_origen")):
+            return [], True
+        cuentas[p["folio"]].append(p)
+        productos.add(p["producto_codigo"])
+        mesas.add(str(p["mesa"]).strip().casefold())
+    if (not cuentas or len(cuentas) != corte.get("tickets_abiertos")
+            or len(mesas) != len(cuentas) or len(productos) > 500):
+        return [], True
+    # Código y nombre exactos por unidad. Si hubo más de un producto, no inferir.
+    marcadores = ",".join(["%s"] * len(productos))
+    sql = f"""
+        SELECT TOP (1001) d.producto_codigo_fuente AS codigo, d.producto_nombre AS nombre,
+               MIN(cc.Codigo) AS clase
+        FROM Comercial_Inteligencia_VentasDetalleProducto d
+        LEFT JOIN Sync_Productos p ON p.ProductoID=d.producto_id
+        LEFT JOIN Comercial_ClasificacionesProducto cc
+          ON cc.ClasificacionProductoID=p.ClasificacionProductoID
+        WHERE d.activo=1 AND d.unidad_negocio_id=%s AND d.fecha_operacion BETWEEN %s AND %s
+          AND d.producto_codigo_fuente IN ({marcadores})
+        GROUP BY d.producto_codigo_fuente, d.producto_nombre
+        HAVING COUNT(DISTINCT d.producto_id)=1 AND COUNT(cc.Codigo)=COUNT(*)
+          AND COUNT(DISTINCT cc.Codigo)=1
+    """
+    clases = {"BEBIDAS": "BEBIDA", "ALIMENTOS": "ALIMENTO"}
+    filas_catalogo = consultar(sql, (codigo, dia - timedelta(days=30), dia, *sorted(productos)))
+    if len(filas_catalogo) > 1000:
+        return [], True
+    catalogo = {(str(r["codigo"]), r["nombre"]): clases.get(r["clase"]) for r in filas_catalogo}
+    avisos, parcial = [], False
+    for folio, lineas in cuentas.items():
+        tipos = {}
+        for p in lineas:
+            clave = p["producto_codigo"]
+            tipo = catalogo.get((clave, p.get("producto_nombre")))
+            if not tipo or tipos.setdefault(clave, (tipo, 1))[0] != tipo:
+                parcial = True
+                break
+        else:
+            if len({p.get("folio_origen") or folio for p in lineas}) != 1:
+                parcial = True
+                continue
+            # Referencia inicial en unidades registradas. No presupone porciones ni edad.
+            r = evaluar_cuenta(unidad=pk, fecha_operativa=dia, sistema=corte["sistema_origen"],
+                               folio=folio, partidas=lineas, catalogo=tipos, minutos=None,
+                               vigente=True, completa=True, dividida=False,
+                               limites=(10, 15, 25), objetivo=1)
+            if r["estado"] == "SIN_VERIFICAR":
+                parcial = True
+            elif r["estado"] == "FALTA_ANTIGUEDAD":
+                avisos.append(dict(
+                    dedup_key=("pax_bebidas", str(pk), r["clave"]), advisory_only=True,
+                    side_effect=False, unidad=unidad["nombre"], tipo="Servicio",
+                    fuente="Comercial_Ventas_Dia_Abiertas_v2", corte=dia.isoformat(),
+                    metodo="unidades_por_comensal", confianza="PRELIMINAR",
+                    mensaje=(f"Mesa {lineas[0]['mesa']}, folio {folio}: {r['pax']} comensales y "
+                             f"{r['bebidas']:g} bebidas registradas ({r['por_pax']:.2f} por persona). "
+                             "Verificar tiempo de servicio, personas presentes, cuentas divididas, "
+                             "bebidas compartidas y pedidos pendientes antes de intervenir.")))
+    return avisos[:5], parcial or len(avisos) > 5
