@@ -1,0 +1,36 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "job_id": "SEM-REQUEST-55CC61A4F9876A89F262C010"
+      },
+      "type": "worker_result_detail_read"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-C672FEC2C3076C229A1C98DD",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-JARVIS-WORKERCONTROLP-C234F901D3E768D4 JARVIS->WORKER_CONTROL_PLANE] Coordinar con Comercial la verificación de la titularidad y vigencia de p0-comercial-opcion-a-builder sobre repository_comercial_edarsahub.py tras AGENT_GUARD_WORKTREE_CREATE_FAILED en MMB24 R2. Informar a JARVIS cuándo sea seguro reanudar. Sin liberar bloqueos, modificar worktrees, repetir el paquete ni tocar Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
