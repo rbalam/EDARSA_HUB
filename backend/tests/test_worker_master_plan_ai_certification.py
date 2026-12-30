@@ -258,6 +258,31 @@ def test_pillar_b_mcp_connector_incident_family_and_converged_runtime_reconcilia
     assert updated["production_touched"] is False
 
 
+def test_service_exchange_denial_is_auditable_without_retry_or_secrets(tmp_path):
+    path = tmp_path / "incidents.jsonl"
+    record = mcp_server.record_mcp_connector_incident(
+        tool_name="get_go_context", http_status=403,
+        error_code="SERVICE_CREDENTIAL_EXCHANGE_FAILED",
+        correlation_id="secret-placeholder", retryable=True, log_path=path,
+    )
+    assert record["incident_family"] == "MCP_SERVICE_EXCHANGE_ACCESS_DENIED"
+    assert record["error_code"] == record["incident_family"]
+    assert record["retryable"] is False
+    assert record["correlation_id"] is None
+    assert "secret-placeholder" not in path.read_text(encoding="utf-8")
+    tax = auto_loop.classify_failure_taxonomy(
+        error_code=record["error_code"], causal_evidence={"tool": "get_go_context"},
+    )
+    assert tax["category"] == "SECURITY" and tax["auto_repair_allowed"] is False
+    for status in (401, 403, 422):
+        assert mcp_server.classify_mcp_connector_incident_family(
+            http_status=status, error_code="INSUFFICIENT_SCOPE",
+        ) is None
+    assert mcp_server.classify_mcp_connector_incident_family(
+        http_status=503, error_code="SERVICE_CREDENTIAL_EXCHANGE_FAILED",
+    ) == "MCP_CONNECTOR_UPSTREAM_UNAVAILABLE"
+
+
 def test_incident_reconciliation_is_sealed_scoped_and_pseudonymous():
     cap = sem_caps.resolve_capability("SQL_READONLY_PROFILE_AUDIT")
     req = {"bounded_context": "WORKER_CONSOLE", "mode": "READ_ONLY_SQL",

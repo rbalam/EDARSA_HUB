@@ -116,6 +116,7 @@ _MCP_INCIDENT_FAMILIES = frozenset({
     "MCP_CONNECTOR_UPSTREAM_TIMEOUT",
     "MCP_CONNECTOR_UPSTREAM_UNAVAILABLE",
     "MCP_CONNECTOR_PROTOCOL_ERROR",
+    "MCP_SERVICE_EXCHANGE_ACCESS_DENIED",
 })
 _MCP_TELEMETRY_SENSITIVE = (
     "secret", "token", "password", "credential", "jwt", "bearer", "api_key", "apikey",
@@ -130,6 +131,8 @@ def classify_mcp_connector_incident_family(
     """Map an MCP connector error to its canonical incident family (None for normal 401/403/422)."""
     code = str(error_code or "").strip().upper()
     status_num = int(http_status or 0)
+    if status_num == 403 and code == "SERVICE_CREDENTIAL_EXCHANGE_FAILED":
+        return "MCP_SERVICE_EXCHANGE_ACCESS_DENIED"
     if status_num in (401, 403, 422):
         return None
     if status_num == 504 or "TIMEOUT" in code:
@@ -171,6 +174,8 @@ def record_mcp_connector_incident(
     )
     if family is None:
         return None
+    if family == "MCP_SERVICE_EXCHANGE_ACCESS_DENIED":
+        retryable = False
 
     clean_code = re.sub(r"[^A-Za-z0-9_.:-]+", "_", str(error_code or family).strip().upper())[:80] or family
     if any(tok in clean_code.lower() for tok in _MCP_TELEMETRY_SENSITIVE):
