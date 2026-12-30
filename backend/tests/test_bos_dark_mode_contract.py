@@ -19,6 +19,17 @@ def test_bos_theme_contract():
     assert 'aria-expanded={sectionExpanded}' in nav
 
 
+def test_bos_light_surfaces():
+    css = (SRC / "index.css").read_text(encoding="utf8")
+    light = css.split('html[data-bos-theme="light"],', 1)[1].split('html[data-bos-theme="dark"]', 1)[0]
+    surfaces = light.split("}", 1)[0]
+    assert 'main[data-testid="main-content"]' in surfaces
+    assert 'color-scheme: only light;' in surfaces
+    assert 'background-color: hsl(var(--background))' in surfaces
+    assert 'color: hsl(var(--foreground))' in surfaces
+    assert 'background-color: hsl(var(--card))' in light
+
+
 def test_bos_dark_palette():
     css = (SRC / "index.css").read_text(encoding="utf8")
     assert '[data-bos-theme="original"]' not in css

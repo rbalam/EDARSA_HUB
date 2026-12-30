@@ -17,7 +17,16 @@
     --ring: 216 76% 42%;
     --border: 214 30% 84%;
   }
-  html[data-bos-theme="light"] [data-testid="layout"].bg-zinc-50 { background-color: hsl(var(--background)); }
+  html[data-bos-theme="light"],
+  html[data-bos-theme="light"] :is(body, #root, [data-testid="layout"], main[data-testid="main-content"]) {
+    color-scheme: light;
+    color-scheme: only light;
+    background-color: hsl(var(--background));
+    color: hsl(var(--foreground));
+  }
+  html[data-bos-theme="light"] main[data-testid="main-content"] .bg-white:not(.rounded-full) {
+    background-color: hsl(var(--card));
+  }
   html[data-bos-theme="dark"] {
     color-scheme: dark;
     --background: 225 10% 8%;
