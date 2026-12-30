@@ -1,0 +1,86 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "from core.corporate_filters.service import CorporateFilterService",
+      "path": "backend/modules/rentabilidad/routes.py",
+      "replacement": "from core.corporate_filters.request_resolver import resolve_authorized_unidad_scope\nfrom modules.costos_margenes.routes import COSTOS_MARGENES_VER\nfrom fastapi import HTTPException",
+      "source_sha256": "d09d561c4b888c3fcbef67020128a81fa843aa302f2b83644f981792f7469a25",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "def q(sql, params=()):",
+      "path": "backend/modules/rentabilidad/routes.py",
+      "replacement": "async def _product_filter(user, requested):\n    # Products and recipes are aggregated by server, never by branch.\n    requested = (requested or \"\").strip().lower()\n    groups = {}\n    for unit in UnidadesService.get_all():\n        sid = str(unit.get(\"server_id\") or \"\").strip()\n        if sid and (not requested or sid.lower() == requested):\n            groups.setdefault(sid.lower(), []).append(unit)\n\n    allowed = []\n    for key, units in groups.items():\n        verified = set()\n        for unit in units:\n            pk = str(unit.get(\"unidad_negocio_pk\") or \"\").strip()\n            if not pk:\n                break\n            scope = await resolve_authorized_unidad_scope(user, COSTOS_MARGENES_VER, pk)\n            if (scope.access_denied or str(scope.server_id).lower() != key\n                    or str(scope.unidad_pk).lower() != pk.lower()\n                    or scope.active_units_on_server != len(units)):\n                break\n            verified.add(pk.lower())\n        if len(verified) == len(units):\n            allowed.append(str(units[0][\"server_id\"]).strip())\n    if not allowed:\n        raise HTTPException(403, \"Sin alcance autorizado para rentabilidad\")\n    placeholders = \", \".join([\"%s\"] * len(allowed))\n    return f\"WHERE p.Activo = 1 AND CAST(p.ServerID AS NVARCHAR(100)) IN ({placeholders})\", allowed\n\n\ndef q(sql, params=()):",
+      "source_sha256": "b6e16afe09fd438386d0a47baff7a8f93ed49385fdf5d7f7ac70cbc3cb96c569",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    where = \"WHERE p.Activo = 1\"\n    params = []\n\n    if server_id:\n        where += \" AND CAST(p.ServerID AS NVARCHAR(100)) = CAST(%s AS NVARCHAR(100))\"\n        params.append(server_id)\n\n    rows = q(f\"\"\"",
+      "path": "backend/modules/rentabilidad/routes.py",
+      "replacement": "    where, params = await _product_filter(current_user, server_id)\n\n    rows = q(f\"\"\"",
+      "source_sha256": "46df988f6050cc47b796e11213559baea022d8ad6b97cfa95d467a18bce1c09c",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    where = \"WHERE p.Activo = 1\"\n    params = []\n\n    if server_id:\n        where += \" AND CAST(p.ServerID AS NVARCHAR(100)) = CAST(%s AS NVARCHAR(100))\"\n        params.append(server_id)\n\n    # Rentabilidad Base canónica:",
+      "path": "backend/modules/rentabilidad/routes.py",
+      "replacement": "    where, params = await _product_filter(current_user, server_id)\n\n    # Rentabilidad Base canónica:",
+      "source_sha256": "13fff8fbb000a4c028b4ec1388070b05aef8848ddbd3426f76b8017eeb69758b",
+      "type": "replace_text"
+    },
+    {
+      "content": "import asyncio\nfrom types import SimpleNamespace\nimport pytest\nfrom fastapi import HTTPException\nfrom modules.rentabilidad import routes\n\n\n@pytest.mark.parametrize(\"fn\", [routes.rentabilidad_resumen, routes.rentabilidad_productos])\n@pytest.mark.parametrize(\"requested, grants, expected\", [\n    (\"A\", {\"1\"}, (\"A\",)), (\"\", {\"1\", \"2\"}, (\"A\",)),\n    (\"B\", {\"2\"}, None), (\"B\", {\"2\", \"3\"}, (\"B\",)),\n    (\"C\", {\"4\"}, None), (\"unknown\", {\"1\"}, None), (\"\", set(), None),\n])\ndef test_server_scope(monkeypatch, fn, requested, grants, expected):\n    units = [dict(server_id=s, unidad_negocio_pk=str(i))\n             for i, s in enumerate(\"ABBC\", 1)]\n    monkeypatch.setattr(routes.UnidadesService, \"get_all\", lambda: units)\n\n    async def resolve(user, permission, pk):\n        assert permission == routes.COSTOS_MARGENES_VER\n        return SimpleNamespace(access_denied=pk not in grants, unidad_pk=pk,\n                               server_id=units[int(pk)-1][\"server_id\"],\n                               active_units_on_server=1 if pk == \"1\" else 2)\n\n    calls = []\n    def query(sql, params):\n        assert \"CAST(p.ServerID AS NVARCHAR(100)) IN (%s)\" in sql\n        calls.append(params)\n        return []\n\n    monkeypatch.setattr(routes, \"resolve_authorized_unidad_scope\", resolve)\n    monkeypatch.setattr(routes, \"q\", query)\n    kw = {\"limite\": 10} if fn is routes.rentabilidad_productos else {}\n    call = fn(server_id=requested, current_user={\"UsuarioID\": 1}, **kw)\n    if expected is None:\n        with pytest.raises(HTTPException) as exc:\n            asyncio.run(call)\n        assert exc.value.status_code == 403 and not calls\n    else:\n        asyncio.run(call)\n        assert calls == [expected]\n",
+      "path": "backend/tests/test_fin_margenes_rbac_rentabilidad_blk04.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-FIN-MARGENES-BLK04-2C88C056F273",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/rentabilidad/routes.py",
+        "backend/tests/test_fin_margenes_rbac_rentabilidad_blk04.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_fin_margenes_rbac_rentabilidad_blk04.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-F8836005C41930084FEB47DE",
+  "mode": "MUTATION",
+  "objective": "Preparar únicamente en Desarrollo filtro de alcance completo por servidor de Rentabilidad y 14 pruebas sintéticas sin SQL. Sin ejecutar ni publicar.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "FIN_MARGENES_RBAC",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "FIN_MARGENES_RBAC"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
