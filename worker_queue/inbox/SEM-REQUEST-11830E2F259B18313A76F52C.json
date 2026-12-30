@@ -1,0 +1,46 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 35,
+        "paths": [
+          "backend/modules/",
+          "tools/mirror_sync/"
+        ],
+        "search_terms": [
+          "JARVIS",
+          "scheduler_enabled",
+          "QA_STRESS",
+          "environment_guard"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-11830E2F259B18313A76F52C",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-BOSQASTRESS-IAASSISTANT-EF0A5F0B0E167DAB BOS_QA_STRESS->IA_ASSISTANT] P0 aislamiento DEV QA M0-M7. M3 M4 M7 JARVIS validar separación de scheduler, jobs, destinos externos y vigilancia de desvíos por ambiente sin activar procesos. Solo contratos en Desarrollo. M6 aportar evidencia y brechas. Sin acceso a Producción, SQL compartido, secretos, 8018 ni cargas.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "IA_ASSISTANT",
+    "conflict_domains": [
+      "IA_ASSISTANT"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
