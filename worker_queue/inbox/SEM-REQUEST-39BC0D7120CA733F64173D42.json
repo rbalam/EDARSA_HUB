@@ -1,0 +1,56 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "import os\nimport sys\nfrom pathlib import Path\n\nimport pytest\n\nBACKEND_DIR = Path(__file__).resolve().parents[1]\nfor raw in (BACKEND_DIR / \".env\").read_text(encoding=\"utf-8\", errors=\"ignore\").splitlines():\n    line = raw.strip()\n    if line and not line.startswith(\"#\") and \"=\" in line:\n        k, v = line.split(\"=\", 1)\n        os.environ.setdefault(k.strip(), v.strip().strip('\"').strip(\"'\"))\nsys.path.insert(0, str(BACKEND_DIR))\n\nfrom core.sql_first.db import fetch_all_dict  # noqa: E402\n\n\ndef _cols(table):\n    return {r[\"COLUMN_NAME\"] for r in fetch_all_dict(\n        \"SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME=%s\", (table,))}\n\n\ndef test_migracion_columnas_sync_sales():\n    cols = _cols(\"Sync_Sales\")\n    assert {\"TipoServicioID\", \"TipoServicio\"}.issubset(cols)\n\n\ndef test_migracion_columnas_detallepagos():\n    cols = _cols(\"Finanzas_CortesCaja_DetallePagos\")\n    assert {\"UnidadNegocio\", \"NumeroTicket\", \"FechaHora\", \"Propina\"}.issubset(cols)\n\n\ndef test_detallepagos_corecajaid_nullable():\n    rows = fetch_all_dict(\n        \"SELECT IS_NULLABLE FROM INFORMATION_SCHEMA.COLUMNS \"\n        \"WHERE TABLE_NAME='Finanzas_CortesCaja_DetallePagos' AND COLUMN_NAME='CorteCajaID'\")\n    assert rows and rows[0][\"IS_NULLABLE\"] == \"YES\"\n\n\n@pytest.mark.parametrize(\"unidad\", [\"ESTELAR\", \"ORIGEN\"])\ndef test_piloto_poblado(unidad):\n    \"\"\"El piloto cargó pagos por ticket y tipo de servicio para las unidades validadas.\"\"\"\n    pagos = fetch_all_dict(\n        \"SELECT COUNT(*) n, COUNT(DISTINCT NumeroTicket) tk, SUM(Importe) imp \"\n        \"FROM Finanzas_CortesCaja_DetallePagos WHERE UnidadNegocio=%s \"\n        \"AND FechaHora>='2026-05-01' AND FechaHora<'2026-06-01'\", (unidad,))[0]\n    assert int(pagos[\"n\"]) > 0, f\"{unidad} sin pagos por ticket\"\n    assert float(pagos[\"imp\"] or 0) > 0\n    ts = fetch_all_dict(\n        \"SELECT COUNT(*) n FROM Sync_Sales WHERE UnidadNegocio=%s AND TipoServicioID IS NOT NULL \"\n        \"AND FechaHora>='2026-05-01' AND FechaHora<'2026-06-01'\", (unidad,))[0]\n    assert int(ts[\"n\"]) > 0, f\"{unidad} sin tipo de servicio en Sync_Sales\"\n\n\ndef test_no_corte_huerfano_obligatorio():\n    \"\"\"Verifica que ningún pago por ticket quedó sin UnidadNegocio (clave del drill ISCAM).\"\"\"\n    rows = fetch_all_dict(\n        \"SELECT COUNT(*) n FROM Finanzas_CortesCaja_DetallePagos \"\n        \"WHERE NumeroTicket IS NOT NULL AND UnidadNegocio IS NULL\")\n    assert int(rows[0][\"n\"]) == 0\n",
+      "path": "backend/tests/test_enrich_tiposervicio_pagos.py",
+      "replacement": "from pathlib import Path\n\nimport pytest\n\n\n@pytest.fixture(scope=\"module\")\ndef pagos_query():\n    \"\"\"La configuración se carga en conftest. No abrir SQL durante la recolección.\"\"\"\n    if not (Path(__file__).resolve().parents[1] / \".env\").is_file():\n        pytest.skip(\"Integración SQL pendiente: falta la configuración del backend en este entorno\")\n    from core.sql_first.db import fetch_all_dict\n    return fetch_all_dict\n\n\ndef _cols(table, pagos_query):\n    return {r[\"COLUMN_NAME\"] for r in pagos_query(\n        \"SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME=%s\", (table,))}\n\n\ndef test_migracion_columnas_sync_sales(pagos_query):\n    cols = _cols(\"Sync_Sales\", pagos_query)\n    assert {\"TipoServicioID\", \"TipoServicio\"}.issubset(cols)\n\n\ndef test_migracion_columnas_detallepagos(pagos_query):\n    cols = _cols(\"Finanzas_CortesCaja_DetallePagos\", pagos_query)\n    assert {\"UnidadNegocio\", \"NumeroTicket\", \"FechaHora\", \"Propina\"}.issubset(cols)\n\n\ndef test_detallepagos_corecajaid_nullable(pagos_query):\n    rows = pagos_query(\n        \"SELECT IS_NULLABLE FROM INFORMATION_SCHEMA.COLUMNS \"\n        \"WHERE TABLE_NAME='Finanzas_CortesCaja_DetallePagos' AND COLUMN_NAME='CorteCajaID'\")\n    assert rows and rows[0][\"IS_NULLABLE\"] == \"YES\"\n\n\n@pytest.mark.parametrize(\"unidad\", [\"ESTELAR\", \"ORIGEN\"])\ndef test_piloto_poblado(unidad, pagos_query):\n    \"\"\"El piloto cargó pagos por ticket y tipo de servicio para las unidades validadas.\"\"\"\n    pagos = pagos_query(\n        \"SELECT COUNT(*) n, COUNT(DISTINCT NumeroTicket) tk, SUM(Importe) imp \"\n        \"FROM Finanzas_CortesCaja_DetallePagos WHERE UnidadNegocio=%s \"\n        \"AND FechaHora>='2026-05-01' AND FechaHora<'2026-06-01'\", (unidad,))[0]\n    assert int(pagos[\"n\"]) > 0, f\"{unidad} sin pagos por ticket\"\n    assert float(pagos[\"imp\"] or 0) > 0\n    ts = pagos_query(\n        \"SELECT COUNT(*) n FROM Sync_Sales WHERE UnidadNegocio=%s AND TipoServicioID IS NOT NULL \"\n        \"AND FechaHora>='2026-05-01' AND FechaHora<'2026-06-01'\", (unidad,))[0]\n    assert int(ts[\"n\"]) > 0, f\"{unidad} sin tipo de servicio en Sync_Sales\"\n\n\ndef test_no_corte_huerfano_obligatorio(pagos_query):\n    \"\"\"Verifica que ningún pago por ticket quedó sin UnidadNegocio (clave del drill ISCAM).\"\"\"\n    rows = pagos_query(\n        \"SELECT COUNT(*) n FROM Finanzas_CortesCaja_DetallePagos \"\n        \"WHERE NumeroTicket IS NOT NULL AND UnidadNegocio IS NULL\")\n    assert int(rows[0][\"n\"]) == 0\n",
+      "source_sha256": "868cc99df5bfe949eb2bd53cf3868a10bdcdf0c3fdce8d8f67c019f152838051",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-FIN-ENRICH-COLLECTION-FF77B54B-R1",
+  "checks": [
+    {
+      "paths": [
+        "backend/tests/test_enrich_tiposervicio_pagos.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_enrich_tiposervicio_pagos.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-39BC0D7120CA733F64173D42",
+  "mode": "MUTATION",
+  "objective": "Corregir la recolección de test_enrich_tiposervicio_pagos en Desarrollo sin cargar secretos durante la importación ni abrir SQL sin aislamiento, preservando las verificaciones de integración.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "FINANZAS",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "FINANZAS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
