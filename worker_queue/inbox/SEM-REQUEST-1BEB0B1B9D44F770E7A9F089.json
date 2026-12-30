@@ -1,0 +1,65 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "    \"SCHEDULER\": frozenset({\n        \"backend/core/scheduler/job_logger.py\",\n        \"backend/core/scheduler/routes.py\",\n    }),",
+      "path": "backend/modules/worker_ingress/semantic_capabilities.py",
+      "replacement": "    \"SCHEDULER\": frozenset({\n        \"backend/core/scheduler/job_logger.py\",\n        \"backend/core/scheduler/routes.py\",\n        \"backend/core/scheduler/jobs/sync_comercial_v2_job.py\",\n        \"backend/core/scheduler/jobs/sync_comercial_abiertas_v2_job.py\",\n        \"backend/scripts/sync_comercial_v2_header_worker.py\",\n    }),",
+      "source_sha256": "48afb1568fe7c1a44294ad687c6538c2a9d6755f258fac4f143d988c604bda05",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    allowed = {\"backend/core/scheduler/job_logger.py\", \"backend/core/scheduler/routes.py\"}",
+      "path": "backend/tests/test_scheduler_worker_ownership.py",
+      "replacement": "    commercial = {\n        \"backend/core/scheduler/jobs/sync_comercial_v2_job.py\",\n        \"backend/core/scheduler/jobs/sync_comercial_abiertas_v2_job.py\",\n        \"backend/scripts/sync_comercial_v2_header_worker.py\",\n    }\n    allowed = {\"backend/core/scheduler/job_logger.py\", \"backend/core/scheduler/routes.py\"} | commercial\n    for path in commercial:\n        for domain in (\"COMERCIAL_ANALYTICS\", \"CONEXIONES_COMUNICACIONES\", \"WORKER_CONTROL_PLANE\", \"\"):\n            with pytest.raises(caps.SemanticCapabilityError):\n                caps._dev_validate_path(path, context=domain)\n    for path in (\"backend/core/scheduler/jobs/sync_comercial_v2_job_copy.py\",\n                 \"backend/scripts/sync_comercial_v2_header_worker_copy.py\",\n                 \"backend/core/scheduler/jobs/../routes.py\"):\n        with pytest.raises(caps.SemanticCapabilityError):\n            caps._dev_validate_path(path, context=\"SCHEDULER\")",
+      "source_sha256": "f45005c894ff47bac08e37359201d5ac795e26ac3a480d0daead8f1fa09e81b8",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-SCHEDULER-OWNER-76E41429-550db085792e",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/worker_ingress/semantic_capabilities.py",
+        "backend/tests/test_scheduler_worker_ownership.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_scheduler_worker_ownership.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-1BEB0B1B9D44F770E7A9F089",
+  "mode": "MUTATION",
+  "objective": "Registrar para SCHEDULER únicamente las dos rutas de jobs comerciales y su proceso de cabeceras en el registro canónico. Mantener los permisos de usuario, raíces y demás dominios sin cambios. Probar rutas autorizadas y rechazadas sin activar sincronizaciones.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
