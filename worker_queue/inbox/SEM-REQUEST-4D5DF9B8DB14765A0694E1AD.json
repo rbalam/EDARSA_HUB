@@ -1,0 +1,64 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "  html[data-bos-theme=\"light\"] [data-testid=\"layout\"].bg-zinc-50 { background-color: hsl(var(--background)); }",
+      "path": "frontend/src/index.css",
+      "replacement": "  html[data-bos-theme=\"light\"],\n  html[data-bos-theme=\"light\"] :is(body, #root, [data-testid=\"layout\"], main[data-testid=\"main-content\"]) {\n    color-scheme: light;\n    color-scheme: only light;\n    background-color: hsl(var(--background));\n    color: hsl(var(--foreground));\n  }\n  html[data-bos-theme=\"light\"] main[data-testid=\"main-content\"] .bg-white:not(.rounded-full) {\n    background-color: hsl(var(--card));\n  }",
+      "source_sha256": "a44fd36bee80d94533ef45cea2ef2fad12bf432eab4ba66c04e31d842a766a4e",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "def test_bos_dark_palette():",
+      "path": "backend/tests/test_bos_dark_mode_contract.py",
+      "replacement": "def test_bos_light_surfaces():\n    css = (SRC / \"index.css\").read_text(encoding=\"utf8\")\n    light = css.split('html[data-bos-theme=\"light\"],', 1)[1].split('html[data-bos-theme=\"dark\"]', 1)[0]\n    surfaces = light.split(\"}\", 1)[0]\n    assert 'main[data-testid=\"main-content\"]' in surfaces\n    assert 'color-scheme: only light;' in surfaces\n    assert 'background-color: hsl(var(--background))' in surfaces\n    assert 'color: hsl(var(--foreground))' in surfaces\n    assert 'background-color: hsl(var(--card))' in light\n\n\ndef test_bos_dark_palette():",
+      "source_sha256": "c4185436d964794df8a4694ca407b2939eb70eb7e2db4e97de7035329e03078a",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-BOS-FRONTEND-CLARO-SAFARI-20261229-R9",
+  "checks": [
+    {
+      "paths": [
+        "backend/tests/test_bos_dark_mode_contract.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_bos_dark_mode_contract.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-4D5DF9B8DB14765A0694E1AD",
+  "mode": "MUTATION",
+  "objective": "Reforzar Claro en Safari en Desarrollo con esquema solo claro y superficies explícitas. Conservar BOS Original predeterminado, Sistema, Oscuro, menú y bloque KPI. Validación visual Preview pendiente. Sin Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "FRONTEND",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "FRONTEND"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
