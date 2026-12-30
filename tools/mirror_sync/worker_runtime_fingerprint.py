@@ -636,6 +636,20 @@ def _load_registered_capabilities() -> tuple[tuple[str, ...], str | None]:
         return (), f"CAPABILITY_CATALOG_LOAD_FAILED:{type(exc).__name__}"
 
 
+def _read_preview_storage_diagnostics(branch: str) -> dict[str, Any]:
+    try:
+        from tools.mirror_sync.agent_guard_telemetry import read_preview_storage_diagnostics
+
+        return read_preview_storage_diagnostics(root=ROOT, branch=branch)
+    except Exception:
+        return {
+            "schema": "edarsahub.preview-storage-diagnostics.v1",
+            "status": "UNAVAILABLE_TELEMETRY",
+            "measurement_valid": False,
+            "production_touched": False,
+        }
+
+
 def build_mcp_runtime_convergence_report(
     *,
     loaded_capabilities: tuple[str, ...] | list[str] | set[str] | None = None,
@@ -737,6 +751,7 @@ def build_mcp_runtime_convergence_report(
         "catalog_load_error": catalog_load_error,
         "catalog_aligned": catalog_aligned,
         "overall_converged": overall_converged,
+        "storage_diagnostics": _read_preview_storage_diagnostics(fp["branch"]),
         "recommended_action": recommended_action,
         "recovery_script": "tools/bootstrap/recover_preview_runtime.sh",
         "production_touched": False,

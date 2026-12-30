@@ -81,6 +81,12 @@ def _disk_storage_snapshot(root: Path) -> dict[str, Any]:
             "total_gib": round(total / (1024 ** 3), 2),
             "used_gib": round(used / (1024 ** 3), 2),
             "available_gib": round(avail / (1024 ** 3), 2),
+            "measurement_valid": total > 0 and 0 <= avail <= total,
+            "total_bytes": total,
+            "used_bytes": used,
+            "available_bytes": avail,
+            "inodes_total": int(st.f_files),
+            "inodes_available": int(st.f_favail),
             "warn_threshold_percent": STORAGE_WARN_PERCENT,
             "block_threshold_percent": STORAGE_BLOCK_PERCENT,
             "hysteresis_clear_delta_percent": STORAGE_HYSTERESIS_CLEAR_DELTA,
@@ -93,6 +99,12 @@ def _disk_storage_snapshot(root: Path) -> dict[str, Any]:
             "total_gib": 0.0,
             "used_gib": 0.0,
             "available_gib": 0.0,
+            "measurement_valid": False,
+            "total_bytes": None,
+            "used_bytes": None,
+            "available_bytes": None,
+            "inodes_total": None,
+            "inodes_available": None,
             "warn_threshold_percent": STORAGE_WARN_PERCENT,
             "block_threshold_percent": STORAGE_BLOCK_PERCENT,
             "hysteresis_clear_delta_percent": STORAGE_HYSTERESIS_CLEAR_DELTA,
@@ -646,6 +658,61 @@ TMP_EPHEMERAL_PREFIXES: tuple[str, ...] = (
     "edarsahub-worker-result-publish-",
 )
 
+
+
+def read_preview_storage_diagnostics(*, root: Path, branch: str) -> dict[str, Any]:
+    """Expose only fixed-root storage metrics to the existing read-only runtime report."""
+    base: dict[str, Any] = {
+        "schema": "edarsahub.preview-storage-diagnostics.v1",
+        "at_utc": utc_now(),
+        "measurement_valid": False,
+        "production_touched": False,
+        "policy": {
+            "code": "AGENT_STORAGE_POLICY_V1",
+            "warn_percent": STORAGE_WARN_PERCENT,
+            "preventive_cleanup_percent": STORAGE_PREVENTIVE_CLEANUP_PERCENT,
+            "block_percent": STORAGE_BLOCK_PERCENT,
+            "hysteresis_clear_delta_percent": STORAGE_HYSTERESIS_CLEAR_DELTA,
+        },
+    }
+    declared = {
+        str(os.environ.get(key) or "").strip().upper()
+        for key in ("EDARSA_ENV", "APP_ENV", "ENVIRONMENT")
+    } - {""}
+    allowed = {"PREVIEW", "DEVELOPMENT", "DEV", "DESARROLLO", "PREVIEW_DESARROLLO", "PREVIEW_DEVELOPMENT"}
+    if branch != "Edarsahub_Desarrollo" or not declared or not declared.issubset(allowed):
+        return {**base, "status": "UNAVAILABLE_ENVIRONMENT_UNVERIFIED"}
+    try:
+        canonical_root = root.resolve(strict=True)
+        snapshot = _disk_storage_snapshot(canonical_root)
+        if snapshot.get("measurement_valid") is not True:
+            return {**base, "status": "UNAVAILABLE_MEASUREMENT_FAILED"}
+        mount = canonical_root
+        while mount.parent != mount and not mount.is_mount():
+            mount = mount.parent
+        device_id = str(canonical_root.stat().st_dev)
+        inode_total = snapshot.get("inodes_total")
+        inode_available = snapshot.get("inodes_available")
+        inodes_valid = (
+            isinstance(inode_total, int) and inode_total > 0
+            and isinstance(inode_available, int) and 0 <= inode_available <= inode_total
+        )
+        return {
+            **base,
+            "status": "MEASURED" if inodes_valid else "PARTIAL_INODES_UNAVAILABLE",
+            "measurement_valid": True,
+            "scope": "PREVIEW_DEVELOPMENT",
+            "mount_point": str(mount),
+            "filesystem_device_id": device_id,
+            "total_bytes": snapshot["total_bytes"],
+            "used_bytes": snapshot["used_bytes"],
+            "available_bytes": snapshot["available_bytes"],
+            "used_percent": snapshot["used_percent"],
+            "inodes_total": inode_total if inodes_valid else None,
+            "inodes_available": inode_available if inodes_valid else None,
+        }
+    except (OSError, ValueError, RuntimeError, KeyError, TypeError):
+        return {**base, "status": "UNAVAILABLE_MEASUREMENT_FAILED"}
 
 def _inspect_storage(root: Path) -> tuple[dict[str, Any], str]:
     """Return canonical disk storage snapshot and status using AGENT_STORAGE_POLICY_V1 thresholds."""
