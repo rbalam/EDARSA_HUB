@@ -1,0 +1,93 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "            \"available_gib\": round(avail / (1024 ** 3), 2),\n            \"warn_threshold_percent\": STORAGE_WARN_PERCENT,",
+      "path": "tools/mirror_sync/agent_guard_telemetry.py",
+      "replacement": "            \"available_gib\": round(avail / (1024 ** 3), 2),\n            \"measurement_valid\": total > 0 and 0 <= avail <= total,\n            \"total_bytes\": total,\n            \"used_bytes\": used,\n            \"available_bytes\": avail,\n            \"inodes_total\": int(st.f_files),\n            \"inodes_available\": int(st.f_favail),\n            \"warn_threshold_percent\": STORAGE_WARN_PERCENT,",
+      "source_sha256": "22986d0d5fbae9c092669ffc1ffe26283773326301c34d4ddf1bc91d4c0003c2",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "            \"available_gib\": 0.0,\n            \"warn_threshold_percent\": STORAGE_WARN_PERCENT,",
+      "path": "tools/mirror_sync/agent_guard_telemetry.py",
+      "replacement": "            \"available_gib\": 0.0,\n            \"measurement_valid\": False,\n            \"total_bytes\": None,\n            \"used_bytes\": None,\n            \"available_bytes\": None,\n            \"inodes_total\": None,\n            \"inodes_available\": None,\n            \"warn_threshold_percent\": STORAGE_WARN_PERCENT,",
+      "source_sha256": "7b052b0bca9a7372ec058d6b96f3669ac08268364b55ad4dec677144810ce2a1",
+      "type": "replace_text"
+    },
+    {
+      "anchor": "def _inspect_storage(root: Path) -> tuple[dict[str, Any], str]:",
+      "path": "tools/mirror_sync/agent_guard_telemetry.py",
+      "replacement": "\ndef read_preview_storage_diagnostics(*, root: Path, branch: str) -> dict[str, Any]:\n    \"\"\"Expose only fixed-root storage metrics to the existing read-only runtime report.\"\"\"\n    base: dict[str, Any] = {\n        \"schema\": \"edarsahub.preview-storage-diagnostics.v1\",\n        \"at_utc\": utc_now(),\n        \"measurement_valid\": False,\n        \"production_touched\": False,\n        \"policy\": {\n            \"code\": \"AGENT_STORAGE_POLICY_V1\",\n            \"warn_percent\": STORAGE_WARN_PERCENT,\n            \"preventive_cleanup_percent\": STORAGE_PREVENTIVE_CLEANUP_PERCENT,\n            \"block_percent\": STORAGE_BLOCK_PERCENT,\n            \"hysteresis_clear_delta_percent\": STORAGE_HYSTERESIS_CLEAR_DELTA,\n        },\n    }\n    declared = {\n        str(os.environ.get(key) or \"\").strip().upper()\n        for key in (\"EDARSA_ENV\", \"APP_ENV\", \"ENVIRONMENT\")\n    } - {\"\"}\n    allowed = {\"PREVIEW\", \"DEVELOPMENT\", \"DEV\", \"DESARROLLO\", \"PREVIEW_DESARROLLO\", \"PREVIEW_DEVELOPMENT\"}\n    if branch != \"Edarsahub_Desarrollo\" or not declared or not declared.issubset(allowed):\n        return {**base, \"status\": \"UNAVAILABLE_ENVIRONMENT_UNVERIFIED\"}\n    try:\n        canonical_root = root.resolve(strict=True)\n        snapshot = _disk_storage_snapshot(canonical_root)\n        if snapshot.get(\"measurement_valid\") is not True:\n            return {**base, \"status\": \"UNAVAILABLE_MEASUREMENT_FAILED\"}\n        mount = canonical_root\n        while mount.parent != mount and not mount.is_mount():\n            mount = mount.parent\n        device_id = str(canonical_root.stat().st_dev)\n        inode_total = snapshot.get(\"inodes_total\")\n        inode_available = snapshot.get(\"inodes_available\")\n        inodes_valid = (\n            isinstance(inode_total, int) and inode_total > 0\n            and isinstance(inode_available, int) and 0 <= inode_available <= inode_total\n        )\n        return {\n            **base,\n            \"status\": \"MEASURED\" if inodes_valid else \"PARTIAL_INODES_UNAVAILABLE\",\n            \"measurement_valid\": True,\n            \"scope\": \"PREVIEW_DEVELOPMENT\",\n            \"mount_point\": str(mount),\n            \"filesystem_device_id\": device_id,\n            \"total_bytes\": snapshot[\"total_bytes\"],\n            \"used_bytes\": snapshot[\"used_bytes\"],\n            \"available_bytes\": snapshot[\"available_bytes\"],\n            \"used_percent\": snapshot[\"used_percent\"],\n            \"inodes_total\": inode_total if inodes_valid else None,\n            \"inodes_available\": inode_available if inodes_valid else None,\n        }\n    except (OSError, ValueError, RuntimeError, KeyError, TypeError):\n        return {**base, \"status\": \"UNAVAILABLE_MEASUREMENT_FAILED\"}\n\n",
+      "source_sha256": "7a1bf943d1080aba0668154cf7070ac1180860e7963e56903dddf263165a37cc",
+      "type": "insert_before"
+    },
+    {
+      "anchor": "def build_mcp_runtime_convergence_report(",
+      "path": "tools/mirror_sync/worker_runtime_fingerprint.py",
+      "replacement": "def _read_preview_storage_diagnostics(branch: str) -> dict[str, Any]:\n    try:\n        from tools.mirror_sync.agent_guard_telemetry import read_preview_storage_diagnostics\n\n        return read_preview_storage_diagnostics(root=ROOT, branch=branch)\n    except Exception:\n        return {\n            \"schema\": \"edarsahub.preview-storage-diagnostics.v1\",\n            \"status\": \"UNAVAILABLE_TELEMETRY\",\n            \"measurement_valid\": False,\n            \"production_touched\": False,\n        }\n\n\n",
+      "source_sha256": "cc4d3ac8ead99c83e74c94bf0c8ecd7c64b6400a9263bad5e5652186f010562b",
+      "type": "insert_before"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "        \"overall_converged\": overall_converged,\n",
+      "path": "tools/mirror_sync/worker_runtime_fingerprint.py",
+      "replacement": "        \"overall_converged\": overall_converged,\n        \"storage_diagnostics\": _read_preview_storage_diagnostics(fp[\"branch\"]),\n",
+      "source_sha256": "e230e35177ca8efc05f2122ab2b8d9f7f1c396b62a6c158363c9e31f6108b0f4",
+      "type": "replace_text"
+    },
+    {
+      "content": "from __future__ import annotations\n\nfrom types import SimpleNamespace\n\nimport pytest\n\nfrom tools.mirror_sync import agent_guard_telemetry as telemetry\n\n\n@pytest.fixture\ndef preview_environment(monkeypatch):\n    for key in (\"EDARSA_ENV\", \"APP_ENV\", \"ENVIRONMENT\"):\n        monkeypatch.delenv(key, raising=False)\n    monkeypatch.setenv(\"EDARSA_ENV\", \"PREVIEW\")\n\n\ndef test_preview_storage_metrics_are_measured_without_mutation(\n    monkeypatch, tmp_path, preview_environment\n):\n    monkeypatch.setattr(\n        telemetry.os, \"statvfs\",\n        lambda _root: SimpleNamespace(\n            f_blocks=1000, f_bavail=250, f_frsize=4096,\n            f_files=500, f_favail=400,\n        ),\n    )\n    result = telemetry.read_preview_storage_diagnostics(\n        root=tmp_path, branch=\"Edarsahub_Desarrollo\"\n    )\n    assert result[\"status\"] == \"MEASURED\"\n    assert result[\"used_percent\"] == 75.0\n    assert result[\"total_bytes\"] == 4096000\n    assert result[\"available_bytes\"] == 1024000\n    assert result[\"inodes_available\"] == 400\n    assert result[\"policy\"][\"block_percent\"] == telemetry.STORAGE_BLOCK_PERCENT\n    assert result[\"production_touched\"] is False\n\n\ndef test_failed_measurement_is_not_reported_as_zero(\n    monkeypatch, tmp_path, preview_environment\n):\n    def unavailable(_root):\n        raise OSError(\"fixture\")\n    monkeypatch.setattr(telemetry.os, \"statvfs\", unavailable)\n    result = telemetry.read_preview_storage_diagnostics(\n        root=tmp_path, branch=\"Edarsahub_Desarrollo\"\n    )\n    assert result[\"status\"] == \"UNAVAILABLE_MEASUREMENT_FAILED\"\n    assert result[\"measurement_valid\"] is False\n    assert \"used_percent\" not in result\n\n\n@pytest.mark.parametrize(\"env,branch\", [\n    (\"PRODUCTION\", \"Edarsahub_Desarrollo\"),\n    (\"PREVIEW\", \"Produccion\"),\n    (\"\", \"Edarsahub_Desarrollo\"),\n])\ndef test_unverified_environment_never_measures(\n    monkeypatch, tmp_path, preview_environment, env, branch\n):\n    monkeypatch.setenv(\"EDARSA_ENV\", env)\n    def forbidden(_root):\n        pytest.fail(\"storage measurement must not run\")\n    monkeypatch.setattr(telemetry, \"_disk_storage_snapshot\", forbidden)\n    result = telemetry.read_preview_storage_diagnostics(root=tmp_path, branch=branch)\n    assert result[\"status\"] == \"UNAVAILABLE_ENVIRONMENT_UNVERIFIED\"\n    assert result[\"measurement_valid\"] is False\n\n\ndef test_unavailable_inodes_are_explicit(monkeypatch, tmp_path, preview_environment):\n    monkeypatch.setattr(\n        telemetry.os, \"statvfs\",\n        lambda _root: SimpleNamespace(\n            f_blocks=1000, f_bavail=250, f_frsize=4096,\n            f_files=0, f_favail=0,\n        ),\n    )\n    result = telemetry.read_preview_storage_diagnostics(\n        root=tmp_path, branch=\"Edarsahub_Desarrollo\"\n    )\n    assert result[\"status\"] == \"PARTIAL_INODES_UNAVAILABLE\"\n    assert result[\"inodes_available\"] is None\n    assert result[\"measurement_valid\"] is True\n",
+      "path": "backend/tests/test_p0_preview_storage_telemetry_readonly.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-P0-PREVIEW-STORAGE-846A9BA9-R1",
+  "checks": [
+    {
+      "paths": [
+        "tools/mirror_sync/agent_guard_telemetry.py",
+        "tools/mirror_sync/worker_runtime_fingerprint.py",
+        "backend/tests/test_p0_preview_storage_telemetry_readonly.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_p0_preview_storage_telemetry_readonly.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-9D0313C95D0BA29DF022ED20",
+  "mode": "MUTATION",
+  "objective": "Preparar, sin ejecutar ni publicar código, telemetría de almacenamiento Preview de solo lectura a través del reporte canónico existente; reutilizar política, sin ampliar permisos, rutas arbitrarias, shell ni limpieza; fallar cerrado si ambiente o medición no son verificables.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
