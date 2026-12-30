@@ -1,0 +1,58 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 65,
+        "paths": [
+          "backend/modules/ia_assistant",
+          "backend/modules/ia_asistente",
+          "backend/modules/alertas",
+          "backend/modules/notificaciones",
+          "backend/modules/ia_global",
+          "backend/modules/ia_gateway",
+          "backend/modules/ia_jarvis",
+          "backend/modules/inteligencia_comercial",
+          "backend/modules/actividades",
+          "backend/core/scheduler/jobs"
+        ],
+        "search_terms": [
+          "preventiv",
+          "jarvis_alert",
+          "alertas_automaticas",
+          "proactiv",
+          "rentabilidad",
+          "ticket_perfecto",
+          "alerta_operativa",
+          "maximas_de_oro"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-6DD8DB8ADCF379AB20C3D401",
+  "mode": "READ_ONLY",
+  "objective": "Localizar el motor de Jarvis y contratos de alertas preventivas, deduplicación y actividades existentes para integrar PAX sin envíos.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "JARVIS",
+    "conflict_domains": [
+      "JARVIS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
