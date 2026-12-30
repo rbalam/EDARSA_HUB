@@ -1,0 +1,55 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 75,
+        "paths": [
+          "backend/modules/",
+          "backend/core/",
+          "backend/tests/"
+        ],
+        "search_terms": [
+          "SCHEDULER_DISABLED",
+          "DISABLE_SCHEDULER",
+          "SCHEDULER_ENV",
+          "ENABLE_SCHEDULER",
+          "SCHEDULER_ALLOWED",
+          "scheduler_production",
+          "scheduler_environment",
+          "scheduler_guard",
+          "external_integrations_mode",
+          "verify_production_isolation",
+          "qa_config_contract",
+          "environment_guard"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-AA2EB28CC8246151AEA35659",
+  "mode": "READ_ONLY",
+  "objective": "M3 y M7 identificar controles del Scheduler y pruebas de separación de procesos, destinos externos y vigilancia por ambiente en Desarrollo. Solo análisis estático de contratos sin activar procesos ni conexiones.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "BOS_QA_STRESS",
+    "conflict_domains": [
+      "BOS_QA_STRESS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
