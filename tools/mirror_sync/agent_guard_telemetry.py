@@ -660,6 +660,59 @@ TMP_EPHEMERAL_PREFIXES: tuple[str, ...] = (
 
 
 
+def _read_preview_hygiene_cycle(root: Path) -> dict[str, Any]:
+    """Read the existing Control Plane cycle; never scan, clean, or expose raw targets."""
+    base = {"schema": "edarsahub.preview-storage-hygiene-evidence.v1",
+            "status": "UNAVAILABLE", "production_touched": False}
+    path = root / ".git" / "universal-worker-queue" / "runtime" / "control_plane_status.json"
+    try:
+        # Do not follow a redirected runtime status path or read unbounded content.
+        if any(p.is_symlink() for p in (path, *path.parents) if p != root and root in p.parents):
+            return base
+        if not path.is_file() or path.stat().st_size > 4 * 1024 * 1024:
+            return base
+        with path.open("r", encoding="utf-8") as handle:
+            raw = handle.read(4 * 1024 * 1024 + 1)
+        if len(raw) > 4 * 1024 * 1024:
+            return base
+        status = json.loads(raw)
+        if not isinstance(status, dict) or status.get("schema") != "edarsahub.worker-control-plane.v1" or status.get("production_touched") is not False:
+            return base
+        cycle = status.get("storage_policy_hygiene")
+        if not isinstance(cycle, dict) or cycle.get("schema") != SCHEMA_STORAGE_POLICY_HYGIENE or cycle.get("policy_code") != "AGENT_STORAGE_POLICY_V1" or cycle.get("production_touched") is not False:
+            return base
+        stamp = cycle.get("at_utc")
+        if not isinstance(stamp, str):
+            return base
+        age = (datetime.now(timezone.utc) - datetime.strptime(stamp, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)).total_seconds()
+        if age < 0 or age > 2 * DEFAULT_SUPERVISION_INTERVAL_SECONDS:
+            return {**base, "status": "STALE_OR_FUTURE", "at_utc": stamp}
+        action = cycle.get("action")
+        allowed = {"NOOP_BELOW_TRIGGER", "DRY_RUN_CANDIDATES", "CLEANED_EPHEMERAL_CACHES",
+                   "NO_ELIGIBLE_EPHEMERAL_TARGETS", "ERROR_FAIL_CLOSED"}
+        if not isinstance(action, str) or action not in allowed:
+            return base
+        if action == "ERROR_FAIL_CLOSED":
+            return {**base, "status": "CONTROL_PLANE_ERROR", "at_utc": stamp}
+        estimate = cycle.get("reclaimed_bytes")
+        dry_run = cycle.get("dry_run")
+        cleaned = cycle.get("cleaned_targets")
+        skipped = cycle.get("skipped_targets")
+        if type(estimate) is not int or estimate < 0 or type(dry_run) is not bool or not isinstance(cleaned, list) or not isinstance(skipped, list):
+            return base
+        # The legacy cycle can reuse its pre-operation snapshot. Byte totals are
+        # reported estimates, not a verified difference on the affected volume.
+        return {**base, "status": "REPORTED", "at_utc": stamp,
+                "age_seconds": round(age, 1), "action": action, "dry_run": dry_run,
+                "reported_candidate_bytes": estimate if dry_run else None,
+                "reported_reclaimed_bytes_estimate": None if dry_run else estimate,
+                "candidate_or_cleaned_count": len(cleaned), "skipped_count": len(skipped),
+                "actual_reclaimed_bytes_verified": False,
+                "protected_dependencies_verified": False}
+    except (OSError, ValueError, TypeError, OverflowError):
+        return base
+
+
 def read_preview_storage_diagnostics(*, root: Path, branch: str) -> dict[str, Any]:
     """Expose only fixed-root storage metrics to the existing read-only runtime report."""
     base: dict[str, Any] = {
@@ -710,6 +763,7 @@ def read_preview_storage_diagnostics(*, root: Path, branch: str) -> dict[str, An
             "used_percent": snapshot["used_percent"],
             "inodes_total": inode_total if inodes_valid else None,
             "inodes_available": inode_available if inodes_valid else None,
+            "maintenance_cycle": _read_preview_hygiene_cycle(canonical_root),
         }
     except (OSError, ValueError, RuntimeError, KeyError, TypeError):
         return {**base, "status": "UNAVAILABLE_MEASUREMENT_FAILED"}
