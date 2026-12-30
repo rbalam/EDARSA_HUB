@@ -1,0 +1,48 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 35,
+        "paths": [
+          "backend/modules/worker_ingress/",
+          "backend/modules/worker_mcp/",
+          "backend/tests/"
+        ],
+        "search_terms": [
+          "preview_validation",
+          "operational_validation",
+          "authorized_fixture",
+          "preview_fixture",
+          "shared_server_fixture"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-E8C966A771C6D82BF4CE4B84",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-BOSEXECUTIVE-WORKERCONTROLP-4C04DE677C8ABA67 BOS_EXECUTIVE->WORKER_CONTROL_PLANE] Identificar contrato V4 existente o bloqueo exacto para validar BLK04 Resumen y Rentabilidad base en Preview con sucursal exacta y servidor compartido ambiguo. Solo coordinación sin cambios ni ejecución ni Producción. No duplicar la revisión de FIN_MARGENES_RBAC.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
