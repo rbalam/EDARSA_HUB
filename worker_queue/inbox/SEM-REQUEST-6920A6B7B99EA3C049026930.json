@@ -1,0 +1,81 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "    if not isinstance(keys, list) or (not keys and \"assignment_observations\" not in state):\n        return",
+      "path": "tools/mirror_sync/worker_autonomous_continuity.py",
+      "replacement": "    # Diagnostics only. Neither a stored trace nor a process marker counts as a cycle.\n    traces = state.get(\"assignment_report_trace\")\n    traces = traces if isinstance(traces, dict) else {}\n    valid = (isinstance(keys, list) and len(keys) <= MAX_HISTORY_ENTRIES\n             and all(isinstance(k, str) and len(k) == 64 and not set(k) - set(\"0123456789abcdef\")\n                     for k in keys))\n    traces[source] = {\"cycle\": state[\"cycle_count\"], \"keys\": keys if valid else None}\n    state[\"assignment_report_trace\"] = traces\n    if not isinstance(keys, list) or (not keys and \"assignment_observations\" not in state):\n        return",
+      "source_sha256": "c0b5b8dd9ac5b941febca93e1b726968210d62d41ec4216e54c8db16304d51a0",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "def read_assignment_observations(key: str, *, state_root: Path, now_dt: datetime) -> dict[str, Any]:",
+      "path": "tools/mirror_sync/worker_autonomous_continuity.py",
+      "replacement": "def _assignment_trace(state, key):\n    \"\"\"Expose only membership for the selected binding. Never return other keys or raw marker data.\"\"\"\n    trace = state.get(\"assignment_report_trace\")\n    result = {}\n    for name in (\"worker_control_plane\", _WATCHDOG_TRIGGER):\n        entry = trace.get(name) if isinstance(trace, dict) else None\n        if not isinstance(entry, dict):\n            continue\n        cycle, keys = entry.get(\"cycle\"), entry.get(\"keys\")\n        if type(cycle) is int and 0 < cycle <= state[\"cycle_count\"]:\n            result[name] = {\"cycle\": cycle, \"included\": key in keys if isinstance(keys, list) else None}\n    root = Path(os.environ.get(\"EDARSAHUB_BOOTSTRAP_STATE\", \"/var/lib/edarsahub-bootstrap\"))\n    marker = _read_json_safe(root / \"control_plane_active_runtime.json\") or {}\n    sha = marker.get(\"development_sha\")\n    started = _parse_utc(marker.get(\"started_at_utc\"))\n    if (marker.get(\"schema\") == \"edarsahub.control-plane-active-runtime.v1\"\n            and marker.get(\"production_touched\") is False and isinstance(sha, str)\n            and len(sha) == 40 and not set(sha) - set(\"0123456789abcdef\") and started):\n        result[\"control_plane_start\"] = {\"development_sha\": sha, \"started_at_utc\": utc_now(started)}\n    return result\n\n\ndef read_assignment_observations(key: str, *, state_root: Path, now_dt: datetime) -> dict[str, Any]:",
+      "source_sha256": "37698fbd355a6753ae4fd50254279070f3c80a49c5a5e1744b79975472f8e349",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "        \"last_gap_24h\": _last_watchdog_gap(samples, state, now_dt),",
+      "path": "tools/mirror_sync/worker_autonomous_continuity.py",
+      "replacement": "        \"producer_trace\": _assignment_trace(state, key),\n        \"last_gap_24h\": _last_watchdog_gap(samples, state, now_dt),",
+      "source_sha256": "7835951c84204cc06f54a0ce5ad2d26e75ba24106e84f92912695a79cc85a964",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "def test_jarvis_watchdog_coverage_counts_unique_slots(tmp_path):",
+      "path": "backend/tests/test_p0_jarvis_worker_autonomous_continuity.py",
+      "replacement": "def test_assignment_trace_does_not_credit_a_missing_watchdog(tmp_path, monkeypatch):\n    monkeypatch.setenv(\"EDARSAHUB_BOOTSTRAP_STATE\", str(tmp_path))\n    at = datetime.now(timezone.utc).replace(microsecond=0)\n    key, foreign = \"a\" * 64, \"b\" * 64\n    watch = \"scheduler_jarvis_worker_continuity_watchdog\"\n    state = dict(cycle_count=1, production_touched=False, last_trigger_source=watch)\n    report = dict(schema=wch.SCHEMA_HANDOFF_RECONCILE, production_touched=False,\n                  jarvis_observation_keys=[key, foreign])\n    wac._record_assignment_observations(state, report, now_dt=at, healthy=True, native_reconcile=True)\n    state.update(cycle_count=2, last_trigger_source=\"worker_control_plane\")\n    report[\"jarvis_observation_keys\"] = [foreign]\n    wac._record_assignment_observations(state, report, now_dt=at, healthy=True, native_reconcile=False)\n    del state[\"assignment_observations\"][key]\n    wac._atomic_write_json(wac.continuity_state_path(tmp_path), state)\n    marker = dict(schema=\"edarsahub.control-plane-active-runtime.v1\", production_touched=False,\n                  development_sha=\"e\" * 40, started_at_utc=wch.utc_now(), private_field=\"hidden\")\n    wac._atomic_write_json(tmp_path / \"control_plane_active_runtime.json\", marker)\n    view = wac.read_assignment_observations(key, state_root=tmp_path, now_dt=at)\n    assert view[\"status\"] == \"NO_WATCHDOG_SAMPLE\" and not view[\"certified\"]\n    trace = view[\"producer_trace\"]\n    assert trace[watch] == {\"cycle\": 1, \"included\": True}\n    assert trace[\"worker_control_plane\"] == {\"cycle\": 2, \"included\": False}\n    assert trace[\"control_plane_start\"][\"development_sha\"] == \"e\" * 40\n    assert foreign not in json.dumps(view) and \"hidden\" not in json.dumps(view)\n\n\ndef test_jarvis_watchdog_coverage_counts_unique_slots(tmp_path):",
+      "source_sha256": "5e3a4dd782d0e1222f4c7eba9e31e410e38a34da75c04bbe446dc834fd1294cc",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-MMB15-CONTINUITY-NATIVE-TRACE-F104969C-R1",
+  "checks": [
+    {
+      "paths": [
+        "tools/mirror_sync/worker_autonomous_continuity.py",
+        "backend/tests/test_p0_jarvis_worker_autonomous_continuity.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_p0_jarvis_worker_autonomous_continuity.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-6920A6B7B99EA3C049026930",
+  "mode": "MUTATION",
+  "objective": "Continuidad JARVIS MMB15. Diagnosticar pérdida de muestras en el estado canónico con huella de arranque de Control Plane y trazas acotadas por productor, sin reiniciar servicios ni certificar muestras ausentes.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
