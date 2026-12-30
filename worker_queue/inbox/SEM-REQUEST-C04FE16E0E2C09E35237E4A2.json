@@ -1,0 +1,98 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "    # Bound storage and drop observations when the assignment changes or disappears.\n    if not report.get(\"isolated_errors\"):",
+      "path": "tools/mirror_sync/worker_autonomous_continuity.py",
+      "replacement": "    # A Control Plane subset cannot retire native Scheduler observations.\n    # Bindings are still isolated by assignment key. Prune on full native cycles.\n    if (source == _WATCHDOG_TRIGGER and native_reconcile and not report.get(\"isolated_errors\")\n            and all(isinstance(k, str) and len(k) == 64 for k in keys)):",
+      "source_sha256": "ff3851b73cb1ef97702a3e09576641cdec0f60989b4a8698a253c7abe575c842",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    cap = _select_compatible_readonly_capability(rec)\n    if not cap or cap != rec.get(\"requested_capability\") or cap == \"READ_ONLY_CANARY\":",
+      "path": "tools/mirror_sync/worker_cross_domain_handoff.py",
+      "replacement": "    cap = _select_compatible_readonly_capability(rec)\n    # Legacy passive owners have no requested dispatch capability. Require\n    # the same signed-result reference, domain, capability and previous owner.\n    restore = False\n    if (rec.get(\"requested_capability\") is None and rec.get(\"auto_dispatch\") is False\n            and rec.get(\"requested_constraints\") in (None, {})\n            and rec.get(\"requires_human_intervention\") is True\n            and rec.get(\"assigned_capability\") == \"PREPARED_CHANGE_LIFECYCLE\"\n            and rec.get(\"assigned_executor\") == f\"universal-worker-v4:{tgt}:SEMANTIC_RESOLUTION_OWNER\"\n            and rec.get(\"source_domain\") == \"ARQ_COMMITS\" and tgt == \"WORKER_CONTROL_PLANE\"\n            and verified.get(\"quality_gate\") == \"PASS\" and verified.get(\"tests\") == \"PASS\"\n            and re.fullmatch(r\"[0-9a-f]{40}\", _clean(ev.get(\"published_result_commit\")))):\n        history = rec.get(\"history\")\n        owners = [x for x in history if isinstance(x, Mapping)\n                  and x.get(\"event\") == \"SEMANTIC_BLOCKER_OWNER_ASSIGNED\"] if isinstance(history, list) else []\n        last = owners[-1] if owners else {}\n        detail = last.get(\"details\")\n        restore = (last.get(\"resolution_job_id\") == jid and bool(last.get(\"at_utc\"))\n                   and isinstance(detail, Mapping) and detail.get(\"target_domain\") == tgt\n                   and detail.get(\"assigned_capability\") == rec[\"assigned_capability\"]\n                   and detail.get(\"dependency_satisfied_preserved\") is False)\n        if restore:\n            cap = rec[\"assigned_capability\"]\n    if not cap or (not restore and cap != rec.get(\"requested_capability\")) or cap == \"READ_ONLY_CANARY\":",
+      "source_sha256": "92cc51280d6571d66863ad37865f0334d828e7be10d6aa71d6e4d3b5a4116089",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    retained = (same_owner and sem.get(\"capability_used\") == cap and (old_cap == cap or reassigned))",
+      "path": "tools/mirror_sync/worker_cross_domain_handoff.py",
+      "replacement": "    retained = restore or (same_owner and sem.get(\"capability_used\") == cap and (old_cap == cap or reassigned))",
+      "source_sha256": "5c329f799e556604a7f6feb5449239baa40f02882117907cc7a4797a811fd23e",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "            _assign_semantic_resolution_owner(rec, checked[\"target_domain\"], checked[\"actor_email\"])",
+      "path": "tools/mirror_sync/worker_cross_domain_handoff.py",
+      "replacement": "            if rec.get(\"requested_capability\") is None:\n                # The locked validation verified the pre-existing passive owner.\n                # Do not infer a capability from text or enable dispatch.\n                rec.update(has_executor=True, executor_status=\"ASSIGNED_PENDING_TARGET_DELIVERY\",\n                           next_allowed_action=\"DELIVER_DOMAIN_CRITERIA_RESOLUTION\", updated_at_utc=utc_now())\n                _append_history(rec, \"PASSIVE_SEMANTIC_OWNER_RESTORED\", actor_email=checked[\"actor_email\"],\n                                details={\"assigned_capability\": rec[\"assigned_capability\"]})\n            else:\n                _assign_semantic_resolution_owner(rec, checked[\"target_domain\"], checked[\"actor_email\"])",
+      "source_sha256": "54be82f5dd9621041beaa6d41443ac6a8b69ebc140bb785fe3399864aadf5ce7",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    wch.save_handoff(dict(rec, history=[{\"event\": \"CONCURRENT_EDIT\"}]), state_root=tmp_path)",
+      "path": "backend/tests/test_p0_jarvis_worker_autonomous_continuity.py",
+      "replacement": "    if target == \"WORKER_CONTROL_PLANE\":\n        legacy_cap = \"PREPARED_CHANGE_LIFECYCLE\"\n        proof[\"published_result_commit\"] = \"a\" * 40\n        legacy = dict(rec, auto_dispatch=False, requested_capability=None, requested_constraints={},\n                      assigned_capability=legacy_cap, evidence_link=dict(rec[\"evidence_link\"], **proof),\n                      assigned_executor=f\"universal-worker-v4:{target}:SEMANTIC_RESOLUTION_OWNER\",\n                      history=[dict(event=\"SEMANTIC_BLOCKER_OWNER_ASSIGNED\", at_utc=wch.utc_now(),\n                                    resolution_job_id=jid, details=dict(target_domain=target,\n                                    assigned_capability=legacy_cap, dependency_satisfied_preserved=False))])\n        for invalid in (dict(history=[]), dict(auto_dispatch=True), dict(assigned_executor=\"foreign\"),\n                        dict(requested_constraints={\"action\": \"SUBMIT\"}), dict(assigned_capability=cap)):\n            wch.save_handoff({**legacy, **invalid}, state_root=tmp_path)\n            with pytest.raises(wch.HandoffError):\n                claim()\n        wch.save_handoff(legacy, state_root=tmp_path)\n        assert claim()[\"status\"] == \"ASSIGNED_PENDING_TARGET_DELIVERY\"\n        assert claim()[\"status\"] == \"EXISTS\"\n        restored = wch.load_handoff(hid, state_root=tmp_path)\n        assert restored[\"assigned_capability\"] == legacy_cap and restored[\"requested_capability\"] is None\n        assert restored[\"requires_human_intervention\"] and not restored[\"dependency_satisfied\"]\n        assert not restored[\"source_resumed\"] and not restored[\"auto_dispatch\"]\n        proof.pop(\"published_result_commit\")\n    wch.save_handoff(dict(rec, history=[{\"event\": \"CONCURRENT_EDIT\"}]), state_root=tmp_path)",
+      "source_sha256": "da7020f4ad30b3d51dda4e170a30d969196cec9262b87cae61f521078e329102",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    assert after[\"status\"] == \"OBSERVED\" and not after[\"certified\"]",
+      "path": "backend/tests/test_p0_jarvis_worker_autonomous_continuity.py",
+      "replacement": "    assert after[\"status\"] == \"OBSERVED\" and not after[\"certified\"]\n    partial = dict(report, jarvis_observation_keys=[])\n    state = wac.load_continuity_state(root)\n    state[\"last_trigger_source\"] = \"worker_control_plane\"\n    wac._record_assignment_observations(state, partial, now_dt=at, healthy=True, native_reconcile=False)\n    assert state[\"assignment_observations\"][key][\"watchdog\"][-1][\"cycle\"] == 4\n    state[\"last_trigger_source\"] = watch\n    wac._record_assignment_observations(state, partial, now_dt=at, healthy=True, native_reconcile=True)\n    assert key not in state.get(\"assignment_observations\", {})",
+      "source_sha256": "b87153becbf734e3df1d576ea9cd2c5fbf17aaef5b664ddb3fe5e2f2ea108159",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-MMB14-CONTINUITY-OBSERVATIONS-OWNER-2952A0CD-R1",
+  "checks": [
+    {
+      "paths": [
+        "tools/mirror_sync/worker_autonomous_continuity.py",
+        "tools/mirror_sync/worker_cross_domain_handoff.py",
+        "backend/tests/test_p0_jarvis_worker_autonomous_continuity.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_p0_jarvis_worker_autonomous_continuity.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-C04FE16E0E2C09E35237E4A2",
+  "mode": "MUTATION",
+  "objective": "MMB14 continuidad JARVIS. Conservar muestras ante informes parciales, restaurar solo propietario semántico histórico de inspección de reservas de lectura con evidencia verificada, sin despacho ni privilegios. Pruebas de regresión.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
