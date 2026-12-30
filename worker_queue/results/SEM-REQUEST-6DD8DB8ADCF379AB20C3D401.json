@@ -1,0 +1,360 @@
+{
+  "base_sha": "2952a0cdf0093e6fe757548730f89cf2346171f0",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-30T02:51:48Z",
+  "execution_base_sha": "2952a0cdf0093e6fe757548730f89cf2346171f0",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-6DD8DB8ADCF379AB20C3D401",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-30T02:52:45Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "backend.modules.ia_assistant",
+            "connections": [],
+            "file_sha256": "808b1af3e518290a6f6f0dd3e75390a801e5a5d0e32e10565f8b9ae7e3b28bb4",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "core.agent_capability_policy",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "proactiv"
+            ],
+            "path": "backend/modules/ia_assistant/governed_jarvis_policy.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "808b1af3e518290a6f6f0dd3e75390a801e5a5d0e32e10565f8b9ae7e3b28bb4",
+            "size_bytes": 2242,
+            "symbols": [
+              "evaluate_governed_jarvis_action"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.ia_assistant",
+            "connections": [],
+            "file_sha256": "1ffca6164a27653c8d69651c4f5685aeacf58f6ae1d0da10afdb0c60ae8fd48c",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "core.agent_capability_policy",
+              "typing"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "proactiv"
+            ],
+            "path": "backend/modules/ia_assistant/proactive_collective_advisor.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "1ffca6164a27653c8d69651c4f5685aeacf58f6ae1d0da10afdb0c60ae8fd48c",
+            "size_bytes": 3400,
+            "symbols": [
+              "build_jarvis_proactive_insight"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.ia_assistant",
+            "connections": [],
+            "file_sha256": "579e13ddbe448ff58783a2d440b63f0441360277d824bde0c0c18f2d0deeac9f",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "calendar",
+              "datetime",
+              "fastapi",
+              "fastapi.routing",
+              "httpx",
+              "math",
+              "modules.comercial.service",
+              "re",
+              "starlette.concurrency",
+              "starlette.routing",
+              "typing",
+              "urllib.parse"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "rentabilidad"
+            ],
+            "path": "backend/modules/ia_assistant/query_bridge.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "579e13ddbe448ff58783a2d440b63f0441360277d824bde0c0c18f2d0deeac9f",
+            "size_bytes": 24667,
+            "symbols": [
+              "_is_sensitive_key",
+              "_matches_catalog_operation",
+              "_monthly_sales_intent",
+              "_normalize_marker",
+              "_operation_map",
+              "_parameter_rows",
+              "_path_allowed",
+              "_safe_param_value",
+              "_safe_path_segment",
+              "_search_words",
+              "build_readonly_catalog",
+              "catalog_for_prompt",
+              "execute_catalog_operation",
+              "execute_planned_queries",
+              "monthly_sales_answer",
+              "projected_margin_advisories",
+              "read",
+              "sanitize_payload"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.modules.ia_assistant",
+            "connections": [],
+            "file_sha256": "40f999d5cde92d779399e701ef814d046e4098b0766a87eb6212a4168435377b",
+            "helpers": [],
+            "imports": [
+              "__future__",
+              "core.rbac.middleware",
+              "datetime",
+              "fastapi",
+              "fastapi.concurrency",
+              "modules.comercial_v2",
+              "modules.costos_margenes.routes_alertas_rentabilidad",
+              "modules.ia_assistant",
+              "modules.ia_assistant.worker_routes",
+              "pydantic",
+              "typing",
+              "uuid"
+            ],
+            "integrations": [
+              "mpro"
+            ],
+            "matched_terms": [
+              "preventiv",
+              "rentabilidad"
+            ],
+            "path": "backend/modules/ia_assistant/routes.py",
+            "rbac_contracts": [],
+            "routes": [
+              "/alertas-preventivas",
+              "/capacidades",
+              "/chat",
+              "/health",
+              "/sesiones",
+              "/sesiones/{sesion_id}",
+              "/sesiones/{sesion_id}/mensajes"
+            ],
+            "scheduler_contracts": [],
+            "sha256": "40f999d5cde92d779399e701ef814d046e4098b0766a87eb6212a4168435377b",
+            "size_bytes": 13107,
+            "symbols": [
+              "ChatRequest",
+              "CrearSesionRequest",
+              "_current_email",
+              "_preventive_sales",
+              "_translate_error",
+              "alertas_preventivas",
+              "chat",
+              "crear_sesion",
+              "eliminar_sesion",
+              "health",
+              "listar_capacidades",
+              "listar_sesiones",
+              "obtener_mensajes"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend.core.scheduler",
+            "connections": [],
+            "file_sha256": "ba8d044b3c0582063f620c543e013d32784b37a5697db155af558f4100ae1523",
+            "helpers": [],
+            "imports": [
+              "core.auth.sql_user_identity",
+              "core.centro_control.email_notifications",
+              "core.centro_control.whatsapp_notifications",
+              "core.config.edarsahub_sql",
+              "datetime",
+              "logging",
+              "modules.alertas_estrategicas.service",
+              "os",
+              "typing"
+            ],
+            "integrations": [
+              "sap",
+              "twilio"
+            ],
+            "matched_terms": [
+              "rentabilidad"
+            ],
+            "path": "backend/core/scheduler/jobs/alertas_excepciones_job.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "ba8d044b3c0582063f620c543e013d32784b37a5697db155af558f4100ae1523",
+            "size_bytes": 13533,
+            "symbols": [
+              "_build_digest_alerta",
+              "_excepcion_key",
+              "_keys_ya_gestionadas",
+              "_marcar_notificada",
+              "_obtener_excepciones_por_severidad",
+              "_severidades_configuradas",
+              "enviar_prueba_canales",
+              "execute_alertas_excepciones_notifier",
+              "marcar_excepcion_revisada_estado",
+              "obtener_excepciones_revisadas",
+              "silenciar_backlog_excepciones"
+            ],
+            "tables_referenced": [
+              "Sistema_Excepciones_Estado"
+            ]
+          },
+          {
+            "candidate_ownership": "backend.core.scheduler",
+            "connections": [],
+            "file_sha256": "b23ad9b67942d7df25f875d5763503565cb0b67166b3a57b51ae175aee3bf7d5",
+            "helpers": [],
+            "imports": [
+              "core.communications.dispatcher",
+              "core.pool",
+              "datetime"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "preventiv"
+            ],
+            "path": "backend/core/scheduler/jobs/renovaciones_scheduler_job.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "b23ad9b67942d7df25f875d5763503565cb0b67166b3a57b51ae175aee3bf7d5",
+            "size_bytes": 3077,
+            "symbols": [
+              "ejecutar_escaneo_renovaciones_job"
+            ],
+            "tables_referenced": [
+              "CRM_Actividades",
+              "CRM_Contratos"
+            ]
+          },
+          {
+            "candidate_ownership": "backend.core.scheduler",
+            "connections": [],
+            "file_sha256": "0ee8b63acf58f17ecf9c026d40df5c61587382ffe4566e9cf2533f9e41fadf7c",
+            "helpers": [],
+            "imports": [
+              "core.communications.dispatcher",
+              "core.pool",
+              "datetime",
+              "modules.comercial.rentabilidad"
+            ],
+            "integrations": [
+              "sap"
+            ],
+            "matched_terms": [
+              "rentabilidad"
+            ],
+            "path": "backend/core/scheduler/jobs/rentabilidad_scheduler_job.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [
+              "scheduler"
+            ],
+            "sha256": "0ee8b63acf58f17ecf9c026d40df5c61587382ffe4566e9cf2533f9e41fadf7c",
+            "size_bytes": 3571,
+            "symbols": [
+              "ejecutar_auditoria_rentabilidad_job"
+            ],
+            "tables_referenced": [
+              "CRM_OportunidadesHistorial",
+              "Venta_Pedidos"
+            ]
+          },
+          {
+            "candidate_ownership": "backend.core.scheduler",
+            "connections": [
+              "get_sql_connection",
+              "sql_first"
+            ],
+            "file_sha256": "e3dd10b46b49accdfa6dc5d45375a62bdabf1c5ffdf107952644f5a04fc84656",
+            "helpers": [
+              "get_sql_connection"
+            ],
+            "imports": [
+              "config",
+              "core.connections.pos_runtime_resolver",
+              "core.sql_first.db",
+              "datetime",
+              "hashlib",
+              "logging",
+              "os",
+              "pymssql",
+              "typing",
+              "uuid"
+            ],
+            "integrations": [
+              "mpro",
+              "softrestaurant"
+            ],
+            "matched_terms": [
+              "ticket_perfecto"
+            ],
+            "path": "backend/core/scheduler/jobs/sync_comercial_endpoints_job.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "e3dd10b46b49accdfa6dc5d45375a62bdabf1c5ffdf107952644f5a04fc84656",
+            "size_bytes": 21168,
+            "symbols": [
+              "SyncComercialEndpointsJob",
+              "__init__",
+              "_close_connection",
+              "_get_edarsahub_connection",
+              "_sync_mesas",
+              "_sync_metas_comerciales",
+              "_sync_pax_detalle",
+              "_sync_ticket_perfecto",
+              "execute",
+              "get_sync_comercial_endpoints_job",
+              "run"
+            ],
+            "tables_referenced": []
+          }
+        ],
+        "head_sha": "2952a0cdf0093e6fe757548730f89cf2346171f0",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 8,
+          "scanned_files": 50,
+          "skipped_sensitive": 37
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-30T02:51:48Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
