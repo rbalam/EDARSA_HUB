@@ -13,7 +13,7 @@ from modules.finanzas.incidencias_caja_application import (
     DependenciasCrearCaja, preparar_expediente_v1,
 )
 from modules.finanzas.incidencias_caja_context import (
-    AlcanceCaja, MotivoCajaCatalogo, RegistroCajaValidado,
+    AlcanceCaja, MotivoCajaCatalogo, RegistroCajaValidado, resolver_motivos_caja,
 )
 from modules.finanzas.incidencias_caja_contracts import IncidenciaCajaCreate
 
@@ -27,6 +27,46 @@ class ResolutoresCajaCanonicos:
     """Adaptadores de lectura hacia RBAC/Unidades/Catálogos ya existentes."""
     relaciones_usuario: Callable[[int], Iterable[tuple[str, str, str]]]
     motivos_contextuales: Callable[[AlcanceCaja], Iterable[MotivoCajaCatalogo]]
+
+
+def _leer_motivos_canonicos(
+    alcance: AlcanceCaja, resolutores: ResolutoresCajaCanonicos,
+) -> tuple[MotivoCajaCatalogo, ...]:
+    try:
+        motivos = tuple(resolutores.motivos_contextuales(alcance))
+    except Exception:
+        raise CatalogoCajaNoVerificable("CATALOGO_CANONICO_NO_VERIFICABLE") from None
+    if not motivos:
+        raise CatalogoCajaNoVerificable("CATALOGO_CANONICO_NO_DISPONIBLE")
+    return motivos
+
+
+def listar_motivos_caja_autenticada_v1(
+    *,
+    usuario_autenticado: Mapping[str, Any],
+    alcance_resuelto: AlcanceCaja,
+    resolutores: ResolutoresCajaCanonicos,
+) -> tuple[MotivoCajaCatalogo, ...]:
+    """Lee opciones autorizadas, con la misma homologación que el registro.
+
+    No activa el bootstrap ni habilita persistencia. La composición HTTP debe
+    inyectar el proveedor canónico de catálogo sincronizado una vez certificado.
+    """
+    acceso = validar_acceso_creacion_caja(
+        usuario_autenticado=usuario_autenticado,
+        alcance_resuelto=alcance_resuelto,
+        obtener_relaciones_canonicas=resolutores.relaciones_usuario,
+    )
+    alcance = acceso.alcance
+    if not (alcance.empresa_id and alcance.unidad_id and alcance.sucursal_id
+            and alcance.sistema_origen and alcance.server_id):
+        raise CatalogoCajaNoVerificable("CONTEXTO_CANONICO_INCOMPLETO")
+    motivos = resolver_motivos_caja(
+        alcance=alcance, motivos_vigentes=_leer_motivos_canonicos(alcance, resolutores),
+    )
+    if not motivos:
+        raise CatalogoCajaNoVerificable("CATALOGO_CANONICO_NO_DISPONIBLE")
+    return motivos
 
 
 def preparar_caja_autenticada_v1(
@@ -46,12 +86,7 @@ def preparar_caja_autenticada_v1(
         alcance_resuelto=alcance_resuelto,
         obtener_relaciones_canonicas=resolutores.relaciones_usuario,
     )
-    try:
-        motivos = tuple(resolutores.motivos_contextuales(acceso.alcance))
-    except Exception:
-        raise CatalogoCajaNoVerificable("CATALOGO_CANONICO_NO_VERIFICABLE") from None
-    if not motivos:
-        raise CatalogoCajaNoVerificable("CATALOGO_CANONICO_NO_DISPONIBLE")
+    motivos = _leer_motivos_canonicos(acceso.alcance, resolutores)
     return preparar_expediente_v1(
         solicitud,
         acceso.alcance,

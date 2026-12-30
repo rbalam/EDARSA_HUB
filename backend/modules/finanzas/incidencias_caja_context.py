@@ -47,6 +47,49 @@ class RegistroCajaValidado:
     solicitud: IncidenciaCajaCreate
 
 
+def resolver_motivos_caja(
+    *,
+    alcance: AlcanceCaja,
+    motivos_vigentes: Iterable[MotivoCajaCatalogo],
+    codigo_canonico: str | None = None,
+) -> tuple[MotivoCajaCatalogo, ...]:
+    """Seleccion única por código, compartida por captura y registro.
+
+    Recibe exclusivamente el catálogo canónico ya autorizado; no consulta POS
+    ni SQL. Los empates de especificidad se rechazan, nunca se eligen al azar.
+    """
+    grupos: dict[str, list[MotivoCajaCatalogo]] = {}
+    for motivo in motivos_vigentes:
+        if not motivo.activo:
+            continue
+        if codigo_canonico is not None and motivo.codigo_canonico != codigo_canonico:
+            continue
+        if motivo.empresa_id is not None and motivo.empresa_id != alcance.empresa_id:
+            continue
+        if motivo.unidad_id is not None and motivo.unidad_id != alcance.unidad_id:
+            continue
+        if motivo.sucursal_id is not None and motivo.sucursal_id != alcance.sucursal_id:
+            continue
+        if motivo.sistema_origen is not None and motivo.sistema_origen != alcance.sistema_origen:
+            continue
+        grupos.setdefault(motivo.codigo_canonico, []).append(motivo)
+
+    def especificidad(motivo: MotivoCajaCatalogo) -> int:
+        return sum(v is not None for v in (
+            motivo.empresa_id, motivo.unidad_id, motivo.sucursal_id, motivo.sistema_origen,
+        ))
+
+    resultado = []
+    for codigo in sorted(grupos):
+        candidatos = grupos[codigo]
+        nivel = max(especificidad(m) for m in candidatos)
+        seleccion = [m for m in candidatos if especificidad(m) == nivel]
+        if len(seleccion) != 1:
+            raise CajasContextError("MOTIVO_HOMOLOGACION_AMBIGUA")
+        resultado.append(seleccion[0])
+    return tuple(resultado)
+
+
 def preparar_registro_caja(
     *,
     solicitud: IncidenciaCajaCreate,
@@ -70,32 +113,13 @@ def preparar_registro_caja(
     ) not in frozenset(contextos_permitidos):
         raise CajasContextError("EMPRESA_UNIDAD_SUCURSAL_NO_AUTORIZADA")
 
-    matches = []
-    for motivo in motivos_vigentes:
-        if not motivo.activo:
-            continue
-        if motivo.codigo_canonico != solicitud.motivo_codigo:
-            continue
-        if motivo.empresa_id is not None and motivo.empresa_id != alcance.empresa_id:
-            continue
-        if motivo.unidad_id is not None and motivo.unidad_id != alcance.unidad_id:
-            continue
-        if motivo.sucursal_id is not None and motivo.sucursal_id != alcance.sucursal_id:
-            continue
-        if motivo.sistema_origen is not None and motivo.sistema_origen != alcance.sistema_origen:
-            continue
-        matches.append(motivo)
-    if not matches:
-        raise CajasContextError("MOTIVO_NO_DISPONIBLE_EN_CONTEXTO")
-    # Prioridad a catalogos de mayor especificidad; sin desempates arbitrarios.
-    specificity = lambda m: sum(
-        v is not None for v in
-        (m.empresa_id, m.unidad_id, m.sucursal_id, m.sistema_origen)
+    selected = resolver_motivos_caja(
+        alcance=alcance,
+        motivos_vigentes=motivos_vigentes,
+        codigo_canonico=solicitud.motivo_codigo,
     )
-    max_specificity = max(specificity(m) for m in matches)
-    selected = [m for m in matches if specificity(m) == max_specificity]
-    if len(selected) != 1:
-        raise CajasContextError("MOTIVO_HOMOLOGACION_AMBIGUA")
+    if not selected:
+        raise CajasContextError("MOTIVO_NO_DISPONIBLE_EN_CONTEXTO")
 
     # Namespace estable: NO sustituye una constraint UNIQUE en SQL.
     namespace = "\x1f".join((
