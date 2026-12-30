@@ -1,0 +1,110 @@
+{
+  "actions": [
+    {
+      "content": "\"\"\"Consent-bound human Preview evidence. Never edits job results or published markers.\"\"\"\nimport hashlib\nimport json\nimport os\nimport re\nimport tempfile\nfrom pathlib import Path\n\nfrom tools.mirror_sync.worker_result_status import validate_operational_preview_evidence\nfrom tools.mirror_sync.worker_v43_certification import reconcile_job_certification_truth\n\nOP = \"PREVIEW_OPERATIONAL_VALIDATION\"\n\n\ndef require(ok):\n    if not ok:\n        from tools.mirror_sync.worker_lifecycle_recovery import GateAuthorizationError\n        raise GateAuthorizationError(\"PREVIEW_EVIDENCE_INVALID\")\n\n\ndef normalize(scope):\n    require(isinstance(scope, dict) and set(scope) == {\"operation\", \"job_id\", \"commit_sha\", \"checks\"})\n    require(scope[\"operation\"] == OP)\n    require(isinstance(scope[\"job_id\"], str) and re.fullmatch(r\"SEM-REQUEST-[0-9A-F]{24}\", scope[\"job_id\"]))\n    require(isinstance(scope[\"commit_sha\"], str) and re.fullmatch(r\"[a-f0-9]{40}\", scope[\"commit_sha\"]))\n    checks = scope[\"checks\"]\n    require(isinstance(checks, list) and 1 <= len(checks) <= 32)\n    for check in checks:\n        require(isinstance(check, dict) and set(check) == {\"browser\", \"observation\", \"source\", \"result\"})\n        require(check[\"source\"] in (\"operator\", \"browser\") and check[\"result\"] == \"PASS\")\n        for k in (\"browser\", \"observation\"):\n            v = check[k]\n            require(isinstance(v, str) and v.isprintable() and 1 <= len(v.strip()) <= 400 and v == v.strip())\n    require(len({c[\"observation\"] for c in checks}) == len(checks))\n    return scope\n\n\ndef verify(scope, queue, repo):\n    scope = normalize(scope)\n    jid = scope[\"job_id\"]\n    truth = reconcile_job_certification_truth(jid, state_root=queue, repo_root=repo)\n    require(truth.get(\"certified\") is True and truth.get(\"git_in_dev_head\") is True\n            and truth.get(\"production_touched\") is False and truth.get(\"result_status\") == \"INTEGRATED\"\n            and truth.get(\"commit_sha\") == scope[\"commit_sha\"]\n            and truth.get(\"published_certification\") == \"CERTIFIED\")\n    target = queue / \"preview_validations\" / (jid + \".json\")\n    require(not target.parent.is_symlink() and not os.path.lexists(target))\n    return target\n\n\ndef record(scope, queue, repo, authorization_id, timestamp, actor_id):\n    target = verify(scope, queue, repo)\n    n = len(scope[\"checks\"])\n    evidence = dict(scope, authorization_id=authorization_id, actor_id=actor_id,\n                    validated_at_utc=timestamp, kind=\"signed_preview_observations\")\n    digest = hashlib.sha256(json.dumps(evidence, sort_keys=True, separators=(\",\", \":\")).encode()).hexdigest()\n    doc = dict(evidence, schema=\"edarsahub.preview-operational-validation.v1\",\n               evidence_sha256=digest, production_touched=False, preview_activated=True,\n               operational_tests=\"PASS\", functional_result=\"PASS\", checks_passed=n, checks_total=n)\n    verdict = validate_operational_preview_evidence(doc, expected_job_id=scope[\"job_id\"],\n                                                     expected_commit_sha=scope[\"commit_sha\"])\n    require(verdict.get(\"valid\") is True and verdict.get(\"status\") == \"ACTIVE_IN_PREVIEW\")\n    target.parent.mkdir(exist_ok=True)\n    with tempfile.NamedTemporaryFile(mode=\"w\", dir=target.parent, delete=False) as tmp:\n        try:\n            json.dump(doc, tmp, sort_keys=True)\n            tmp.flush()\n            os.fsync(tmp.fileno())\n            os.link(tmp.name, target)\n        finally:\n            Path(tmp.name).unlink(missing_ok=True)\n",
+      "path": "tools/mirror_sync/worker_preview_binding.py",
+      "type": "write_file"
+    },
+    {
+      "content": "import json\nimport pytest\nfrom tools.mirror_sync import worker_preview_binding as pv\nfrom tools.mirror_sync.worker_lifecycle_recovery import GateAuthorizationError\n\n\ndef test_preview_scope_and_record(tmp_path, monkeypatch):\n    scope = dict(operation=pv.OP, job_id=\"SEM-REQUEST-\" + \"A\"*24, commit_sha=\"a\"*40,\n                 checks=[dict(browser=\"Chrome\", observation=\"Persisted after reload\", source=\"browser\", result=\"PASS\")])\n    for bad in [dict(scope, checks=[]), dict(scope, job_id=\"../other\"), dict(scope, production_touched=False),\n                dict(scope, checks=[dict(scope[\"checks\"][0], result=\"FAIL\")])]:\n        with pytest.raises(GateAuthorizationError):\n            pv.normalize(bad)\n    truth = dict(certified=True, git_in_dev_head=True, production_touched=False, result_status=\"INTEGRATED\",\n                 published_certification=\"CERTIFIED\", commit_sha=scope[\"commit_sha\"])\n    monkeypatch.setattr(pv, \"reconcile_job_certification_truth\", lambda *a, **kw: truth)\n    for key, value in [(\"certified\", False), (\"production_touched\", True), (\"git_in_dev_head\", False),\n                       (\"commit_sha\", \"b\"*40)]:\n        old = truth[key]\n        truth[key] = value\n        with pytest.raises(GateAuthorizationError):\n            pv.verify(scope, tmp_path, tmp_path)\n        truth[key] = old\n    target = pv.verify(scope, tmp_path, tmp_path)\n    pv.record(scope, tmp_path, tmp_path, \"GO-TEST\", \"2026-12-29T12:00:00Z\", 1)\n    assert json.loads(target.read_text())[\"checks_passed\"] == 1\n    with pytest.raises(GateAuthorizationError):\n        pv.verify(scope, tmp_path, tmp_path)\n",
+      "path": "backend/tests/test_worker_preview_binding.py",
+      "type": "write_file"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "            \"administrative_operations\": [\"CROSS_DOMAIN_HANDOFF_SUPERSEDE\", \"LAB_QA_DBA_ACCREDITATION\"],",
+      "path": "backend/modules/worker_ingress/semantic_capabilities.py",
+      "replacement": "            \"administrative_operations\": [\"CROSS_DOMAIN_HANDOFF_SUPERSEDE\", \"LAB_QA_DBA_ACCREDITATION\", \"PREVIEW_OPERATIONAL_VALIDATION\"],",
+      "source_sha256": "f6570f5abc8fe6b143dcf966764d445d6cee5a9af8f6e3f8e6aff1a823dd1d30",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "        if basis[\"authorized_operations\"] != ([\"LAB_QA_DBA_ACCREDITATION\"] if qa_scope else [ADMINISTRATIVE_SUPERSEDE_OPERATION]):",
+      "path": "tools/mirror_sync/worker_lifecycle_recovery.py",
+      "replacement": "        if basis[\"authorized_operations\"] != ([\"PREVIEW_OPERATIONAL_VALIDATION\"] if isinstance(administrative_scope, Mapping) and administrative_scope.get(\"operation\") == \"PREVIEW_OPERATIONAL_VALIDATION\" else [\"LAB_QA_DBA_ACCREDITATION\"] if qa_scope else [ADMINISTRATIVE_SUPERSEDE_OPERATION]):",
+      "source_sha256": "ade5a1b901d648c3ca1b754e7dbefa063d4b8d89d868ac70af7635deb6e59f97",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    if isinstance(scope, Mapping) and scope.get(\"operation\") == \"LAB_QA_DBA_ACCREDITATION\":",
+      "path": "tools/mirror_sync/worker_lifecycle_recovery.py",
+      "replacement": "    if isinstance(scope, Mapping) and scope.get(\"operation\") == \"PREVIEW_OPERATIONAL_VALIDATION\":\n        from tools.mirror_sync.worker_preview_binding import normalize\n        return normalize(scope)\n    if isinstance(scope, Mapping) and scope.get(\"operation\") == \"LAB_QA_DBA_ACCREDITATION\":",
+      "source_sha256": "8fb6f3838011d7bfe286e81336cb3cf4e4e412ff5e4e46802c179159058cadc9",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "        {ADMINISTRATIVE_SUPERSEDE_OPERATION, \"LAB_QA_DBA_ACCREDITATION\"} if is_administrative else",
+      "path": "tools/mirror_sync/worker_lifecycle_recovery.py",
+      "replacement": "        {ADMINISTRATIVE_SUPERSEDE_OPERATION, \"LAB_QA_DBA_ACCREDITATION\", \"PREVIEW_OPERATIONAL_VALIDATION\"} if is_administrative else",
+      "source_sha256": "cdef969f5764ccc2cdeb9218d2b477dc1282823a19b1ff0301e888b15b7c9276",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "        if clean_ops == [\"LAB_QA_DBA_ACCREDITATION\"]:",
+      "path": "tools/mirror_sync/worker_lifecycle_recovery.py",
+      "replacement": "        if clean_ops == [\"PREVIEW_OPERATIONAL_VALIDATION\"]:\n            from tools.mirror_sync import worker_preview_binding as pv\n            pv.require(domain == \"WORKER_CONTROL_PLANE\" and auth_id == \"GO-\" + gate_id)\n            pv.require(actor[\"role_code\"] == \"SUPERADMIN\" and actor[\"auth_source\"] == \"SQL_CANONICAL_RBAC\")\n            pv.verify(administrative_scope, state_root or (repo_root / \".git\" / \"universal-worker-queue\"), repo_root)\n        elif clean_ops == [\"LAB_QA_DBA_ACCREDITATION\"]:",
+      "source_sha256": "31a907d0382550e6bf13fb78741dffdd0fdf96f068a4132c3c6e78fc7647e274",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "            return {\n                **payload,\n                \"status\": \"MATERIALIZED\",\n                \"consent_request_id\": cid or None,",
+      "path": "tools/mirror_sync/worker_lifecycle_recovery.py",
+      "replacement": "            if is_administrative and pf[\"authorized_operations\"] == [\"PREVIEW_OPERATIONAL_VALIDATION\"]:\n                from tools.mirror_sync.worker_preview_binding import record\n                record(pf[\"administrative_scope\"], qroot, repo_root or Path(os.environ.get(\"EDARSAHUB_ROOT\", \"/app\")),\n                       pf[\"authorization_id\"], now_str, actor[\"usuario_id\"])\n            return {\n                **payload,\n                \"status\": \"MATERIALIZED\",\n                \"consent_request_id\": cid or None,",
+      "source_sha256": "653523e3219ed13cf19df1e997006d1679cac931b78e755699ae9e19539f2e97",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-CONTROL-PLANE-PREVIEW-VALIDATION-R9-20261229",
+  "checks": [
+    {
+      "paths": [
+        "tools/mirror_sync/worker_preview_binding.py",
+        "backend/tests/test_worker_preview_binding.py",
+        "backend/modules/worker_ingress/semantic_capabilities.py",
+        "tools/mirror_sync/worker_lifecycle_recovery.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_bos_dark_mode_contract.py",
+        "backend/tests/test_worker_preview_binding.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-750E8706FB61A64D78D6B50B",
+  "mode": "MUTATION",
+  "objective": "Habilitar registro administrativo de validación Preview con consentimiento humano específico por evidencia y commit certificado. Desarrollo únicamente. Sin reejecutar R9 ni tocar Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
