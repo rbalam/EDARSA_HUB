@@ -71,7 +71,10 @@ function FinanzasContent() {
   const [effectivePermissions, setEffectivePermissions] = useState(null);
   const [effectivePermissionsLoading, setEffectivePermissionsLoading] = useState(true);
   const [loading, setLoading] = useState(false);
-  const [dashboard, setDashboard] = useState(null);
+  const [dashboardResult, setDashboardResult] = useState(null);
+  const dashboardRequest = React.useRef(0);
+  const [permissionAttempt, retryPermissions] = React.useReducer(n => n + 1, 0);
+  const [permissionFailure, setPermissionFailure] = useState(false);
   const [presupuestos, setPresupuestos] = useState([]);
   const [categorias, setCategorias] = useState([]);
   
@@ -99,17 +102,25 @@ function FinanzasContent() {
 
     let mounted = true;
     setEffectivePermissionsLoading(true);
-
-    api.get('/auth/me/effective-permissions')
-      .then((response) => {
-        if (mounted) setEffectivePermissions(response.data || {});
+    setEffectivePermissions(null);
+    setPermissionFailure(false);
+    const controller = new AbortController();
+    api.get('/auth/me/effective-permissions', { signal: controller.signal, timeout: 30000 })
+      .then(({ data }) => {
+        if (!mounted) return;
+        if (!data || data.identity_resolved === false ||
+            (!Array.isArray(data.permissions_flat) && !Array.isArray(data.permissions))) {
+          setPermissionFailure(true);
+          return;
+        }
+        setEffectivePermissions(data);
       })
       .catch((error) => {
         logger.error(
           'Error cargando permisos efectivos de Tesorería:',
           error
         );
-        if (mounted) setEffectivePermissions({});
+        if (mounted) setPermissionFailure(true);
       })
       .finally(() => {
         if (mounted) setEffectivePermissionsLoading(false);
@@ -117,8 +128,9 @@ function FinanzasContent() {
 
     return () => {
       mounted = false;
+      controller.abort();
     };
-  }, [authLoading]);
+  }, [authLoading, permissionAttempt, user?.usuario_id, user?.id]);
 
   const finanzasPermissions = useMemo(() => {
     const normalize = (value) => String(value || '')
@@ -387,7 +399,11 @@ function FinanzasContent() {
   }, []);
   
   // Load dashboard
+  const dashboardScope = JSON.stringify([selectedUnidad, filtroAnio, filtroMes]);
+  const dashboard = dashboardResult?.scope === dashboardScope ? dashboardResult.data : null;
   const loadDashboard = useCallback(async () => {
+    const seq = ++dashboardRequest.current;
+    setDashboardResult(null);
     setLoading(true);
     try {
       const params = new URLSearchParams({
@@ -396,14 +412,15 @@ function FinanzasContent() {
         ...(selectedUnidad && { unidad_negocio_pk: selectedUnidad })
       });
       const data = await fetchWithAuth(`/finanzas/dashboard?${params}`);
-      setDashboard(data);
-    } catch (error) {
-      logger.error('Error:', error);
+      if (seq !== dashboardRequest.current) return;
+      setDashboardResult({ scope: dashboardScope, data: data?.success === false ? null : data });
+    } catch {
+      if (seq === dashboardRequest.current) setDashboardResult(null);
     } finally {
-      setLoading(false);
+      if (seq === dashboardRequest.current) setLoading(false);
     }
-  }, [fetchWithAuth, filtroAnio, filtroMes, selectedUnidad]);
-  
+  }, [fetchWithAuth, filtroAnio, filtroMes, selectedUnidad, dashboardScope]);
+
   // Load presupuestos
   const loadPresupuestos = useCallback(async () => {
     if (!finanzasPermissions.canView) {
@@ -1518,6 +1535,16 @@ function FinanzasContent() {
         <p className="text-zinc-500">Gestión de presupuestos e indicadores financieros - Conectado a EDARSA HUB</p>
       </div>
       
+      {!effectivePermissionsLoading && !finanzasPermissions.canView && (
+        <div role="status" className="mb-4 flex flex-wrap items-center gap-3">
+          <span>{permissionFailure
+            ? 'No se pudieron verificar los permisos de Presupuestos.'
+            : 'Presupuestos requiere el permiso FINANZAS_VER.'}</span>
+          <Button type="button" variant="outline" onClick={() => retryPermissions()}>
+            Volver a consultar permisos
+          </Button>
+        </div>
+      )}
       {/* Navegación financiera */}
       <div className="flex flex-wrap items-start gap-2 mb-6 border-b pb-2">
         {tabs.map(tab => {

@@ -678,6 +678,19 @@ def test_rbac_blocks_unprivileged_user_on_p1_endpoints(monkeypatch, cxp_p1):
         assert exc.value.status_code == 403
 
 
+def test_finanzas_dashboard_scope_and_permissions_contract():
+    root = Path(__file__).resolve().parents[2] / "frontend/src"
+    page = (root / "pages/Finanzas.js").read_text(encoding="utf-8")
+    panel = (root / "components/finanzas/FinanzasDashboard.jsx").read_text(encoding="utf-8")
+    assert "const canView = allowed('FINANZAS_VER')" in page
+    assert "finanzasPermissions.canView" in page and "retryPermissions()" in page
+    assert "setPermissionFailure(true)" in page and "controller.abort()" in page
+    assert "seq !== dashboardRequest.current" in page
+    assert "dashboardResult?.scope === dashboardScope" in page
+    assert "Number.isFinite(Number(value))" in panel
+    assert "finanzas-sin-corte" in panel and "loading || !dashboard || !complete" in panel
+
+
 def test_frontend_separates_tesoreria_ingresos_from_tesoreria_cxp():
     root = Path(__file__).resolve().parents[2]
     finanzas_page = (root / "frontend/src/pages/Finanzas.js").read_text(encoding="utf-8")
