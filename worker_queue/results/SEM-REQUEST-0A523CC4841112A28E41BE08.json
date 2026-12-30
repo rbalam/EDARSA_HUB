@@ -1,0 +1,67 @@
+{
+  "base_sha": "c2e91e729ab1b7327879a07ab1ec617e2586be31",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_RESULT_DETAIL_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-30T00:02:38Z",
+  "execution_base_sha": "c2e91e729ab1b7327879a07ab1ec617e2586be31",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-0A523CC4841112A28E41BE08",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-30T00:03:57Z",
+  "quality_gate": "PASS",
+  "result_detail_evidence": {
+    "checks": [
+      {
+        "blockers": [
+          "check_failed:consumer_regression_tests"
+        ],
+        "certification": "NOT_CERTIFIED",
+        "evidence_availability": {
+          "autonomous_engineering_evidence": "NOT_APPLICABLE",
+          "maintenance_history_evidence": "NOT_APPLICABLE",
+          "qa_stress_evidence": "NOT_APPLICABLE",
+          "repository_contract_evidence": "NOT_APPLICABLE",
+          "sql_readonly_evidence": "NOT_APPLICABLE",
+          "worker_result_semantic_evidence": "NOT_APPLICABLE"
+        },
+        "evidence_status": "FAILED_RESULT_NO_STRUCTURED_EVIDENCE",
+        "evidence_truncated": true,
+        "failed_checks": [
+          {
+            "assertion_lines": [],
+            "output": "result=PYTEST_ERROR\npytest_returncode=2\npytest_marker=ERROR collecting\npytest_marker=FileNotFoundError\ncollection_path=tests/test_enrich_tiposervicio_pagos.py\nnew_failures_nodes=0\npreexisting_failures_nodes=0\noutput_tail_nodes=0",
+            "returncode": 1,
+            "status": "FAIL",
+            "type": "consumer_regression_tests"
+          }
+        ],
+        "files_changed": [
+          "backend/tests/test_finanzas_cxp_tesoreria_p1_m4.py",
+          "frontend/src/components/finanzas/FinanzasDashboard.jsx",
+          "frontend/src/pages/Finanzas.js"
+        ],
+        "percent_complete": 80,
+        "production_touched": false,
+        "quality_gate": "FAIL",
+        "result_status": "GIT_TESTS_FAILED",
+        "source_completed_at_utc": "2026-12-29T08:44:25Z",
+        "source_job_id": "SEM-REQUEST-51B2D8C16AD1057767F9532C",
+        "source_terminal": true,
+        "tests": "FAIL"
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-30T00:02:38Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
