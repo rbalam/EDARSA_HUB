@@ -83,3 +83,84 @@ def evaluar_cuenta(*, unidad, fecha_operativa, sistema, folio, partidas, catalog
                 accion=accion, mensaje=f"{pax} comensales y {bebidas:g} porciones de bebida. "
                 "¿Son correctos los comensales y la captura? Verificar pedidos pendientes, "
                 "consumo compartido y si alguien desea otra bebida.")
+
+
+def evaluar_con_historial(*, cuenta, servicio, turno, historico, minimo, tramo_minutos):
+    """Recibe cortes sincronizados y autorizados, nunca cierres usados como cortes intermedios."""
+    from datetime import date
+    from statistics import median
+
+    base = evaluar_cuenta(**cuenta)
+    base.update(origen_referencia="CONFIGURACION", muestras=0)
+    edad = cuenta.get("minutos")
+    if (base["estado"] not in {"EN_REFERENCIA", "OBSERVAR", "REVISAR"}
+            or type(edad) is not int or edad < 0 or not servicio or not turno
+            or type(minimo) is not int or minimo < 2
+            or type(tramo_minutos) is not int or tramo_minutos < 1):
+        return base
+    try:
+        dia = date.fromisoformat(str(cuenta["fecha_operativa"]))
+    except (TypeError, ValueError):
+        return base
+    unicas, conflictos = {}, set()
+    for fila in historico:
+        if not isinstance(fila, dict) or fila.get("verificada") is not True:
+            continue
+        try:
+            fecha = date.fromisoformat(str(fila["fecha_operativa"]))
+            tiempo = fila["minutos"]
+            if (fecha >= dia or fila["unidad"] != cuenta["unidad"]
+                    or fila["sistema"] != cuenta["sistema"] or fila["servicio"] != servicio
+                    or fila["turno"] != turno or fila["pax"] != base["pax"]
+                    or type(fila["pax"]) is not int or not fila["folio"]
+                    or type(tiempo) is not int or tiempo < 0 or tiempo > edad
+                    or tiempo // tramo_minutos != edad // tramo_minutos):
+                continue
+            clave = (fecha, str(fila["folio"]))
+            n = Decimal(str(fila["bebidas"]))
+            if not n.is_finite() or n < 0:
+                continue
+            marca = (clave, tiempo)
+            if marca in unicas and unicas[marca] != n:
+                conflictos.add(clave)
+            unicas[marca] = n
+        except (KeyError, TypeError, ValueError, InvalidOperation):
+            continue
+    por_ticket = {}
+    for (clave, tiempo), n in unicas.items():
+        if clave not in conflictos and tiempo > por_ticket.get(clave, (-1,))[0]:
+            por_ticket[clave] = (tiempo, n)
+    base["muestras"] = len(por_ticket)
+    if len(por_ticket) < minimo:
+        return base
+    objetivo = median(n for _, n in por_ticket.values()) / base["pax"]
+    if objetivo <= 0:
+        return base
+    resultado = evaluar_cuenta(**dict(cuenta, objetivo=objetivo))
+    return dict(resultado, origen_referencia="MEDIANA_HISTORICA",
+                muestras=len(por_ticket), referencia_por_pax=float(objetivo))
+
+
+def medir_seguimiento(*, aviso, corte, minimo_minutos):
+    """Un par por alerta. Cambio observado en MXN con IVA, sin inferir causalidad."""
+    from datetime import datetime
+    if type(minimo_minutos) is not int or minimo_minutos < 0:
+        return None
+    try:
+        if (not aviso["clave"] or not aviso["id_aviso"] or aviso["clave"] != corte["clave"]
+                or aviso["id_aviso"] != corte["id_aviso"] or aviso["entregado"] is not True
+                or any(x["verificado"] is not True or x["moneda"] != "MXN"
+                       or x["con_iva"] is not True for x in (aviso, corte))):
+            return None
+        inicio, fin = (datetime.fromisoformat(x["instante"]) for x in (aviso, corte))
+        if inicio.utcoffset() is None or fin.utcoffset() is None or fin <= inicio:
+            return None
+        if (fin - inicio).total_seconds() < minimo_minutos * 60:
+            return None
+        a, b = (Decimal(str(x["total_ticket"])) for x in (aviso, corte))
+        if any(not n.is_finite() or n < 0 for n in (a, b)):
+            return None
+        return {"id_aviso": aviso["id_aviso"], "variacion_mxn": str((b-a).quantize(Decimal("0.01"))),
+                "venta_atribuible_mxn": None, "resuelta": corte["estado"] == "EN_REFERENCIA"}
+    except (TypeError, ValueError, KeyError, InvalidOperation):
+        return None

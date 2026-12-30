@@ -62,3 +62,36 @@ def test_duplicado_cancelacion_y_conflicto():
     assert evaluar_cuenta(**datos)["bebidas"] == 1
     filas[-1]["cantidad"] = 2
     assert evaluar_cuenta(**datos)["estado"] == "SIN_VERIFICAR"
+
+
+def test_referencia_solo_cuentas_comparables():
+    from modules.comercial_v2.prevencion_cuentas import evaluar_con_historial
+    fila = dict(unidad="DOGHAUS MERIDA", sistema="SR", servicio="MESA", turno="CENA",
+                fecha_operativa="2026-12-28", minutos=11, pax=6, bebidas=9,
+                verificada=True, folio="a")
+    datos = dict(cuenta=caso(minutos=12), servicio="MESA", turno="CENA", minimo=3,
+                 tramo_minutos=5, historico=[fila, fila, dict(fila, folio="b", bebidas=8),
+                    dict(fila, folio="c", unidad="OTRA"), dict(fila, folio="d", turno="DIA"),
+                    dict(fila, folio="e", minutos=13), dict(fila, folio="f", pax=2),
+                    dict(fila, folio="g", fecha_operativa="2026-12-29")])
+    base = evaluar_con_historial(**datos)
+    assert base["muestras"] == 2 and base["origen_referencia"] == "CONFIGURACION"
+    datos["historico"].append(dict(fila, folio="h", bebidas=90))
+    r = evaluar_con_historial(**datos)
+    assert r["muestras"] == 3 and r["referencia_por_pax"] == 1.5
+    assert r["diferencia_referencia"] == 7
+    datos["historico"].append(dict(fila, folio="h", bebidas=5))
+    assert evaluar_con_historial(**datos)["muestras"] == 2
+
+
+def test_seguimiento_sin_atribucion_automatica():
+    from modules.comercial_v2.prevencion_cuentas import medir_seguimiento
+    a = dict(clave="ticket", id_aviso="evento", entregado=True, verificado=True,
+             moneda="MXN", con_iva=True, instante="2026-12-29T20:10:00-06:00", total_ticket=148)
+    b = dict(a, instante="2026-12-29T20:25:00-06:00", total_ticket=248, estado="CERRADA")
+    r = medir_seguimiento(aviso=a, corte=b, minimo_minutos=10)
+    assert r["variacion_mxn"] == "100.00" and r["venta_atribuible_mxn"] is None
+    assert not r["resuelta"]
+    for cambio in (dict(clave="otro"), dict(moneda="USD"), dict(verificado=False),
+                   dict(instante=a["instante"]), dict(id_aviso="otro")):
+        assert medir_seguimiento(aviso=a, corte=dict(b, **cambio), minimo_minutos=10) is None
