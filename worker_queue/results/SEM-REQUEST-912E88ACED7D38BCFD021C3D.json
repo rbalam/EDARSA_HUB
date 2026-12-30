@@ -1,0 +1,71 @@
+{
+  "base_sha": "ec5507f6528a1a97617b776187b38641596171d9",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_RESULT_DETAIL_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-30T05:36:25Z",
+  "execution_base_sha": "ec5507f6528a1a97617b776187b38641596171d9",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-912E88ACED7D38BCFD021C3D",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-30T05:37:29Z",
+  "quality_gate": "PASS",
+  "result_detail_evidence": {
+    "checks": [
+      {
+        "blockers": [
+          "check_failed:pytest"
+        ],
+        "certification": "NOT_CERTIFIED",
+        "evidence_availability": {
+          "autonomous_engineering_evidence": "NOT_APPLICABLE",
+          "maintenance_history_evidence": "NOT_APPLICABLE",
+          "qa_stress_evidence": "NOT_APPLICABLE",
+          "repository_contract_evidence": "NOT_APPLICABLE",
+          "sql_readonly_evidence": "NOT_APPLICABLE",
+          "worker_result_semantic_evidence": "NOT_APPLICABLE"
+        },
+        "evidence_status": "FAILED_RESULT_NO_STRUCTURED_EVIDENCE",
+        "evidence_truncated": false,
+        "failed_checks": [
+          {
+            "assertion_lines": [
+              "E   assert 6 == 3",
+              "E    +  where 6 = len(({'name': 'rh_integridad_tables', 'sql': \"SELECT s.name AS schema_name,t.name AS table_name FROM sys.tables t JOIN sys...ictos','RH_Integridad_CasoRevocaciones','RH_Integridad_CasoAccesoAuditoria') AND i.index_id>0 ORDER BY t.name,i.name\"}))",
+              "E    +    where ({'name': 'rh_integridad_tables', 'sql': \"SELECT s.name AS schema_name,t.name AS table_name FROM sys.tables t JOIN sys...ictos','RH_Integridad_CasoRevocaciones','RH_Integridad_CasoAccesoAuditoria') AND i.index_id>0 ORDER BY t.name,i.name\"}) = SqlReadonlyProfile(profile_code='RH_INTEGRIDAD_DENUNCIAS_SCHEMA_METADATA', description='Metadatos de estructuras canón...soAuditoria') AND i.index_id>0 ORDER BY t.name,i.name\"}), source='EDARSAHUB', login_policy='HRLectura', read_only=True).",
+              "FAILED tests/test_worker_cajas_schema_metadata_profile.py::test_rh_integridad_profile_metadata_only"
+            ],
+            "output": "============================= test session starts ==============================\nplatform linux -- Python 3.11.18, pytest-9.0.2, pluggy-1.6.0\nrootdir: /tmp/edarsahub-worker-jobs/SEM-REQUEST-0ED8EEC2F79A575478EE64AC/backend\nconfigfile: pytest.ini\nplugins: anyio-4.12.1, asyncio-1.4.0\nasyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function\ncollected 6 items\n\ntests/test_worker_cajas_schema_metadata_profile.py ..F...                [100%]\n\n=================================== FAILURES ===================================\n___________________ test_rh_integridad_profile_metadata_only ___________________\ntests/test_worker_cajas_schema_metadata_profile.py:38: in test_rh_integridad_profile_metadata_only\n    assert len(p.queries) == 3\nE   assert 6 == 3\nE    +  where 6 = len(({'name': 'rh_integridad_tables', 'sql': \"SELECT s.name AS schema_name,t.name AS table_name FROM sys.tables t JOIN sys...ictos','RH_Integridad_CasoRevocaciones','RH_Integridad_CasoAccesoAuditoria') AND i.index_id>0 ORDER BY t.name,i.name\"}))\nE    +    where ({'name': 'rh_integridad_tables', 'sql': \"SELECT s.name AS schema_name,t.name AS table_name FROM sys.tables t JOIN sys...ictos','RH_Integridad_CasoRevocaciones','RH_Integridad_CasoAccesoAuditoria') AND i.index_id>0 ORDER BY t.name,i.name\"}) = SqlReadonlyProfile(profile_code='RH_INTEGRIDAD_DENUNCIAS_SCHEMA_METADATA', description='Metadatos de estructuras canón...soAuditoria') AND i.index_id>0 ORDER BY t.name,i.name\"}), source='EDARSAHUB', login_policy='HRLectura', read_only=True).queries\n=========================== short test summary info ============================\nFAILED tests/test_worker_cajas_schema_metadata_profile.py::test_rh_integridad_profile_metadata_only\n========================= 1 failed, 5 passed in 0.30s ==========================",
+            "returncode": 1,
+            "status": "FAIL",
+            "type": "pytest"
+          }
+        ],
+        "files_changed": [
+          "backend/modules/worker_ingress/semantic_capabilities.py",
+          "backend/tests/test_worker_cajas_schema_metadata_profile.py"
+        ],
+        "percent_complete": 80,
+        "production_touched": false,
+        "quality_gate": "FAIL",
+        "result_status": "GIT_TESTS_FAILED",
+        "source_completed_at_utc": "2026-12-30T05:35:32Z",
+        "source_job_id": "SEM-REQUEST-0ED8EEC2F79A575478EE64AC",
+        "source_terminal": true,
+        "tests": "FAIL"
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-30T05:36:25Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
