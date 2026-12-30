@@ -1,0 +1,57 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 25,
+        "paths": [
+          "backend/core/utils/operational_window.py",
+          "backend/modules/comercial_analytics/repository_operational.py",
+          "backend/modules/comercial_v2/periodos_routes.py",
+          "backend/modules/comercial_v2/repository_comercial_edarsahub.py",
+          "backend/modules/comercial_v2/sync_comercial_edarsahub.py",
+          "backend/tests/test_comercial_v2_ventas_dia_fecha_operativa.py",
+          "backend/tests/test_comercial_temporal_selection.py",
+          "backend/tests/test_acumulado_cerrado_contract.py"
+        ],
+        "search_terms": [
+          "fecha_operativa",
+          "_apply_current_display_policy",
+          "_zero_closed_portion",
+          "turno",
+          "ventas_cerradas_dia",
+          "ventas_abiertas",
+          "snapshot",
+          "ultima_jornada",
+          "operational_window"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-14C208859DD8C49AE0DE905F",
+  "mode": "READ_ONLY",
+  "objective": "MMB1–MMB2 P0 fecha operativa: auditoría diferencial específica de contratos de fecha, política de visualización y pruebas de cierre de turno antes de las 06:00; reutilizar evidencia SQL SEM-REQUEST-1B6862BB3A50DDC47C9F1D76 y no repetir auditorías certificadas. Identificar precedencia de ventas cerradas/abiertas, corte configurable, última jornada, consumidores y regresiones; solo Desarrollo, sin acceso a 8018 ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMERCIAL_ANALYTICS",
+    "conflict_domains": [
+      "COMERCIAL_ANALYTICS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
