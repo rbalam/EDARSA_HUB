@@ -1,0 +1,37 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "include_handoff_triage": true,
+        "target_handoff_id": "HO-WORKERCONTROLP-DBAINFRA-39A0F2D1E4DDEF39"
+      },
+      "type": "autonomous_engineering_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-B54B37D5F6828E8E49E89CE0",
+  "mode": "READ_ONLY",
+  "objective": "JARVIS/Control Plane: determinar siguiente acción canónica para dependencia DBA existente HO-WORKERCONTROLP-DBAINFRA-39A0F2D1E4DDEF39 que bloquea MMB4–MMB7 Incidencias Caja. Recuperar asignación y evidencia previa sin crear handoff, sin cambiar permisos, sin SQL, sin LIVE ni Producción; no repetir auditorías certificadas.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "DBA_INFRA",
+    "conflict_domains": [
+      "DBA_INFRA"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
