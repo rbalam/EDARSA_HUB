@@ -862,6 +862,9 @@ _DEV_CONTEXT_PATH_OWNERSHIP: dict[str, frozenset[str]] = {
     "SCHEDULER": frozenset({
         "backend/core/scheduler/job_logger.py",
         "backend/core/scheduler/routes.py",
+        "backend/core/scheduler/jobs/sync_comercial_v2_job.py",
+        "backend/core/scheduler/jobs/sync_comercial_abiertas_v2_job.py",
+        "backend/scripts/sync_comercial_v2_header_worker.py",
     }),
     "COMERCIAL_ANALYTICS": frozenset({
         "backend/core/kpis_canonicos/service.py",
