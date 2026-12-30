@@ -1,10 +1,42 @@
 from core.unidades_service import UnidadesService
-from core.corporate_filters.service import CorporateFilterService
+from core.corporate_filters.request_resolver import resolve_authorized_unidad_scope
+from modules.costos_margenes.routes import COSTOS_MARGENES_VER
+from fastapi import HTTPException
 from fastapi import APIRouter, Depends, Query
 from core.security import get_current_user
 from core.config.edarsahub_sql import get_edarsahub_connection
 
 router = APIRouter(prefix="/api/rentabilidad", tags=["Rentabilidad"])
+
+async def _product_filter(user, requested):
+    # Products and recipes are aggregated by server, never by branch.
+    requested = (requested or "").strip().lower()
+    groups = {}
+    for unit in UnidadesService.get_all():
+        sid = str(unit.get("server_id") or "").strip()
+        if sid and (not requested or sid.lower() == requested):
+            groups.setdefault(sid.lower(), []).append(unit)
+
+    allowed = []
+    for key, units in groups.items():
+        verified = set()
+        for unit in units:
+            pk = str(unit.get("unidad_negocio_pk") or "").strip()
+            if not pk:
+                break
+            scope = await resolve_authorized_unidad_scope(user, COSTOS_MARGENES_VER, pk)
+            if (scope.access_denied or str(scope.server_id).lower() != key
+                    or str(scope.unidad_pk).lower() != pk.lower()
+                    or scope.active_units_on_server != len(units)):
+                break
+            verified.add(pk.lower())
+        if len(verified) == len(units):
+            allowed.append(str(units[0]["server_id"]).strip())
+    if not allowed:
+        raise HTTPException(403, "Sin alcance autorizado para rentabilidad")
+    placeholders = ", ".join(["%s"] * len(allowed))
+    return f"WHERE p.Activo = 1 AND CAST(p.ServerID AS NVARCHAR(100)) IN ({placeholders})", allowed
+
 
 def q(sql, params=()):
     cn = get_edarsahub_connection()
@@ -20,12 +52,7 @@ async def rentabilidad_productos(
     limite: int = Query(default=200, ge=1, le=1000),
     current_user: dict = Depends(get_current_user)
 ):
-    where = "WHERE p.Activo = 1"
-    params = []
-
-    if server_id:
-        where += " AND CAST(p.ServerID AS NVARCHAR(100)) = CAST(%s AS NVARCHAR(100))"
-        params.append(server_id)
+    where, params = await _product_filter(current_user, server_id)
 
     rows = q(f"""
     SELECT TOP ({int(limite)})
@@ -90,12 +117,7 @@ async def rentabilidad_resumen(
     server_id: str = Query(default=""),
     current_user: dict = Depends(get_current_user)
 ):
-    where = "WHERE p.Activo = 1"
-    params = []
-
-    if server_id:
-        where += " AND CAST(p.ServerID AS NVARCHAR(100)) = CAST(%s AS NVARCHAR(100))"
-        params.append(server_id)
+    where, params = await _product_filter(current_user, server_id)
 
     # Rentabilidad Base canónica:
     #  - Maestro: Sync_Productos (no historial de precios)
