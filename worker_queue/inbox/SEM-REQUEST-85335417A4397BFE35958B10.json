@@ -1,0 +1,91 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "    \"MCP_CONNECTOR_PROTOCOL_ERROR\",",
+      "path": "backend/modules/worker_mcp/client.py",
+      "replacement": "    \"MCP_CONNECTOR_PROTOCOL_ERROR\",\n    \"MCP_SERVICE_EXCHANGE_ACCESS_DENIED\",",
+      "source_sha256": "c6d2624206508cfccd96013460baf6410fd2203b64a477a39ac44e8ed3bb464a",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    if status_num in (401, 403, 422):",
+      "path": "backend/modules/worker_mcp/client.py",
+      "replacement": "    if status_num == 403 and code == \"SERVICE_CREDENTIAL_EXCHANGE_FAILED\":\n        return \"MCP_SERVICE_EXCHANGE_ACCESS_DENIED\"\n    if status_num in (401, 403, 422):",
+      "source_sha256": "46c083f364094115fe30cc6dc086c18d2580e70c14c830556fd863806f9e4f24",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    if family is None:\n        return None",
+      "path": "backend/modules/worker_mcp/client.py",
+      "replacement": "    if family is None:\n        return None\n    if family == \"MCP_SERVICE_EXCHANGE_ACCESS_DENIED\":\n        retryable = False",
+      "source_sha256": "fa7c72f99bc3ea19eabd6788fe198cef04015d80c18538b31518fa03c05fb7c2",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "        \"prevention_rule\": \"Usar archivos temporales unicos PID+UUID para escrituras atomicas en endpoints concurrentes; mapear indisponibilidad transitoria SQL (20009/timeout) en /auth/exchange a HTTP 503 clasificado fail-closed sin filtrar secretos; distinguir estrictamente RBAC pendiente vs error temporal de conexion vs denegacion confirmada en navegacion; preservar datos y menus visibles del mismo contexto ante fallas transitorias sin omitir fail-closed en 401/403 reales; y revalidar sesion movil en visibilitychange/pageshow/online emitiendo edarsa:session-resumed.\",",
+      "path": "tools/mirror_sync/worker_repair_auto_loop.py",
+      "replacement": "        \"prevention_rule\": \"Usar archivos temporales unicos PID+UUID para escrituras atomicas en endpoints concurrentes; mapear indisponibilidad transitoria SQL (20009/timeout) en /auth/exchange a HTTP 503 clasificado fail-closed sin filtrar secretos; distinguir estrictamente RBAC pendiente vs error temporal de conexion vs denegacion confirmada en navegacion; preservar datos y menus visibles del mismo contexto ante fallas transitorias sin omitir fail-closed en 401/403 reales; y revalidar sesion movil en visibilitychange/pageshow/online emitiendo edarsa:session-resumed. Ante 403 de intercambio MCP, registrar MCP_SERVICE_EXCHANGE_ACCESS_DENIED sin secretos ni reintento. Verificar vigencia, identidad de servicio y RBAC por canal autorizado. Conservar los controles y consultar la cola antes de reanudar.\",",
+      "source_sha256": "4835b838ed62e19c42af6c731da5b45bc386d9c78c43cdfb2d3f23870265d34a",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "def test_incident_reconciliation_is_sealed_scoped_and_pseudonymous():",
+      "path": "backend/tests/test_worker_master_plan_ai_certification.py",
+      "replacement": "def test_service_exchange_denial_is_auditable_without_retry_or_secrets(tmp_path):\n    path = tmp_path / \"incidents.jsonl\"\n    record = mcp_server.record_mcp_connector_incident(\n        tool_name=\"get_go_context\", http_status=403,\n        error_code=\"SERVICE_CREDENTIAL_EXCHANGE_FAILED\",\n        correlation_id=\"secret-placeholder\", retryable=True, log_path=path,\n    )\n    assert record[\"incident_family\"] == \"MCP_SERVICE_EXCHANGE_ACCESS_DENIED\"\n    assert record[\"error_code\"] == record[\"incident_family\"]\n    assert record[\"retryable\"] is False\n    assert record[\"correlation_id\"] is None\n    assert \"secret-placeholder\" not in path.read_text(encoding=\"utf-8\")\n    tax = auto_loop.classify_failure_taxonomy(\n        error_code=record[\"error_code\"], causal_evidence={\"tool\": \"get_go_context\"},\n    )\n    assert tax[\"category\"] == \"SECURITY\" and tax[\"auto_repair_allowed\"] is False\n    for status in (401, 403, 422):\n        assert mcp_server.classify_mcp_connector_incident_family(\n            http_status=status, error_code=\"INSUFFICIENT_SCOPE\",\n        ) is None\n    assert mcp_server.classify_mcp_connector_incident_family(\n        http_status=503, error_code=\"SERVICE_CREDENTIAL_EXCHANGE_FAILED\",\n    ) == \"MCP_CONNECTOR_UPSTREAM_UNAVAILABLE\"\n\n\ndef test_incident_reconciliation_is_sealed_scoped_and_pseudonymous():",
+      "source_sha256": "84337cdd7002316a6056fa1d743987fc102e1db26749cbb5e3d3ddeda6e4a04f",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-MCP-SERVICE-EXCHANGE-403-GUARD-C2E91E72-R1",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/worker_mcp/client.py",
+        "tools/mirror_sync/worker_repair_auto_loop.py",
+        "backend/tests/test_worker_master_plan_ai_certification.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_worker_master_plan_ai_certification.py",
+        "backend/tests/test_worker_service_credential_exchange_gate2e.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-85335417A4397BFE35958B10",
+  "mode": "MUTATION",
+  "objective": "Diagnóstico preventivo de 403 de intercambio MCP en Desarrollo y lección de Knowledge Loop. Sin cambios de identidad, SQL, permisos, servicios ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_MCP",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_MCP"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
