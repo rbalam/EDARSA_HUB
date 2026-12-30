@@ -1,0 +1,65 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "    retained = restore or (same_owner and sem.get(\"capability_used\") == cap and (old_cap == cap or reassigned))",
+      "path": "tools/mirror_sync/worker_cross_domain_handoff.py",
+      "replacement": "    # Only restore a missing assignment after the catalog and terminal proof agree.\n    missing_assignment = (\n        old_cap is None and cap in SAFE_REUSABLE_READONLY_CAPABILITIES\n        and verified.get(\"tests\") == \"PASS\" and verified.get(\"quality_gate\") == \"PASS\"\n        and rec.get(\"requires_human_intervention\") is True\n    )\n    retained = restore or (same_owner and sem.get(\"capability_used\") == cap\n                           and (old_cap == cap or reassigned or missing_assignment))",
+      "source_sha256": "f66a089b06b8bf82666655fcaa5cfd72079d1e89b8a7672f1b5f8fec64cfe33e",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    old_cap = \"WORKER_RESULT_SEMANTIC_EXTRACT\"\n    prior = dict(resolution_job_id=\"JOB-OLD\", previous_capability=old_cap,",
+      "path": "backend/tests/test_p0_jarvis_worker_autonomous_continuity.py",
+      "replacement": "    missing = dict(retained, assigned_capability=None, requires_human_intervention=True)\n    for delta in (dict(assigned_executor=\"foreign\"), dict(requires_human_intervention=False),\n                  dict(semantic_validation=rec[\"semantic_validation\"])):\n        wch.save_handoff({**missing, **delta}, state_root=tmp_path)\n        with pytest.raises(wch.HandoffConflictError, match=\"HANDOFF_OWNER_CONFLICT\"):\n            claim()\n    wch.save_handoff(missing, state_root=tmp_path)\n    assert claim()[\"status\"] == \"ASSIGNED_PENDING_TARGET_DELIVERY\"\n    assert claim()[\"status\"] == \"EXISTS\"\n    restored_null = wch.load_handoff(hid, state_root=tmp_path)\n    assert restored_null[\"assigned_capability\"] == cap and restored_null[\"has_executor\"]\n    assert restored_null[\"resolution_job_id\"] == jid and not restored_null[\"dependency_satisfied\"]\n    assert restored_null[\"requires_human_intervention\"] and not restored_null[\"source_resumed\"]\n    old_cap = \"WORKER_RESULT_SEMANTIC_EXTRACT\"\n    prior = dict(resolution_job_id=\"JOB-OLD\", previous_capability=old_cap,",
+      "source_sha256": "9113ccb7336127183cee9da260b8cab210ef7d6bec184876586c65e847274795",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-MB41-G3B-OWNER-NULL-d74facd6496f",
+  "checks": [
+    {
+      "paths": [
+        "tools/mirror_sync/worker_cross_domain_handoff.py",
+        "backend/tests/test_p0_jarvis_worker_autonomous_continuity.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_p0_jarvis_worker_autonomous_continuity.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-644ABD6842B7D772DF0E8463",
+  "mode": "MUTATION",
+  "objective": "Preparar en Desarrollo la recuperación idempotente de capacidad nula para el mismo responsable verificado de un expediente de lectura. Mantener RBAC, bloqueo, historial y validación independiente. Sin despacho, ejecución SQL o cierre.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
