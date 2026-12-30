@@ -741,6 +741,38 @@ def _record_assignment_observations(state, report, *, now_dt, healthy, native_re
         state.pop("assignment_observations", None)
 
 
+def _last_watchdog_gap(samples, state, now_dt):
+    """Only inspect completed UTC slots after the first bound sample. Never credit history."""
+    current = int(now_dt.timestamp()) // 1800
+    observed = {int(_parse_utc(row["at_utc"]).timestamp()) // 1800 for row in samples}
+    if not observed:
+        return None
+    floor = max(current - 48, min(observed) + 1)
+    slot = next((n for n in range(current - 1, floor - 1, -1) if n not in observed), None)
+    if slot is None:
+        return None
+    start = datetime.fromtimestamp(slot * 1800, tz=timezone.utc)
+    end = start + timedelta(minutes=30)
+    history = state.get("cycle_history")
+    evidence = "HISTORY_INSUFFICIENT"
+    if isinstance(history, list):
+        times = []
+        for row in history[-MAX_HISTORY_ENTRIES:]:
+            if not isinstance(row, dict):
+                continue
+            when = _parse_utc(row.get("at_utc"))
+            if not when or when > now_dt:
+                continue
+            times.append(when)
+            if start <= when < end and row.get("trigger_source") == _WATCHDOG_TRIGGER:
+                evidence = "WATCHDOG_CYCLE_WITHOUT_BOUND_SAMPLE"
+                break
+        else:
+            if times and min(times) <= start and max(times) >= end:
+                evidence = "NO_WATCHDOG_CYCLE_IN_RETAINED_HISTORY"
+    return {"slot_start_utc": utc_now(start), "evidence": evidence}
+
+
 def read_assignment_observations(key: str, *, state_root: Path, now_dt: datetime) -> dict[str, Any]:
     """Read only the caller's binding. Never present observations as acceptance or as dispatched work."""
     state = load_continuity_state(state_root)
@@ -784,6 +816,7 @@ def read_assignment_observations(key: str, *, state_root: Path, now_dt: datetime
     return {
         "status": "NO_WATCHDOG_SAMPLE" if not last else (
             "STALE" if age > 30 * 60 else ("OBSERVED" if last["healthy"] else "UNHEALTHY")),
+        "last_gap_24h": _last_watchdog_gap(samples, state, now_dt),
         "last_watchdog": last, "age_seconds": age, "watchdog_windows": windows,
         "last_control_plane": checked(data.get("last_control_plane"), "worker_control_plane"),
         "certified": False,

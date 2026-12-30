@@ -1072,6 +1072,32 @@ def test_jarvis_alignment_verifier_rejects_sparse_stale_and_unhealthy_watchdog()
     assert not wch._jarvis_alignment_windows_verified({**view, "certified": True}, now)
 
 
+def test_watchdog_gap_distinguishes_history_from_assignment(tmp_path):
+    now = datetime(2026, 12, 30, 1, 30, 10, tzinfo=timezone.utc)
+    key = "b" * 64
+    point = {"cycle": 1, "trigger_source": wac._WATCHDOG_TRIGGER,
+             "at_utc": "2026-12-30T00:30:00Z", "healthy": True}
+    state = {"schema": wac.CONTINUITY_STATE_SCHEMA, "cycle_count": 4, "production_touched": False,
+             "assignment_observations": {key: {"watchdog": [point]}}}
+
+    def read():
+        wac._atomic_write_json(wac.continuity_state_path(tmp_path), state)
+        view = wac.read_assignment_observations(key, state_root=tmp_path, now_dt=now)
+        assert view["status"] == "STALE" and not view["certified"]
+        assert view["watchdog_windows"]["24h"]["covered_slots"] == 1
+        assert view["last_gap_24h"]["slot_start_utc"] == "2026-12-30T01:00:00Z"
+        return view["last_gap_24h"]["evidence"]
+
+    assert read() == "HISTORY_INSUFFICIENT"
+    state["cycle_history"] = [point, {"at_utc": "2026-12-30T01:10:00Z", "trigger_source": "worker_control_plane"},
+                              {"at_utc": "2026-12-30T01:30:00Z", "trigger_source": "worker_control_plane"}]
+    assert read() == "NO_WATCHDOG_CYCLE_IN_RETAINED_HISTORY"
+    state["cycle_history"][1]["trigger_source"] = wac._WATCHDOG_TRIGGER
+    assert read() == "WATCHDOG_CYCLE_WITHOUT_BOUND_SAMPLE"
+    assert wac._last_watchdog_gap([], state, now) is None
+    assert wac._last_watchdog_gap([point], state, now - timedelta(minutes=30)) is None
+
+
 def test_jarvis_watchdog_coverage_counts_unique_slots(tmp_path):
     now = datetime.now(timezone.utc).replace(minute=30, second=20, microsecond=0)
     key = "b" * 64
