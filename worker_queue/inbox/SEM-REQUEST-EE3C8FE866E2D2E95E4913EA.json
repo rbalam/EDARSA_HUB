@@ -1,0 +1,82 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "{\"operation\", \"job_id\", \"commit_sha\", \"checks\"})",
+      "path": "tools/mirror_sync/worker_preview_binding.py",
+      "replacement": "{\"operation\", \"job_id\", \"commit_sha\", \"checks\", \"handoff_id\"})\n    require(isinstance(scope[\"handoff_id\"], str) and re.fullmatch(r\"HO-[A-Z0-9_-]{3,115}\", scope[\"handoff_id\"]))",
+      "source_sha256": "ce2aae5091c7847ac9af18e4d89c65e3913e1f507732d0a6c81d8e889a847de8",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    jid = scope[\"job_id\"]",
+      "path": "tools/mirror_sync/worker_preview_binding.py",
+      "replacement": "    from tools.mirror_sync.worker_cross_domain_handoff import load_handoff\n    jid = scope[\"job_id\"]\n    handoff = load_handoff(scope[\"handoff_id\"], state_root=queue)\n    require(handoff and handoff.get(\"handoff_id\") == scope[\"handoff_id\"]\n            and handoff.get(\"source_job_id\") == jid\n            and handoff.get(\"target_domain\") == \"WORKER_CONTROL_PLANE\")",
+      "source_sha256": "bb5b7a661107dc3b91114637db6f97f0582d6c1ec369e5b431c015a7dc68e0ea",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "scope = dict(operation=pv.OP,",
+      "path": "backend/tests/test_worker_preview_binding.py",
+      "replacement": "scope = dict(operation=pv.OP, handoff_id=\"HO-TEST-CONTROL-1234567890ABCDEF\",",
+      "source_sha256": "c276fec35ec51f1d1315d20c4021c83b3b6baa13f3976dfba6d03920a52c9a7a",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    truth = dict(job_id=",
+      "path": "backend/tests/test_worker_preview_binding.py",
+      "replacement": "    from tools.mirror_sync import worker_cross_domain_handoff as hm\n    handoff = dict(handoff_id=scope[\"handoff_id\"], source_job_id=scope[\"job_id\"], target_domain=\"WORKER_CONTROL_PLANE\")\n    monkeypatch.setattr(hm, \"load_handoff\", lambda *args, **kwargs: handoff)\n    with pytest.raises(GateAuthorizationError):\n        pv.normalize({k: v for k, v in scope.items() if k != \"handoff_id\"})\n    with pytest.raises(GateAuthorizationError):\n        pv.verify(dict(scope, job_id=\"SEM-REQUEST-\" + \"B\"*24), tmp_path, tmp_path)\n    truth = dict(job_id=",
+      "source_sha256": "f414cfd8ef733e7dddefe7143086d3bfd52b3054e12b7eb0c39d7e755b331dc5",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-CONTROL-PLANE-PREVIEW-VALIDATION-R9-20261229-R4",
+  "checks": [
+    {
+      "paths": [
+        "tools/mirror_sync/worker_preview_binding.py",
+        "backend/tests/test_worker_preview_binding.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_bos_dark_mode_contract.py",
+        "backend/tests/test_worker_preview_binding.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-EE3C8FE866E2D2E95E4913EA",
+  "mode": "MUTATION",
+  "objective": "Vincular la evidencia de Preview con el handoff existente antes de firmar, comprobar origen y destino y preservar los controles de R3 en Desarrollo sin tocar Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
