@@ -1,0 +1,37 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "include_handoff_triage": true,
+        "target_handoff_id": "HO-COMERCIALANALY-SCHEDULER-85EBF924F3625A08"
+      },
+      "type": "autonomous_engineering_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-08C6FE603570EFF52EC290D4",
+  "mode": "READ_ONLY",
+  "objective": "WK Worker 15.0: triage exclusivo del handoff HO-COMERCIALANALY-SCHEDULER-85EBF924F3625A08, cuya publicación informó IN_PROGRESS pero estado posterior DRAFT/CLASSIFIED DISPATCH_READY; determinar despacho real y siguiente acción canónica sin volver a publicar, preservar trabajos comerciales QRO y POS multisucursal y coordinar corrección de fecha operativa 06:00 en Desarrollo/Preview. No modificar Producción ni 8018.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
