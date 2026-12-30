@@ -1,0 +1,56 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 12,
+        "paths": [
+          "backend/core/rbac_sql/service.py",
+          "backend/core/rbac_sql/__init__.py",
+          "backend/core/corporate_filters/service.py",
+          "backend/tests/test_fin_margenes_rbac_gate3.py",
+          "backend/tests/test_costos_margenes_endpoint_config_usuario_rbac.py",
+          "backend/tests/test_p2_rbac_sql_y_tablero_fallback.py",
+          "backend/tests/test_costos_margenes_catalogo_server_scope.py",
+          "backend/tests/test_costos_margenes_configuracion_repository.py"
+        ],
+        "search_terms": [
+          "scope",
+          "shared_server",
+          "server_id",
+          "rentabilidad_resumen",
+          "rentabilidad_productos",
+          "rentabilidad_base",
+          "rbac_sql",
+          "sucursal"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-4FC3F72B78043970A5A6ECD6",
+  "mode": "READ_ONLY",
+  "objective": "Determinar funciones públicas canónicas de alcance de sucursal y cobertura exacta de las cinco pruebas fijas de Márgenes para BLK04. Solo metadatos de contrato sin ejecutar pruebas, SQL ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "FIN_MARGENES_RBAC",
+    "conflict_domains": [
+      "FIN_MARGENES_RBAC"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
