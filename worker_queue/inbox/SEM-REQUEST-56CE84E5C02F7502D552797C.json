@@ -1,0 +1,40 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "include_handoff_triage": true,
+        "target_handoff_id": "HO-JARVIS-WORKERCONTROLP-C234F901D3E768D4",
+        "target_paths": [
+          "backend/modules/comercial_v2/repository_comercial_edarsahub.py"
+        ]
+      },
+      "type": "autonomous_engineering_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-56CE84E5C02F7502D552797C",
+  "mode": "READ_ONLY",
+  "objective": "Diagnosticar titularidad vigente de p0-comercial-opcion-a-builder y condiciones seguras de reanudación de MMB24 R2 en Desarrollo, sin modificar bloqueos ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
