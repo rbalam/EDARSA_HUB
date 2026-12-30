@@ -33,7 +33,7 @@ import {
 } from 'lucide-react';
 import ConfiguracionOperativaUnidad from '../components/catalogos/ConfiguracionOperativaUnidad';
 
-const API_URL = process.env.REACT_APP_BACKEND_URL;
+import api from '@/lib/api';
 
 const ConfiguracionOperativaUnidades = () => {
   const [loading, setLoading] = useState(true);
@@ -50,39 +50,32 @@ const ConfiguracionOperativaUnidades = () => {
 
   const loadUnidades = async () => {
     setLoading(true);
+    setMessage(null);
     try {
-      const response = await fetch(
-        `${API_URL}/api/admin/unidades-negocio/todas/configuracion-operativa`
-      );
-      if (response.ok) {
-        const data = await response.json();
-        setUnidades(data.unidades || {});
-      } else {
-        setMessage({ type: 'error', text: 'Error cargando configuraciones' });
+      const { data } = await api.get('/admin/unidades-negocio/todas/configuracion-operativa');
+      if (!data || !data.unidades || typeof data.unidades !== 'object') {
+        setMessage({ type: 'error', text: 'Respuesta de configuración inválida' });
+        return false;
       }
+      setUnidades(data.unidades);
+      return true;
     } catch (error) {
-      setMessage({ type: 'error', text: 'Error de conexión' });
+      const status = error.response?.status;
+      setMessage({ type: 'error', text: status ? `Error cargando configuraciones (HTTP ${status})` : 'Error de conexión' });
+      return false;
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   };
 
   const handleTestUnidad = async (unidadId) => {
     setTestingUnidad(unidadId);
     try {
-      const response = await fetch(
-        `${API_URL}/api/admin/unidades-negocio/${unidadId}/probar-fecha-operacion`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({})
-        }
-      );
-      if (response.ok) {
-        const data = await response.json();
-        setTestResults(prev => ({ ...prev, [unidadId]: data }));
-      }
+      const { data } = await api.post(`/admin/unidades-negocio/${encodeURIComponent(unidadId)}/probar-fecha-operacion`, {});
+      setTestResults(prev => ({ ...prev, [unidadId]: data }));
     } catch (error) {
-      console.error('Error testing:', error);
+      const status = error.response?.status;
+      setMessage({ type: 'error', text: status ? `Error probando fecha operativa (HTTP ${status})` : 'Error de conexión' });
     }
     setTestingUnidad(null);
   };
@@ -92,11 +85,14 @@ const ConfiguracionOperativaUnidades = () => {
     setShowEditor(true);
   };
 
-  const handleSave = () => {
-    loadUnidades();
+  const handleSave = async () => {
+    const refreshed = await loadUnidades();
     setShowEditor(false);
-    setMessage({ type: 'success', text: 'Configuración actualizada' });
-    setTimeout(() => setMessage(null), 3000);
+    if (refreshed) {
+      setMessage({ type: 'success', text: 'Configuración guardada y lista recargada' });
+    } else {
+      setMessage({ type: 'error', text: 'Guardado aceptado, pero no se pudo verificar la lista. Recarga para confirmar.' });
+    }
   };
 
   if (loading) {
