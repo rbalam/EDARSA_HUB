@@ -1,0 +1,94 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "def sync_mpro_ventas_cerradas(\n",
+      "path": "backend/modules/comercial_v2/sync_comercial_edarsahub.py",
+      "replacement": "def _mpro_jornada_en_curso(fecha_operacion: date, ventana: Any) -> bool:\n    \"\"\"Identifica operación vigente con turnos configurados; un agregado de\n    tickets cerrados no equivale a un cierre definitivo de jornada.\n    No infiere vigencia a partir de un fallback sin configuración.\n    \"\"\"\n    if ventana is None or \"SIN_CONFIGURACION_TURNOS\" in (ventana.alertas or []):\n        return False\n    return (\n        fecha_operacion == ventana.fecha_operacion\n        and ventana.metodo_fecha_operacion in {\n            \"TURNO_ACTIVO\",\n            \"TURNO_CRUZA_MEDIANOCHE_MADRUGADA\",\n            \"ENTRE_TURNOS_DIA_ACTUAL\",\n        }\n    )\n\n\ndef sync_mpro_ventas_cerradas(\n",
+      "source_sha256": "3083f575eea112342860051d30e18b9ad1852c2620b95f63bfba49f7e31c4519",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "        for row in rows_agrupadas:\n            try:\n                kpi = map_mpro_ventas_cerradas(row, config_with_sucursal, run_id)\n                upsert_result = upsert_kpi_diario(kpi)",
+      "path": "backend/modules/comercial_v2/sync_comercial_edarsahub.py",
+      "replacement": "        # Resolver una sola vez la ventana canónica de esta sucursal. No\n        # resolver turnos para un resync exclusivamente histórico.\n        ventana = None\n        if rows_agrupadas:\n            from core.utils.operational_window import get_mexico_now, get_operational_window\n\n            fecha_civil = get_mexico_now().date()\n            if any(row[\"fecha\"] >= fecha_civil - timedelta(days=1) for row in rows_agrupadas):\n                ventana = get_operational_window(\n                    config_with_sucursal.unidad_negocio_pk\n                )\n        for row in rows_agrupadas:\n            try:\n                kpi = map_mpro_ventas_cerradas(row, config_with_sucursal, run_id)\n                if _mpro_jornada_en_curso(kpi.fecha_operacion, ventana):\n                    # La fila conserva exclusivamente los tickets cerrados.\n                    # Runtime puede superponer el snapshot íntegro del día.\n                    kpi.es_corte_cerrado = False\n                upsert_result = upsert_kpi_diario(kpi)",
+      "source_sha256": "9bd77fbcab01aac6482c7fe40b866bbc67b233692da46800692603c64052b700",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    SELECT id, hash_origen, version, fuente_original\n    FROM dbo.Comercial_KPIs_Diarios_v2",
+      "path": "backend/modules/comercial_v2/repository_comercial_edarsahub.py",
+      "replacement": "    SELECT id, hash_origen, version, fuente_original, es_corte_cerrado\n    FROM dbo.Comercial_KPIs_Diarios_v2",
+      "source_sha256": "ccf9df1cc6afb076427962b6a0883327d14e3bada3d35df2b102e5b14feffad1",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "        if record.get('hash_origen') == kpi.hash_origen and str(record.get('fuente_original') or '') == str(kpi.fuente_original):\n            # Mismos datos, no actualizar",
+      "path": "backend/modules/comercial_v2/repository_comercial_edarsahub.py",
+      "replacement": "        # El estado de corte MPRO puede evolucionar aun con los mismos\n        # importes, propinas, tickets, pax y hash de origen. Conservar\n        # idempotencia de los demás sistemas y de estados idénticos.\n        mismo_corte = (\n            kpi.sistema_origen != SistemaOrigen.MPRO\n            or (\n                record.get(\"es_corte_cerrado\") is not None\n                and int(record[\"es_corte_cerrado\"]) == int(kpi.es_corte_cerrado)\n            )\n        )\n        if (\n            record.get('hash_origen') == kpi.hash_origen\n            and str(record.get('fuente_original') or '') == str(kpi.fuente_original)\n            and mismo_corte\n        ):\n            # Mismos datos y estado, no actualizar",
+      "source_sha256": "e9e1dfba265bfcf953481befb03db3a8e9f4c319a89c13e811e9a6a171b0a541",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "path": "backend/tests/test_mpro_closed_api_isolation_contract.py",
+      "replacement": "\n\ndef test_jornada_mpro_en_curso_no_equivale_a_corte_definitivo():\n    from datetime import date\n    from types import SimpleNamespace\n    from modules.comercial_v2.sync_comercial_edarsahub import _mpro_jornada_en_curso\n\n    fecha = date(2026, 12, 29)\n    for metodo in (\"TURNO_ACTIVO\", \"TURNO_CRUZA_MEDIANOCHE_MADRUGADA\", \"ENTRE_TURNOS_DIA_ACTUAL\"):\n        ventana = SimpleNamespace(fecha_operacion=fecha, metodo_fecha_operacion=metodo, alertas=[])\n        assert _mpro_jornada_en_curso(fecha, ventana)\n        assert not _mpro_jornada_en_curso(date(2026, 12, 28), ventana)\n    for metodo in (\"ANTES_PRIMER_TURNO\", \"ANTES_PRIMER_TURNO_CRUZA\", \"DESPUES_ULTIMO_TURNO\", \"FALLBACK_DIA_ACTUAL\"):\n        ventana = SimpleNamespace(fecha_operacion=fecha, metodo_fecha_operacion=metodo, alertas=[])\n        assert not _mpro_jornada_en_curso(fecha, ventana)\n    assert not _mpro_jornada_en_curso(fecha, None)\n    assert not _mpro_jornada_en_curso(\n        fecha, SimpleNamespace(fecha_operacion=fecha, metodo_fecha_operacion=\"TURNO_ACTIVO\",\n                              alertas=[\"SIN_CONFIGURACION_TURNOS\"])\n    )\n\n\ndef test_upsert_mpro_reconoce_transicion_de_corte_sin_cambiar_hash(monkeypatch):\n    from datetime import date\n    from decimal import Decimal\n    from types import SimpleNamespace\n    from modules.comercial_v2 import repository_comercial_edarsahub as repo\n    from modules.comercial_v2.schemas import SistemaOrigen\n\n    monkeypatch.setattr(repo, \"ensure_canonical_name\", lambda *args: \"Unidad prueba\")\n    monkeypatch.setattr(repo.UnidadesService, \"get_by_pk\", lambda *args: {\"codigo\": \"TEST_UNIT\"})\n    consultas = []\n    estado = {\"es_corte_cerrado\": 1}\n\n    def execute(sql):\n        consultas.append(sql)\n        if sql.lstrip().startswith(\"SELECT\"):\n            return [{\"id\": \"test-id\", \"hash_origen\": \"mismo\", \"version\": 1,\n                     \"fuente_original\": \"API_LOCAL\", **estado}]\n        return []\n\n    monkeypatch.setattr(repo, \"_execute_query\", execute)\n    kpi = SimpleNamespace(\n        unidad_negocio_pk=\"test-pk\", unidad_negocio_nombre=\"Unidad prueba\",\n        sucursal_id=\"sucursal\", sucursal_nombre=None, fecha_operacion=date(2026, 12, 29),\n        ventas_total=Decimal(\"19465\"), ventas_sin_propina=Decimal(\"19465\"),\n        propinas_total=Decimal(\"0\"), tickets_total=4, pax_total=8,\n        ticket_promedio=Decimal(\"4866.25\"), pax_promedio=Decimal(\"2433.125\"),\n        ventas_cerradas=Decimal(\"19465\"), ventas_abiertas=Decimal(\"0\"),\n        total_estimado_dia=Decimal(\"19465\"), es_corte_cerrado=False,\n        fuente_original=\"API_LOCAL\", hash_origen=\"mismo\", sync_run_id=\"test-run\",\n        sistema_origen=SistemaOrigen.MPRO,\n    )\n    assert repo.upsert_kpi_diario(kpi)[\"action\"] == \"UPDATE\"\n    assert \"es_corte_cerrado = 0\" in consultas[-1]\n    assert \"ventas_total = 19465\" in consultas[-1]\n    estado[\"es_corte_cerrado\"] = 0\n    assert repo.upsert_kpi_diario(kpi)[\"action\"] == \"SKIP\"\n    kpi.es_corte_cerrado = True\n    assert repo.upsert_kpi_diario(kpi)[\"action\"] == \"UPDATE\"\n    assert \"es_corte_cerrado = 1\" in consultas[-1]\n    # No alterar la regla idempotente existente de otros sistemas.\n    kpi.sistema_origen = SistemaOrigen.SOFTRESTAURANT\n    assert repo.upsert_kpi_diario(kpi)[\"action\"] == \"SKIP\"\n\n\ndef test_reproduccion_queretaro_y_paridad_seis_unidades_snapshot():\n    from datetime import date\n    from decimal import Decimal\n    from modules.comercial_analytics.repository_operational import build_current_operation\n\n    fecha = date(2026, 12, 29)\n    casos = {\n        \"130MID\": (\"190070.70\", \"0.00\"),\n        \"130QRO\": (\"31831.00\", \"19465.00\"),\n        \"CIENFUEGOS\": (\"131143.30\", \"1518.15\"),\n        \"DOGHAUS_MERIDA\": (\"19491.89\", \"272.00\"),\n        \"ESTELAR\": (\"88195.00\", \"1518.00\"),\n        \"ORIGEN\": (\"34659.78\", \"59379.45\"),\n    }\n\n    def leer(dia, unidades):\n        assert dia == fecha\n        return [\n            {\"unidad_negocio_id\": u, \"fecha_operacion\": fecha.isoformat(),\n             \"ventas_abiertas\": Decimal(casos[u][0]), \"ventas_cerradas_dia\": Decimal(casos[u][1])}\n            for u in unidades\n        ]\n\n    corte = build_current_operation(\n        allowed_unit_codes=casos,\n        date_resolver=lambda u: fecha,\n        sales_reader=leer,\n    )\n    filas = {f[\"unidad_negocio_id\"]: f for f in corte[\"items\"]}\n    assert set(filas) == set(casos)\n    for u, (abiertas, cerradas) in casos.items():\n        assert filas[u][\"operacion_estimada\"][\"ventas\"] == float(Decimal(abiertas) + Decimal(cerradas))\n    assert filas[\"130QRO\"][\"operacion_estimada\"][\"ventas\"] == 51296.0\n    assert filas[\"DOGHAUS_MERIDA\"][\"operacion_estimada\"][\"ventas\"] == 19763.89\n",
+      "source_sha256": "57b00253796e3baa31d304b2dbfce89d47d65fccfaa14497a87be4bc706fd825",
+      "type": "append_once"
+    }
+  ],
+  "authorization_ref": "GO-COMERCIAL-P0-QRO-CORTE-PARCIAL-MPRO-20261229-R1",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/comercial_v2/sync_comercial_edarsahub.py",
+        "backend/modules/comercial_v2/repository_comercial_edarsahub.py",
+        "backend/tests/test_mpro_closed_api_isolation_contract.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_acumulado_cerrado_contract.py",
+        "backend/tests/test_comercial_intradia_neto_p0.py",
+        "backend/tests/test_comercial_v2_ventas_dia_fecha_operativa.py",
+        "backend/tests/test_mpro_closed_api_isolation_contract.py",
+        "backend/tests/test_mpro_closed_sales_precedence.py",
+        "backend/tests/test_runtime_closed_base_precedence_r10.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-B5664CA77DC2923A78F6ABC2",
+  "mode": "MUTATION",
+  "objective": "Preparar candidato no ejecutable de corrección P0: distinguir agregado MPRO de tickets cerrados de cierre de jornada durante operación vigente acreditada por ventana canónica, y hacer idempotentes las transiciones de corte con mismo hash. Evidencia SEM-REQUEST-7DB81F540E85127BD42F13A6 y SEM-REQUEST-A47F9712E4E53EFE4A598617. Sin cambiar fuentes, vistas SQL, montos, horarios, Scheduler ni otros sistemas; preservar 6 unidades y DOGHAUS; no ejecutar sincronizadores ni SQL. Solo paquete Desarrollo y pruebas aisladas, pendiente consentimiento firmado y validación Preview.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMERCIAL_ANALYTICS",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "COMERCIAL_ANALYTICS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
