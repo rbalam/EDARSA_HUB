@@ -1,0 +1,73 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "    if len(assignments) != 1 or not assignments[0].get(\"at_utc\"):\n        return None\n    binding = [record[\"handoff_id\"], record[\"dependency_id\"], record[\"payload_fingerprint\"], target,",
+      "path": "tools/mirror_sync/worker_cross_domain_handoff.py",
+      "replacement": "    if len(assignments) > 1 and not commercial and target == \"JARVIS\":\n        # Distinct ownership epochs require an explicit intervening blocker.\n        # Never splice old samples into a new assignment or infer order from array position alone.\n        active = None\n        previous_at = None\n        for entry in history:\n            if not isinstance(entry, Mapping):\n                return None\n            event = entry.get(\"event\")\n            if event not in (\"SEMANTIC_BLOCKER_OWNER_ASSIGNED\", \"SEMANTIC_VALIDATION_UNSATISFIED\"):\n                continue\n            if entry.get(\"resolution_job_id\") != job or entry.get(\"requested_capability\") != record[\"requested_capability\"]:\n                return None\n            at = entry.get(\"at_utc\")\n            try:\n                stamp = datetime.strptime(at, \"%Y-%m-%dT%H:%M:%SZ\").replace(tzinfo=timezone.utc)\n            except (TypeError, ValueError):\n                return None\n            if stamp > datetime.now(timezone.utc) or (previous_at is not None and stamp <= previous_at):\n                return None\n            previous_at = stamp\n            details = entry.get(\"details\")\n            if not isinstance(details, Mapping) or entry.get(\"lifecycle_state\") != \"ESCALATED_HUMAN_REQUIRED\":\n                return None\n            if event == \"SEMANTIC_VALIDATION_UNSATISFIED\":\n                if (details.get(\"resolution_job_id\") != job\n                        or details.get(\"exception_code\") != \"HANDOFF_SEMANTIC_CRITERIA_UNMET\"):\n                    return None\n                if details.get(\"assignment_preserved\") is not True:\n                    active = None\n            else:\n                if (active is not None or details.get(\"target_domain\") != target\n                        or details.get(\"assigned_capability\") != record[\"assigned_capability\"]\n                        or details.get(\"dependency_satisfied_preserved\") is not False):\n                    return None\n                active = entry\n        if active is None or active is not assignments[-1]:\n            return None\n        assignments = [active]\n    if len(assignments) != 1 or not assignments[0].get(\"at_utc\"):\n        return None\n    binding = [record[\"handoff_id\"], record[\"dependency_id\"], record[\"payload_fingerprint\"], target,",
+      "source_sha256": "ce9718f6d11aed1c1f6737fd5efa78c6942b88bed3999c061d18f7f69d03b16c",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "                \"unmet_criteria\": sem_eval.get(\"unmet_criteria\"),\n                \"blockers\": sem_eval.get(\"blockers\"),",
+      "path": "tools/mirror_sync/worker_cross_domain_handoff.py",
+      "replacement": "                \"assignment_preserved\": handoff.get(\"has_executor\") is True,\n                \"unmet_criteria\": sem_eval.get(\"unmet_criteria\"),\n                \"blockers\": sem_eval.get(\"blockers\"),",
+      "source_sha256": "78358ab0d213f9b7780731dc3e63200901e8c212461fa3924ce75a502efc36b8",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    assert wch._jarvis_monitor_key(ambiguous) is None",
+      "path": "backend/tests/test_p0_jarvis_worker_autonomous_continuity.py",
+      "replacement": "    assert wch._jarvis_monitor_key(ambiguous) is None\n    if target == \"JARVIS\":\n        owner = dict(record[\"history\"][0], lifecycle_state=record[\"lifecycle_state\"], requested_capability=cap,\n                     details=dict(target_domain=target, assigned_capability=cap, dependency_satisfied_preserved=False))\n        blocked = dict(owner, event=\"SEMANTIC_VALIDATION_UNSATISFIED\", at_utc=\"2025-01-01T01:00:00Z\",\n                       details=dict(resolution_job_id=jid, exception_code=\"HANDOFF_SEMANTIC_CRITERIA_UNMET\"))\n        first = dict(owner, at_utc=\"2025-01-01T00:00:00Z\")\n        fresh = dict(owner, at_utc=\"2025-01-01T02:00:00Z\")\n        epoch = dict(record, history=[first, blocked, fresh])\n        current_key = wch._jarvis_monitor_key(epoch)\n        assert current_key and current_key != wch._jarvis_monitor_key(dict(record, history=[first]))\n        assert current_key == wch._jarvis_monitor_key(dict(record, history=[fresh]))\n        for bad in ([first, fresh], [first, blocked, first], [first, blocked, fresh, blocked],\n                    [first, dict(blocked, resolution_job_id=\"OTHER\"), fresh],\n                    [first, dict(blocked, details=dict(blocked[\"details\"], assignment_preserved=True)), fresh],\n                    [first, blocked, dict(fresh, details={})]):\n            assert wch._jarvis_monitor_key(dict(record, history=bad)) is None",
+      "source_sha256": "f6db08d7f4dbb422561044f147760dce1298e9e39f1d3ca6057ca46fa0441e41",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-MMB13-JARVIS-ASSIGNMENT-EPOCH-75315477-R1",
+  "checks": [
+    {
+      "paths": [
+        "tools/mirror_sync/worker_cross_domain_handoff.py",
+        "backend/tests/test_p0_jarvis_worker_autonomous_continuity.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_p0_jarvis_worker_autonomous_continuity.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-E328BD0C707994F59DAEF63E",
+  "mode": "MUTATION",
+  "objective": "MMB13 JARVIS validar reasignaciones históricas de la misma dependencia con separación comprobable, sin heredar cobertura ni cambiar permisos",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
