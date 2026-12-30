@@ -1,0 +1,53 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 80,
+        "paths": [
+          "tools/mirror_sync/",
+          "backend/modules/worker_ingress/",
+          "backend/modules/worker_mcp/",
+          "backend/core/"
+        ],
+        "search_terms": [
+          "sql_dev_prod_isolation",
+          "EDARSAHUB_DEV",
+          "EDARSAHUB_QA",
+          "sql_isolation_guard",
+          "external_integrations_mode",
+          "record_operational_validation",
+          "PENDING_AUDIT_EVIDENCE",
+          "preview_activation",
+          "record_preview_validation"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-77D76ACDE67DC6D66E0F30DC",
+  "mode": "READ_ONLY",
+  "objective": "M1-M7 localizar contratos ejecutables de bloqueo de destinos compartidos, aislamiento de procesos y atestación Preview para los cinco frentes. Inspección estática sin conexiones, cargas ni SQL.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "BOS_QA_STRESS",
+    "conflict_domains": [
+      "BOS_QA_STRESS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
