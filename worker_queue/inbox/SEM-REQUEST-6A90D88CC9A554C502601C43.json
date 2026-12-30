@@ -1,0 +1,47 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 12,
+        "paths": [
+          "tools/mirror_sync/gate_chain_publisher.py",
+          "tools/mirror_sync/universal_job_dispatcher.py"
+        ],
+        "search_terms": [
+          "reservation",
+          "file_reservation_conflict",
+          "source_sha256",
+          "reservation_conflict",
+          "validate_reservation"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-6A90D88CC9A554C502601C43",
+  "mode": "READ_ONLY",
+  "objective": "Evidencia incremental para HO-ARQCOMMITS-WORKERCONTROLP-03CD7F30A69D5A8D: auditar únicamente publisher y dispatcher para localizar aplicación activa de reservas, prueba de conflicto y comprobación fail-closed de hashes. El resultado original solo auditó un archivo de pruebas; no repetirlo ni modificar reservas o Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
