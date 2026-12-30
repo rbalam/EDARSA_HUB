@@ -320,3 +320,10 @@ bash /app/scripts/validate_sync_sales_softrestaurant_legacy_rules.sh /app
 - **Cobertura canónica de `SUPERADMIN`:** `SUPERADMIN` es la máxima autoridad del sistema y su cobertura debe validarse conforme a la política de seguridad canónica (verificando identidad SQL activa, permisos explícitos y reglas de denegación explícita, sin fallbacks por etiquetas visuales JWT ni bypass de RBAC).
 - **Compuerta obligatoria previa a liberación:** Queda prohibido liberar funcionalidades con permisos inexistentes, incompletos o sin validación efectiva; la certificación de código (`CERTIFIED_CODE`) nunca sustituye la certificación funcional (`CERTIFIED_FUNCTIONAL`) ni el aislamiento SQL verificado antes de cualquier prueba con escritura.
 - **Origen normativo y trazabilidad Knowledge Loop:** Incidente P0 `DOGHAUS 8017` — registro canónico `LESSON-P0-DOGHAUS-8017-RBAC-PERSISTENCE-COORDINATION` (estado: `RESOLUCION_PENDIENTE` hasta certificación funcional en Preview; `production_touched=false`, `doghaus_8018_touched=false`).
+
+### MÁXIMA 18 — Acceso asistido a EDARSAHUB con ChatGPT Contraseñas
+
+- En tareas autorizadas que requieran iniciar sesión desde ChatGPT, verificar el dominio, el entorno y la cuenta. Reutilizar la sesión vigente si corresponde.
+- Si se requiere iniciar sesión, usar ChatGPT Contraseñas para completar el acceso con la cuenta guardada. Nunca solicitar contraseñas ni códigos en el chat, ni copiarlos a instrucciones, registros o evidencias.
+- Preparar la solicitud para que el usuario solo tenga que revisar el alcance y pulsar **Autorizar**. Respetar las confirmaciones del gestor, la selección de cuenta y la autenticación multifactor cuando sean necesarias. Si falta acceso, indicar el único paso pendiente mediante la interfaz segura.
+- El inicio de sesión no concede permisos ni sustituye el consentimiento. Mantener RBAC, la separación de entornos y las firmas humanas exigidas. Nunca aprobar en nombre del usuario.
