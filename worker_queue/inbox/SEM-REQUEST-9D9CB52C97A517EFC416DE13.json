@@ -1,0 +1,46 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 5,
+        "paths": [
+          "backend/modules/worker_ingress/semantic_capabilities.py"
+        ],
+        "search_terms": [
+          "bounded_context_path_ownership",
+          "_dev_context_owned_paths",
+          "_dev_validate_path",
+          "PREPARED_CHANGE_PATH_FORBIDDEN",
+          "SQL_MIGRATION_DEVELOPMENT"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-9D9CB52C97A517EFC416DE13",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-COMERCIALANALY-WORKERCONTROLP-70DE64936FD2FCB9 COMERCIAL_ANALYTICS->WORKER_CONTROL_PLANE] WK Worker 15.0 / Control Plane: derivación específica de MMB2. Los preflight devuelven PREPARED_CHANGE_PATH_FORBIDDEN y SEMANTIC_DEV_PATH_FORBIDDEN para el API histórico y el helper temporal. Identificar titular legítimo y vía canónica de entrega; comprobar si existe registro de parámetros corporativos tipados SQL y qué dominio lo posee. La tabla candidata Sistema_ConfiguracionOperativa es legacy PayloadMongo, descartar como fuente operativa nueva. Reutilizar SEM-REQUEST-147C99A28D9E874FA2744A09 y SEM-REQUEST-E92860885983AF826D0554AF, HO-COMERCIALANALY-SCHEDULER-85EBF924F3625A08 y HO-COMERCIALANALY-JARVIS-C6425FD574B21599. No modificar permisos, rutas restringidas, SQL, 8018 ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
