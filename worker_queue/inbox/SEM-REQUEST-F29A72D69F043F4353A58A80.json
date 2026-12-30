@@ -1,0 +1,56 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 45,
+        "paths": [
+          "backend/modules/comercial/",
+          "backend/modules/comercial_enriquecido/",
+          "backend/modules/comercial_v2/",
+          "backend/modules/finanzas/",
+          "backend/modules/catalogos/",
+          "backend/modules/catalogo/",
+          "backend/modules/catalogos_workflow_sql/"
+        ],
+        "search_terms": [
+          "MotivoDescuento",
+          "MotivoBonificacion",
+          "motivo_descuento",
+          "motivo_bonificacion",
+          "motivos_descuento",
+          "motivos_bonificacion",
+          "MotivoCajaCatalogo",
+          "motivos_contextuales",
+          "COA_Expedientes"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-F29A72D69F043F4353A58A80",
+  "mode": "READ_ONLY",
+  "objective": "Identificar exclusivamente resolutores implementados y fuentes sincronizadas/catálogos canónicos de motivos de descuento y bonificación, vínculo COA_Expedientes para Cajas, y brechas restantes, sin repetir auditorías generales, sin SQL ni escrituras ni producción. Reutilizar código existente; no inventar catálogos.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMERCIAL_POS",
+    "conflict_domains": [
+      "COMERCIAL_POS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
