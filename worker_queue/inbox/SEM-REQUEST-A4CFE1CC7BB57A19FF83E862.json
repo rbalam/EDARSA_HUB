@@ -1,0 +1,70 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "const API_URL = process.env.REACT_APP_BACKEND_URL;\n\nconst ConfiguracionOperativaUnidades = () => {\n  const [loading, setLoading] = useState(true);\n  const [unidades, setUnidades] = useState({});\n  const [selectedUnidad, setSelectedUnidad] = useState(null);\n  const [showEditor, setShowEditor] = useState(false);\n  const [message, setMessage] = useState(null);\n  const [testingUnidad, setTestingUnidad] = useState(null);\n  const [testResults, setTestResults] = useState({});\n\n  useEffect(() => {\n    loadUnidades();\n  }, []);\n\n  const loadUnidades = async () => {\n    setLoading(true);\n    try {\n      const response = await fetch(\n        `${API_URL}/api/admin/unidades-negocio/todas/configuracion-operativa`\n      );\n      if (response.ok) {\n        const data = await response.json();\n        setUnidades(data.unidades || {});\n      } else {\n        setMessage({ type: 'error', text: 'Error cargando configuraciones' });\n      }\n    } catch (error) {\n      setMessage({ type: 'error', text: 'Error de conexión' });\n    }\n    setLoading(false);\n  };\n\n  const handleTestUnidad = async (unidadId) => {\n    setTestingUnidad(unidadId);\n    try {\n      const response = await fetch(\n        `${API_URL}/api/admin/unidades-negocio/${unidadId}/probar-fecha-operacion`,\n        {\n          method: 'POST',\n          headers: { 'Content-Type': 'application/json' },\n          body: JSON.stringify({})\n        }\n      );\n      if (response.ok) {\n        const data = await response.json();\n        setTestResults(prev => ({ ...prev, [unidadId]: data }));\n      }\n    } catch (error) {\n      console.error('Error testing:', error);\n    }\n    setTestingUnidad(null);\n  };\n\n  const handleEdit = (unidadId) => {\n    setSelectedUnidad(unidadId);\n    setShowEditor(true);\n  };\n\n  const handleSave = () => {\n    loadUnidades();\n    setShowEditor(false);\n    setMessage({ type: 'success', text: 'Configuración actualizada' });\n    setTimeout(() => setMessage(null), 3000);",
+      "path": "frontend/src/pages/ConfiguracionOperativaUnidades.jsx",
+      "replacement": "import api from '@/lib/api';\n\nconst ConfiguracionOperativaUnidades = () => {\n  const [loading, setLoading] = useState(true);\n  const [unidades, setUnidades] = useState({});\n  const [selectedUnidad, setSelectedUnidad] = useState(null);\n  const [showEditor, setShowEditor] = useState(false);\n  const [message, setMessage] = useState(null);\n  const [testingUnidad, setTestingUnidad] = useState(null);\n  const [testResults, setTestResults] = useState({});\n\n  useEffect(() => {\n    loadUnidades();\n  }, []);\n\n  const loadUnidades = async () => {\n    setLoading(true);\n    setMessage(null);\n    try {\n      const { data } = await api.get('/admin/unidades-negocio/todas/configuracion-operativa');\n      if (!data || !data.unidades || typeof data.unidades !== 'object') {\n        setMessage({ type: 'error', text: 'Respuesta de configuración inválida' });\n        return false;\n      }\n      setUnidades(data.unidades);\n      return true;\n    } catch (error) {\n      const status = error.response?.status;\n      setMessage({ type: 'error', text: status ? `Error cargando configuraciones (HTTP ${status})` : 'Error de conexión' });\n      return false;\n    } finally {\n      setLoading(false);\n    }\n  };\n\n  const handleTestUnidad = async (unidadId) => {\n    setTestingUnidad(unidadId);\n    try {\n      const { data } = await api.post(`/admin/unidades-negocio/${encodeURIComponent(unidadId)}/probar-fecha-operacion`, {});\n      setTestResults(prev => ({ ...prev, [unidadId]: data }));\n    } catch (error) {\n      const status = error.response?.status;\n      setMessage({ type: 'error', text: status ? `Error probando fecha operativa (HTTP ${status})` : 'Error de conexión' });\n    }\n    setTestingUnidad(null);\n  };\n\n  const handleEdit = (unidadId) => {\n    setSelectedUnidad(unidadId);\n    setShowEditor(true);\n  };\n\n  const handleSave = async () => {\n    const refreshed = await loadUnidades();\n    setShowEditor(false);\n    if (refreshed) {\n      setMessage({ type: 'success', text: 'Configuración guardada y lista recargada' });\n    } else {\n      setMessage({ type: 'error', text: 'Guardado aceptado, pero no se pudo verificar la lista. Recarga para confirmar.' });\n    }",
+      "source_sha256": "1aa7e583b04becd63306ae7795609774f1bab7d98d997f8a3f2962fe4656a6d2",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "const API_URL = process.env.REACT_APP_BACKEND_URL;\n\nconst ConfiguracionOperativaUnidad = ({ unidadId, onClose, onSave }) => {\n  const [loading, setLoading] = useState(true);\n  const [saving, setSaving] = useState(false);\n  const [testing, setTesting] = useState(false);\n  const [message, setMessage] = useState(null);\n  const [config, setConfig] = useState(null);\n  const [testResult, setTestResult] = useState(null);\n  const [testDateTime, setTestDateTime] = useState('');\n\n  // Cargar configuración\n  useEffect(() => {\n    if (unidadId) {\n      loadConfig();\n    }\n  }, [unidadId]);\n\n  const loadConfig = async () => {\n    setLoading(true);\n    try {\n      const response = await fetch(\n        `${API_URL}/api/admin/unidades-negocio/${unidadId}/configuracion-operativa`\n      );\n      if (response.ok) {\n        const data = await response.json();\n        setConfig(data);\n      } else {\n        setMessage({ type: 'error', text: 'Error cargando configuración' });\n      }\n    } catch (error) {\n      setMessage({ type: 'error', text: 'Error de conexión' });\n    }\n    setLoading(false);\n  };\n\n  const handleTurnoChange = (turnoCodigo, field, value) => {\n    setConfig(prev => ({\n      ...prev,\n      turnos: prev.turnos.map(t =>\n        t.turno_codigo === turnoCodigo ? { ...t, [field]: value } : t\n      )\n    }));\n  };\n\n  const handleSave = async () => {\n    setSaving(true);\n    setMessage(null);\n\n    try {\n      const response = await fetch(\n        `${API_URL}/api/admin/unidades-negocio/${unidadId}/configuracion-operativa`,\n        {\n          method: 'PUT',\n          headers: { 'Content-Type': 'application/json' },\n          body: JSON.stringify({\n            unidad_negocio_id: unidadId,\n            turnos: (config.turnos || []).filter(t => t.turno_codigo !== 'COMIDA_CENA'),\n            usa_configuracion_operativa: true\n          })\n        }\n      );\n\n      if (response.ok) {\n        setMessage({ type: 'success', text: 'Configuración guardada correctamente' });\n        if (onSave) onSave();\n      } else {\n        const error = await response.json();\n        setMessage({ type: 'error', text: error.detail || 'Error guardando' });\n      }\n    } catch (error) {\n      setMessage({ type: 'error', text: 'Error de conexión' });\n    }\n    setSaving(false);\n  };\n\n  const handleTest = async () => {\n    setTesting(true);\n    setTestResult(null);\n\n    try {\n      const body = testDateTime\n        ? { fecha_hora_mexico: testDateTime }\n        : {};\n\n      const response = await fetch(\n        `${API_URL}/api/admin/unidades-negocio/${unidadId}/probar-fecha-operacion`,\n        {\n          method: 'POST',\n          headers: { 'Content-Type': 'application/json' },\n          body: JSON.stringify(body)\n        }\n      );\n\n      if (response.ok) {\n        const data = await response.json();\n        setTestResult(data);\n      } else {\n        setMessage({ type: 'error', text: 'Error probando FechaOperacion' });\n      }\n    } catch (error) {\n      setMessage({ type: 'error', text: 'Error de conexión' });",
+      "path": "frontend/src/components/catalogos/ConfiguracionOperativaUnidad.jsx",
+      "replacement": "import api from '@/lib/api';\n\nconst ConfiguracionOperativaUnidad = ({ unidadId, onClose, onSave }) => {\n  const [loading, setLoading] = useState(true);\n  const [saving, setSaving] = useState(false);\n  const [testing, setTesting] = useState(false);\n  const [message, setMessage] = useState(null);\n  const [config, setConfig] = useState(null);\n  const [testResult, setTestResult] = useState(null);\n  const [testDateTime, setTestDateTime] = useState('');\n\n  // Cargar configuración\n  useEffect(() => {\n    if (unidadId) {\n      loadConfig();\n    }\n  }, [unidadId]);\n\n  const loadConfig = async () => {\n    setLoading(true);\n    try {\n      const { data } = await api.get(`/admin/unidades-negocio/${encodeURIComponent(unidadId)}/configuracion-operativa`);\n      setConfig(data);\n    } catch (error) {\n      const status = error.response?.status;\n      setMessage({ type: 'error', text: status ? `Error cargando configuración (HTTP ${status})` : 'Error de conexión' });\n    }\n    setLoading(false);\n  };\n\n  const handleTurnoChange = (turnoCodigo, field, value) => {\n    setConfig(prev => ({\n      ...prev,\n      turnos: prev.turnos.map(t =>\n        t.turno_codigo === turnoCodigo ? { ...t, [field]: value } : t\n      )\n    }));\n  };\n\n  const handleSave = async () => {\n    setSaving(true);\n    setMessage(null);\n\n    try {\n      await api.put(`/admin/unidades-negocio/${encodeURIComponent(unidadId)}/configuracion-operativa`, {\n        unidad_negocio_id: unidadId,\n        turnos: (config.turnos || []).filter(t => t.turno_codigo !== 'COMIDA_CENA'),\n        usa_configuracion_operativa: true\n      });\n      if (onSave) {\n        await onSave();\n      } else {\n        await loadConfig();\n      }\n    } catch (error) {\n      const status = error.response?.status;\n      setMessage({ type: 'error', text: status ? `Error guardando configuración (HTTP ${status})` : 'Error de conexión' });\n    }\n    setSaving(false);\n  };\n\n  const handleTest = async () => {\n    setTesting(true);\n    setTestResult(null);\n\n    try {\n      const body = testDateTime\n        ? { fecha_hora_mexico: testDateTime }\n        : {};\n\n      const { data } = await api.post(`/admin/unidades-negocio/${encodeURIComponent(unidadId)}/probar-fecha-operacion`, body);\n      setTestResult(data);\n    } catch (error) {\n      const status = error.response?.status;\n      setMessage({ type: 'error', text: status ? `Error probando fecha operativa (HTTP ${status})` : 'Error de conexión' });",
+      "source_sha256": "f8808260766157e49003d8d09585fd5804c9093469894873ab4740476fccffbe",
+      "type": "replace_text"
+    },
+    {
+      "content": "from pathlib import Path\n\nROOT = Path(__file__).resolve().parents[2]\nPAGE = ROOT / \"frontend/src/pages/ConfiguracionOperativaUnidades.jsx\"\nEDITOR = ROOT / \"frontend/src/components/catalogos/ConfiguracionOperativaUnidad.jsx\"\n\n\ndef test_existing_operational_configuration_uses_authenticated_client():\n    page = PAGE.read_text(encoding=\"utf-8\")\n    editor = EDITOR.read_text(encoding=\"utf-8\")\n    for source in (page, editor):\n        assert \"import api from '@/lib/api';\" in source\n        assert \"await fetch(\" not in source\n        assert \"error.response?.status\" in source\n    assert \"api.get('/admin/unidades-negocio/todas/configuracion-operativa')\" in page\n    assert \"api.post(\" in page\n    assert \"api.get(\" in editor\n    assert \"api.put(\" in editor\n    assert \"api.post(\" in editor\n\n\ndef test_operational_configuration_does_not_report_success_after_failed_reload():\n    page = PAGE.read_text(encoding=\"utf-8\")\n    assert \"const refreshed = await loadUnidades();\" in page\n    assert \"if (refreshed)\" in page\n    assert \"no se pudo verificar la lista\" in page\n",
+      "path": "backend/tests/test_configuracion_operativa_unidades_api_contract.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-COMERCIAL-MMB0-CONFIG-OPERATIVA-AUTH-R2-20261230",
+  "checks": [
+    {
+      "paths": [
+        "backend/tests/test_configuracion_operativa_unidades_api_contract.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_comercial_v2_ventas_dia_fecha_operativa.py",
+        "backend/tests/test_configuracion_operativa_unidades_api_contract.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-A4CFE1CC7BB57A19FF83E862",
+  "mode": "MUTATION",
+  "objective": "Preparar MMB0 R1 del menú existente: usar cliente API autenticado canónico en carga/edición/prueba y diferenciar fallos HTTP de éxito de recarga. Preservar payload de turnos y RBAC sin mutar código hasta consentimiento. Prueba contractual y regresión temporal. Sin tocar 8018, SQL compartido ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMERCIAL_ANALYTICS",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "COMERCIAL_ANALYTICS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
