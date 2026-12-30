@@ -1,0 +1,90 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "def upsert_ventas_dia_abiertas(ventas: VentasDiaAbiertasV2) -> Dict[str, Any]:",
+      "path": "backend/modules/comercial_v2/repository_comercial_edarsahub.py",
+      "replacement": "def _observar_corte_jarvis(ventas, codigo, tiene_detalle):\n    \"\"\"Evaluación interna aislada. No modifica la venta ni despacha mensajes.\"\"\"\n    try:\n        if not tiene_detalle or not ventas.detalle_abiertas_json:\n            return\n        from modules.scheduler_runtime.policy import runtime_environment\n        if runtime_environment() not in {\"PREVIEW\", \"DEVELOPMENT\"}:\n            return\n        from datetime import datetime, timezone\n        from core.sql_first.db import fetch_all_dict_readonly\n        from .repository_readonly import get_ventas_dia_abiertas\n        from .prevencion_cuentas import evaluar_corte_guardado\n        avisos, parcial = evaluar_corte_guardado(\n            ventas, codigo, leer=get_ventas_dia_abiertas, consultar=fetch_all_dict_readonly,\n            ahora=datetime.now(timezone.utc))\n        logger.info(\"[Jarvis] unidad=%s avisos=%s parcial=%s\", codigo, len(avisos), parcial)\n    except Exception:\n        logger.warning(\"[Jarvis] Evaluación de cuentas abiertas no disponible\")\n\n\ndef upsert_ventas_dia_abiertas(ventas: VentasDiaAbiertasV2) -> Dict[str, Any]:",
+      "source_sha256": "ccf9df1cc6afb076427962b6a0883327d14e3bada3d35df2b102e5b14feffad1",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "        logger.info(f\"[UPSERT] UPDATE {ventas.unidad_negocio_pk}: ${ventas.total_estimado_dia:,.2f}, fecha={ventas.fecha_operacion}\")\n        return {'action': 'UPDATE', 'id': record_id}",
+      "path": "backend/modules/comercial_v2/repository_comercial_edarsahub.py",
+      "replacement": "        logger.info(f\"[UPSERT] UPDATE {ventas.unidad_negocio_pk}: ${ventas.total_estimado_dia:,.2f}, fecha={ventas.fecha_operacion}\")\n        _observar_corte_jarvis(ventas, unidad_codigo, detalle_json_supported)\n        return {'action': 'UPDATE', 'id': record_id}",
+      "source_sha256": "871a8e364dbd56e3ef14ea288bbbbaeb27e2a98b23d54b5402ab22b0ac5c94a3",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "        logger.info(f\"[UPSERT] INSERT {ventas.unidad_negocio_pk}: ${ventas.total_estimado_dia:,.2f}\")\n        return {'action': 'INSERT', 'id': new_id}",
+      "path": "backend/modules/comercial_v2/repository_comercial_edarsahub.py",
+      "replacement": "        logger.info(f\"[UPSERT] INSERT {ventas.unidad_negocio_pk}: ${ventas.total_estimado_dia:,.2f}\")\n        _observar_corte_jarvis(ventas, unidad_codigo, detalle_json_supported)\n        return {'action': 'INSERT', 'id': new_id}",
+      "source_sha256": "ca87cfd67ce78cb34e36c17a8b8b2ec401447b101b400c009a46d37e2d54aa5c",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "                             \"bebidas compartidas y pedidos pendientes antes de intervenir.\")))\n    return avisos[:5], parcial or len(avisos) > 5",
+      "path": "backend/modules/comercial_v2/prevencion_cuentas.py",
+      "replacement": "                             \"bebidas compartidas y pedidos pendientes antes de intervenir.\")))\n    return avisos[:5], parcial or len(avisos) > 5\n\n\ndef evaluar_corte_guardado(ventas, codigo, *, leer, consultar, ahora):\n    from datetime import timedelta\n    run = ventas.sync_run_id\n    if (not str(run).startswith(\"ABIERTA-\") or not ventas.detalle_abiertas_json\n            or not ventas.sucursal_id):\n        return [], True\n\n    def leer_actual(*args, **kwargs):\n        filas = leer(*args, **kwargs)\n        if len(filas) != 1:\n            return []\n        fila = filas[0]\n        if (fila.get(\"sync_run_id\") != run\n                or str(fila.get(\"sucursal_id\")) != str(ventas.sucursal_id)\n                or fila.get(\"detalle_abiertas_json\") != ventas.detalle_abiertas_json):\n            return []\n        return filas\n\n    unidad = dict(unidad_negocio_pk=ventas.unidad_negocio_pk, codigo=codigo,\n                  nombre=ventas.unidad_negocio_nombre)\n    return avisos_sincronizados(unidad, ventas.fecha_operacion, leer=leer_actual,\n                                 consultar=consultar, ahora=ahora, vigencia=timedelta(minutes=10))",
+      "source_sha256": "ef3ffe4578b65a303a46540ed8e4c4d7d40f1c8adbdef093095bd2c0a20cf7ff",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    corte[\"unidad_negocio_pk\"] = \"otra\"",
+      "path": "backend/tests/test_jarvis_prevencion_cuentas.py",
+      "replacement": "    from types import SimpleNamespace\n    from modules.comercial_v2.prevencion_cuentas import evaluar_corte_guardado\n    corte.update(sync_run_id=\"ABIERTA-test\", sucursal_id=17)\n    ventas = SimpleNamespace(**corte, unidad_negocio_nombre=unidad[\"nombre\"])\n    def evaluar():\n        return evaluar_corte_guardado(ventas, \"unidad\", leer=leer, consultar=consultar, ahora=ahora)\n    assert evaluar() == (avisos, False)\n    assert evaluar()[0][0][\"dedup_key\"] == avisos[0][\"dedup_key\"]\n    for campo, otro in ((\"sync_run_id\", \"ABIERTA-otro\"), (\"sucursal_id\", 18),\n                        (\"detalle_abiertas_json\", \"[]\")):\n        corte[campo] = otro\n        assert evaluar() == ([], True)\n        corte[campo] = getattr(ventas, campo)\n    ventas.detalle_abiertas_json = None\n    assert evaluar() == ([], True)\n    corte[\"unidad_negocio_pk\"] = \"otra\"",
+      "source_sha256": "6d1607fcf8d0eb1c80a185cf6a5d4a61c6a8b25ae45862cd54d73fc00ec6a00a",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-JARVIS-MMB24-SYNC-F104969C-R2",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/comercial_v2/repository_comercial_edarsahub.py",
+        "backend/modules/comercial_v2/prevencion_cuentas.py",
+        "backend/tests/test_jarvis_prevencion_cuentas.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_jarvis_prevencion_cuentas.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-55CC61A4F9876A89F262C010",
+  "mode": "MUTATION",
+  "objective": "MMB24 R2 evaluar avisos operativos en Desarrollo y Preview después de guardar cada corte de cuentas abiertas, con resumen interno, sin temporizador adicional, envíos ni escrituras SQL adicionales.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "JARVIS",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "JARVIS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
