@@ -4,7 +4,7 @@
   "branch": "Edarsahub_Desarrollo",
   "convergence_status": "SYNC",
   "development_sha": "3e642cd5fe3dbdbc8613772c89a73353ac00903f",
-  "generated_at_utc": "2026-12-30T07:28:50Z",
+  "generated_at_utc": "2026-12-30T07:30:20Z",
   "history": {
     "done_total_local": 4910,
     "pending_total_local": 0,
@@ -16,37 +16,31 @@
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 2684,
+      "age_seconds": 2774,
       "job_id": "SEM-DBA_INFRA-WORKER_RESULT_DETAIL_READ-68810F4F530C12E3D195",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 3573,
-      "job_id": "SEM-REQUEST-1BEB0B1B9D44F770E7A9F089",
-      "reason": null,
-      "state": "RESULT_READY"
-    },
-    {
-      "age_seconds": 2695,
+      "age_seconds": 2785,
       "job_id": "SEM-REQUEST-B54B37D5F6828E8E49E89CE0",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 838,
+      "age_seconds": 927,
       "job_id": "SEM-REQUEST-BA6D9ACE5C8A48BBE9E8C68A",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2452,
+      "age_seconds": 2542,
       "job_id": "SEM-REQUEST-E8ABBE4C10D0B0372EBA642F",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 2968,
+      "age_seconds": 3058,
       "job_id": "SEM-REQUEST-F51419DD3D7000579BDD3533",
       "reason": null,
       "state": "RESULT_READY"
@@ -60,14 +54,14 @@
   "queue_done_local_recent": 0,
   "queue_pending": 0,
   "queue_rejected_recent": 0,
-  "queue_result_ready_recent": 6,
+  "queue_result_ready_recent": 5,
   "queue_running": 0,
   "remote_development_sha": "3e642cd5fe3dbdbc8613772c89a73353ac00903f",
   "runtime": {
     "current_job_id": null,
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-30T07:28:28Z",
-    "last_receive_utc": "2026-12-30T07:28:48Z",
+    "last_cycle_utc": "2026-12-30T07:30:05Z",
+    "last_receive_utc": "2026-12-30T07:30:00Z",
     "last_terminal_utc": "2026-12-30T07:14:52Z",
     "pid": "89",
     "runtime_fingerprint": {
