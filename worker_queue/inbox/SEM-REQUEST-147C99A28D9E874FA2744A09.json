@@ -1,0 +1,52 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 50,
+        "paths": [
+          "backend/core/",
+          "backend/modules/",
+          "frontend/src/"
+        ],
+        "search_terms": [
+          "hora_corte",
+          "hora_corte_operativo",
+          "corte_operativo",
+          "corte_comercial",
+          "fecha_operativa_corte",
+          "parametros_corporativos",
+          "configuracion_global",
+          "Sistema_Parametros",
+          "Sistema_Configuracion"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-147C99A28D9E874FA2744A09",
+  "mode": "READ_ONLY",
+  "objective": "MMB2 diferencial, localizar parámetro persistente canónico de corte comercial y zona horaria default corporativo/override por unidad, sin hardcode ni modificar horarios. Reutilizar MMB0 certificado y auditorías anteriores; verificar que no haya parámetro ya existente y propiedad Core/API, no modificar Producción ni 8018.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMERCIAL_ANALYTICS",
+    "conflict_domains": [
+      "COMERCIAL_ANALYTICS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
