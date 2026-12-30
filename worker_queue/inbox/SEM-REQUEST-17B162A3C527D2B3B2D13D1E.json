@@ -1,0 +1,59 @@
+{
+  "actions": [
+    {
+      "content": "\"\"\"Evaluación interna sobre una cuenta autorizada de Comercial. Sin E/S.\"\"\"\nfrom decimal import Decimal, InvalidOperation\nimport json\n\n\ndef evaluar_cuenta(*, unidad, fecha_operativa, sistema, folio, partidas, catalogo,\n                   minutos, vigente, completa, dividida, limites, objetivo, anterior=None):\n    \"\"\"Catálogo de la unidad por código -> (tipo, porciones por unidad).\n    El consumidor debe verificar alcance, frescura y orden de sincronización.\n    No deducir antigüedad de la hora impresa ni venta recuperada de un incremento.\n    \"\"\"\n    def pendiente():\n        return {\"estado\": \"SIN_VERIFICAR\", \"accion\": None}\n\n    if (vigente is not True or completa is not True or dividida is not False\n            or not partidas or not all((unidad, fecha_operativa, sistema, folio))):\n        return pendiente()\n    clave = json.dumps([str(x) for x in (\"PAX_BEBIDAS\", unidad, fecha_operativa, sistema, folio)],\n                       separators=(\",\", \":\"))\n    previo = anterior if anterior and anterior.get(\"clave\") == clave else {}\n    if all(p.get(\"estado_ticket\") == \"CERRADA\" and p.get(\"folio\") == folio\n           and p.get(\"sistema_origen\") == sistema for p in partidas):\n        return {\"clave\": clave, \"estado\": \"CERRADA\",\n                \"accion\": \"RESOLVER\" if previo.get(\"nivel\", 0) else None}\n    pax = partidas[0].get(\"pax\")\n    mesa = partidas[0].get(\"mesa\")\n    if type(pax) is not int or pax <= 0 or not mesa:\n        return pendiente()\n    cantidades = {\"BEBIDA\": Decimal(0), \"ALIMENTO\": Decimal(0)}\n    vistos = {}\n    try:\n        meta = Decimal(str(objetivo))\n        if not meta.is_finite() or meta <= 0:\n            return pendiente()\n        for p in partidas:\n            if (p.get(\"estado_ticket\") != \"ABIERTA\" or p.get(\"folio\") != folio\n                    or p.get(\"sistema_origen\") != sistema or p.get(\"mesa\") != mesa\n                    or p.get(\"pax\") != pax or p.get(\"ticket_fecha_baja\")):\n                return pendiente()\n            codigo = p.get(\"producto_codigo\")\n            linea = p.get(\"partida_key\") or p.get(\"partida_origen_id\")\n            if not linea:\n                return pendiente()\n            if linea in vistos:\n                if vistos[linea] != p:\n                    return pendiente()\n                continue\n            vistos[linea] = p\n            if p.get(\"partida_fecha_baja\"):\n                continue\n            if not codigo or codigo == \"SIN_CODIGO\":\n                return pendiente()\n            tipo, porciones = catalogo[codigo]\n            if tipo == \"MODIFICADOR\":\n                continue\n            n, factor = Decimal(str(p[\"cantidad\"])), Decimal(str(porciones))\n            if not n.is_finite() or not factor.is_finite() or n <= 0 or factor <= 0:\n                return pendiente()\n            cantidades[tipo] += n * factor\n        if not any(cantidades.values()):\n            return pendiente()\n        if (len(limites) != 3 or any(type(v) is not int for v in limites)\n                or not 0 < limites[0] < limites[1] < limites[2]):\n            return pendiente()\n    except (KeyError, TypeError, ValueError, InvalidOperation):\n        return pendiente()\n    bebidas = cantidades[\"BEBIDA\"]\n    diferencia = max(Decimal(0), pax * meta - bebidas)\n    base = {\"clave\": clave, \"pax\": pax, \"bebidas\": float(bebidas),\n            \"alimentos\": float(cantidades[\"ALIMENTO\"]), \"por_pax\": round(float(bebidas / pax), 2),\n            \"diferencia_referencia\": float(diferencia), \"accion\": None}\n    anterior_nivel = previo.get(\"nivel\", 0)\n    if not diferencia:\n        return dict(base, estado=\"EN_REFERENCIA\", nivel=0,\n                    accion=\"RESOLVER\" if anterior_nivel else None)\n    if type(minutos) is not int or minutos < 0:\n        return dict(base, estado=\"FALTA_ANTIGUEDAD\", nivel=anterior_nivel)\n    nivel = max(anterior_nivel, sum(minutos >= umbral for umbral in limites))\n    accion = None\n    if nivel > anterior_nivel:\n        accion = (\"AVISAR_CAPITAN\", \"CREAR_ACTIVIDAD\", \"ESCALAR_GERENTE\")[nivel - 1]\n    return dict(base, estado=\"REVISAR\" if nivel else \"OBSERVAR\", nivel=nivel,\n                accion=accion, mensaje=f\"{pax} comensales y {bebidas:g} porciones de bebida. \"\n                \"¿Son correctos los comensales y la captura? Verificar pedidos pendientes, \"\n                \"consumo compartido y si alguien desea otra bebida.\")\n",
+      "path": "backend/modules/comercial_v2/prevencion_cuentas.py",
+      "type": "write_file"
+    },
+    {
+      "content": "\"\"\"Caso de referencia del folio 20. Identificadores de catálogo simulados.\"\"\"\nimport pytest\nfrom modules.comercial_v2.prevencion_cuentas import evaluar_cuenta\n\n\ndef caso(**cambios):\n    cab = dict(folio=\"20\", mesa=\"AFUERA4\", sistema_origen=\"SR\", pax=6,\n               estado_ticket=\"ABIERTA\", cantidad=1)\n    filas = [dict(cab, partida_origen_id=str(i), producto_codigo=str(i),\n                  producto_nombre=nombre, precio_unitario=precio)\n             for i, (nombre, precio) in enumerate([\n                 (\"LIMONADA\", 49), (\"TECATE LIGHT BARRIL DRAFT 20 OZ\", 99),\n                 (\"86 AZUCAR\", 0)], 1)]\n    datos = dict(unidad=\"DOGHAUS MERIDA\", fecha_operativa=\"2026-12-29\",\n                 sistema=\"SR\", folio=\"20\", partidas=filas,\n                 catalogo={\"1\": (\"BEBIDA\", 1), \"2\": (\"BEBIDA\", 1),\n                           \"3\": (\"MODIFICADOR\", 0)}, minutos=None, vigente=True,\n                 completa=True, dividida=False, limites=(10, 15, 25), objetivo=1)\n    datos.update(cambios)\n    return datos\n\n\ndef test_folio_20_sin_inventar_antiguedad():\n    datos = caso()\n    assert sum(p[\"precio_unitario\"] for p in datos[\"partidas\"]) == 148\n    r = evaluar_cuenta(**datos)\n    assert (r[\"pax\"], r[\"bebidas\"], r[\"alimentos\"], r[\"por_pax\"]) == (6, 2, 0, 0.33)\n    assert r[\"diferencia_referencia\"] == 4\n    assert r[\"estado\"] == \"FALTA_ANTIGUEDAD\" and r[\"accion\"] is None\n\n\ndef test_transiciones_sin_duplicados():\n    anterior = None\n    for minutos, esperado in [(3, None), (10, \"AVISAR_CAPITAN\"), (12, None),\n                               (15, \"CREAR_ACTIVIDAD\"), (25, \"ESCALAR_GERENTE\"), (40, None)]:\n        anterior = evaluar_cuenta(**caso(minutos=minutos, anterior=anterior))\n        assert anterior[\"accion\"] == esperado\n    datos = caso(anterior=anterior)\n    datos[\"catalogo\"][\"1\"] = (\"BEBIDA\", 5)\n    assert evaluar_cuenta(**datos)[\"accion\"] == \"RESOLVER\"\n    for p in datos[\"partidas\"]:\n        p[\"estado_ticket\"] = \"CERRADA\"\n    salida = evaluar_cuenta(**datos)\n    assert salida[\"accion\"] == \"RESOLVER\"\n    datos[\"anterior\"] = salida\n    assert evaluar_cuenta(**datos)[\"accion\"] is None\n\n\n@pytest.mark.parametrize(\"cambio\", [dict(vigente=False), dict(completa=False),\n    dict(dividida=True), dict(catalogo={}), dict(limites=(5,5,10)), dict(objetivo=0)])\ndef test_incompleta_no_alerta(cambio):\n    r = evaluar_cuenta(**caso(minutos=30, **cambio))\n    assert r == {\"estado\": \"SIN_VERIFICAR\", \"accion\": None}\n\n\ndef test_duplicado_cancelacion_y_conflicto():\n    datos = caso()\n    filas = datos[\"partidas\"]\n    filas.append(dict(filas[0]))\n    assert evaluar_cuenta(**datos)[\"bebidas\"] == 2\n    filas[1][\"partida_fecha_baja\"] = \"2026-12-29\"\n    assert evaluar_cuenta(**datos)[\"bebidas\"] == 1\n    filas[-1][\"cantidad\"] = 2\n    assert evaluar_cuenta(**datos)[\"estado\"] == \"SIN_VERIFICAR\"\n",
+      "path": "backend/tests/test_jarvis_prevencion_cuentas.py",
+      "type": "write_file"
+    }
+  ],
+  "authorization_ref": "GO-JARVIS-MMB15-PAX-2952A0CD-R1",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/comercial_v2/prevencion_cuentas.py",
+        "backend/tests/test_jarvis_prevencion_cuentas.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_jarvis_prevencion_cuentas.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-17B162A3C527D2B3B2D13D1E",
+  "mode": "MUTATION",
+  "objective": "Jarvis MMB15–MMB21 motor preventivo de cuentas abiertas sobre partidas sincronizadas y pruebas DOGHAUS 6 PAX 2 bebidas, solo Desarrollo sin envíos ni escrituras financieras.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "JARVIS",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "JARVIS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
