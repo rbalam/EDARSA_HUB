@@ -4,7 +4,7 @@
   "branch": "Edarsahub_Desarrollo",
   "convergence_status": "SYNC",
   "development_sha": "39cb85d840305bc3d16a1ceda5c7e8dd5a2f1c8d",
-  "generated_at_utc": "2026-12-30T01:43:24Z",
+  "generated_at_utc": "2026-12-30T01:52:06Z",
   "history": {
     "done_total_local": 4842,
     "pending_total_local": 0,
@@ -16,31 +16,31 @@
   "intake_sla_seconds": 30,
   "jobs": [
     {
-      "age_seconds": 929,
+      "age_seconds": 1451,
       "job_id": "SEM-REQUEST-39BC0D7120CA733F64173D42",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 358,
+      "age_seconds": 880,
       "job_id": "SEM-REQUEST-750E8706FB61A64D78D6B50B",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 293,
+      "age_seconds": 815,
       "job_id": "SEM-REQUEST-9C7D0E38063D7C3E9E3A5F78",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 802,
+      "age_seconds": 1324,
       "job_id": "SEM-REQUEST-AD2E34D993FE6AACB812B09D",
       "reason": null,
       "state": "RESULT_READY"
     },
     {
-      "age_seconds": 178,
+      "age_seconds": 700,
       "job_id": "SEM-REQUEST-F82603C4998AF32C2C1130BB",
       "reason": null,
       "state": "RESULT_READY"
@@ -60,10 +60,10 @@
   "runtime": {
     "current_job_id": null,
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-30T01:43:16Z",
-    "last_receive_utc": "2026-12-30T01:43:11Z",
+    "last_cycle_utc": "2026-12-30T01:51:46Z",
+    "last_receive_utc": "2026-12-30T01:51:41Z",
     "last_terminal_utc": "2026-12-30T01:40:26Z",
-    "pid": "330482",
+    "pid": "89",
     "runtime_fingerprint": {
       "active_mcp_backend_tree_sha": "ec9bcc7ad3b456e21338cc7a6f54f0b42acfcbc3af125816951c3a855e56127e",
       "active_worker_code_tree_sha": "0617df66cc78dab8d39d25272f870356639203a6",
@@ -75,19 +75,19 @@
       "mcp_backend_process_identity": {
         "backend": {
           "alive": true,
-          "attested_starttime_ticks": 12440192,
+          "attested_starttime_ticks": 12498765,
           "cmdline_match": true,
           "cwd_canonical": true,
-          "live_starttime_ticks": 12440192,
-          "pid": 334366
+          "live_starttime_ticks": 12498765,
+          "pid": 734
         },
         "mcp": {
           "alive": true,
-          "attested_starttime_ticks": 12441734,
+          "attested_starttime_ticks": 12499706,
           "cmdline_match": true,
           "cwd_canonical": true,
-          "live_starttime_ticks": 12441734,
-          "pid": 335979
+          "live_starttime_ticks": 12499706,
+          "pid": 2392
         },
         "production_touched": false,
         "reason": null,
