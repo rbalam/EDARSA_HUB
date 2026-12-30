@@ -1,0 +1,277 @@
+{
+  "base_sha": "ec5507f6528a1a97617b776187b38641596171d9",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-30T05:44:52Z",
+  "execution_base_sha": "ec5507f6528a1a97617b776187b38641596171d9",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-4FC3F72B78043970A5A6ECD6",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-30T05:45:00Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "backend.core.rbac_sql",
+            "connections": [
+              "sql_first"
+            ],
+            "file_sha256": "1df547a52d5d3e9bd2347162e4fe5152999af54a51138af4586c9489e93ff7e1",
+            "helpers": [],
+            "imports": [
+              "contextlib",
+              "contextvars",
+              "core.sql_first.db"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "rbac_sql",
+              "scope",
+              "server_id",
+              "shared_server",
+              "sucursal"
+            ],
+            "path": "backend/core/rbac_sql/service.py",
+            "rbac_contracts": [
+              "Usuario_Roles"
+            ],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "1df547a52d5d3e9bd2347162e4fe5152999af54a51138af4586c9489e93ff7e1",
+            "size_bytes": 32180,
+            "symbols": [
+              "RBACSQLService",
+              "_has_superadmin_role",
+              "_has_supremum_permission",
+              "_list_supremum_permissions",
+              "_query_all",
+              "_query_one",
+              "build_context",
+              "can_access_empresa",
+              "can_access_permission",
+              "can_access_servidor",
+              "can_access_sucursal",
+              "can_access_unidad",
+              "can_access_unit_metadata",
+              "get_effective_permissions",
+              "get_empresas",
+              "get_permission_scope_by_code",
+              "get_roles",
+              "get_scope_assignment_state",
+              "get_servidores",
+              "get_sucursales",
+              "get_unidades",
+              "shared_connection"
+            ],
+            "tables_referenced": [
+              "Servidores_Conexiones",
+              "Sistema_SucursalServidorMapeo",
+              "Sistema_Sucursales",
+              "Unidades_Negocio",
+              "Usuario_Acciones",
+              "Usuario_EmpresasAsignacion",
+              "Usuario_Modulos",
+              "Usuario_PermisosRolModulo",
+              "Usuario_Roles",
+              "Usuario_RolesAsignacion",
+              "Usuario_ServidoresAsignacion",
+              "Usuario_SucursalesAsignacion"
+            ]
+          },
+          {
+            "candidate_ownership": "backend.core.rbac_sql",
+            "connections": [],
+            "file_sha256": "a0e170b0787abd2e8add6553b9520f693187270e5b30dc7133d74d080b518d90",
+            "helpers": [],
+            "imports": [
+              "service"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "rbac_sql"
+            ],
+            "path": "backend/core/rbac_sql/__init__.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "a0e170b0787abd2e8add6553b9520f693187270e5b30dc7133d74d080b518d90",
+            "size_bytes": 66,
+            "symbols": [],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "3213f573abbc8ca017b8e150e5d11f5ee5daeaddff697a4ff27673a5815e5497",
+            "helpers": [],
+            "imports": [
+              "fastapi",
+              "modules.costos_margenes",
+              "modules.costos_margenes.schemas_precios",
+              "pytest",
+              "types"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "scope",
+              "server_id"
+            ],
+            "path": "backend/tests/test_fin_margenes_rbac_gate3.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "3213f573abbc8ca017b8e150e5d11f5ee5daeaddff697a4ff27673a5815e5497",
+            "size_bytes": 3204,
+            "symbols": [
+              "forbidden_repository_call",
+              "forbidden_writer",
+              "resolve_different_authorized_server",
+              "test_price_mutation_endpoints_deny_sales_role_before_repository_access",
+              "test_price_request_scope_mismatch_denied_before_status_writer"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "be0768aad7e221dcf6c51e36ad84e87e4887ff8cff0882f0f72f54a6ad631ed8",
+            "helpers": [],
+            "imports": [
+              "fastapi",
+              "modules.costos_margenes",
+              "modules.costos_margenes.schemas",
+              "pydantic",
+              "pytest",
+              "types"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "scope",
+              "server_id",
+              "sucursal"
+            ],
+            "path": "backend/tests/test_costos_margenes_endpoint_config_usuario_rbac.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "be0768aad7e221dcf6c51e36ad84e87e4887ff8cff0882f0f72f54a6ad631ed8",
+            "size_bytes": 13749,
+            "symbols": [
+              "_allowed_scope",
+              "_user",
+              "denied_scope",
+              "deny",
+              "fake_resolver",
+              "fake_scope",
+              "fake_verify",
+              "fake_writer",
+              "test_aislamiento_entre_usuarios_en_endpoint",
+              "test_autorizado_llega_writer_y_resolver",
+              "test_endpoint_registrado_exactamente_una_vez",
+              "test_fuera_alcance_no_llega_writer",
+              "test_null_explicito_llega_writer",
+              "test_payload_vacio_no_llega_writer",
+              "test_schema_no_admite_identidad_ni_scope",
+              "test_schema_rechaza_campos_extra_y_valores_fuera_de_rango",
+              "test_sin_configurar_no_llega_writer",
+              "test_sin_identidad_sql_no_llega_writer",
+              "test_unidad_sentinel_todas_rechazada_antes_del_writer"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "51c570882dabbbcd83e9274578f4a4bf82f698d919c09ff89fe908e5657199e7",
+            "helpers": [],
+            "imports": [
+              "core.rbac_helper_sql",
+              "dotenv",
+              "modules.costos_margenes.routes",
+              "modules.costos_margenes.routes_precios",
+              "os",
+              "re"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "rbac_sql"
+            ],
+            "path": "backend/tests/test_p2_rbac_sql_y_tablero_fallback.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "51c570882dabbbcd83e9274578f4a4bf82f698d919c09ff89fe908e5657199e7",
+            "size_bytes": 4660,
+            "symbols": [
+              "test_costos_margenes_check_admin_or_comercial",
+              "test_costos_margenes_lectura_comercial_canonica",
+              "test_costos_margenes_precios_admin_todos_permisos",
+              "test_costos_margenes_precios_tiers_canonicos",
+              "test_es_admin_admite_admin_y_superadmin",
+              "test_es_superadmin_nombre_y_codigo",
+              "test_tablero_fallback_sin_cifras_hardcodeadas"
+            ],
+            "tables_referenced": []
+          },
+          {
+            "candidate_ownership": "backend",
+            "connections": [],
+            "file_sha256": "3a41fee5f854c938bd78516e4ee7d95e441d4e13f604758f76f7a775889ef224",
+            "helpers": [],
+            "imports": [
+              "ast",
+              "modules.costos_margenes.routes",
+              "pathlib"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "scope"
+            ],
+            "path": "backend/tests/test_costos_margenes_catalogo_server_scope.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "3a41fee5f854c938bd78516e4ee7d95e441d4e13f604758f76f7a775889ef224",
+            "size_bytes": 3456,
+            "symbols": [
+              "_get_fn",
+              "test_catalogo_conserva_server_scope",
+              "test_catalogo_no_filtra_empresa_legacy",
+              "test_catalogo_no_filtra_unidad_legacy",
+              "test_contexto_unidad_sigue_en_firma",
+              "test_familias_y_subfamilias_no_filtran_unidad_legacy_y_exigen_activo",
+              "test_resumen_corporativo_filtra_insumos_y_recetas_activos",
+              "test_route_resuelve_server_desde_unidad",
+              "test_todas_las_unidades_sentinels_no_disparan_409"
+            ],
+            "tables_referenced": []
+          }
+        ],
+        "head_sha": "ec5507f6528a1a97617b776187b38641596171d9",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 6,
+          "scanned_files": 8,
+          "skipped_sensitive": 0
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-30T05:44:52Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
