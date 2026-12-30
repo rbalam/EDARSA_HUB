@@ -1,0 +1,64 @@
+{
+  "actions": [
+    {
+      "anchor": "register_sql_readonly_profile(\n    SqlReadonlyProfile(\n        profile_code=\"RH_INTEGRIDAD_DENUNCIAS_SCHEMA_METADATA\",",
+      "path": "backend/modules/worker_ingress/semantic_capabilities.py",
+      "replacement": "# Cajas V1: discovery only; historical tickets are not an active motives catalogue.\nregister_sql_readonly_profile(\n    SqlReadonlyProfile(\n        profile_code=\"CAJAS_MOTIVOS_CATALOGO_METADATA\",\n        description=\"Descubrimiento de tablas y vistas candidatas para motivos de descuentos y bonificaciones sincronizados; metadatos solamente, sin filas de negocio.\",\n        bounded_contexts=(\"COMERCIAL_POS\",),\n        queries=(\n            {\"name\":\"cajas_catalog_candidate_objects\",\"sql\":\"SELECT s.name AS schema_name,o.name AS object_name,o.type AS object_type FROM sys.objects o JOIN sys.schemas s ON s.schema_id=o.schema_id WHERE s.name='dbo' AND o.type IN ('U','V') AND (o.name IN ('Tipo_Descuento','tipodescuento','Comercial_Inteligencia_VentasDetalleProducto') OR ((o.name LIKE 'Comercial%' OR o.name LIKE 'Finanzas%' OR o.name LIKE 'Catalogo%' OR o.name LIKE 'Sistema_Catalogo%') AND (o.name LIKE '%Descuent%' OR o.name LIKE '%Bonific%' OR o.name LIKE '%Motivo%'))) ORDER BY o.name\"},\n            {\"name\":\"cajas_catalog_candidate_columns\",\"sql\":\"SELECT o.name AS object_name,c.column_id,c.name AS column_name,ty.name AS type_name,c.max_length,c.precision,c.scale,c.is_nullable FROM sys.objects o JOIN sys.schemas s ON s.schema_id=o.schema_id JOIN sys.columns c ON c.object_id=o.object_id JOIN sys.types ty ON ty.user_type_id=c.user_type_id WHERE s.name='dbo' AND o.type IN ('U','V') AND (o.name IN ('Tipo_Descuento','tipodescuento','Comercial_Inteligencia_VentasDetalleProducto') OR ((o.name LIKE 'Comercial%' OR o.name LIKE 'Finanzas%' OR o.name LIKE 'Catalogo%' OR o.name LIKE 'Sistema_Catalogo%') AND (o.name LIKE '%Descuent%' OR o.name LIKE '%Bonific%' OR o.name LIKE '%Motivo%'))) ORDER BY o.name,c.column_id\"},\n            {\"name\":\"cajas_catalog_candidate_relationships\",\"sql\":\"SELECT o.name AS object_name,fk.name AS foreign_key_name,c.name AS column_name,rt.name AS referenced_table,rc.name AS referenced_column FROM sys.objects o JOIN sys.schemas s ON s.schema_id=o.schema_id JOIN sys.foreign_keys fk ON fk.parent_object_id=o.object_id JOIN sys.foreign_key_columns fc ON fc.constraint_object_id=fk.object_id JOIN sys.columns c ON c.object_id=o.object_id AND c.column_id=fc.parent_column_id JOIN sys.tables rt ON rt.object_id=fc.referenced_object_id JOIN sys.columns rc ON rc.object_id=rt.object_id AND rc.column_id=fc.referenced_column_id WHERE s.name='dbo' AND o.type IN ('U','V') AND (o.name IN ('Tipo_Descuento','tipodescuento','Comercial_Inteligencia_VentasDetalleProducto') OR ((o.name LIKE 'Comercial%' OR o.name LIKE 'Finanzas%' OR o.name LIKE 'Catalogo%' OR o.name LIKE 'Sistema_Catalogo%') AND (o.name LIKE '%Descuent%' OR o.name LIKE '%Bonific%' OR o.name LIKE '%Motivo%'))) ORDER BY o.name,fk.name,fc.constraint_column_id\"},\n        ),\n    )\n)\n\n\n",
+      "source_sha256": "bf4dcf559ddbb0ec68939d8fd6b3a5f31d38d1677b5ebd451a291575747785ce",
+      "type": "insert_before"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "def test_rh_integridad_profile_metadata_only():\n    p = sem.sql_readonly_profiles()[\"RH_INTEGRIDAD_DENUNCIAS_SCHEMA_METADATA\"]\n    assert p.bounded_contexts == (\"RH\",)\n    assert p.source == \"EDARSAHUB\" and p.login_policy == \"HRLectura\" and p.read_only\n    assert len(p.queries) == 3\n    for query in p.queries:\n        assert query[\"sql\"].startswith(\"SELECT \")\n        assert \"FROM sys.tables\" in query[\"sql\"]\n        assert not any(fragment in query[\"sql\"] for fragment in (\"RH_Incidencias_Nomina WHERE\", \"SELECT *\", \"FROM dbo.\"))\n    req = {\"bounded_context\": \"RH\", \"constraints\": {\"profile_code\": p.profile_code}}\n    plan = sem._sql_readonly_profile_audit_builder(req)\n    assert plan[\"actions\"] == []\n    assert len(plan[\"checks\"]) == 1\n    assert plan[\"checks\"][0][\"type\"] == \"sql_readonly_audit\"\n\n\ndef test_rh_integridad_profile_fail_closed_for_domain_and_caller_sql():\n    req = {\"bounded_context\": \"COMERCIAL_POS\", \"constraints\": {\"profile_code\": \"RH_INTEGRIDAD_DENUNCIAS_SCHEMA_METADATA\"}}\n    with pytest.raises(sem.SemanticCapabilityError):\n        sem._sql_readonly_profile_audit_builder(req)\n    req[\"bounded_context\"] = \"RH\"\n    req[\"constraints\"][\"sql\"] = \"SELECT * FROM dbo.Usuario_Catalogo\"\n    with pytest.raises(sem.SemanticCapabilityError):\n        sem._sql_readonly_profile_audit_builder(req)\n",
+      "path": "backend/tests/test_worker_cajas_schema_metadata_profile.py",
+      "replacement": "def test_rh_integridad_profile_metadata_only():\n    p = sem.sql_readonly_profiles()[\"RH_INTEGRIDAD_DENUNCIAS_SCHEMA_METADATA\"]\n    assert p.bounded_contexts == (\"RH\",)\n    assert p.source == \"EDARSAHUB\" and p.login_policy == \"HRLectura\" and p.read_only\n    assert {q[\"name\"] for q in p.queries} == {\n        \"rh_integridad_tables\", \"rh_integridad_columns\", \"rh_integridad_relationships\",\n        \"rh_integridad_identity\", \"rh_integridad_key_constraints\", \"rh_integridad_indexes\",\n    }\n    assert len(p.queries) == 6\n    for query in p.queries:\n        sql = query[\"sql\"]\n        assert sql.startswith(\"SELECT \")\n        assert not any(fragment in sql for fragment in (\"RH_Incidencias_Nomina WHERE\", \"SELECT *\", \"FROM dbo.\", \"JOIN dbo.\"))\n        if query[\"name\"] == \"rh_integridad_identity\":\n            assert sql == \"SELECT DB_NAME() AS database_name,SUSER_SNAME() AS login_name,USER_NAME() AS database_user\"\n        elif query[\"name\"] == \"rh_integridad_key_constraints\":\n            assert \"FROM sys.key_constraints\" in sql and \"JOIN sys.tables\" in sql\n        elif query[\"name\"] == \"rh_integridad_indexes\":\n            assert \"FROM sys.indexes\" in sql and \"JOIN sys.tables\" in sql\n        else:\n            assert \"FROM sys.tables\" in sql\n    req = {\"bounded_context\": \"RH\", \"constraints\": {\"profile_code\": p.profile_code}}\n    plan = sem._sql_readonly_profile_audit_builder(req)\n    assert plan[\"actions\"] == []\n    assert len(plan[\"checks\"]) == 1\n    assert plan[\"checks\"][0][\"type\"] == \"sql_readonly_audit\"\n\n\ndef test_rh_integridad_profile_fail_closed_for_domain_and_caller_sql():\n    req = {\"bounded_context\": \"COMERCIAL_POS\", \"constraints\": {\"profile_code\": \"RH_INTEGRIDAD_DENUNCIAS_SCHEMA_METADATA\"}}\n    with pytest.raises(sem.SemanticCapabilityError):\n        sem._sql_readonly_profile_audit_builder(req)\n    req[\"bounded_context\"] = \"RH\"\n    req[\"constraints\"][\"sql\"] = \"SELECT * FROM dbo.Usuario_Catalogo\"\n    with pytest.raises(sem.SemanticCapabilityError):\n        sem._sql_readonly_profile_audit_builder(req)\n\n\ndef test_cajas_motivos_catalogo_profile_metadata_only():\n    p = sem.sql_readonly_profiles()[\"CAJAS_MOTIVOS_CATALOGO_METADATA\"]\n    assert p.bounded_contexts == (\"COMERCIAL_POS\",)\n    assert p.source == \"EDARSAHUB\" and p.login_policy == \"HRLectura\" and p.read_only\n    assert {q[\"name\"] for q in p.queries} == {\n        \"cajas_catalog_candidate_objects\", \"cajas_catalog_candidate_columns\",\n        \"cajas_catalog_candidate_relationships\",\n    }\n    for q in p.queries:\n        sql = q[\"sql\"]\n        assert sql.startswith(\"SELECT \") and \"FROM sys.objects\" in sql\n        assert \"FROM dbo.\" not in sql and \"JOIN dbo.\" not in sql and \"SELECT *\" not in sql\n        assert \"s.name='dbo'\" in sql and \"o.type IN ('U','V')\" in sql\n        assert \"Comercial_Inteligencia_VentasDetalleProducto\" in sql\n    req = {\"bounded_context\": \"COMERCIAL_POS\", \"constraints\": {\"profile_code\": p.profile_code}}\n    plan = sem._sql_readonly_profile_audit_builder(req)\n    assert plan[\"actions\"] == []\n    assert len(plan[\"checks\"]) == 1\n    assert plan[\"checks\"][0][\"type\"] == \"sql_readonly_audit\"\n\n\ndef test_cajas_motivos_catalogo_profile_fail_closed():\n    req = {\"bounded_context\": \"RH\", \"constraints\": {\"profile_code\": \"CAJAS_MOTIVOS_CATALOGO_METADATA\"}}\n    with pytest.raises(sem.SemanticCapabilityError):\n        sem._sql_readonly_profile_audit_builder(req)\n    req[\"bounded_context\"] = \"COMERCIAL_POS\"\n    req[\"constraints\"][\"sql\"] = \"SELECT 1\"\n    with pytest.raises(sem.SemanticCapabilityError):\n        sem._sql_readonly_profile_audit_builder(req)\n",
+      "source_sha256": "60aec6e0f5273b784a65d95503ff9dc633abcfd6d08eafb7c1ea78754ba31cdd",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-CAJAS-V1-MOTIVOS-CATALOGO-METADATA-R2",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/worker_ingress/semantic_capabilities.py",
+        "backend/tests/test_worker_cajas_schema_metadata_profile.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_worker_cajas_schema_metadata_profile.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-D280100C91F81074FBE0C256",
+  "mode": "MUTATION",
+  "objective": "Preparar recuperación R2 del paquete Cajas V1 rechazado por pytest; conservar su perfil y pruebas originales y reconciliar exclusivamente el test histórico RH con las seis consultas de metadatos ya existentes, con nombres exactos, controles de origen y ausencia de filas de negocio. No cambiar el perfil RH, permisos, SQL, Producción ni publicar código.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMERCIAL_POS",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "COMERCIAL_POS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
