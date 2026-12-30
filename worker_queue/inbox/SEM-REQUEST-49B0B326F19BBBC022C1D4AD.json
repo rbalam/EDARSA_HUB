@@ -1,0 +1,40 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "source_result": {
+          "branch": "worker/results",
+          "job_id": "SEM-REQUEST-71BF9B244BBC873A8D5A4AC4",
+          "path": "worker_queue/results/SEM-REQUEST-71BF9B244BBC873A8D5A4AC4.json"
+        }
+      },
+      "type": "worker_result_semantic_extract"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-49B0B326F19BBBC022C1D4AD",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-FINDOCUMENTEDI-WORKERCONTROLP-C7599270E48028F9 FIN_DOCUMENT_EDITION->WORKER_CONTROL_PLANE] NOTIFICACION INTERDOMINIOS PARA CHAT WK WORKER 15.0 (WORKER_CONTROL_PLANE), solicitada por usuario. FIN_DOCUMENT_EDITION G3B: recuperar y reutilizar handoff existente HO-FINDOCUMENTEDI-SQLCONNECTIONS-93DFB1F7B018CEE5 (owner SQL_CONNECTIONS_8OF10), no duplicar trabajo. Seguridad P0 y archivos de migración G3B certificados, no SQL aplicado. SQL DEV EDARSAHUB aislado, cuenta migradora de mínimo privilegio y autorización de migración no acreditados. QA EDARSAHUB_QA requiere aislamiento y no cumple directamente DB_NAME()='EDARSAHUB'. En QA existe reporte sin verificación independiente de que HRLectura puede escribir; DBA debe verificar permisos efectivos. MCP y Worker V4 convergentes en consulta más reciente. Transmitir estado y solicitud de coordinación hacia DBA responsable por el handoff original, sin ejecutar mutaciones, sin crear infraestructura, sin tocar Producción y sin repetir Gates.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "P0",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
