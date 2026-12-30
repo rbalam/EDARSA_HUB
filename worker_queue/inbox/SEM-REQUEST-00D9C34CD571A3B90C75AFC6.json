@@ -1,0 +1,51 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 35,
+        "paths": [
+          "frontend/src/",
+          "backend/modules/",
+          "backend/core/"
+        ],
+        "search_terms": [
+          "ConfiguracionOperativa",
+          "ConfiguracionOperativaUnidades",
+          "configuracion-operativa",
+          "configuracion_operativa",
+          "operational-config",
+          "operational_config",
+          "Sistema_TurnosOperativosUnidad",
+          "TurnosOperativosUnidad"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-00D9C34CD571A3B90C75AFC6",
+  "mode": "READ_ONLY",
+  "objective": "P0 MMB0 diagnóstico diferencial del menú existente Configuración Operativa de Unidades (Error cargando configuraciones), localizar componentes, API, contrato, persistencia SQL y pruebas de carga/edición, sin cambios. Reutilizar SEM-REQUEST-14C208859DD8C49AE0DE905F y sus evidencias, evitar duplicar trabajos; preservar permisos RBAC, no acceder a 8018 ni Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMERCIAL_ANALYTICS",
+    "conflict_domains": [
+      "COMERCIAL_ANALYTICS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
