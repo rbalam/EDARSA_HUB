@@ -1,0 +1,50 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 20,
+        "paths": [
+          "tools/mirror_sync/release_manifest.py",
+          "backend/tests/test_mb_p0_07_deployment_governance_manifest_broadcast.py"
+        ],
+        "search_terms": [
+          "build_release_manifest",
+          "validate_release_manifest",
+          "emergent_platform_invariants",
+          "freeze_window",
+          "rollback",
+          "deployment",
+          "authorization",
+          "attestation"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-6D96ECF8A74CC61D5CEA6502",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-ARQCOMMITS-WORKEROPERATIO-07C84586552DB367 ARQ_COMMITS->WORKER_OPERATIONS] Ampliar gobernanza P0 existente para preparar deployment autorizado mediante interfaz oficial soportada de Emergent, separar autorización de ejecución, verificar capacidades y limitaciones reales, reutilizar manifest y handoffs existentes, diseñar certificación posterior y freeze selectivo. No ejecutar deployment ni alterar freeze o Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_OPERATIONS",
+    "conflict_domains": [
+      "WORKER_OPERATIONS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
