@@ -1,0 +1,55 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 40,
+        "paths": [
+          "backend/core/utils/operational_window.py",
+          "backend/modules/comercial_analytics/",
+          "backend/modules/comercial_v2/",
+          "backend/modules/inteligencia_comercial/",
+          "frontend/src/pages/ConfiguracionOperativaUnidades.jsx",
+          "frontend/src/components/catalogos/ConfiguracionOperativaUnidad.jsx"
+        ],
+        "search_terms": [
+          "mongodb",
+          "pymongo",
+          "MongoClient",
+          "motor_asyncio",
+          "AsyncIOMotorClient",
+          "PayloadMongo",
+          "MongoId",
+          "mongo",
+          "get_mongo"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-3532A68B1467F6B53BD1E9CD",
+  "mode": "READ_ONLY",
+  "objective": "MMB2 paralelo: auditoría diferencial de dependencia funcional MongoDB en flujo fecha operativa, sincronización comercial, KPI, Inteligencia y menú existente. Distinguir importación/ejecución efectiva, compatibilidad, comentarios y archivos legacy; identificar referencias y pruebas antes de proponer eliminación. No modificar archivos, no tocar Mongo ni SQL ni 8018 ni Producción. No repetir diagnóstico temporal certificado.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMERCIAL_ANALYTICS",
+    "conflict_domains": [
+      "COMERCIAL_ANALYTICS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
