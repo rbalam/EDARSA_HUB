@@ -1,0 +1,79 @@
+{
+  "base_sha": "c2e91e729ab1b7327879a07ab1ec617e2586be31",
+  "blockers": [],
+  "certification": "CERTIFIED_READ_ONLY",
+  "certification_basis": "READ_ONLY_REPOSITORY_PASS_PLUS_SANITIZED_EVIDENCE",
+  "completed_at_utc": "2026-12-30T00:04:08Z",
+  "execution_base_sha": "c2e91e729ab1b7327879a07ab1ec617e2586be31",
+  "executor": "chatgpt-deterministic",
+  "files_changed": [],
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-B7222983F3CFB5E78D997B2C",
+  "percent_complete": 100,
+  "production_touched": false,
+  "published_at_utc": "2026-12-30T00:05:51Z",
+  "quality_gate": "PASS",
+  "repository_contract_evidence": {
+    "checks": [
+      {
+        "evidence": [
+          {
+            "candidate_ownership": "backend",
+            "connections": [
+              "sql_first"
+            ],
+            "file_sha256": "868cc99df5bfe949eb2bd53cf3868a10bdcdf0c3fdce8d8f67c019f152838051",
+            "helpers": [],
+            "imports": [
+              "core.sql_first.db",
+              "os",
+              "pathlib",
+              "pytest",
+              "sys"
+            ],
+            "integrations": [],
+            "matched_terms": [
+              "app",
+              "import",
+              "path",
+              "read_text"
+            ],
+            "path": "backend/tests/test_enrich_tiposervicio_pagos.py",
+            "rbac_contracts": [],
+            "routes": [],
+            "scheduler_contracts": [],
+            "sha256": "868cc99df5bfe949eb2bd53cf3868a10bdcdf0c3fdce8d8f67c019f152838051",
+            "size_bytes": 2710,
+            "symbols": [
+              "_cols",
+              "test_detallepagos_corecajaid_nullable",
+              "test_migracion_columnas_detallepagos",
+              "test_migracion_columnas_sync_sales",
+              "test_no_corte_huerfano_obligatorio",
+              "test_piloto_poblado"
+            ],
+            "tables_referenced": []
+          }
+        ],
+        "head_sha": "c2e91e729ab1b7327879a07ab1ec617e2586be31",
+        "mode": "READ_ONLY_REPOSITORY",
+        "status": "PASS",
+        "summary": {
+          "matched_files": 1,
+          "scanned_files": 1,
+          "skipped_sensitive": 0
+        },
+        "truncated": false
+      }
+    ]
+  },
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-30T00:04:07Z",
+  "status": "READ_ONLY_COMPLETE",
+  "summary_es": "El Worker universal ejecuto exclusivamente checks genericos de solo lectura permitidos, materializo todos los entregables requeridos, no cambio archivos tracked y no toco Produccion.",
+  "tests": "PASS",
+  "work_completion": "COMPLETE"
+}
