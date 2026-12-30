@@ -1,0 +1,24 @@
+{
+  "base_sha": "566434588077852bd7889d8e6b187a128785159a",
+  "blockers": [
+    "dispatcher_exception:RuntimeError:AGENT_GUARD_WORKTREE_CREATE_FAILED:.vscode/tasks.json:1:1: error: AGENT_GUARD: Scope superpuesto con p0-comercial-opcion-a-builder: backend/modules/comercial_v2/repository_comercial_edarsahub.py <-> backend/modules/comercial_v2/repository_comercial_edarsahub.py\n"
+  ],
+  "certification": "NOT_CERTIFIED",
+  "completed_at_utc": "2026-12-30T03:23:38Z",
+  "execution_base_sha": "566434588077852bd7889d8e6b187a128785159a",
+  "executor": "chatgpt-deterministic",
+  "human_summary_language": "es",
+  "human_summary_level": "13yo-non-programmer",
+  "job_id": "SEM-REQUEST-B5664CA77DC2923A78F6ABC2",
+  "percent_complete": 0,
+  "production_touched": false,
+  "published_at_utc": "2026-12-30T03:24:59Z",
+  "quality_gate": "FAIL",
+  "schema": "edarsahub.worker-result.v2",
+  "source_branch": "Edarsahub_Desarrollo",
+  "source_repo": "rbalam/EDARSA_HUB",
+  "started_at_utc": "2026-12-30T03:23:37Z",
+  "status": "BLOCKED",
+  "summary_es": "El worker se detuvo por un error verificable antes de certificar el trabajo. No invento una solucion adicional y Produccion no fue tocada.",
+  "work_completion": "NOT_CERTIFIED"
+}
