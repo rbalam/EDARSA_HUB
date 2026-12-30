@@ -1,0 +1,54 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 10,
+        "paths": [
+          "backend/modules/comercial_v2/ticket_snapshot.py",
+          "backend/modules/comercial_v2/ticket_contract.py",
+          "backend/modules/comercial_analytics/repository_tickets.py",
+          "backend/modules/comercial_analytics/routes.py"
+        ],
+        "search_terms": [
+          "idtipodescuento",
+          "tipodescuento",
+          "desc_tipodescuento",
+          "Tipo_Descuento",
+          "Td_Cve_Tipo_Descuento",
+          "Td_Descripcion",
+          "tipo_descuento_id",
+          "tipo_descuento_descripcion",
+          "list_discounts",
+          "DESCUENTOS_APLICADOS_CANONICO"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-C53F9D6838E147AC68098526",
+  "mode": "READ_ONLY",
+  "objective": "Certificar evidencia específica de campos y tablas de tipos de descuento de origen SoftRestaurant y ManagementPro, y reutilización de histórico EDARSAHUB, sin afirmar catálogo vigente ni consultar LIVE. Diferenciar tipo de descuento aplicado versus catálogo maestro válido y origen de bonificaciones. No repetir auditoría general F29A72D69F043F4353A58A80.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "COMERCIAL_POS",
+    "conflict_domains": [
+      "COMERCIAL_POS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
