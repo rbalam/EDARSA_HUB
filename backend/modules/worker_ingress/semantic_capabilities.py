@@ -2161,7 +2161,7 @@ def _capability_contract_details(code: str, meta: Mapping[str, Any]) -> dict[str
                 "ADVANCE_PACKAGE": ["authorization_id|gate_id"],
             },
             "allowed_operations": ["replace_text", "insert_before", "insert_after", "append_once", "write_file"],
-            "administrative_operations": ["CROSS_DOMAIN_HANDOFF_SUPERSEDE", "LAB_QA_DBA_ACCREDITATION"],
+            "administrative_operations": ["CROSS_DOMAIN_HANDOFF_SUPERSEDE", "LAB_QA_DBA_ACCREDITATION", "PREVIEW_OPERATIONAL_VALIDATION"],
             "sql_migration_operations": [_SQL_MIGRATION_CAPABILITY],
             "formats": {
                 "action": "PREFLIGHT|INSPECT|REQUEST_CONSENT|CONSENT_STATUS|INVALIDATE_STALE|MATERIALIZE|REVOKE|ADVANCE_PACKAGE",

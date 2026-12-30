@@ -2638,7 +2638,7 @@ def compute_authorization_scope_digest(
     }
     if clean_class == ADMINISTRATIVE_AUTHORIZATION_CLASS:
         qa_scope = isinstance(administrative_scope, Mapping) and administrative_scope.get("operation") == "LAB_QA_DBA_ACCREDITATION"
-        if basis["authorized_operations"] != (["LAB_QA_DBA_ACCREDITATION"] if qa_scope else [ADMINISTRATIVE_SUPERSEDE_OPERATION]):
+        if basis["authorized_operations"] != (["PREVIEW_OPERATIONAL_VALIDATION"] if isinstance(administrative_scope, Mapping) and administrative_scope.get("operation") == "PREVIEW_OPERATIONAL_VALIDATION" else ["LAB_QA_DBA_ACCREDITATION"] if qa_scope else [ADMINISTRATIVE_SUPERSEDE_OPERATION]):
             raise GateAuthorizationError("ADMINISTRATIVE_OPERATION_FORBIDDEN")
         if allowed_paths or source_sha256 or package_digest is not None:
             raise GateAuthorizationError("ADMINISTRATIVE_CODE_SCOPE_FORBIDDEN")
@@ -3303,6 +3303,9 @@ def _validate_sql_migration_repository_scope(
 
 def _normalize_administrative_scope(scope: Any) -> dict[str, Any]:
     """Normalize the exact operation before computing the consent digest."""
+    if isinstance(scope, Mapping) and scope.get("operation") == "PREVIEW_OPERATIONAL_VALIDATION":
+        from tools.mirror_sync.worker_preview_binding import normalize
+        return normalize(scope)
     if isinstance(scope, Mapping) and scope.get("operation") == "LAB_QA_DBA_ACCREDITATION":
         from modules.agent_harness.qa_dba_binding import normalize
         return normalize(scope)
@@ -3401,7 +3404,7 @@ def _validate_consent_bound_scope(
         raise GateAuthorizationError("AUTHORIZATION_OPERATIONS_REQUIRED")
     clean_ops = sorted({str(op).strip() for op in raw_ops if str(op).strip()})
     permitted_ops = (
-        {ADMINISTRATIVE_SUPERSEDE_OPERATION, "LAB_QA_DBA_ACCREDITATION"} if is_administrative else
+        {ADMINISTRATIVE_SUPERSEDE_OPERATION, "LAB_QA_DBA_ACCREDITATION", "PREVIEW_OPERATIONAL_VALIDATION"} if is_administrative else
         {SQL_MIGRATION_AUTHORIZATION_CLASS} if is_sql_migration else ALLOWED_MUTATION_OPERATIONS
     )
     if not clean_ops or set(clean_ops) - permitted_ops:
@@ -3442,7 +3445,12 @@ def _validate_consent_bound_scope(
         ):
             raise GateAuthorizationError("ADMINISTRATIVE_CODE_SCOPE_FORBIDDEN")
         administrative_scope = _normalize_administrative_scope(constraints.get("administrative_scope"))
-        if clean_ops == ["LAB_QA_DBA_ACCREDITATION"]:
+        if clean_ops == ["PREVIEW_OPERATIONAL_VALIDATION"]:
+            from tools.mirror_sync import worker_preview_binding as pv
+            pv.require(domain == "WORKER_CONTROL_PLANE" and auth_id == "GO-" + gate_id)
+            pv.require(actor["role_code"] == "SUPERADMIN" and actor["auth_source"] == "SQL_CANONICAL_RBAC")
+            pv.verify(administrative_scope, state_root or (repo_root / ".git" / "universal-worker-queue"), repo_root)
+        elif clean_ops == ["LAB_QA_DBA_ACCREDITATION"]:
             from modules.agent_harness import qa_dba_binding as qa
             qa.require(domain == qa.DOMAIN and gate_id == qa.GATE and auth_id == "GO-" + qa.GATE)
             qa.require(actor["role_code"] == "SUPERADMIN" and actor["auth_source"] == "SQL_CANONICAL_RBAC")
@@ -5395,6 +5403,10 @@ def materialize_gate_authorization_authorized(
                     })
                     cdoc["audit_trail"] = ctrail[-50:]
                     _atomic_write_json(cpath, cdoc)
+            if is_administrative and pf["authorized_operations"] == ["PREVIEW_OPERATIONAL_VALIDATION"]:
+                from tools.mirror_sync.worker_preview_binding import record
+                record(pf["administrative_scope"], qroot, repo_root or Path(os.environ.get("EDARSAHUB_ROOT", "/app")),
+                       pf["authorization_id"], now_str, actor["usuario_id"])
             return {
                 **payload,
                 "status": "MATERIALIZED",
