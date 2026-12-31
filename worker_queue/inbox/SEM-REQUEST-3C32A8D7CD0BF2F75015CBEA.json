@@ -1,0 +1,48 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 20,
+        "paths": [
+          "backend/modules/worker_ingress/semantic_capabilities.py",
+          "backend/core/scheduler/scheduler_manager.py",
+          "backend/modules/scheduler_runtime/policy.py"
+        ],
+        "search_terms": [
+          "_dev_context_owned_paths",
+          "scheduler_manager.py",
+          "should_start_embedded_scheduler",
+          "exclude_job_ids",
+          "jarvis_worker_continuity_watchdog"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-3C32A8D7CD0BF2F75015CBEA",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-SCHEDULER-WORKERCONTROLP-472910E3C641687E SCHEDULER->WORKER_CONTROL_PLANE] P0 Scheduler con WK Worker 16.0. Resolver PREPARED_CHANGE_PATH_FORBIDDEN para Scheduler en backend/core/scheduler/scheduler_manager.py; acreditar propietario legítimo y ruta de reparación acotada del arranque tras suspensión de Preview, sin ampliar privilegios. Vincular HO-JARVIS-SCHEDULER-1DD45273C5F7631D. Reusar único job; respetar pausa, locks y ciclos ya atendidos; sin replay ni Producción. Control Plane reiniciado 03:46:23Z commit 2140bbab.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "P0",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
