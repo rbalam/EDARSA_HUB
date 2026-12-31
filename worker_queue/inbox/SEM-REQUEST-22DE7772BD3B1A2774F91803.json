@@ -1,0 +1,36 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "job_id": "SEM-REQUEST-1F80444AB367F4DD9357E7BA"
+      },
+      "type": "worker_result_detail_read"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-22DE7772BD3B1A2774F91803",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-JARVIS-INTELLIGENTSOV-DA93ABF1C4091737 JARVIS->INTELLIGENT_SOVEREIGNTY] P0 Autonomía 5. Intelligent Sovereignty: verificar independientemente las 72h reales de Jarvis con WK Worker 16.0 y Scheduler. Vincular HO-JARVIS-SCHEDULER-1DD45273C5F7631D y HO-JARVIS-WORKERCONTROLP-079F31767B8CC7F2. Cobertura por intervalos únicos >=90%, integridad crítica completa, evidencia reciente y trazas nativas; rechazar simulaciones o ventanas vacías. No repetir pruebas, crear temporizadores ni tocar Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "INTELLIGENT_SOVEREIGNTY",
+    "conflict_domains": [
+      "INTELLIGENT_SOVEREIGNTY"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "P0",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
