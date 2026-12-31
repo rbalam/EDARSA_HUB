@@ -1,0 +1,40 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "include_handoff_triage": true,
+        "target_handoff_id": "HO-JARVIS-ARQCOMMITS-8CFF2BE7ED9FC499",
+        "target_paths": [
+          "backend/modules/comercial_v2/repository_comercial_edarsahub.py"
+        ]
+      },
+      "type": "autonomous_engineering_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-CEB83328867F290DC36938FE",
+  "mode": "READ_ONLY",
+  "objective": "Diagnóstico de solo lectura focalizado en HO-JARVIS-ARQCOMMITS-8CFF2BE7ED9FC499: determinar si existe evidencia nativa de vigencia del propietario p0-comercial-opcion-a-builder, preservación de sus cambios y conflicto de alcance de repository_comercial_edarsahub.py. No liberar bloqueos, no modificar worktree, no reejecutar MMB24, no tocar Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "ARQ_COMMITS",
+    "conflict_domains": [
+      "ARQ_COMMITS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
