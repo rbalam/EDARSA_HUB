@@ -217,7 +217,12 @@ def avisos_sincronizados(unidad, dia, *, leer, consultar, ahora, vigencia):
             return [], True
         cuentas[p["folio"]].append(p)
         productos.add(p["producto_codigo"])
-        mesas.add(str(p["mesa"]).strip().casefold())
+        mesa = str(p["mesa"]).strip().casefold()
+        if not mesa or (len(cuentas[p["folio"]]) == 1 and mesa in mesas):
+            return [], True
+        if mesa != str(cuentas[p["folio"]][0]["mesa"]).strip().casefold():
+            return [], True
+        mesas.add(mesa)
     if (not cuentas or len(cuentas) != corte.get("tickets_abiertos")
             or len(mesas) != len(cuentas) or len(productos) > 500):
         return [], True
