@@ -94,13 +94,8 @@ def _execute_sql(query: str, params: tuple = None, fetch: bool = True) -> List[D
 
 
 async def _execute_sql_async(query: str, params: tuple = None, fetch: bool = True) -> List[Dict]:
-    """Ejecuta una query SQL de forma asíncrona."""
-    loop = asyncio.get_event_loop()
-    with ThreadPoolExecutor() as executor:
-        return await loop.run_in_executor(
-            executor, 
-            lambda: _execute_sql(query, params, fetch)
-        )
+    """Ejecuta una query SQL de forma asíncrona usando el ejecutor canónico."""
+    return await asyncio.to_thread(_execute_sql, query, params, fetch)
 
 
 # =============================================================================
@@ -313,6 +308,20 @@ async def get_inventarios_pendientes_reintento(max_intentos: int = 3, limit: int
     params = (limit, max_intentos)
     
     return await _execute_sql_async(query, params)
+
+
+async def get_inventario_error_by_id(record_id: int) -> Optional[Dict]:
+    """Obtiene un único registro ERROR por ID para recuperación administrativa controlada."""
+    query = """
+        SELECT
+            ID, SistemaOrigen, ServerID, SucursalID, AlmacenID, FolioInventario,
+            Estado, Intentos, FechaDeteccion, FechaUltimoIntento, ErrorMensaje, DetallesJSON
+        FROM Scheduler_InventariosProcesados
+        WHERE ID = %s
+          AND Estado = 'ERROR'
+    """
+    rows = await _execute_sql_async(query, (record_id,))
+    return rows[0] if rows else None
 
 
 # =============================================================================

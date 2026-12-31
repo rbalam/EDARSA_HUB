@@ -54,7 +54,8 @@ class AuditoriaService:
         decision: DecisionAuditoria,
         comentarios_auditor: str,
         usuario_auditor_id: str,
-        requiere_accion_adicional: bool = False
+        requiere_accion_adicional: bool = False,
+        justificaciones_workflow: Optional[List[Dict]] = None,
     ) -> Dict:
         """
         Registra una decisión de auditoría.
@@ -88,17 +89,43 @@ class AuditoriaService:
             raise WorkflowNoEnAuditoriaError(
                 f"El workflow no está en auditoría. Estado actual: {workflow['estado_workflow']}"
             )
-        
-        # Crear registro de decisión
+
+        # Segregación de funciones (SoD): el auditor no puede aprobar/dictaminar sus propias justificaciones
+        auditor_norm = str(usuario_auditor_id or "").strip().lower()
+        just_list = (
+            justificaciones_workflow
+            if justificaciones_workflow is not None
+            else (workflow.get("justificaciones") if isinstance(workflow.get("justificaciones"), list) else [])
+        )
+        for just in just_list or []:
+            just_actor = str(
+                just.get("usuario_justificador_id") or just.get("usuario_id") or ""
+            ).strip().lower()
+            if auditor_norm and just_actor and auditor_norm == just_actor:
+                raise DecisionInvalidaError(
+                    "Segregación de funciones: el auditor no puede dictaminar justificaciones registradas por sí mismo"
+                )
+
+        accion_siguiente = {
+            DecisionAuditoria.APROBADO: "CERRAR",
+            DecisionAuditoria.RECHAZADO: "CERRAR_CON_CARGO",
+            DecisionAuditoria.DEVUELTO_PARA_CORRECCION: "REJUSTIFICAR",
+        }.get(decision, "SEGUIMIENTO")
+
         decision_data = {
             "workflow_id": workflow_id,
+            "tipo_decision": "AUDITORIA",
             "decision": decision.value,
             "comentarios_auditor": comentarios_auditor.strip(),
             "usuario_auditor_id": usuario_auditor_id,
+            "ciclo_auditoria": int(workflow.get("ciclo_actual") or 1),
+            "accion_siguiente": accion_siguiente,
             "fecha_decision": datetime.now(timezone.utc),
-            "requiere_accion_adicional": requiere_accion_adicional
+            "metadatos": {
+                "requiere_accion_adicional": bool(requiere_accion_adicional),
+            },
         }
-        
+
         decision_doc = await self.auditoria_repo.create(decision_data)
         
         # Actualizar estado del workflow según la decisión

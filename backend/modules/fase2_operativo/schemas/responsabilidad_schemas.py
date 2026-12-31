@@ -57,14 +57,14 @@ class ToleranciaAplicada(BaseModel):
 
 class ResumenFaltantes(BaseModel):
     """Resumen de faltantes calculados."""
-    unidades: int = Field(default=0, description="Total unidades faltantes")
+    unidades: float = Field(default=0.0, description="Total unidades faltantes")
     valor_mxn: float = Field(default=0.0, description="Valor monetario de faltantes")
     cantidad_items: int = Field(default=0, description="Número de items con faltantes")
 
 
 class ResumenSobrantes(BaseModel):
     """Resumen de sobrantes calculados (solo registro, no compensan)."""
-    unidades: int = Field(default=0, description="Total unidades sobrantes")
+    unidades: float = Field(default=0.0, description="Total unidades sobrantes")
     valor_mxn: float = Field(default=0.0, description="Valor monetario de sobrantes")
     cantidad_items: int = Field(default=0, description="Número de items con sobrantes")
 

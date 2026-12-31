@@ -176,26 +176,50 @@ def resolve_unidad_simple(valor: Optional[str]):
     return None, 'none'
 
 
+def _is_canonical_superadmin(current_user: Optional[Dict[str, Any]]) -> bool:
+    """
+    Verifica si el usuario es SUPERADMIN canónico en SQL (fail-closed).
+    ADMIN y cualquier rol no-SUPERADMIN nunca obtienen acceso global implícito.
+    """
+    usuario_id = _get_sql_usuario_id(current_user)
+    if usuario_id is None:
+        return False
+    try:
+        from core.rbac_sql.service import RBACSQLService
+        return bool(RBACSQLService._has_superadmin_role(usuario_id))
+    except Exception:
+        return False
+
+
 async def resolve_unidad_scope(
     current_user: Optional[Dict[str, Any]],
     unidad: Optional[str] = None,
     server_id_legacy: Optional[str] = None,
 ) -> UnidadScope:
     """
-    Resuelve la unidad canónica para un request.
+    Resuelve la unidad canónica para un request (fail-closed P0-4).
 
     Prioridad:
       1. unidad (codigo o id)  -> contrato nuevo
       2. server_id_legacy      -> compatibilidad temporal (deprecated)
-      3. ninguno               -> GLOBAL (todas las unidades permitidas del usuario)
+      3. ninguno               -> GLOBAL únicamente para SUPERADMIN o sus servidores permitidos
     """
     allowed = await _get_allowed_server_ids(current_user)
-    scope = UnidadScope(allowed_server_ids=allowed)
+    is_superadmin = _is_canonical_superadmin(current_user)
+    scope = UnidadScope(allowed_server_ids=list(allowed or []))
 
     # 1) GLOBAL
     if not unidad and not server_id_legacy:
         scope.is_global = True
-        scope.effective_server_ids = list(allowed)  # [] => sin restricción / todas
+        if allowed:
+            scope.effective_server_ids = list(allowed)
+            return scope
+        if is_superadmin:
+            scope.effective_server_ids = []
+            return scope
+        scope.access_denied = True
+        scope.denial_reason = "explicit_scope_required"
+        scope.effective_server_ids = [NO_ACCESS_SENTINEL_SERVER_ID]
         return scope
 
     # 2) Resolver unidad (prioridad a 'unidad')
@@ -224,13 +248,16 @@ async def resolve_unidad_scope(
     scope.sucursal_origen_id = u.get("sucursal_origen_id")
     scope.system_type = u.get("system_type")
 
-    # 3) RBAC: usuario con restricción que no incluye este server -> denegar
-    if allowed and server_id not in allowed:
+    # 3) RBAC fail-closed: sin asignaciones explícitas solo SUPERADMIN puede acceder
+    allowed_normalized = {str(s or "").strip().lower() for s in (allowed or []) if str(s or "").strip()}
+    server_normalized = str(server_id or "").strip().lower()
+    if not is_superadmin and (not allowed_normalized or server_normalized not in allowed_normalized):
         logger.warning(
             "[RBAC-DENEGADO] user=%s sin acceso a unidad=%s server=%s",
             (current_user or {}).get("email"), scope.unidad_codigo, server_id,
         )
         scope.access_denied = True
+        scope.denial_reason = "explicit_scope_required" if not allowed_normalized else "unit_scope_denied"
         scope.effective_server_ids = [NO_ACCESS_SENTINEL_SERVER_ID]
         return scope
 

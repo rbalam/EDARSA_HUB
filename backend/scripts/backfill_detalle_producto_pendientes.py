@@ -46,34 +46,26 @@ def _detalle_existente(
 ) -> Dict[date, Dict[str, Any]]:
     rows = _query_edarsahub_dicts(
         f"""
+        WITH detalle_ticket AS (
+            SELECT
+                fecha_operacion,
+                numero_ticket,
+                SUM(CAST(ISNULL(importe_neto, 0) AS decimal(19,4))) AS ventas_ticket,
+                MAX(CAST(ISNULL(pax, 0) AS bigint)) AS pax_ticket
+            FROM {DESTINO}
+            WHERE unidad_negocio_id = %s
+              AND fecha_operacion >= %s
+              AND fecha_operacion < %s
+              AND ISNULL(activo, 1) = 1
+              AND ISNULL(es_kpi_valido, 1) = 1
+            GROUP BY fecha_operacion, numero_ticket
+        )
         SELECT
             fecha_operacion,
-            SUM(
-                CASE
-                    WHEN ISNULL(es_kpi_valido, 1) = 1
-                    THEN ISNULL(importe_neto, 0)
-                    ELSE 0
-                END
-            ) AS ventas_detalle,
-            COUNT(DISTINCT
-                CASE
-                    WHEN ISNULL(es_kpi_valido, 1) = 1
-                    THEN numero_ticket
-                    ELSE NULL
-                END
-            ) AS tickets_detalle,
-            SUM(
-                CASE
-                    WHEN ISNULL(es_kpi_valido, 1) = 1
-                    THEN ISNULL(pax, 0)
-                    ELSE 0
-                END
-            ) AS pax_detalle
-        FROM {DESTINO}
-        WHERE unidad_negocio_id = %s
-          AND fecha_operacion >= %s
-          AND fecha_operacion < %s
-          AND ISNULL(activo, 1) = 1
+            SUM(ventas_ticket) AS ventas_detalle,
+            COUNT(*) AS tickets_detalle,
+            SUM(pax_ticket) AS pax_detalle
+        FROM detalle_ticket
         GROUP BY fecha_operacion
         """,
         (
@@ -109,17 +101,65 @@ def _detalle_concilia(
     )
 
 
+def _safe_error_code(exc: Exception) -> str:
+    text = str(exc or "").upper()
+    rules = (
+        ("TIMED OUT", "POS_TIMEOUT"),
+        ("TIMEOUT", "POS_TIMEOUT"),
+        ("DBPROCESS IS DEAD", "POS_CONNECTION_UNAVAILABLE"),
+        ("CONNECTION RESET", "POS_CONNECTION_UNAVAILABLE"),
+        ("CONNECTION REFUSED", "POS_CONNECTION_UNAVAILABLE"),
+        ("TICKET SIN DETALLE MONETARIO DISTRIBUIBLE", "MPRO_NO_DISTRIBUTABLE_DETAIL"),
+        ("VENTA NETA INCONSISTENTE", "MPRO_INCONSISTENT_HEADER_NET"),
+        ("IMPORTE BRUTO NEGATIVO", "MPRO_NEGATIVE_GROSS"),
+        ("RESIDUO DE PRORRATEO INVALIDO", "MPRO_INVALID_ALLOCATION_RESIDUAL"),
+        ("VENTA NETA DISTRIBUIDA NO CONCILIA", "MPRO_ALLOCATION_TOTAL_MISMATCH"),
+        ("INVALID COLUMN", "POS_SCHEMA_INVALID_COLUMN"),
+        ("INVALID OBJECT", "POS_SCHEMA_INVALID_OBJECT"),
+        ("DEADLOCK", "POS_DEADLOCK"),
+        ("1205", "POS_DEADLOCK"),
+        ("LOGIN FAILED", "POS_LOGIN_FAILED"),
+        ("SIN CONEXIÓN POS", "POS_CONNECTION_UNAVAILABLE"),
+        ("SIN CONEXION POS", "POS_CONNECTION_UNAVAILABLE"),
+        ("REQUIERE SUCURSAL_ORIGEN_ID", "MPRO_BRANCH_MISSING"),
+    )
+    for needle, code in rules:
+        if needle in text:
+            return code
+    return f"{type(exc).__name__.upper()}_UNCLASSIFIED"
+
+
 def ejecutar_backfill(
     fecha_inicio: date,
     fecha_fin: date,
     unidades: Optional[List[str]] = None,
     commit: bool = False,
+    force_refresh: bool = False,
+    forced_tickets: Optional[Dict[str, List[str]]] = None,
 ) -> Tuple[int, Dict[str, Any]]:
     if fecha_fin <= fecha_inicio:
         raise ValueError("fecha_fin debe ser mayor que fecha_inicio")
 
     run_id = f"backfill_detalle_{datetime.utcnow():%Y%m%d_%H%M%S}_{uuid.uuid4().hex[:6]}"
-    unidades_raw = get_unidades_negocio_pos(unidades or None)
+    try:
+        unidades_cfg = [get_pos_config_for_unidad(row) for row in get_unidades_negocio_pos(unidades or None)]
+    except RuntimeError as exc:
+        # Unidades cuyo POS sólo existe por API_LOCAL no aparecen en el catálogo SQL directo.
+        if not str(exc).startswith(("Ninguna unidad configurada coincide", "No existen unidades POS activas")):
+            raise
+        unidades_cfg = []
+    resueltas = {
+        str(cfg.get(key) or "").strip().upper()
+        for cfg in unidades_cfg
+        for key in ("unidad_codigo", "unidad_pk", "unidad_nombre")
+    }
+    faltantes = [u for u in (unidades or []) if str(u).strip().upper() not in resueltas]
+    if faltantes or not unidades:
+        from modules.comercial_v2.pos_sales_source import list_api_local_pos_configs
+
+        unidades_cfg += list_api_local_pos_configs(faltantes or None)
+    if not unidades_cfg:
+        raise RuntimeError("Ninguna unidad configurada coincide con: " + ", ".join(unidades or []))
     runtime_rows = _load_runtime_rows(
         fecha_inicio,
         fecha_fin,
@@ -129,6 +169,7 @@ def ejecutar_backfill(
     resumen: Dict[str, Any] = {
         "run_id": run_id,
         "modo": "COMMIT" if commit else "DRY_RUN",
+        "force_refresh": force_refresh,
         "fecha_inicio": fecha_inicio.isoformat(),
         "fecha_fin_exclusivo": fecha_fin.isoformat(),
         "unidades": [],
@@ -141,8 +182,7 @@ def ejecutar_backfill(
         "filas_insertadas": 0,
     }
 
-    for unidad_row in unidades_raw:
-        cfg = get_pos_config_for_unidad(unidad_row)
+    for cfg in unidades_cfg:
         unidad_codigo = str(cfg.get("unidad_codigo") or "").strip()
         if not unidad_codigo:
             raise RuntimeError("Unidad sin código canónico")
@@ -180,7 +220,7 @@ def ejecutar_backfill(
             runtime = _runtime_metrics(rt_row)
             actual = detalle_actual.get(dia)
 
-            if _detalle_concilia(actual, runtime):
+            if _detalle_concilia(actual, runtime) and not force_refresh:
                 item = {
                     "fecha_operacion": dia.isoformat(),
                     "status": "YA_CONCILIADO",
@@ -204,15 +244,23 @@ def ejecutar_backfill(
                     run_id=run_id,
                     commit=commit,
                     excluir_abiertas=True,
+                    forced_ticket_keys=(
+                        (forced_tickets or {}).get(dia.isoformat()) or []
+                    ),
                 )
             except Exception as exc:
                 result = {
                     "status": "ERROR",
                     "unidad": unidad_codigo,
                     "fecha_operacion": dia,
-                    "error": str(exc),
+                    "error_type": type(exc).__name__,
+                    "error_code": _safe_error_code(exc),
+                    "error_message": str(exc)[:500],
                     "filas_insertadas": 0,
                 }
+                blocker = getattr(exc, "blocker", None)
+                if isinstance(blocker, dict):
+                    result["ticket_blockers"] = [dict(blocker)]
 
             status = str(result.get("status") or "ERROR")
             item = {
@@ -227,10 +275,26 @@ def ejecutar_backfill(
                 "pax_runtime": result.get("pax_runtime", runtime["pax"]),
                 "pax_pos": result.get("pax_por_ticket"),
                 "delta_pax": result.get("delta_pax"),
+                "filas_preparadas": int(
+                    result.get("filas_destino_preparadas")
+                    if result.get("filas_destino_preparadas") is not None
+                    else (result.get("filas_insertadas") or 0)
+                ),
                 "filas_insertadas": int(result.get("filas_insertadas") or 0),
             }
-            if result.get("error"):
-                item["error"] = result["error"]
+            if result.get("error_type"):
+                item["error_type"] = str(result["error_type"])
+            if result.get("error_code"):
+                item["error_code"] = str(result["error_code"])
+            if result.get("error_message"):
+                item["error_message"] = str(result["error_message"])[:500]
+            ticket_blockers = (
+                result.get("ticket_blockers")
+                or result.get("tickets_no_conciliados")
+                or []
+            )
+            if ticket_blockers:
+                item["ticket_blockers"] = ticket_blockers
 
             unidad_resumen["dias"].append(item)
 

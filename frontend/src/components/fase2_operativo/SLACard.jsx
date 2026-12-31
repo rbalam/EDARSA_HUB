@@ -32,9 +32,12 @@ const SemaforoIndicador = ({ valor, label, color, icon: Icon }) => {
 
   return (
     <div className="flex flex-col items-center">
-      <div className={`w-12 h-12 rounded-full flex items-center justify-center ${colorClasses[color]}`}>
-        {Icon && <Icon className="h-5 w-5" />}
-        {!Icon && <span className="text-lg font-bold">{valor}</span>}
+      <div
+        className={`w-12 h-12 rounded-full flex flex-col items-center justify-center ${colorClasses[color]}`}
+        aria-label={`${label}: ${valor ?? 0}`}
+      >
+        {Icon && <Icon className="h-4 w-4" />}
+        <span className="text-sm font-bold leading-tight">{valor ?? 0}</span>
       </div>
       <span className="text-xs text-zinc-500 mt-1 text-center">{label}</span>
     </div>

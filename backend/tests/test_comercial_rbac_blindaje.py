@@ -13,7 +13,11 @@ import requests
 import os
 from tests.test_config import test_config
 
-BASE_URL = os.environ.get('REACT_APP_BACKEND_URL', '').rstrip('/')
+BASE_URL = (
+    test_config.TEST_BASE_URL
+    or os.environ.get('REACT_APP_BACKEND_URL')
+    or 'http://127.0.0.1:8001'
+).rstrip('/')
 
 # Test credentials from centralized config
 ADMIN_EMAIL = test_config.TEST_ADMIN_EMAIL

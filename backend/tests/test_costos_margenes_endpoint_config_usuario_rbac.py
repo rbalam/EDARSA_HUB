@@ -478,3 +478,91 @@ def test_schema_no_admite_identidad_ni_scope():
         "multiplo_redondeo",
         "metodo_redondeo",
     }
+
+
+def test_schema_rechaza_campos_extra_y_valores_fuera_de_rango():
+    from pydantic import ValidationError
+
+    with pytest.raises(ValidationError):
+        ConfiguracionCostosMargenesUsuarioPatch(usuario_id=1, margen_minimo_porcentaje=50)
+    with pytest.raises(ValidationError):
+        ConfiguracionCostosMargenesUsuarioPatch(empresa_id=2, margen_minimo_porcentaje=50)
+    with pytest.raises(ValidationError):
+        ConfiguracionCostosMargenesUsuarioPatch(margen_minimo_porcentaje=0)
+    with pytest.raises(ValidationError):
+        ConfiguracionCostosMargenesUsuarioPatch(margen_minimo_porcentaje=100)
+    with pytest.raises(ValidationError):
+        ConfiguracionCostosMargenesUsuarioPatch(multiplo_redondeo=-1)
+    with pytest.raises(ValidationError):
+        ConfiguracionCostosMargenesUsuarioPatch(metodo_redondeo="INVALIDO")
+
+    ok_patch = ConfiguracionCostosMargenesUsuarioPatch(
+        margen_minimo_porcentaje=55.5,
+        multiplo_redondeo=5,
+        metodo_redondeo="hacia_arriba",
+    )
+    assert ok_patch.metodo_redondeo == "HACIA_ARRIBA"
+
+
+@pytest.mark.asyncio
+async def test_unidad_sentinel_todas_rechazada_antes_del_writer(monkeypatch):
+    writer_called = False
+
+    monkeypatch.setattr(routes, "_verify_costos_margenes_access", lambda user, permission_code: {"permitido": True})
+
+    def fake_writer(*args, **kwargs):
+        nonlocal writer_called
+        writer_called = True
+
+    monkeypatch.setattr(routes, "guardar_configuracion_usuario", fake_writer)
+
+    for sentinel in ("", "TODAS", "ALL", "*"):
+        with pytest.raises(HTTPException) as exc_info:
+            await routes.actualizar_configuracion_personal(
+                payload=ConfiguracionCostosMargenesUsuarioPatch(margen_minimo_porcentaje=60),
+                unidad=sentinel,
+                current_user=_user(99),
+            )
+        assert exc_info.value.status_code == 422
+    assert writer_called is False
+
+
+@pytest.mark.asyncio
+async def test_aislamiento_entre_usuarios_en_endpoint(monkeypatch):
+    stored = {}
+
+    monkeypatch.setattr(routes, "_verify_costos_margenes_access", lambda user, permission_code: {"permitido": True})
+
+    async def fake_scope(current_user, permission_code, unidad):
+        return _allowed_scope()
+
+    monkeypatch.setattr(routes, "resolve_authorized_unidad_scope", fake_scope)
+    monkeypatch.setattr(routes, "guardar_configuracion_usuario", lambda uid, cambios: stored.setdefault(uid, {}).update(cambios) or stored[uid])
+    monkeypatch.setattr(
+        routes,
+        "resolver_configuracion_efectiva",
+        lambda unidad_pk, usuario_id=None: {
+            "unidad_negocio_pk": unidad_pk,
+            "usuario_id": usuario_id,
+            "margen_minimo_porcentaje": stored.get(usuario_id, {}).get("MargenMinimoPorcentaje"),
+            "fuentes": {"margen_minimo_porcentaje": "USUARIO" if usuario_id in stored else "EMPRESA"},
+        },
+    )
+
+    res_a = await routes.actualizar_configuracion_personal(
+        payload=ConfiguracionCostosMargenesUsuarioPatch(margen_minimo_porcentaje=45),
+        unidad="ORIGEN",
+        current_user=_user(101),
+    )
+    res_b = await routes.actualizar_configuracion_personal(
+        payload=ConfiguracionCostosMargenesUsuarioPatch(margen_minimo_porcentaje=70),
+        unidad="ORIGEN",
+        current_user=_user(202),
+    )
+
+    assert res_a["configuracion_efectiva"]["usuario_id"] == 101
+    assert res_a["configuracion_efectiva"]["margen_minimo_porcentaje"] == 45
+    assert res_b["configuracion_efectiva"]["usuario_id"] == 202
+    assert res_b["configuracion_efectiva"]["margen_minimo_porcentaje"] == 70
+    assert stored[101]["MargenMinimoPorcentaje"] == 45
+    assert stored[202]["MargenMinimoPorcentaje"] == 70

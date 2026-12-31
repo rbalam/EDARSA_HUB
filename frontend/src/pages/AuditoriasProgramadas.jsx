@@ -182,6 +182,8 @@ const ExecutionBadge = ({ estado }) => {
 
 export default function AuditoriasProgramadas() {
   const [autoRefresh, setAutoRefresh] = useState(true);
+  const [topTab, setTopTab] = useState('programadas');
+  const [subTab, setSubTab] = useState('lista');
   const [unidadesNegocio, setUnidadesNegocio] = useState([]);
   const [selectedUnidad, setSelectedUnidad] = useState('all');
   const [loadingUnidades, setLoadingUnidades] = useState(true);
@@ -336,7 +338,7 @@ export default function AuditoriasProgramadas() {
       await api.post(`/v2/auditorias-programadas/${id}/${action}`);
       await handleRefresh();
     } catch (error) {
-      alert(`Error: ${error.response?.data?.detail || 'Error de conexión'}`);
+      toast.error(error.response?.data?.detail || 'Error de conexión al ejecutar la acción');
     } finally {
       setActionLoading(false);
       setConfirmDialog({ open: false, type: null, id: null, nombre: null });
@@ -474,7 +476,7 @@ export default function AuditoriasProgramadas() {
       </div>
 
       {/* Tabs Nivel Superior */}
-      <Tabs defaultValue="programadas" className="space-y-4">
+      <Tabs value={topTab} onValueChange={setTopTab} className="space-y-4">
         <TabsList className="grid w-full grid-cols-3 lg:w-auto lg:inline-flex">
           <TabsTrigger value="programadas" className="flex items-center gap-2">
             <Clock className="w-4 h-4" />
@@ -581,7 +583,7 @@ export default function AuditoriasProgramadas() {
       )}
 
       {/* Tabs */}
-      <Tabs defaultValue="lista" className="space-y-4">
+      <Tabs value={subTab} onValueChange={setSubTab} className="space-y-4">
         <TabsList>
           <TabsTrigger value="lista" className="flex items-center gap-1">
             <ClipboardList className="w-4 h-4" />
@@ -974,7 +976,10 @@ export default function AuditoriasProgramadas() {
                     min={1}
                     max={31}
                     value={formData.dia_mes}
-                    onChange={(e) => setFormData({ ...formData, dia_mes: parseInt(e.target.value) })}
+                    onChange={(e) => {
+                      const n = parseInt(e.target.value, 10);
+                      setFormData({ ...formData, dia_mes: Number.isNaN(n) ? '' : n });
+                    }}
                   />
                 </div>
               )}

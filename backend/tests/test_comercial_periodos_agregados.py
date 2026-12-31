@@ -155,7 +155,39 @@ async def test_endpoint_no_incluye_overlay(monkeypatch):
     assert data["modo_periodo"] == "historical_periods"
     assert data["overlay_dia_actual_incluido"] is False
     assert data["trazabilidad"]["agregacion_frontend"] is False
+    assert data["trazabilidad"]["fuente"] == "Comercial_KPIs_Diarios_v2"
     assert data["periodos_seleccionados"] == [
         {"anio": 2026, "meses": [1]},
         {"anio": 2025, "meses": [7]},
     ]
+
+
+def test_periodos_historicos_usan_base_persistida_sin_overlay(monkeypatch):
+    consultas = []
+
+    def capturar(query):
+        consultas.append(query)
+        return []
+
+    monkeypatch.setattr(periodos_routes, "_execute_readonly_query", capturar)
+    monkeypatch.setattr(
+        periodos_routes,
+        "_unidades_runtime_where_sql",
+        lambda unidades: "SCOPE_AUTORIZADO" if unidades == ["U1"] else "1 = 0",
+    )
+    periodos_routes._consultar_periodos_agregados(
+        periodos=[{"anio": 2025, "meses": [1, 3]}, {"anio": 2024, "meses": [12]}],
+        unidades=["U1"],
+    )
+
+    assert len(consultas) == 2
+    for sql in consultas:
+        assert "FROM dbo.Comercial_KPIs_Diarios_v2 AS k" in sql
+        assert "vw_Comercial_KPIs_Diarios_v2_Runtime" not in sql
+        assert "ISNULL(k.activo, 1) = 1" in sql
+        assert "ISNULL(k.es_demo, 0) = 0" in sql
+        assert "SCOPE_AUTORIZADO" in sql
+        assert "YEAR(k.fecha_operacion) = 2025" in sql
+        assert "MONTH(k.fecha_operacion) IN (1,3)" in sql
+        assert "YEAR(k.fecha_operacion) = 2024" in sql
+        assert "MONTH(k.fecha_operacion) IN (12)" in sql

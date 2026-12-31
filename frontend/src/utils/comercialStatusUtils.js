@@ -60,7 +60,7 @@ export const normalizeComercialResponse = (response) => {
   if (response.source_status) {
     return {
       status: response.source_status,
-      data: response.data || response.kpis || response.items || response,
+      data: response.data ?? response.kpis ?? response.items ?? response,
       meta: {
         cache_used: response.cache_used || false,
         last_successful_sync: response.last_successful_sync || null,
@@ -79,7 +79,7 @@ export const normalizeComercialResponse = (response) => {
   if (response.status && typeof response.status === 'string') {
     return {
       status: response.status,
-      data: response.data || response,
+      data: response.data ?? response,
       meta: response.meta || {},
       warnings: response.warnings || [],
       error: response.error || null,
@@ -90,7 +90,7 @@ export const normalizeComercialResponse = (response) => {
 
   // Si tiene data directamente (respuesta legacy con wrapper)
   if (response.data !== undefined) {
-    const hasData = Array.isArray(response.data) ? response.data.length > 0 : !!response.data;
+    const hasData = Array.isArray(response.data) ? response.data.length > 0 : (response.data !== null && response.data !== undefined && response.data !== '');
     return {
       status: hasData ? 'SUCCESS' : 'NO_DATA',
       data: response.data,

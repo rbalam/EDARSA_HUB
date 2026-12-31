@@ -34,20 +34,26 @@ class ComprasSQLFirstRepository:
 
         query = f"""
         SELECT
-            d.CodigoProducto,
-            d.NombreProducto,
+            pr.CodigoProducto,
+            pr.NombreProducto,
             SUM(ISNULL(d.Cantidad, 0)) AS CantidadSolicitada,
-            MAX(d.Unidad) AS Unidad,
-            MAX(d.FolioPedido) AS FolioOrigen,
+            MAX(ISNULL(pp.UnidadPresentacion, pr.UnidadCompra)) AS Unidad,
+            MAX(ISNULL(pp.FactorConversionInventario, 1)) AS FactorConversionInventario,
+            MAX(p.FolioPedido) AS FolioOrigen,
             MAX(p.FechaPedido) AS FechaOrigen,
-            MAX(p.OrigenSistema) AS OrigenSistema
+            MAX(CONVERT(VARCHAR(64), p.unidad_negocio_pk)) AS UnidadNegocioPK
         FROM dbo.Compras_PedidosDetalle d
         INNER JOIN dbo.Compras_Pedidos p
-            ON p.PedidoID = d.PedidoID
-        WHERE p.ServerID = ?
+            ON p.PedidoCompraID = d.PedidoCompraID
+        INNER JOIN dbo.Producto_Catalogo pr
+            ON pr.ProductoID = d.ProductoID
+        LEFT JOIN dbo.Producto_Presentaciones pp
+            ON pp.PresentacionProductoID = d.PresentacionProductoID
+        WHERE CONVERT(VARCHAR(64), p.unidad_negocio_pk) = ?
           AND p.FolioPedido IN ({placeholders})
-        GROUP BY d.CodigoProducto, d.NombreProducto
-        ORDER BY d.NombreProducto;
+          AND p.Activo = 1 AND d.Activo = 1
+        GROUP BY pr.CodigoProducto, pr.NombreProducto
+        ORDER BY pr.NombreProducto;
         """
 
         return self._fetch_all(query, [server_id] + folios_requisiciones)

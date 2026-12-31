@@ -110,11 +110,41 @@ def test_update_delete_conservan_core_guard():
     assert "es_eliminable_ui" in delete
 
 
-def test_bypass_test_local_no_se_modifica_en_este_parche():
+def test_bypass_test_local_eliminado_y_alta_desacoplada():
     source = _segment("create_server")
 
-    assert "skip_connection_test" in source
-    assert "'127.0.0.1'" in source
-    assert "'localhost'" in source
-    assert "'0.0.0.0'" in source
-    assert "startswith('TEST_')" in source
+    assert "skip_connection_test" not in source
+    assert "'127.0.0.1'" not in source
+    assert "'localhost'" not in source
+    assert "'0.0.0.0'" not in source
+    assert "startswith('TEST_')" not in source
+    assert "test_before_save" in source
+
+def test_server_access_accepts_exact_branch_scope_without_global_bypass():
+    source = _source()
+    marker = "async def validate_server_access_unified"
+    start = source.index(marker)
+    fragment = source[start:start + 5000]
+
+    assert "context.sucursales_por_server.get(server_key, [])" in fragment
+    assert "if branch_scope:" in fragment
+    assert "context.tiene_acceso_global = True" not in fragment
+
+
+def test_api_connection_test_error_redaction_keeps_rbac_before_secret_lookup():
+    src = (Path(__file__).resolve().parents[1] / "modules" / "api_connections" / "universal_test_routes.py").read_text(encoding="utf-8")
+    tree = ast.parse(src)
+    expected = {"execute_api_connection_test", "test_api_connection_secure", "test_api_connectivity_simple"}
+    seen = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.AsyncFunctionDef) and node.name in expected:
+            seen.add(node.name)
+            code = ast.get_source_segment(src, node)
+            assert '"error_message": str(e)' not in code
+            assert '"sql_error": str(e)' not in code
+            assert "response.text[:200]" not in code
+            if "get_api_connection_with_secret(" in code:
+                assert code.index("get_api_connection_access_result(") < code.index("get_api_connection_with_secret(")
+    assert seen == expected
+    assert 'Error obteniendo conexión con secreto: {e}' not in src
+    assert 'Error obteniendo conexión RAW: {e}' not in src

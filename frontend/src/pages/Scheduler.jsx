@@ -48,6 +48,7 @@ import { Switch } from '@/components/ui/switch';
 import { Separator } from '@/components/ui/separator';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import ResyncPanel from '../components/admin/ResyncPanel';
+import ToastRobotPanel from '../components/admin/ToastRobotPanel';
 import {
   Clock,
   Play,
@@ -151,7 +152,39 @@ const JobStatusBadge = ({ status, paused }) => {
 };
 
 // Componente de estado de ejecución en historial
+const normalizeSchedulerLog = (row, index) => {
+  let d = row.detalles_json;
+  if (typeof d === 'string') {
+    try { d = JSON.parse(d); } catch { d = null; }
+  }
+  if (!d || typeof d !== 'object' || Array.isArray(d)) d = {};
+  const text = v => typeof v === 'string' ? v : '';
+  const count = k => {
+    const v = row[k] ?? d[k];
+    return Number.isFinite(v) && v >= 0 ? v : null;
+  };
+  const action = text(row.accion).toUpperCase();
+  let status = (text(row.status) || text(d.status)).trim().toLowerCase();
+  if (action === 'START') status = 'running';
+  else if (action === 'SKIPPED') status = 'skipped';
+  else if (['warning','warn','advertencia','partial','partial_success','parcial'].includes(status)) status = 'warning';
+  else if (['error','failure','failed'].includes(status)) status = 'failed';
+  else if (action === 'FINISH' && [false,0].includes(row.exito)) status = 'failed';
+  else if (['success','ok','completed','completado'].includes(status) ||
+    (!status && action === 'FINISH' && [true,1].includes(row.exito))) status = 'success';
+  const date = [row.started_at,d.started_at,row.fecha_accion].find(v => text(v) && Number.isFinite(Date.parse(v)));
+  return {
+    id: row.id ?? [row.run_id, action, row.fecha_accion, index].join(':'),
+    job_name: text(row.job_name), status, started_at: date,
+    duration_ms: count('duration_ms'), processed_count: count('processed_count'),
+    success_count: count('success_count'), failed_count: count('failed_count'),
+    message: text(row.message) || text(d.message),
+    error_detail: text(row.error_detail) || text(d.error_detail) || text(row.mensaje_error)
+  };
+};
+
 const ExecutionStatusBadge = ({ status }) => {
+  if (status === 'warning') return <Badge className="bg-amber-100 text-amber-900">Advertencia</Badge>;
   switch (status) {
     case 'success':
       return (
@@ -287,13 +320,13 @@ export default function Scheduler() {
     try {
       const params = new URLSearchParams({
         hours: filterHours,
-        limit: '100',
+        limit: filterHours === '168' || filterJob !== 'all' ? '500' : '100',
       });
       if (filterJob !== 'all') params.append('job_name', filterJob);
-      if (filterStatus !== 'all') params.append('status', filterStatus);
+      if (['success', 'failed', 'skipped'].includes(filterStatus)) params.append('status', filterStatus);
       
       const response = await api.get(`/v2/scheduler/logs?${params}`);
-      setLogs(response.data.items || []);
+      setLogs((response.data.items || []).map(normalizeSchedulerLog));
     } catch (error) {
       logger.error('Error fetching logs:', error);
     }
@@ -409,7 +442,11 @@ export default function Scheduler() {
   };
 
   // Filter logs by search text
+  const knownJobs = schedulerStatus?.jobs || [];
+  const additionalJobs = [...new Set([...logs.map(log => log.job_name), filterJob])]
+    .filter(id => id && id !== 'all' && !knownJobs.some(job => job.id === id));
   const filteredLogs = logs.filter(log => {
+    if (filterStatus === 'warning' && log.status !== 'warning') return false;
     if (!searchText) return true;
     const search = searchText.toLowerCase();
     return (
@@ -718,7 +755,8 @@ export default function Scheduler() {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">Todos los jobs</SelectItem>
-                  {schedulerStatus?.jobs?.map(job => (
+                  {additionalJobs.map(id => <SelectItem key={id} value={id}>{id}</SelectItem>)}
+                  {knownJobs.map(job => (
                     <SelectItem key={job.id} value={job.id}>{job.name}</SelectItem>
                   ))}
                 </SelectContent>
@@ -733,6 +771,7 @@ export default function Scheduler() {
                 <SelectItem value="all">Todos</SelectItem>
                 <SelectItem value="success">Éxito</SelectItem>
                 <SelectItem value="failed">Error</SelectItem>
+                <SelectItem value="warning">Advertencia o parcial</SelectItem>
                 <SelectItem value="skipped">Omitido</SelectItem>
               </SelectContent>
             </Select>
@@ -812,6 +851,7 @@ export default function Scheduler() {
           
           <div className="mt-2 text-sm text-zinc-500">
             Mostrando {filteredLogs.length} de {logs.length} registros
+            {logs.length >= (filterHours === '168' || filterJob !== 'all' ? 500 : 100) && ' · Límite alcanzado. Filtra por tarea para ver más historial.'}
           </div>
         </CardContent>
       </Card>
@@ -886,9 +926,11 @@ export default function Scheduler() {
       </Dialog>
         </TabsContent>
 
-        {/* Tab: Re-sync Manual */}
-        <TabsContent value="resync" className="mt-4">
+        {/* Tab: Re-sync Manual (incluye Robot Universal Toast POS sin crear tab/pantalla paralela) */}
+        <TabsContent value="resync" className="space-y-6 mt-4">
           <ResyncPanel />
+          <Separator />
+          <ToastRobotPanel />
         </TabsContent>
       </Tabs>
     </div>

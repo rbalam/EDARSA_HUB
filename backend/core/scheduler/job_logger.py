@@ -10,6 +10,7 @@ from datetime import datetime, timezone, timedelta
 from pydantic import BaseModel, Field
 import logging
 import uuid
+import asyncio
 import json
 
 logger = logging.getLogger(__name__)
@@ -42,6 +43,101 @@ _SUCCESS_STATUSES = frozenset({"success", "completed", "completado", "ok"})
 def _is_success_status(value: str) -> bool:
     """Clasifica estados terminales exitosos sin depender de idioma o mayusculas."""
     return str(value or "").strip().lower() in _SUCCESS_STATUSES
+
+
+def _preview_source():
+    import os
+    from urllib.parse import urlsplit
+    try:
+        url = urlsplit(os.getenv("APP_URL", ""))
+        host = url.hostname or ""
+        if url.scheme == "https" and host.endswith(".preview.emergentagent.com") and not url.username:
+            return host
+    except ValueError:
+        pass
+    return None
+
+
+def _event_payload(details):
+    data = dict(details or {})
+    data.pop("_scheduler_preview", None)
+    source = _preview_source()
+    if source:
+        data["_scheduler_preview"] = source
+    return json.dumps(data, ensure_ascii=False, default=str)
+
+
+def _event_state(row):
+    if row["action_name"] == "SKIPPED":
+        return "skipped"
+    value = str(row.get("result_state") or "").lower()
+    if value in {"warning", "warn", "partial", "parcial", "partial_success", "advertencia"}:
+        return "warning"
+    if value in {"failed", "error", "failure", "fallido"} or row.get("ok") == 0:
+        return "failed"
+    return "success" if row.get("ok") == 1 else "unknown"
+
+
+def preview_events(start, end, job=None, warnings=False, latest=False):
+    source = _preview_source()
+    if not source:
+        raise PermissionError("Preview unavailable")
+    from core.sql_first.db import get_sql_connection
+    args = [start.astimezone(timezone.utc).replace(tzinfo=None),
+            end.astimezone(timezone.utc).replace(tzinfo=None), source]
+    sql = """
+    WITH events AS (
+      SELECT JobName AS job_name, FechaAccion AS event_time, Accion AS action_name,
+             Exito AS ok, JSON_VALUE(j.payload, '$.status') AS result_state,
+             TRY_CONVERT(int, JSON_VALUE(j.payload, '$.failed_count')) AS failed_count,
+             ROW_NUMBER() OVER(PARTITION BY JobName ORDER BY FechaAccion DESC, RunID DESC) AS rn
+      FROM dbo.Scheduler_BitacoraJobs
+      CROSS APPLY (SELECT CASE WHEN ISJSON(DetallesJSON)=1 THEN DetallesJSON ELSE '{}' END AS payload) j
+      WHERE FechaAccion >= %s AND FechaAccion < %s AND Accion IN ('FINISH','SKIPPED')
+      AND JSON_VALUE(j.payload, '$._scheduler_preview') = %s
+    """
+    if job:
+        sql += " AND JobName = %s"
+        args.append(job)
+    sql += ") SELECT TOP 501 * FROM events WHERE 1=1"
+    if latest:
+        sql += " AND rn=1"
+    if warnings:
+        sql += " AND LOWER(result_state) IN ('warning','warn','parcial','partial','partial_success','advertencia')"
+    sql += " ORDER BY event_time DESC, job_name, rn"
+    conn = get_sql_connection()
+    try:
+        with conn.cursor(as_dict=True) as cur:
+            cur.execute(sql, tuple(args))
+            return [dict(job_name=r["job_name"], status=_event_state(r),
+                         at_utc=r["event_time"].replace(tzinfo=timezone.utc).isoformat(),
+                         failed_count=r.get("failed_count")) for r in cur.fetchall()]
+    finally:
+        conn.close()
+
+
+def preview_health(now):
+    from .config import get_scheduler_config
+    if not _preview_source():
+        return {"status": "NO_VERIFIED_PREVIEW"}
+    jobs = get_scheduler_config().jobs
+    events = preview_events(now - timedelta(days=7), now, latest=True)
+    by_job = {e["job_name"]: e for e in events}
+    alerts = []
+    for name, cfg in jobs.items():
+        if not cfg.enabled or name == "jarvis_worker_continuity_watchdog":
+            continue
+        event = by_job.get(name)
+        if not event:
+            alerts.append({"job_name": name, "reason": "no_verified_history"})
+            continue
+        age = (now - datetime.fromisoformat(event["at_utc"])).total_seconds()
+        if event["status"] != "success":
+            alerts.append(dict(event, reason=event["status"]))
+        if not cfg.cron_expression and age > cfg.interval_seconds + cfg.timeout_seconds + cfg.misfire_grace_time:
+            alerts.append(dict(event, reason="overdue"))
+    return {"status": "attention" if alerts or len(events) > 500 else "ok",
+            "alerts": alerts, "at_utc": now.isoformat(), "truncated": len(events) > 500}
 
 
 class JobLogger:
@@ -80,7 +176,7 @@ class JobLogger:
                 run_id,
                 accion,
                 server_id,
-                json.dumps(detalles or {}, ensure_ascii=False, default=str),
+                _event_payload(detalles),
                 exito,
                 mensaje_error,
             ))
@@ -101,12 +197,13 @@ class JobLogger:
             metadata=metadata or {}
         )
 
-        self._insert_bitacora(
+        await asyncio.to_thread(
+            self._insert_bitacora,
             job_name=job_name,
             run_id=log_entry.run_id,
             accion="START",
             detalles=log_entry.model_dump(),
-            exito=None
+            exito=None,
         )
 
         logger.info(f"Job iniciado: {job_name} (run_id={log_entry.run_id})")
@@ -143,13 +240,14 @@ class JobLogger:
             "metadata": {**(log_entry.metadata or {}), **(extra_metadata or {})}
         }
 
-        self._insert_bitacora(
+        await asyncio.to_thread(
+            self._insert_bitacora,
             job_name=log_entry.job_name,
             run_id=log_entry.run_id,
             accion="FINISH",
             detalles=detalles,
             exito=_is_success_status(status),
-            mensaje_error=error_detail
+            mensaje_error=error_detail,
         )
 
         logger.info(
@@ -170,13 +268,14 @@ class JobLogger:
             message=reason
         )
 
-        self._insert_bitacora(
+        await asyncio.to_thread(
+            self._insert_bitacora,
             job_name=job_name,
             run_id=log_entry.run_id,
             accion="SKIPPED",
             detalles=log_entry.model_dump(),
             exito=True,
-            mensaje_error=None
+            mensaje_error=None,
         )
 
         logger.info(f"Job omitido: {job_name} - {reason}")
@@ -226,20 +325,23 @@ class JobLogger:
             ORDER BY FechaAccion DESC
         """
 
-        conn = None
-        try:
-            conn = get_sql_connection()
-            cur = conn.cursor(as_dict=True)
-            cur.execute(sql, tuple(params))
-            rows = list(cur.fetchall())
-            cur.close()
-            return rows
-        except Exception as e:
-            logger.warning(f"[JOB_LOGGER][SQL_ERROR] get_logs falló: {e}")
-            return []
-        finally:
-            if conn:
-                conn.close()
+        def _fetch_logs_sync() -> List[Dict]:
+            conn = None
+            try:
+                conn = get_sql_connection()
+                cur = conn.cursor(as_dict=True)
+                cur.execute(sql, tuple(params))
+                rows = list(cur.fetchall())
+                cur.close()
+                return rows
+            except Exception as e:
+                logger.warning(f"[JOB_LOGGER][SQL_ERROR] get_logs falló: {e}")
+                return []
+            finally:
+                if conn:
+                    conn.close()
+
+        return await asyncio.to_thread(_fetch_logs_sync)
 
     async def get_last_execution(self, job_name: str) -> Optional[Dict]:
         """Obtiene última ejecución desde SQL."""
@@ -269,32 +371,35 @@ class JobLogger:
             GROUP BY JobName, Accion, Exito
         """
 
-        conn = None
-        try:
-            conn = get_sql_connection()
-            cur = conn.cursor(as_dict=True)
-            cur.execute(sql, tuple(params))
-            rows = list(cur.fetchall())
-            cur.close()
+        def _fetch_stats_sync() -> Dict:
+            conn = None
+            try:
+                conn = get_sql_connection()
+                cur = conn.cursor(as_dict=True)
+                cur.execute(sql, tuple(params))
+                rows = list(cur.fetchall())
+                cur.close()
 
-            stats = {}
-            for r in rows:
-                job = r["JobName"]
-                stats.setdefault(job, {"executions": {}, "total_processed": 0, "total_success": 0, "total_failed": 0})
-                key = f"{r['Accion']}_{r['Exito']}"
-                stats[job]["executions"][key] = {"count": r["total"], "avg_duration_ms": 0}
-                if r["Exito"] is True:
-                    stats[job]["total_success"] += r["total"]
-                elif r["Exito"] is False:
-                    stats[job]["total_failed"] += r["total"]
+                stats = {}
+                for r in rows:
+                    job = r["JobName"]
+                    stats.setdefault(job, {"executions": {}, "total_processed": 0, "total_success": 0, "total_failed": 0})
+                    key = f"{r['Accion']}_{r['Exito']}"
+                    stats[job]["executions"][key] = {"count": r["total"], "avg_duration_ms": 0}
+                    if r["Exito"] is True:
+                        stats[job]["total_success"] += r["total"]
+                    elif r["Exito"] is False:
+                        stats[job]["total_failed"] += r["total"]
 
-            return stats
-        except Exception as e:
-            logger.warning(f"[JOB_LOGGER][SQL_ERROR] get_stats falló: {e}")
-            return {}
-        finally:
-            if conn:
-                conn.close()
+                return stats
+            except Exception as e:
+                logger.warning(f"[JOB_LOGGER][SQL_ERROR] get_stats falló: {e}")
+                return {}
+            finally:
+                if conn:
+                    conn.close()
+
+        return await asyncio.to_thread(_fetch_stats_sync)
 
     async def cleanup_old_logs(self, days: int = 30) -> int:
         """No-op conservador: no borra bitácora SQL automáticamente."""

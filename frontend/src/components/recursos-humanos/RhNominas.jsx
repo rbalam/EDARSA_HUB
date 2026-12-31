@@ -198,6 +198,9 @@ export default function RhNominas({
           SIMBOLOS_INCIDENCIA={SIMBOLOS_INCIDENCIA}
           DIAS_SEMANA_LABELS={DIAS_SEMANA_LABELS}
           DIAS_SEMANA_CAPTURA={DIAS_SEMANA_CAPTURA}
+          colaboradoresFiltrados={colaboradoresFiltrados}
+          totalesPorColaborador={totalesPorColaborador}
+          totalesGlobales={totalesGlobales}
         />
       )}
       
@@ -357,6 +360,9 @@ function CapturaView({
   SIMBOLOS_INCIDENCIA,
   DIAS_SEMANA_LABELS,
   DIAS_SEMANA_CAPTURA,
+  colaboradoresFiltrados,
+  totalesPorColaborador,
+  totalesGlobales,
 }) {
   return (
     <div className="space-y-4" data-testid="captura-view">

@@ -18,8 +18,8 @@ import {
   DialogTitle,
   DialogFooter,
 } from '@/components/ui/dialog';
-import { 
-  FileText, Plus, Play, CheckCircle, XCircle, 
+import {
+  FileText, Plus, Play, CheckCircle, XCircle,
   RefreshCw, Eye, Clock, AlertTriangle, ChevronLeft, ChevronRight
 } from 'lucide-react';
 import api from '@/lib/api';
@@ -28,12 +28,13 @@ import { toast } from 'sonner';
 export default function OrdenesPage() {
   const [ordenes, setOrdenes] = useState([]);
   const [plantillas, setPlantillas] = useState([]);
+  const [almacenes, setAlmacenes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(0);
   const [limit] = useState(20);
   const [estatusFilter, setEstatusFilter] = useState('');
-  
+
   // Modales
   const [showCrearModal, setShowCrearModal] = useState(false);
   const [showDetalleModal, setShowDetalleModal] = useState(false);
@@ -46,7 +47,10 @@ export default function OrdenesPage() {
     plantilla_id: '',
     cantidad_base_planeada: '',
     lote_insumo: '',
-    observaciones: ''
+    observaciones: '',
+    almacen_origen_id: '',
+    almacen_destino_id: '',
+    fecha_operacion_mexico: ''
   });
 
   // Form resultados
@@ -65,7 +69,7 @@ export default function OrdenesPage() {
         offset: (page * limit).toString()
       });
       if (estatusFilter) params.append('estatus', estatusFilter);
-      
+
       const response = await api.get(`/tablajeria/ordenes?${params}`);
       setOrdenes(response.data.ordenes || []);
       setTotal(response.data.total || 0);
@@ -109,25 +113,49 @@ export default function OrdenesPage() {
     fetchPlantillas();
   }, [page, estatusFilter]);
 
+  useEffect(() => {
+    const plantilla = plantillas.find(p => p.PlantillaID === formCrear.plantilla_id);
+    const unidad = plantilla?.UnidadNegocioID;
+    setAlmacenes([]);
+    setFormCrear(prev => ({...prev, almacen_origen_id: '', almacen_destino_id: ''}));
+    if (!unidad) return;
+    let active = true;
+    api.get('/config-asignaciones/almacenes/' + encodeURIComponent(unidad))
+      .then(response => {
+        if (!active) return;
+        const items = Array.isArray(response.data?.data) ? response.data.data : [];
+        setAlmacenes(items.filter(a => Number.isInteger(Number(a.almacen_pk)) && Number(a.almacen_pk) > 0));
+      })
+      .catch(() => toast.error('No se pudo cargar el catálogo de almacenes'));
+    return () => { active = false; };
+  }, [formCrear.plantilla_id, plantillas]);
+
   const handleCrearOrden = async () => {
-    if (!formCrear.plantilla_id || !formCrear.cantidad_base_planeada) {
+    if (!formCrear.plantilla_id || !Number.isFinite(Number(formCrear.cantidad_base_planeada)) ||
+        Number(formCrear.cantidad_base_planeada) <= 0 || !formCrear.almacen_origen_id ||
+        !formCrear.almacen_destino_id || !formCrear.fecha_operacion_mexico) {
       toast.error('Completa los campos requeridos');
       return;
     }
     setSubmitting(true);
     try {
       const plantilla = plantillas.find(p => p.PlantillaID === formCrear.plantilla_id);
+      if (!plantilla?.EmpresaID) throw new Error('La plantilla no tiene empresa canónica');
       const response = await api.post('/tablajeria/ordenes', {
-        empresa_id: plantilla?.EmpresaID || '00000000-0000-0000-0000-000000000001',
+        empresa_id: plantilla.EmpresaID,
+        unidad_negocio_pk: plantilla.UnidadNegocioID || null,
+        sucursal_id: plantilla.SucursalID || null,
+        almacen_origen_id: formCrear.almacen_origen_id,
+        almacen_destino_id: formCrear.almacen_destino_id,
+        fecha_operacion_mexico: formCrear.fecha_operacion_mexico,
         plantilla_id: formCrear.plantilla_id,
-        fecha_operacion_mexico: new Date().toISOString().split('T')[0],
         cantidad_base_planeada: parseFloat(formCrear.cantidad_base_planeada),
         lote_insumo: formCrear.lote_insumo || null,
         observaciones: formCrear.observaciones || null
       });
       toast.success(response.data.mensaje);
       setShowCrearModal(false);
-      setFormCrear({ plantilla_id: '', cantidad_base_planeada: '', lote_insumo: '', observaciones: '' });
+      setFormCrear({plantilla_id:'',cantidad_base_planeada:'',lote_insumo:'',observaciones:'',almacen_origen_id:'',almacen_destino_id:'',fecha_operacion_mexico:''});
       fetchOrdenes();
     } catch (err) {
       toast.error(err.response?.data?.detail || 'Error creando orden');
@@ -202,7 +230,8 @@ export default function OrdenesPage() {
   const handleCerrarOrden = async (ordenId) => {
     try {
       const response = await api.put(`/tablajeria/ordenes/${ordenId}/cerrar`, {
-        observaciones: 'Cierre desde UI'
+        observaciones: 'Cierre desde UI',
+        ejecutar_fase6: true
       });
       toast.success(response.data.mensaje);
       fetchOrdenes();
@@ -318,7 +347,7 @@ export default function OrdenesPage() {
                       <TableCell>{o.FechaOperacionMexico}</TableCell>
                       <TableCell>
                         {o.CantidadBaseReal || o.CantidadBasePlaneada}
-                        {o.CantidadBaseReal && o.CantidadBasePlaneada && 
+                        {o.CantidadBaseReal && o.CantidadBasePlaneada &&
                           <span className="text-xs text-zinc-400 ml-1">
                             (plan: {o.CantidadBasePlaneada})
                           </span>
@@ -340,16 +369,16 @@ export default function OrdenesPage() {
                       </TableCell>
                       <TableCell className="text-right">
                         <div className="flex justify-end gap-1">
-                          <Button 
-                            variant="ghost" 
+                          <Button
+                            variant="ghost"
                             size="sm"
                             onClick={() => fetchOrdenDetalle(o.OrdenID)}
                           >
                             <Eye className="h-4 w-4" />
                           </Button>
                           {o.EstatusOrden === 'BORRADOR' && (
-                            <Button 
-                              variant="ghost" 
+                            <Button
+                              variant="ghost"
                               size="sm"
                               onClick={() => handleIniciarOrden(o.OrdenID)}
                               title="Iniciar"
@@ -416,6 +445,27 @@ export default function OrdenesPage() {
                   </option>
                 ))}
               </select>
+            </div>
+            <div>
+              <Label>Almacén origen *</Label>
+              <select aria-label="Almacén origen" className="w-full px-3 py-2 border rounded-md text-sm mt-1"
+                value={formCrear.almacen_origen_id} onChange={e => setFormCrear(f => ({...f,almacen_origen_id:e.target.value}))}>
+                <option value="">Seleccionar origen</option>
+                {almacenes.map(a => <option key={a.almacen_pk} value={a.almacen_pk}>{a.nombre}</option>)}
+              </select>
+            </div>
+            <div>
+              <Label>Almacén destino *</Label>
+              <select aria-label="Almacén destino" className="w-full px-3 py-2 border rounded-md text-sm mt-1"
+                value={formCrear.almacen_destino_id} onChange={e => setFormCrear(f => ({...f,almacen_destino_id:e.target.value}))}>
+                <option value="">Seleccionar destino</option>
+                {almacenes.map(a => <option key={a.almacen_pk} value={a.almacen_pk}>{a.nombre}</option>)}
+              </select>
+            </div>
+            <div>
+              <Label>Fecha de operación *</Label>
+              <Input type="date" required aria-label="Fecha de operación"
+                value={formCrear.fecha_operacion_mexico} onChange={e => setFormCrear(f => ({...f,fecha_operacion_mexico:e.target.value}))}/>
             </div>
             <div>
               <Label>Cantidad Base Planeada *</Label>

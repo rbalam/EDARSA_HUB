@@ -64,12 +64,14 @@ class WorkflowRepository(BaseRepository):
         Se usa para filtrar Tareas_Inventario por unidad (esa tabla NO tiene
         server_id; el vínculo es workflow_id == workflow._id).
         """
+        if server_ids is not None and len(server_ids) == 0:
+            return []
         filters = {}
         if server_ids:
             filters["server_id"] = {"$in": server_ids}
         if sucursal_ids:
             filters["sucursal_id"] = {"$in": sucursal_ids}
-        cursor = self._sql_repo.find(filters)
+        cursor = self._sql_repo.find(filters, limit=None)
         uuids = []
         for doc in cursor:
             wid = doc.get("_id") or doc.get("id")
@@ -115,6 +117,8 @@ class WorkflowRepository(BaseRepository):
         Returns:
             Lista de workflows
         """
+        if server_ids is not None and len(server_ids) == 0:
+            return []
         filters = {"estado_workflow": estado}
         if server_ids:
             filters["server_id"] = {"$in": server_ids}
@@ -221,34 +225,50 @@ class WorkflowRepository(BaseRepository):
         })
     
     async def incrementar_ciclo(self, workflow_id: str) -> Optional[Dict]:
-        """
-        Incrementa el ciclo de reasignación de un workflow.
-        
-        MIGRADO A SQL: Usa UPDATE con incremento explícito.
-        No usa $inc de MongoDB, hace SELECT + UPDATE.
-        
-        Args:
-            workflow_id: ID del workflow (WorkflowID en SQL)
-            
-        Returns:
-            Workflow actualizado o None si no existe
-        """
-        # Obtener workflow actual
-        workflow = await self.get_by_id(workflow_id)
-        if not workflow:
-            logger.warning(f"[WORKFLOW_REPO] Workflow no encontrado: {workflow_id}")
-            return None
-        
-        # Calcular nuevo ciclo
-        ciclo_actual = workflow.get("ciclo_actual", 0) or 0
-        nuevo_ciclo = ciclo_actual + 1
-        
-        # Actualizar
-        return await self.update(workflow_id, {
-            "ciclo_actual": nuevo_ciclo,
-            "fecha_ultima_actualizacion": datetime.now(timezone.utc)
-        })
-    
+        """Incrementar en SQL y recuperar la fila dentro de la misma transaccion."""
+        if not isinstance(workflow_id, str) or not workflow_id.strip():
+            raise ValueError("WORKFLOW_ID_REQUIRED")
+
+        repo = self._sql_repo
+        id_field = repo._get_id_field_name()
+        cycle_field = repo._map_field("ciclo_actual")
+        updated_field = repo._map_field("fecha_ultima_actualizacion")
+        sql = (
+            f"UPDATE {repo.table_name} "
+            f"SET {cycle_field} = COALESCE({cycle_field}, 0) + 1, "
+            f"{updated_field} = %s WHERE {id_field} = %s"
+        )
+        conn = repo._get_connection()
+        cursor = None
+        try:
+            cursor = conn.cursor(as_dict=True)
+            cursor.execute(sql, (repo._get_timestamp(), workflow_id))
+            affected = cursor.rowcount
+            if affected == 0:
+                conn.commit()
+                return None
+            if affected != 1:
+                raise RuntimeError("WORKFLOW_CYCLE_UNEXPECTED_ROWCOUNT")
+            cursor.execute(
+                f"SELECT * FROM {repo.table_name} WHERE {id_field} = %s",
+                (workflow_id,),
+            )
+            row = cursor.fetchone()
+            if row is None:
+                raise RuntimeError("WORKFLOW_CYCLE_UPDATED_ROW_MISSING")
+            result = repo._row_to_dict(row)
+            conn.commit()
+            return result
+        except Exception:
+            conn.rollback()
+            raise
+        finally:
+            try:
+                if cursor is not None:
+                    cursor.close()
+            finally:
+                conn.close()
+
     async def contar_por_estado(
         self, 
         server_ids: Optional[List[str]] = None,
@@ -270,6 +290,8 @@ class WorkflowRepository(BaseRepository):
         # Construir pipeline de agregación
         pipeline = []
         
+        if server_ids is not None and len(server_ids) == 0:
+            return {}
         # Match por server_ids/sucursal_ids si se especifica
         match = {}
         if server_ids:

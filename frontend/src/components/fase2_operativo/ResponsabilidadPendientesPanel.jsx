@@ -350,9 +350,16 @@ const ResponsabilidadPendientesPanel = () => {
             Cargando...
           </div>
         ) : error ? (
-          <div className="text-center py-8 text-red-500">
-            <AlertCircle className="h-6 w-6 mx-auto mb-2" />
-            {error}
+          <div className="text-center py-8 text-red-500 space-y-2">
+            <AlertCircle className="h-6 w-6 mx-auto" />
+            <p>{error}</p>
+            <button
+              type="button"
+              onClick={cargarDatos}
+              className="text-sm font-medium underline hover:text-red-700"
+            >
+              Reintentar
+            </button>
           </div>
         ) : items?.length === 0 ? (
           <div className="text-center py-8 text-zinc-400">

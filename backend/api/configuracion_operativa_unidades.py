@@ -17,7 +17,9 @@ ZONA HORARIA OFICIAL:
 CREADO: Fase Configuración Operativa Unidades
 """
 
-from fastapi import APIRouter, HTTPException, status, Request
+from fastapi import APIRouter, Depends, HTTPException, status, Request
+from core.security import get_current_user
+from core.rbac_helper_sql import es_admin
 from pydantic import BaseModel, Field
 from typing import List, Optional, Dict, Any
 from datetime import datetime, time, date, timedelta
@@ -188,8 +190,17 @@ def calcular_fecha_operacion_por_unidad(
 # ENDPOINTS
 # =============================================================================
 
+def _require_admin_config_operativa(current_user: Dict[str, Any] = Depends(get_current_user)) -> Dict[str, Any]:
+    if not es_admin(current_user):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Solo administradores pueden administrar la configuración operativa"
+        )
+    return current_user
+
+
 @router.get("/todas/configuracion-operativa")
-async def get_todas_configuraciones():
+async def get_todas_configuraciones(current_user: Dict[str, Any] = Depends(_require_admin_config_operativa)):
     """
     Obtiene la configuración operativa de TODAS las unidades.
     
@@ -240,7 +251,10 @@ async def get_todas_configuraciones():
 
 
 @router.get("/{unidad_id}/configuracion-operativa")
-async def get_configuracion_operativa(unidad_id: str):
+async def get_configuracion_operativa(
+    unidad_id: str,
+    current_user: Dict[str, Any] = Depends(_require_admin_config_operativa),
+):
     """
     Obtiene la configuración operativa de una unidad.
     
@@ -267,7 +281,8 @@ async def get_configuracion_operativa(unidad_id: str):
 @router.put("/{unidad_id}/configuracion-operativa")
 async def update_configuracion_operativa(
     unidad_id: str,
-    config: ConfiguracionOperativaSchema
+    config: ConfiguracionOperativaSchema,
+    current_user: Dict[str, Any] = Depends(_require_admin_config_operativa),
 ):
     """
     Actualiza la configuración operativa de una unidad.
@@ -368,7 +383,8 @@ async def update_configuracion_operativa(
 @router.post("/{unidad_id}/probar-fecha-operacion")
 async def probar_fecha_operacion(
     unidad_id: str,
-    request: PruebaFechaOperacionRequest
+    request: PruebaFechaOperacionRequest,
+    current_user: Dict[str, Any] = Depends(_require_admin_config_operativa),
 ):
     """
     Prueba el cálculo de FechaOperacion para una unidad.

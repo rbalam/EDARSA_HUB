@@ -28,11 +28,9 @@ class AuditoriaRepository(SQLBaseRepository):
         super().__init__("decisiones_auditoria")
     
     async def get_by_workflow(self, workflow_id: str) -> List[Dict]:
-        """
-        Obtiene todas las decisiones de auditoría de un workflow.
-        """
+        """Obtiene todas las decisiones de auditoría de un workflow."""
         cursor = self.find(
-            {"workflow_id": workflow_id}
+            {"workflow_id": workflow_id}, limit=None
         ).sort("fecha_decision", -1)
         
         return list(cursor)

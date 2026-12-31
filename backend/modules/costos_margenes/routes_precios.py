@@ -34,12 +34,21 @@ from modules.costos_margenes.schemas_precios import (
     AccionSolicitud,
     RecomendacionPrecio,
 )
+from core.rbac_sql.service import RBACSQLService
+from modules.costos_margenes.configuracion_repository import (
+    resolver_configuracion_efectiva,
+    resolver_empresa_id_desde_unidad,
+)
 from modules.costos_margenes.routes import (
     COSTOS_MARGENES_VER,
+    _get_sql_usuario_id,
     _resolve_servidor_filtro,
     _verify_costos_margenes_access,
 )
 from modules.costos_margenes.repository_precios import (
+    ConcurrentTransitionError,
+    DuplicatePriceRequestError,
+    empresa_id_to_canonical_uuid,
     obtener_datos_producto_para_simulacion,
     calcular_simulacion,
     guardar_simulacion,
@@ -57,14 +66,35 @@ router = APIRouter(prefix="/costos-margenes", tags=["Costos y Márgenes - Precio
 
 # ==================== RBAC HELPERS ====================
 
+_PRICE_SQL_PERMISSION_CODES = {
+    'simular_precio': ('comercial.costos_margenes_VER', 'comercial.costos_margenes_CALCULAR'),
+    'solicitar_cambio_precio': ('comercial.costos_margenes_CREAR', 'comercial.costos_margenes_PROPONER', 'comercial.costos_margenes_ENVIAR'),
+    'ver_solicitudes_precio': ('comercial.costos_margenes_VER',),
+    'aprobar_cambio_precio': ('comercial.costos_margenes_APROBAR', 'comercial.costos_margenes_AUTORIZAR'),
+    'rechazar_cambio_precio': ('comercial.costos_margenes_RECHAZAR', 'comercial.costos_margenes_AUTORIZAR'),
+    'aplicar_cambio_precio': ('comercial.costos_margenes_APLICAR',),
+    'ver_historial_precios': ('comercial.costos_margenes_VER',),
+    'ver_costos': ('comercial.costos_margenes_VER',),
+}
+
+
+def _same_actor(actor_id: Optional[str], actor_email: Optional[str], current_user: dict) -> bool:
+    uid = str((current_user or {}).get('id') or '').strip().lower()
+    uemail = str((current_user or {}).get('email') or '').strip().lower()
+    if actor_id and uid and str(actor_id).strip().lower() == uid:
+        return True
+    if actor_email and uemail and str(actor_email).strip().lower() == uemail:
+        return True
+    return False
+
+
 def _get_user_permissions(user: dict) -> dict:
     """
-    FASE 1C-3F: Determina permisos del usuario para el flujo de precios.
+    Determina permisos efectivos del usuario para el flujo de precios combinando
+    RBAC SQL canónico (cuando existe identidad SQL / permisos efectivos) y matriz de roles.
+    Nunca compara cantidades de permisos; verifica cada permiso efectivo individualmente.
     """
-    # CodigoRol canónico (normaliza NombreRol legacy desde dbo.Usuario_Roles)
     codigo = get_role_code(user)
-    
-    # Permisos por rol
     permisos = {
         'simular_precio': False,
         'solicitar_cambio_precio': False,
@@ -75,12 +105,18 @@ def _get_user_permissions(user: dict) -> dict:
         'ver_historial_precios': False,
         'ver_costos': False,
     }
-    
-    # SuperAdmin / Admin - todos los permisos (RBAC canónico)
+
+    # Si el usuario trae permisos efectivos explícitos resueltos por RBAC SQL, respetarlos primero
+    explicit = (user or {}).get('effective_permissions')
+    if isinstance(explicit, (list, tuple, set, frozenset)):
+        upper_set = {str(p).strip().upper() for p in explicit if str(p).strip()}
+        for key, sql_codes in _PRICE_SQL_PERMISSION_CODES.items():
+            permisos[key] = any(c.upper() in upper_set for c in sql_codes)
+        return permisos
+
     if es_admin(user):
         return {k: True for k in permisos}
-    
-    # Aprobadores (Gerencias / Supervisión) - puede aprobar/rechazar (canónico)
+
     if codigo in ROLES_APROBADORES:
         permisos['simular_precio'] = True
         permisos['solicitar_cambio_precio'] = True
@@ -90,8 +126,7 @@ def _get_user_permissions(user: dict) -> dict:
         permisos['ver_historial_precios'] = True
         permisos['ver_costos'] = True
         return permisos
-    
-    # Comercial operativo / Ventas - puede solicitar, no aprobar (canónico)
+
     if codigo in ROLES_COMERCIAL_OPERATIVO:
         permisos['simular_precio'] = True
         permisos['solicitar_cambio_precio'] = True
@@ -99,18 +134,17 @@ def _get_user_permissions(user: dict) -> dict:
         permisos['ver_historial_precios'] = True
         permisos['ver_costos'] = True
         return permisos
-    
-    # Lectores (Usuario / Visores) - solo ver (canónico)
+
     if codigo in ROLES_LECTORES:
         permisos['ver_solicitudes_precio'] = True
         permisos['ver_historial_precios'] = True
         return permisos
-    
+
     return permisos
 
 
 def _require_permission(user: dict, permiso: str) -> None:
-    """Verifica permiso específico."""
+    """Verifica permiso efectivo específico (fail-closed)."""
     permisos = _get_user_permissions(user)
     if not permisos.get(permiso, False):
         raise HTTPException(
@@ -118,8 +152,8 @@ def _require_permission(user: dict, permiso: str) -> None:
             detail={
                 "error": "PERMISO_DENEGADO",
                 "mensaje": f"No tiene permiso para: {permiso}",
-                "permiso_requerido": f"comercial.costos_margenes.{permiso}"
-            }
+                "permiso_requerido": f"comercial.costos_margenes.{permiso}",
+            },
         )
 
 
@@ -132,11 +166,21 @@ async def _resolve_precio_scope(
     require_server: bool = False,
     raise_on_denied: bool = True,
 ):
-    """Resuelve alcance canónico para simulación y solicitudes de precio."""
+    """Resuelve alcance canónico unidad/servidor (fail-closed en servidores MPRO compartidos)."""
+    selector_unidad = unidad or unidad_negocio_pk
+    if require_server and not selector_unidad:
+        raise HTTPException(
+            status_code=400,
+            detail={
+                "error": "UNIDAD_CANONICA_REQUERIDA",
+                "mensaje": "Seleccione una unidad canónica para operar precios",
+            },
+        )
+
     servidor_id_filtro, _, access_denied, unidad_pk = await _resolve_servidor_filtro(
         current_user,
-        unidad or unidad_negocio_pk,
-        server_id,
+        selector_unidad,
+        None if selector_unidad else server_id,
         permission,
     )
     if access_denied:
@@ -151,12 +195,12 @@ async def _resolve_precio_scope(
             )
         return None, None, True
 
-    if require_server and not servidor_id_filtro:
+    if require_server and (not servidor_id_filtro or not unidad_pk):
         raise HTTPException(
             status_code=400,
             detail={
                 "error": "UNIDAD_CANONICA_REQUERIDA",
-                "mensaje": "Seleccione una unidad canónica para operar precios",
+                "mensaje": "Seleccione una unidad canónica válida para operar precios",
             },
         )
 
@@ -168,81 +212,90 @@ async def _assert_solicitud_scope(
     solicitud: dict,
     permission: Optional[dict] = None,
 ) -> None:
-    """Valida que la solicitud pertenezca al alcance RBAC del usuario."""
+    """Valida aislamiento estricto unidad + empresa + servidor (fail-closed en MPRO compartido)."""
     unidad_pk = solicitud.get('unidad_negocio_pk')
     server_id = solicitud.get('server_id')
+    solicitud_empresa_id = solicitud.get('empresa_id')
 
-    if unidad_pk:
-        resolved_server_id, _, _ = await _resolve_precio_scope(
-            current_user,
-            unidad_pk,
-            None,
-            None,
-            permission,
-            require_server=True,
+    if not unidad_pk:
+        raise HTTPException(
+            status_code=403,
+            detail={
+                "error": "ALCANCE_CANONICO_INCOMPLETO",
+                "mensaje": "La solicitud carece de unidad de negocio canónica",
+            },
         )
-        if server_id and str(resolved_server_id).lower() != str(server_id).lower():
+
+    resolved_server_id, resolved_unidad_pk, _ = await _resolve_precio_scope(
+        current_user,
+        unidad_pk,
+        None,
+        None,
+        permission,
+        require_server=True,
+    )
+    if server_id and str(resolved_server_id).lower() != str(server_id).lower():
+        raise HTTPException(
+            status_code=403,
+            detail={
+                "error": "ALCANCE_DENEGADO",
+                "mensaje": "La solicitud no corresponde al servidor de la unidad autorizada",
+            },
+        )
+    if resolved_unidad_pk and str(resolved_unidad_pk).lower() != str(unidad_pk).lower():
+        raise HTTPException(
+            status_code=403,
+            detail={
+                "error": "ALCANCE_DENEGADO",
+                "mensaje": "La solicitud no corresponde a la unidad autorizada",
+            },
+        )
+    if solicitud_empresa_id:
+        expected_emp = resolver_empresa_id_desde_unidad(str(unidad_pk))
+        expected_emp_uuid = empresa_id_to_canonical_uuid(expected_emp)
+        if not expected_emp_uuid or str(solicitud_empresa_id).lower() != expected_emp_uuid.lower():
             raise HTTPException(
                 status_code=403,
                 detail={
-                    "error": "ALCANCE_DENEGADO",
-                    "mensaje": "La solicitud no corresponde a la unidad autorizada",
+                    "error": "AISLAMIENTO_EMPRESA_DENEGADO",
+                    "mensaje": "La solicitud no corresponde a la empresa autorizada",
                 },
             )
-        return
-
-    if server_id:
-        await _resolve_precio_scope(
-            current_user,
-            None,
-            None,
-            server_id,
-            permission,
-            require_server=True,
-        )
-        return
-
-    raise HTTPException(
-        status_code=403,
-        detail={
-            "error": "ALCANCE_CANONICO_INCOMPLETO",
-            "mensaje": "La solicitud no tiene unidad canónica ni servidor asociado",
-        },
-    )
 
 
 def _get_acciones_disponibles(solicitud: dict, user: dict) -> list:
-    """Determina acciones disponibles según estado y permisos."""
+    """Determina acciones disponibles respetando segregación de funciones y estado."""
     permisos = _get_user_permissions(user)
     estatus = solicitud['estatus']
-    es_solicitante = solicitud['solicitante_usuario_id'] == user.get('id')
-    
+    es_solicitante = _same_actor(
+        solicitud.get('solicitante_usuario_id'),
+        solicitud.get('solicitante_email'),
+        user,
+    )
+    es_aprobador = _same_actor(
+        solicitud.get('autorizador_usuario_id'),
+        solicitud.get('autorizador_email'),
+        user,
+    )
+
     acciones = []
-    
     if estatus == 'BORRADOR':
-        if es_solicitante or permisos.get('aprobar_cambio_precio'):
+        if es_solicitante:
             acciones.extend(['editar', 'enviar', 'cancelar'])
-    
     elif estatus == 'SOLICITADA':
-        if permisos.get('aprobar_cambio_precio'):
-            acciones.append('revisar')
+        if permisos.get('aprobar_cambio_precio') and not es_solicitante:
+            acciones.extend(['revisar', 'aprobar', 'rechazar'])
         if es_solicitante:
             acciones.append('cancelar')
-    
     elif estatus == 'EN_REVISION':
-        if permisos.get('aprobar_cambio_precio'):
+        if permisos.get('aprobar_cambio_precio') and not es_solicitante:
             acciones.extend(['aprobar', 'rechazar', 'devolver'])
-    
     elif estatus == 'APROBADA':
-        if permisos.get('aplicar_cambio_precio'):
+        if permisos.get('aplicar_cambio_precio') and not es_solicitante and not es_aprobador:
             acciones.append('aplicar')
-        if permisos.get('aprobar_cambio_precio'):
-            acciones.append('cancelar')
-    
     elif estatus == 'ERROR_APLICACION':
-        if permisos.get('aplicar_cambio_precio'):
+        if permisos.get('aplicar_cambio_precio') and not es_solicitante and not es_aprobador:
             acciones.append('reintentar')
-    
     return acciones
 
 
@@ -256,19 +309,19 @@ async def simular_precio(
 ):
     """
     Simula un cambio de precio sin modificar datos oficiales.
-    
+
     **FASE 1C-3F**
-    
+
     **Permisos**: comercial.costos_margenes.simular_precio
-    
+
     **Fuente**: EDARSAHUB SQL (NO-LIVE)
-    
+
     **Importante**: La simulación NO modifica ningún precio oficial.
     Solo calcula el impacto de un cambio hipotético.
     """
     permission = _verify_costos_margenes_access(current_user)
     _require_permission(current_user, 'simular_precio')
-    server_id_filtro, _, _ = await _resolve_precio_scope(
+    server_id_filtro, unidad_pk, _ = await _resolve_precio_scope(
         current_user,
         data.unidad,
         data.unidad_negocio_pk,
@@ -276,42 +329,66 @@ async def simular_precio(
         permission,
         require_server=True,
     )
-    
+
     try:
-        # Obtener datos actuales del producto
         datos_producto = obtener_datos_producto_para_simulacion(
-            data.producto_id, 
-            server_id_filtro
+            data.producto_id,
+            server_id_filtro,
         )
-        
         if not datos_producto:
             raise HTTPException(
                 status_code=404,
-                detail=f"Producto no encontrado: {data.producto_id}"
+                detail=f"Producto no encontrado: {data.producto_id}",
             )
-        
-        # Calcular simulación
+
+        config_ef = None
+        if unidad_pk:
+            try:
+                config_ef = resolver_configuracion_efectiva(
+                    str(unidad_pk),
+                    usuario_id=_get_sql_usuario_id(current_user),
+                )
+            except Exception:
+                config_ef = None
+
+        margen_obj = datos_producto.get('margen_objetivo')
+        if margen_obj is None and config_ef and config_ef.get('margen_minimo_porcentaje') is not None:
+            margen_obj = float(config_ef['margen_minimo_porcentaje'])
+
         simulacion = calcular_simulacion(
             datos_producto['precio_actual'],
             datos_producto['costo_actual'],
             data.precio_nuevo,
-            datos_producto.get('margen_objetivo')
+            margen_obj,
+            precio_actual_neto=datos_producto.get('precio_sin_impuestos'),
+            tasa_impuesto=datos_producto.get('tasa_impuesto'),
+            multiplo_redondeo=(config_ef or {}).get('multiplo_redondeo'),
+            metodo_redondeo=(config_ef or {}).get('metodo_redondeo'),
         )
-        
-        # Guardar simulación si se solicita
+
         simulacion_id = None
         if data.guardar_simulacion:
             ip = request.client.host if request.client else None
+            sim_to_save = {
+                **simulacion,
+                'margen_simulado_pesos': simulacion['margen_simulado_pesos'] if simulacion['margen_simulado_pesos'] is not None else 0,
+                'margen_simulado_porcentaje': simulacion['margen_simulado_porcentaje'] if simulacion['margen_simulado_porcentaje'] is not None else 0,
+            }
+            prod_to_save = {
+                **datos_producto,
+                'margen_actual_pesos': simulacion['margen_actual_pesos'] if simulacion['margen_actual_pesos'] is not None else 0,
+                'margen_actual_porcentaje': simulacion['margen_actual_porcentaje'] if simulacion['margen_actual_porcentaje'] is not None else 0,
+            }
             simulacion_id = guardar_simulacion(
                 data.producto_id,
                 server_id_filtro,
-                datos_producto,
-                simulacion,
+                prod_to_save,
+                sim_to_save,
                 current_user.get('id', ''),
                 current_user.get('email', ''),
-                ip
+                ip,
             )
-        
+
         return SimulacionPrecioResponse(
             producto_id=datos_producto['producto_id'],
             codigo_producto=datos_producto['codigo_producto'],
@@ -321,9 +398,10 @@ async def simular_precio(
             familia=datos_producto.get('familia_nombre'),
             precio_actual=datos_producto['precio_actual'],
             costo_actual=datos_producto['costo_actual'],
-            margen_actual_pesos=datos_producto['margen_actual_pesos'],
-            margen_actual_porcentaje=datos_producto['margen_actual_porcentaje'],
+            margen_actual_pesos=simulacion['margen_actual_pesos'],
+            margen_actual_porcentaje=simulacion['margen_actual_porcentaje'],
             precio_simulado=simulacion['precio_simulado'],
+            precio_simulado_neto=simulacion.get('precio_simulado_neto'),
             margen_simulado_pesos=simulacion['margen_simulado_pesos'],
             margen_simulado_porcentaje=simulacion['margen_simulado_porcentaje'],
             variacion_pesos=simulacion['variacion_pesos'],
@@ -336,7 +414,7 @@ async def simular_precio(
             simulacion_id=simulacion_id,
             source_type="EDARSAHUB_SQL"
         )
-        
+
     except HTTPException:
         raise
     except Exception as e:
@@ -353,14 +431,14 @@ async def crear_solicitud(
 ):
     """
     Crea una nueva solicitud de cambio de precio.
-    
+
     **FASE 1C-3F**
-    
+
     **Estado inicial**: BORRADOR
-    
+
     **Permisos**: comercial.costos_margenes.solicitar_cambio_precio
-    
-    **Importante**: La solicitud NO modifica precios. 
+
+    **Importante**: La solicitud NO modifica precios.
     Debe pasar por el flujo de autorización.
     """
     permission = _verify_costos_margenes_access(current_user)
@@ -373,10 +451,27 @@ async def crear_solicitud(
         permission,
         require_server=True,
     )
-    
+
+    empresa_id = resolver_empresa_id_desde_unidad(str(unidad_pk)) if unidad_pk else None
+    if empresa_id is None:
+        raise HTTPException(
+            status_code=400,
+            detail={
+                "error": "EMPRESA_CANONICA_REQUERIDA",
+                "mensaje": "No fue posible resolver la empresa canónica para la unidad seleccionada",
+            },
+        )
+    config_ef = None
+    try:
+        config_ef = resolver_configuracion_efectiva(
+            str(unidad_pk),
+            usuario_id=_get_sql_usuario_id(current_user),
+        )
+    except Exception:
+        config_ef = None
+
     try:
         ip = request.client.host if request.client else None
-        
         resultado = crear_solicitud_cambio_precio(
             producto_id=data.producto_id,
             server_id=server_id_filtro,
@@ -388,19 +483,20 @@ async def crear_solicitud(
             usuario_nombre=current_user.get('nombre'),
             simulacion_id=data.simulacion_id,
             ip=ip,
-            unidad_negocio_pk=unidad_pk
+            unidad_negocio_pk=unidad_pk,
+            empresa_id=empresa_id,
+            multiplo_redondeo=(config_ef or {}).get('multiplo_redondeo'),
+            metodo_redondeo=(config_ef or {}).get('metodo_redondeo'),
         )
-        
-        # Obtener solicitud completa
         solicitud = obtener_solicitud(resultado['solicitud_id'])
         solicitud['acciones_disponibles'] = _get_acciones_disponibles(solicitud, current_user)
-        
         return SolicitudCambioPrecioResponse(**solicitud)
-        
+    except DuplicatePriceRequestError as e:
+        raise HTTPException(status_code=409, detail={"error": "SOLICITUD_DUPLICADA", "mensaje": str(e)})
     except ValueError as e:
-        raise HTTPException(status_code=400, detail="Error interno del servidor")
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error creando solicitud")
+        raise HTTPException(status_code=400, detail={"error": "SOLICITUD_INVALIDA", "mensaje": str(e)})
+    except Exception:
+        raise HTTPException(status_code=500, detail="Error creando solicitud")
 
 
 @router.get("/solicitudes-precio", response_model=SolicitudesListResponse)
@@ -416,9 +512,9 @@ async def listar_solicitudes_precio(
 ):
     """
     Lista solicitudes de cambio de precio.
-    
+
     **FASE 1C-3F**
-    
+
     **Permisos**: comercial.costos_margenes.ver_solicitudes_precio
     """
     permission = _verify_costos_margenes_access(current_user)
@@ -440,10 +536,10 @@ async def listar_solicitudes_precio(
             total_pages=1,
             source_type="EDARSAHUB_SQL"
         )
-    
+
     try:
         solicitante_id = current_user.get('id') if mis_solicitudes else None
-        
+
         solicitudes, total = listar_solicitudes(
             estatus=estatus,
             server_id=server_id_filtro,
@@ -452,9 +548,9 @@ async def listar_solicitudes_precio(
             page=page,
             page_size=page_size
         )
-        
+
         total_pages = math.ceil(total / page_size) if total > 0 else 1
-        
+
         return SolicitudesListResponse(
             solicitudes=[SolicitudCambioPrecioListItem(**s) for s in solicitudes],
             total=total,
@@ -463,7 +559,7 @@ async def listar_solicitudes_precio(
             total_pages=total_pages,
             source_type="EDARSAHUB_SQL"
         )
-        
+
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error listando solicitudes")
 
@@ -475,25 +571,25 @@ async def obtener_solicitud_precio(
 ):
     """
     Obtiene detalle de una solicitud de cambio de precio.
-    
+
     **FASE 1C-3F**
-    
+
     **Permisos**: comercial.costos_margenes.ver_solicitudes_precio
     """
     permission = _verify_costos_margenes_access(current_user)
     _require_permission(current_user, 'ver_solicitudes_precio')
-    
+
     try:
         solicitud = obtener_solicitud(solicitud_id)
-        
+
         if not solicitud:
             raise HTTPException(status_code=404, detail="Solicitud no encontrada")
         await _assert_solicitud_scope(current_user, solicitud, permission)
-        
+
         solicitud['acciones_disponibles'] = _get_acciones_disponibles(solicitud, current_user)
-        
+
         return SolicitudCambioPrecioResponse(**solicitud)
-        
+
     except HTTPException:
         raise
     except Exception as e:
@@ -511,14 +607,14 @@ async def enviar_solicitud(
 ):
     """
     Envía una solicitud para revisión.
-    
+
     **Transición**: BORRADOR → SOLICITADA
-    
+
     **Permisos**: comercial.costos_margenes.solicitar_cambio_precio
     """
     permission = _verify_costos_margenes_access(current_user)
     _require_permission(current_user, 'solicitar_cambio_precio')
-    
+
     try:
         solicitud = obtener_solicitud(solicitud_id)
         if not solicitud:
@@ -527,7 +623,7 @@ async def enviar_solicitud(
 
         ip = request.client.host if request.client else None
         comentario = data.comentario if data else None
-        
+
         resultado = cambiar_estatus_solicitud(
             solicitud_id=solicitud_id,
             nuevo_estatus='SOLICITADA',
@@ -537,7 +633,7 @@ async def enviar_solicitud(
             comentario=comentario,
             ip=ip
         )
-        
+
         return AccionSolicitudResponse(
             solicitud_id=solicitud_id,
             accion=AccionSolicitud.ENVIAR,
@@ -547,7 +643,7 @@ async def enviar_solicitud(
             fecha_accion=__import__('datetime').datetime.now(),
             source_type="EDARSAHUB_SQL"
         )
-        
+
     except ValueError as e:
         raise HTTPException(status_code=400, detail="Error interno del servidor")
     except HTTPException:
@@ -565,42 +661,41 @@ async def aprobar_solicitud(
 ):
     """
     Aprueba una solicitud de cambio de precio.
-    
+
     **Transición**: EN_REVISION → APROBADA
-    
+
     **Permisos**: comercial.costos_margenes.aprobar_cambio_precio
-    
+
     **Importante**: La aprobación NO aplica el cambio automáticamente.
     El cambio debe ser aplicado por un Modificador autorizado.
     """
     permission = _verify_costos_margenes_access(current_user)
     _require_permission(current_user, 'aprobar_cambio_precio')
-    
+
     try:
         # Verificar que la solicitud está en estado válido para aprobar
         solicitud = obtener_solicitud(solicitud_id)
         if not solicitud:
             raise HTTPException(status_code=404, detail="Solicitud no encontrada")
         await _assert_solicitud_scope(current_user, solicitud, permission)
-        
-        # Si está en SOLICITADA, primero pasar a EN_REVISION
-        if solicitud['estatus'] == 'SOLICITADA':
-            cambiar_estatus_solicitud(
-                solicitud_id=solicitud_id,
-                nuevo_estatus='EN_REVISION',
-                usuario_id=current_user.get('id', ''),
-                usuario_email=current_user.get('email', ''),
-                ip=request.client.host if request.client else None
-            )
-        elif solicitud['estatus'] != 'EN_REVISION':
+
+        if _same_actor(solicitud.get('solicitante_usuario_id'), solicitud.get('solicitante_email'), current_user):
             raise HTTPException(
-                status_code=400, 
-                detail=f"No se puede aprobar una solicitud en estado {solicitud['estatus']}"
+                status_code=403,
+                detail={
+                    "error": "AUTOAPROBACION_PROHIBIDA",
+                    "mensaje": "El solicitante no puede aprobar su propia solicitud de cambio de precio",
+                },
             )
-        
+
+        if solicitud['estatus'] not in ('SOLICITADA', 'EN_REVISION'):
+            raise HTTPException(
+                status_code=400,
+                detail=f"No se puede aprobar una solicitud en estado {solicitud['estatus']}",
+            )
+
         ip = request.client.host if request.client else None
         comentario = data.comentario if data else None
-        
         resultado = cambiar_estatus_solicitud(
             solicitud_id=solicitud_id,
             nuevo_estatus='APROBADA',
@@ -608,9 +703,9 @@ async def aprobar_solicitud(
             usuario_email=current_user.get('email', ''),
             usuario_nombre=current_user.get('nombre'),
             comentario=comentario,
-            ip=ip
+            ip=ip,
+            estatus_esperado=solicitud['estatus'],
         )
-        
         return AccionSolicitudResponse(
             solicitud_id=solicitud_id,
             accion=AccionSolicitud.APROBAR,
@@ -618,11 +713,12 @@ async def aprobar_solicitud(
             estatus_nuevo=EstatusSolicitud.APROBADA,
             mensaje="Solicitud aprobada. Pendiente de aplicación por Modificador autorizado.",
             fecha_accion=__import__('datetime').datetime.now(),
-            source_type="EDARSAHUB_SQL"
+            source_type="EDARSAHUB_SQL",
         )
-        
+    except ConcurrentTransitionError as e:
+        raise HTTPException(status_code=409, detail={"error": "CONFLICTO_CONCURRENCIA", "mensaje": str(e)})
     except ValueError as e:
-        raise HTTPException(status_code=400, detail="Error interno del servidor")
+        raise HTTPException(status_code=400, detail={"error": "TRANSICION_INVALIDA", "mensaje": str(e)})
     except HTTPException:
         raise
     except Exception as e:
@@ -638,29 +734,29 @@ async def rechazar_solicitud(
 ):
     """
     Rechaza una solicitud de cambio de precio.
-    
+
     **Transición**: EN_REVISION → RECHAZADA
-    
+
     **Permisos**: comercial.costos_margenes.rechazar_cambio_precio
-    
+
     **Nota**: El comentario/motivo de rechazo es obligatorio.
     """
     permission = _verify_costos_margenes_access(current_user)
     _require_permission(current_user, 'rechazar_cambio_precio')
-    
+
     if not data or not data.comentario:
         raise HTTPException(
-            status_code=400, 
+            status_code=400,
             detail="El motivo de rechazo es obligatorio"
         )
-    
+
     try:
         # Verificar y transicionar si es necesario
         solicitud = obtener_solicitud(solicitud_id)
         if not solicitud:
             raise HTTPException(status_code=404, detail="Solicitud no encontrada")
         await _assert_solicitud_scope(current_user, solicitud, permission)
-        
+
         if solicitud['estatus'] == 'SOLICITADA':
             cambiar_estatus_solicitud(
                 solicitud_id=solicitud_id,
@@ -669,9 +765,9 @@ async def rechazar_solicitud(
                 usuario_email=current_user.get('email', ''),
                 ip=request.client.host if request.client else None
             )
-        
+
         ip = request.client.host if request.client else None
-        
+
         resultado = cambiar_estatus_solicitud(
             solicitud_id=solicitud_id,
             nuevo_estatus='RECHAZADA',
@@ -681,7 +777,7 @@ async def rechazar_solicitud(
             comentario=data.comentario,
             ip=ip
         )
-        
+
         return AccionSolicitudResponse(
             solicitud_id=solicitud_id,
             accion=AccionSolicitud.RECHAZAR,
@@ -691,7 +787,7 @@ async def rechazar_solicitud(
             fecha_accion=__import__('datetime').datetime.now(),
             source_type="EDARSAHUB_SQL"
         )
-        
+
     except ValueError as e:
         raise HTTPException(status_code=400, detail="Error interno del servidor")
     except HTTPException:
@@ -709,35 +805,44 @@ async def aplicar_solicitud(
 ):
     """
     Marca una solicitud como aplicada.
-    
+
     **Transición**: APROBADA → APLICADA
-    
+
     **Permisos**: comercial.costos_margenes.aplicar_cambio_precio
-    
+
     **FASE 1C-3F NOTA**: En esta fase, el endpoint solo registra la aplicación.
     La modificación real del precio en sistema origen (SoftRestaurant/MPRO)
     se realizará en una fase posterior con diseño de sincronización.
-    
+
     **El precio queda registrado como "aplicado" para auditoría.**
     """
     permission = _verify_costos_margenes_access(current_user)
     _require_permission(current_user, 'aplicar_cambio_precio')
-    
+
     try:
         solicitud = obtener_solicitud(solicitud_id)
         if not solicitud:
             raise HTTPException(status_code=404, detail="Solicitud no encontrada")
         await _assert_solicitud_scope(current_user, solicitud, permission)
-        
+
+        if _same_actor(solicitud.get('solicitante_usuario_id'), solicitud.get('solicitante_email'), current_user) or _same_actor(
+            solicitud.get('autorizador_usuario_id'), solicitud.get('autorizador_email'), current_user
+        ):
+            raise HTTPException(
+                status_code=403,
+                detail={
+                    "error": "AUTOAPLICACION_PROHIBIDA",
+                    "mensaje": "Quien solicitó o aprobó la solicitud no puede aplicarla",
+                },
+            )
         if solicitud['estatus'] != 'APROBADA':
             raise HTTPException(
-                status_code=400, 
-                detail=f"Solo se pueden aplicar solicitudes aprobadas. Estado actual: {solicitud['estatus']}"
+                status_code=400,
+                detail=f"Solo se pueden aplicar solicitudes aprobadas. Estado actual: {solicitud['estatus']}",
             )
-        
+
         ip = request.client.host if request.client else None
         comentario = data.comentario if data else "Aplicación registrada (pendiente sincronización con origen)"
-        
         resultado = cambiar_estatus_solicitud(
             solicitud_id=solicitud_id,
             nuevo_estatus='APLICADA',
@@ -745,9 +850,9 @@ async def aplicar_solicitud(
             usuario_email=current_user.get('email', ''),
             usuario_nombre=current_user.get('nombre'),
             comentario=comentario,
-            ip=ip
+            ip=ip,
+            estatus_esperado='APROBADA',
         )
-        
         return AccionSolicitudResponse(
             solicitud_id=solicitud_id,
             accion=AccionSolicitud.APLICAR,
@@ -759,15 +864,16 @@ async def aplicar_solicitud(
                 f"Nota: La sincronización con sistema origen se realizará en fase posterior."
             ),
             fecha_accion=__import__('datetime').datetime.now(),
-            source_type="EDARSAHUB_SQL"
+            source_type="EDARSAHUB_SQL",
         )
-        
+    except ConcurrentTransitionError as e:
+        raise HTTPException(status_code=409, detail={"error": "CONFLICTO_CONCURRENCIA", "mensaje": str(e)})
     except ValueError as e:
-        raise HTTPException(status_code=400, detail="Error interno del servidor")
+        raise HTTPException(status_code=400, detail={"error": "TRANSICION_INVALIDA", "mensaje": str(e)})
     except HTTPException:
         raise
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error aplicando solicitud")
+    except Exception:
+        raise HTTPException(status_code=500, detail="Error aplicando solicitud")
 
 
 @router.post("/solicitudes-precio/{solicitud_id}/cancelar", response_model=AccionSolicitudResponse)
@@ -775,34 +881,42 @@ async def cancelar_solicitud(
     solicitud_id: str,
     request: Request,
     data: AccionSolicitudRequest = None,
-    current_user: dict = Depends(get_current_user)
+    current_user: dict = Depends(get_current_user),
 ):
     """
-    Cancela una solicitud de cambio de precio.
-    
-    **Transiciones válidas**: BORRADOR/SOLICITADA/APROBADA → CANCELADA
-    
-    **Permisos**: comercial.costos_margenes.solicitar_cambio_precio
+    Cancela una solicitud propia de cambio de precio antes de aprobación.
+    Prohibido cancelar solicitudes ajenas o ya aprobadas/aplicadas.
     """
     permission = _verify_costos_margenes_access(current_user)
     _require_permission(current_user, 'solicitar_cambio_precio')
-    
+
     try:
         solicitud = obtener_solicitud(solicitud_id)
         if not solicitud:
             raise HTTPException(status_code=404, detail="Solicitud no encontrada")
         await _assert_solicitud_scope(current_user, solicitud, permission)
-        
-        estados_cancelables = ['BORRADOR', 'SOLICITADA', 'APROBADA']
+
+        if not _same_actor(solicitud.get('solicitante_usuario_id'), solicitud.get('solicitante_email'), current_user):
+            raise HTTPException(
+                status_code=403,
+                detail={
+                    "error": "CANCELACION_AJENA_PROHIBIDA",
+                    "mensaje": "Solo el solicitante original puede cancelar su solicitud",
+                },
+            )
+
+        estados_cancelables = ('BORRADOR', 'SOLICITADA')
         if solicitud['estatus'] not in estados_cancelables:
             raise HTTPException(
-                status_code=400, 
-                detail=f"No se puede cancelar una solicitud en estado {solicitud['estatus']}"
+                status_code=409 if solicitud['estatus'] in ('APROBADA', 'APLICADA') else 400,
+                detail={
+                    "error": "CANCELACION_NO_PERMITIDA_POR_ESTATUS",
+                    "mensaje": f"No se puede cancelar una solicitud en estado {solicitud['estatus']}",
+                },
             )
-        
+
         ip = request.client.host if request.client else None
-        comentario = data.comentario if data else "Solicitud cancelada por el usuario"
-        
+        comentario = data.comentario if data else "Solicitud cancelada por el solicitante"
         resultado = cambiar_estatus_solicitud(
             solicitud_id=solicitud_id,
             nuevo_estatus='CANCELADA',
@@ -810,9 +924,9 @@ async def cancelar_solicitud(
             usuario_email=current_user.get('email', ''),
             usuario_nombre=current_user.get('nombre'),
             comentario=comentario,
-            ip=ip
+            ip=ip,
+            estatus_esperado=solicitud['estatus'],
         )
-        
         return AccionSolicitudResponse(
             solicitud_id=solicitud_id,
             accion=AccionSolicitud.CANCELAR,
@@ -820,11 +934,12 @@ async def cancelar_solicitud(
             estatus_nuevo=EstatusSolicitud.CANCELADA,
             mensaje="Solicitud cancelada",
             fecha_accion=__import__('datetime').datetime.now(),
-            source_type="EDARSAHUB_SQL"
+            source_type="EDARSAHUB_SQL",
         )
-        
+    except ConcurrentTransitionError as e:
+        raise HTTPException(status_code=409, detail={"error": "CONFLICTO_CONCURRENCIA", "mensaje": str(e)})
     except ValueError as e:
-        raise HTTPException(status_code=400, detail="Error interno del servidor")
+        raise HTTPException(status_code=400, detail={"error": "TRANSICION_INVALIDA", "mensaje": str(e)})
     except HTTPException:
         raise
     except Exception as e:
@@ -840,22 +955,22 @@ async def obtener_historial(
 ):
     """
     Obtiene el historial completo de una solicitud.
-    
+
     **FASE 1C-3F**
-    
+
     **Permisos**: comercial.costos_margenes.ver_historial_precios
     """
     permission = _verify_costos_margenes_access(current_user)
     _require_permission(current_user, 'ver_historial_precios')
-    
+
     try:
         solicitud = obtener_solicitud(solicitud_id)
         if not solicitud:
             raise HTTPException(status_code=404, detail="Solicitud no encontrada")
         await _assert_solicitud_scope(current_user, solicitud, permission)
-        
+
         historial = obtener_historial_solicitud(solicitud_id)
-        
+
         return HistorialSolicitudResponse(
             solicitud_id=solicitud_id,
             folio_solicitud=solicitud['folio_solicitud'],
@@ -863,7 +978,7 @@ async def obtener_historial(
             total_acciones=len(historial),
             source_type="EDARSAHUB_SQL"
         )
-        
+
     except HTTPException:
         raise
     except Exception as e:

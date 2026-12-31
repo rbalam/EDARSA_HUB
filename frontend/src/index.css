@@ -4,6 +4,99 @@
 @tailwind components;
 @tailwind utilities;
 
+@media screen {
+  html[data-bos-theme="light"] {
+    color-scheme: light;
+    --background: 214 40% 97%;
+    --card: 0 0% 100%;
+    --foreground: 221 36% 16%;
+    --primary: 216 76% 42%;
+    --primary-foreground: 0 0% 100%;
+    --accent: 213 80% 93%;
+    --accent-foreground: 216 64% 27%;
+    --ring: 216 76% 42%;
+    --border: 214 30% 84%;
+  }
+  html[data-bos-theme="light"],
+  html[data-bos-theme="light"] :is(body, #root, [data-testid="layout"], main[data-testid="main-content"]) {
+    color-scheme: light;
+    color-scheme: only light;
+    background-color: hsl(var(--background));
+    color: hsl(var(--foreground));
+  }
+  html[data-bos-theme="light"] main[data-testid="main-content"] .bg-white:not(.rounded-full) {
+    background-color: hsl(var(--card));
+  }
+  html[data-bos-theme="dark"] {
+    color-scheme: dark;
+    --background: 225 10% 8%;
+    --foreground: 210 30% 96%;
+    --card: 225 9% 13%;
+    --card-foreground: var(--foreground);
+    --popover: 225 9% 16%;
+    --popover-foreground: var(--foreground);
+    --primary: 188 80% 68%;
+    --primary-foreground: 222 42% 8%;
+    --secondary: 220 10% 20%;
+    --secondary-foreground: var(--foreground);
+    --muted: 220 9% 17%;
+    --muted-foreground: 215 20% 74%;
+    --accent: 212 42% 24%;
+    --accent-foreground: var(--foreground);
+    --destructive: 350 75% 43%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 220 9% 26%;
+    --input: 216 25% 42%;
+    --ring: 188 80% 68%;
+    --chart-1: 188 80% 68%;
+    --chart-2: 154 65% 58%;
+    --chart-3: 253 92% 78%;
+    --chart-4: 39 98% 65%;
+    --chart-5: 346 94% 74%;
+  }
+  html[data-bos-theme="dark"] :is(.bg-white:not(.rounded-full),.bg-zinc-100,.bg-gray-100,.bg-slate-100) { background-color: hsl(var(--card)); }
+  html[data-bos-theme="dark"] :is(.bg-zinc-50,.bg-gray-50,.bg-slate-50) { background-color: hsl(var(--background)); }
+  html[data-bos-theme="dark"] :is(.text-black,.text-zinc-900,.text-gray-900,.text-slate-900,.text-gray-800,.text-zinc-800,.text-slate-800,.text-gray-700,.text-zinc-700,.text-slate-700) { color: hsl(var(--foreground)); }
+  html[data-bos-theme="dark"] :is(.text-gray-500,.text-zinc-500,.text-slate-500,.text-gray-600,.text-slate-600,.text-zinc-600) { color: hsl(var(--muted-foreground)); }
+  html[data-bos-theme="dark"] :is(.border-gray-200,.border-zinc-200,.border-slate-200,.border-gray-300,.border-zinc-300,.border-slate-300) { border-color: hsl(var(--border)); }
+  html[data-bos-theme="dark"] :is(.hover\:bg-gray-50,.hover\:bg-zinc-50,.hover\:bg-slate-50,.hover\:bg-gray-100,.hover\:bg-zinc-100):hover { background-color: hsl(var(--accent)); }
+}
+.bos-menu :is(button,a):focus-visible {
+  outline: 2px solid #7dd3fc;
+  outline-offset: -2px;
+  border-radius: .65rem;
+}
+html:is([data-bos-theme="light"],[data-bos-theme="dark"]) .bos-menu .bos-group { color: #b9bdc9; }
+html:is([data-bos-theme="light"],[data-bos-theme="dark"]) .bos-menu .bos-group[aria-expanded="true"] { color: #fafafa; background: #ffffff0c; }
+html:is([data-bos-theme="light"],[data-bos-theme="dark"]) .bos-menu .bos-group > svg:first-child { padding: 5px; width: 30px; height: 30px; border-radius: 9px; background: #ffffff09; background: color-mix(in srgb, currentColor 14%, transparent); }
+html:is([data-bos-theme="light"],[data-bos-theme="dark"]) .bos-menu [aria-current="page"] { color: #f8fafc; font-weight: 600; }
+html:is([data-bos-theme="light"],[data-bos-theme="dark"]) .bos-menu .bos-current { background: #60a5fa1f; box-shadow: inset 3px 0 #60a5fa; }
+html:is([data-bos-theme="light"],[data-bos-theme="dark"]) .bos-menu .bos-current [aria-current="page"] > svg { color: #93c5fd; }
+html:is([data-bos-theme="light"],[data-bos-theme="dark"]) .bos-menu .bos-item:disabled { color: #9295a1; }
+html:is([data-bos-theme="light"],[data-bos-theme="dark"]) .bos-menu .bos-item { min-height: 28px; align-items: center; }
+html:is([data-bos-theme="light"],[data-bos-theme="dark"]) .bos-menu .bos-section { min-height: 44px; color: #b4b8c4; }
+html:is([data-bos-theme="light"],[data-bos-theme="dark"]) .bos-menu .bos-section[aria-expanded="true"] { color: white; }
+html:is([data-bos-theme="light"],[data-bos-theme="dark"]) .bos-menu .bos-submenu { border-left: 1px solid #ffffff20; }
+.bos-menu button:enabled:active { background-color: #ffffff14; }
+@media (hover:hover) and (pointer:fine) {
+  .bos-menu :is(.bos-group,.bos-section,.bos-item,.bos-compact):enabled:hover { color: white; }
+  .bos-menu :is(.bos-group,.bos-compact):hover { background-color: #ffffff10; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .bos-menu button > svg:first-child { transition: transform 160ms ease-out; }
+  .bos-menu .bos-submenu { animation: bos-reveal 160ms ease-out; }
+  @media (hover:hover) and (pointer:fine) {
+    .bos-menu :is(.bos-group,.bos-item,.bos-compact):enabled:hover > svg:first-child { transform: scale(1.14); filter: drop-shadow(0 1px 4px currentColor); }
+  }
+}
+@keyframes bos-reveal { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion:reduce) {
+  .bos-menu *, [data-testid="layout"] > aside { transition: none !important; animation: none !important; }
+}
+@media (prefers-reduced-transparency:no-preference) {
+  .bos-scrim { -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+}
+
 body {
     margin: 0;
     font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", "Oxygen", "Ubuntu", "Cantarell", "Fira Sans", "Droid Sans", "Helvetica Neue", sans-serif;

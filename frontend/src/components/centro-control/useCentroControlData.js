@@ -22,6 +22,8 @@ export function useCentroControlData() {
   const [metricas, setMetricas] = useState(null);
   const [historial, setHistorial] = useState([]);
   const [matrizResolucion, setMatrizResolucion] = useState(null);
+  const [workerSalud, setWorkerSalud] = useState(null);
+  const [workerHandoffs, setWorkerHandoffs] = useState(null);
 
   // Fetchers individuales - MIGRADOS A API CENTRALIZADO
   const fetchEstadoGeneral = useCallback(async () => {
@@ -105,6 +107,26 @@ export function useCentroControlData() {
     }
   }, []);
 
+  const fetchWorkerSalud = useCallback(async () => {
+    try {
+      const res = await api.get('/centro-control/worker-salud');
+      setWorkerSalud(res.data);
+    } catch (err) {
+      logger.error('Error fetching worker salud:', err);
+      setWorkerSalud(null);
+    }
+  }, []);
+
+  const fetchWorkerHandoffs = useCallback(async () => {
+    try {
+      const res = await api.get('/centro-control/worker-handoffs');
+      setWorkerHandoffs(res.data);
+    } catch (err) {
+      logger.error('Error fetching worker handoffs:', err);
+      setWorkerHandoffs(null);
+    }
+  }, []);
+
   // Cargar todos los datos
   const loadAllData = useCallback(async () => {
     await Promise.all([
@@ -116,9 +138,11 @@ export function useCentroControlData() {
       fetchBitacora(),
       fetchMetricas(),
       fetchHistorial(),
-      fetchMatriz()
+      fetchMatriz(),
+      fetchWorkerSalud(),
+      fetchWorkerHandoffs()
     ]);
-  }, [fetchEstadoGeneral, fetchHealthData, fetchAlertas, fetchFuentes, fetchJobs, fetchBitacora, fetchMetricas, fetchHistorial, fetchMatriz]);
+  }, [fetchEstadoGeneral, fetchHealthData, fetchAlertas, fetchFuentes, fetchJobs, fetchBitacora, fetchMetricas, fetchHistorial, fetchMatriz, fetchWorkerSalud, fetchWorkerHandoffs]);
 
   // Carga inicial
   useEffect(() => {
@@ -159,6 +183,8 @@ export function useCentroControlData() {
     metricas,
     historial,
     matrizResolucion,
+    workerSalud,
+    workerHandoffs,
     
     // Acciones
     handleRefresh,
@@ -166,7 +192,9 @@ export function useCentroControlData() {
     addAlerta,
     fetchEstadoGeneral,
     fetchHealthData,
-    fetchAlertas
+    fetchAlertas,
+    fetchWorkerSalud,
+    fetchWorkerHandoffs
   };
 }
 

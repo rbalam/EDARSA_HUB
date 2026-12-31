@@ -505,17 +505,17 @@ class AuditoriaProgramadaRepository(SQLBaseRepository):
         if proxima:
             sql = f"""
                 UPDATE {self.table_name}
-                SET UltimaEjecucion = %s, Estado = %s, ProximaEjecucion = %s, FechaActualizacion = SYSUTCDATETIME()
+                SET UltimaEjecucion = %s, ProximaEjecucion = %s, FechaActualizacion = SYSUTCDATETIME()
                 WHERE AuditoriaID = %s
             """
-            params = (now, estado, proxima, auditoria_id)
+            params = (now, proxima, auditoria_id)
         else:
             sql = f"""
                 UPDATE {self.table_name}
-                SET UltimaEjecucion = %s, Estado = %s, FechaActualizacion = SYSUTCDATETIME()
+                SET UltimaEjecucion = %s, FechaActualizacion = SYSUTCDATETIME()
                 WHERE AuditoriaID = %s
             """
-            params = (now, estado, auditoria_id)
+            params = (now, auditoria_id)
         
         try:
             conn = self._get_connection()

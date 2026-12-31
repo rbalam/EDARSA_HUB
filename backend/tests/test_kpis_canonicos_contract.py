@@ -161,3 +161,54 @@ def test_series_periodo_falla_cerrado_si_unidad_no_resuelve(monkeypatch):
         unidad_nombre="unidad inexistente",
     ) == []
     execute.assert_not_called()
+
+
+def test_agregados_scope_vacio_no_consulta(monkeypatch):
+    execute = Mock(side_effect=AssertionError("scope vacio no debe consultar"))
+    conn = Mock(side_effect=AssertionError("scope vacio no debe conectar"))
+    monkeypatch.setattr(service_module, "execute_sql_query_params", execute)
+    monkeypatch.setattr(service_module, "_conn", conn)
+    for scope in ([], (), iter(())):
+        assert service_module.KPIsCanonicosService.agregados_por_unidad(
+            "2026-07-01", "2026-07-02", scope
+        ) == []
+    execute.assert_not_called()
+    conn.assert_not_called()
+
+
+def test_agregados_scope_none_y_explicito_preservan_semantica(monkeypatch):
+    rows = [
+        {"unidad_pk": "u1", "ventas": 100, "cheques": 1},
+        {"unidad_pk": "u2", "ventas": 200, "cheques": 1},
+    ]
+    monkeypatch.setattr(service_module, "_conn", lambda: ())
+    monkeypatch.setattr(service_module, "execute_sql_query_params", lambda *args: rows)
+    monkeypatch.setattr(
+        service_module.KPIsCanonicosService, "_identidad",
+        staticmethod(lambda pk: {"unidad_pk": pk}),
+    )
+    svc = service_module.KPIsCanonicosService
+    assert [r["unidad_pk"] for r in svc.agregados_por_unidad("2026-07-01", "2026-07-02")] == ["u1", "u2"]
+    assert [r["unidad_pk"] for r in svc.agregados_por_unidad("2026-07-01", "2026-07-02", iter(["u2"]))] == ["u2"]
+
+
+def test_desglose_conserva_scope_en_tres_lecturas(monkeypatch):
+    svc = service_module.KPIsCanonicosService
+    calls = []
+
+    def resumen(desde, hasta, unidad_pks, corte_dia_operativo):
+        scope = None if unidad_pks is None else tuple(unidad_pks)
+        calls.append((desde, hasta, scope, corte_dia_operativo))
+        return {"scope": scope}
+
+    monkeypatch.setattr(svc, "resumen_periodo", staticmethod(resumen))
+    for scope, expected in ((None, None), (iter(()), ()), (iter(["u2"]), ("u2",)), (["u1", "u2"], ("u1", "u2"))):
+        calls.clear()
+        result = svc.resumen_periodo_desglosado("2026-07-01", "2026-07-02", scope)
+        assert calls == [
+            ("2026-07-01", "2026-07-02", expected, mode)
+            for mode in ("excluir", "solo", "incluir")
+        ]
+        assert all(result[key]["scope"] == expected for key in (
+            "acumulado_cerrado", "dia_actual", "total_incluyendo_dia"
+        ))

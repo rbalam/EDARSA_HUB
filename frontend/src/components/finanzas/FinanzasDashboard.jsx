@@ -54,6 +54,11 @@ export default function FinanzasDashboard({
   formatCurrency
 }) {
   const kpis = dashboard?.kpis || {};
+  const hasAmount = value => (typeof value === 'number' ||
+    (typeof value === 'string' && value.trim() !== '')) && Number.isFinite(Number(value));
+  const complete = ['ingresos_ejecutados', 'ingresos_presupuestados', 'egresos_ejecutados',
+    'egresos_presupuestados', 'utilidad_real', 'utilidad_presupuestada', 'margen_utilidad',
+    'ingresos_var_mes_ant', 'egresos_var_mes_ant'].every(key => hasAmount(kpis[key]));
   
   // Memoized: porSucursal (evita que la referencia cambie en cada render)
   const porSucursal = useMemo(() => dashboard?.por_sucursal || [], [dashboard?.por_sucursal]);
@@ -155,6 +160,14 @@ export default function FinanzasDashboard({
         </Button>
       </div>
       
+      {loading || !dashboard || !complete ? (
+        <p role="status" className="py-4 text-sm" data-testid="finanzas-sin-corte">
+          {loading ? 'Consultando indicadores…' : !dashboard
+            ? 'No se pudo obtener el corte financiero. Pulsa Actualizar para reintentar.'
+            : 'El corte está incompleto. Faltan indicadores verificables para esta selección.'}
+        </p>
+      ) : null}
+      {!loading && dashboard && <>
       {/* KPIs */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4" data-testid="dashboard-kpis">
         {/* Ingresos */}
@@ -163,13 +176,13 @@ export default function FinanzasDashboard({
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-xs text-zinc-500 uppercase tracking-wide">Ingresos</p>
-                <p className="text-2xl font-bold text-green-600">{formatCurrency(kpis.ingresos_ejecutados)}</p>
-                <p className="text-xs text-zinc-400">de {formatCurrency(kpis.ingresos_presupuestados)}</p>
-              </div>
+                <p className="text-2xl font-bold text-green-600">{hasAmount(kpis.ingresos_ejecutados) ? formatCurrency(kpis.ingresos_ejecutados) : 'Sin dato'}</p>
+                <p className="text-xs text-zinc-400">de {hasAmount(kpis.ingresos_presupuestados) ? formatCurrency(kpis.ingresos_presupuestados) : 'Sin dato'}</p>
+              </div>{hasAmount(kpis.ingresos_var_mes_ant) ? (
               <div className={`flex items-center gap-1 text-sm ${kpis.ingresos_var_mes_ant >= 0 ? 'text-green-600' : 'text-red-600'}`}>
                 {kpis.ingresos_var_mes_ant >= 0 ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
                 {Math.abs(kpis.ingresos_var_mes_ant || 0)}%
-              </div>
+              </div>) : <span>Sin comparativo</span>}
             </div>
           </CardContent>
         </Card>
@@ -180,13 +193,13 @@ export default function FinanzasDashboard({
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-xs text-zinc-500 uppercase tracking-wide">Egresos</p>
-                <p className="text-2xl font-bold text-red-600">{formatCurrency(kpis.egresos_ejecutados)}</p>
-                <p className="text-xs text-zinc-400">de {formatCurrency(kpis.egresos_presupuestados)}</p>
-              </div>
+                <p className="text-2xl font-bold text-red-600">{hasAmount(kpis.egresos_ejecutados) ? formatCurrency(kpis.egresos_ejecutados) : 'Sin dato'}</p>
+                <p className="text-xs text-zinc-400">de {hasAmount(kpis.egresos_presupuestados) ? formatCurrency(kpis.egresos_presupuestados) : 'Sin dato'}</p>
+              </div>{hasAmount(kpis.egresos_var_mes_ant) ? (
               <div className={`flex items-center gap-1 text-sm ${kpis.egresos_var_mes_ant <= 0 ? 'text-green-600' : 'text-red-600'}`}>
                 {kpis.egresos_var_mes_ant >= 0 ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
                 {Math.abs(kpis.egresos_var_mes_ant || 0)}%
-              </div>
+              </div>) : <span>Sin comparativo</span>}
             </div>
           </CardContent>
         </Card>
@@ -197,9 +210,9 @@ export default function FinanzasDashboard({
             <div>
               <p className="text-xs text-zinc-500 uppercase tracking-wide">Utilidad</p>
               <p className={`text-2xl font-bold ${kpis.utilidad_real >= 0 ? 'text-blue-600' : 'text-red-600'}`}>
-                {formatCurrency(kpis.utilidad_real)}
+                {hasAmount(kpis.utilidad_real) ? formatCurrency(kpis.utilidad_real) : 'Sin dato'}
               </p>
-              <p className="text-xs text-zinc-400">Presupuestada: {formatCurrency(kpis.utilidad_presupuestada)}</p>
+              <p className="text-xs text-zinc-400">Presupuestada: {hasAmount(kpis.utilidad_presupuestada) ? formatCurrency(kpis.utilidad_presupuestada) : 'Sin dato'}</p>
             </div>
           </CardContent>
         </Card>
@@ -210,7 +223,7 @@ export default function FinanzasDashboard({
             <div>
               <p className="text-xs text-zinc-500 uppercase tracking-wide">Margen de Utilidad</p>
               <p className={`text-2xl font-bold ${kpis.margen_utilidad >= 0 ? 'text-purple-600' : 'text-red-600'}`}>
-                {kpis.margen_utilidad || 0}%
+                {hasAmount(kpis.margen_utilidad) ? kpis.margen_utilidad + '%' : 'Sin dato'}
               </p>
               <p className="text-xs text-zinc-400">{meses[filtroMes - 1]} {filtroAnio}</p>
             </div>
@@ -379,6 +392,7 @@ export default function FinanzasDashboard({
           </div>
         </CardContent>
       </Card>
+      </>}
     </div>
   );
 }

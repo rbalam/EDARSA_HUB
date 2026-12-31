@@ -95,7 +95,7 @@ class ConfiguracionRepository(SQLBaseRepository):
             data = {"valor": valor}
             if descripcion:
                 data["descripcion"] = descripcion
-            return await self.update(existente.get("id") or existente.get("clave"), data)
+            return await self.update(clave, data)
         else:
             data = {
                 "clave": clave,

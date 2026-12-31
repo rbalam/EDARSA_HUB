@@ -14,7 +14,7 @@ import {
   Loader2, Search, Play, Database, Download, 
   FileText, Plus, X, Trash2, Edit, Save, Code, Eye, TestTube, Check
 } from 'lucide-react';
-import { iconosPorCategoria, EmptyState, useCatalogoConsultasData } from '../components/catalogo-consultas';
+import { iconosPorCategoria, EmptyState, ParametrosPanel, useCatalogoConsultasData } from '../components/catalogo-consultas';
 
 const API_URL = process.env.REACT_APP_BACKEND_URL;
 
@@ -240,20 +240,16 @@ export default function CatalogoConsultas() {
                   </div>
                   
                   {/* Parámetros de la consulta (opcionales) */}
-                  {(Array.isArray(consultaSeleccionada.parametros) ? consultaSeleccionada.parametros : []).map(param => (
-                    <div key={param}>
-                      <label className="text-xs font-medium text-zinc-600 capitalize">
-                        {param.replace('_', ' ')}
-                      </label>
-                      <Input
-                        type={param.includes('fecha') ? 'date' : 'text'}
-                        value={parametros[param] || ''}
-                        onChange={(e) => setParametros({...parametros, [param]: e.target.value})}
-                        className="h-9"
-                        placeholder={`Opcional`}
-                      />
-                    </div>
-                  ))}
+                  <ParametrosPanel
+                    parametros={(Array.isArray(consultaSeleccionada.parametros) ? consultaSeleccionada.parametros : []).map(param => ({
+                      nombre: param,
+                      label: param.replace('_', ' '),
+                      tipo: param.includes('fecha') ? 'fecha' : 'texto',
+                      placeholder: 'Opcional'
+                    }))}
+                    valores={parametros}
+                    onChange={(nombre, valor) => setParametros(prev => ({...prev, [nombre]: valor}))}
+                  />
                 </div>
                 
                 {/* BARRA DE BOTONES: Ver, Editar, Test, Ejecutar */}

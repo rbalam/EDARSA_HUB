@@ -75,6 +75,10 @@ Prioridad operativa:
 
 No usar `.claude/agents` como fuente principal de configuración. Excepción permitida: únicamente `.claude/agents/edarsa-claude-haiku-auditor.md` como auditor Claude Haiku de solo lectura, uso excepcional y bajo autorización explícita.
 
+## Acceso asistido a EDARSAHUB
+
+Aplicar la [Máxima 18](docs/EDARSAHUB_MAXIMAS_INQUEBRANTABLES.md) en todos los dominios. Verificar cuenta y entorno, reutilizar la sesión válida y, si se requiere iniciar sesión, usar ChatGPT Contraseñas cuando esté disponible. No pedir credenciales en el chat. Dejar al usuario la revisión y el clic en **Autorizar**, además de las verificaciones de seguridad obligatorias.
+
 ## Rama y entorno
 
 - Trabajar desde la raíz del checkout verificado.

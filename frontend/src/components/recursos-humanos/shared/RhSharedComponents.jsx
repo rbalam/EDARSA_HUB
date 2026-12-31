@@ -24,7 +24,7 @@ export const RhLoadingState = () => (
  */
 export const RhEmptyState = ({ icon: Icon = Inbox, message = 'Sin datos disponibles' }) => (
   <div className="text-center py-12 text-zinc-500" data-testid="rh-empty-state">
-    <Icon className="h-12 w-12 mx-auto mb-3 opacity-50" />
+    <Icon aria-hidden="true" className="h-12 w-12 mx-auto mb-3 opacity-50" />
     <p>{message}</p>
   </div>
 );

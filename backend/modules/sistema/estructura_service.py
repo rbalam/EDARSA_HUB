@@ -91,19 +91,21 @@ class EstructuraService:
                 ORDER BY orden, nombre
             """)
 
-            sucursales = self._sql_rows("""
+            sucursales_catalogo = self._sql_rows("""
                 SELECT
                     s.SucursalID,
                     s.CodigoSucursal,
                     s.NombreSucursal,
                     s.EmpresaID,
                     s.MongoUUID,
-                    u.id AS UnidadNegocioPK
+                    CONVERT(varchar(36), m.ServidorID) AS ServidorID,
+                    m.SucursalOrigenID,
+                    CONVERT(varchar(36), u.id) AS UnidadNegocioPK
                 FROM dbo.Sistema_Sucursales s
-                INNER JOIN dbo.Sistema_SucursalServidorMapeo m
+                LEFT JOIN dbo.Sistema_SucursalServidorMapeo m
                   ON m.SucursalID = s.SucursalID
                  AND ISNULL(m.Activo,0)=1
-                INNER JOIN dbo.Unidades_Negocio u
+                LEFT JOIN dbo.Unidades_Negocio u
                   ON LOWER(CONVERT(nvarchar(100), u.server_id))
                      =
                      LOWER(CONVERT(nvarchar(100), m.ServidorID))
@@ -129,48 +131,80 @@ class EstructuraService:
                             ) IS NULL
                         )
                      )
+                 AND ISNULL(u.activo,1)=1
                 WHERE
                     ISNULL(s.Activo,0)=1
-                    AND ISNULL(u.activo,1)=1
-                ORDER BY s.NombreSucursal
+                ORDER BY s.NombreSucursal, s.SucursalID
             """)
 
             sucursales_por_unidad = {}
-            for suc in sucursales:
-                key = str(suc.get("UnidadNegocioPK") or "")
-                sucursales_por_unidad.setdefault(key, []).append({
-                    "id": suc.get("SucursalID"),
+            empresas_por_unidad = {}
+            sucursales_por_empresa = {}
+            seen_sucursal_empresa = set()
+            seen_sucursal_unidad = set()
+            for suc in sucursales_catalogo:
+                suc_id = suc.get("SucursalID")
+                emp_id = suc.get("EmpresaID")
+                key = str(suc.get("UnidadNegocioPK") or "").strip().lower()
+                suc_item = {
+                    "id": suc_id,
                     "codigo": suc.get("CodigoSucursal"),
                     "nombre": suc.get("NombreSucursal"),
-                    "mongo_uuid": suc.get("MongoUUID")
-                })
+                    "empresa_id": emp_id,
+                    "mongo_uuid": suc.get("MongoUUID"),
+                    "unidad_negocio_pk": key or None,
+                    "servidor_id": str(suc.get("ServidorID")).lower() if suc.get("ServidorID") else None,
+                    "sucursal_origen_id": suc.get("SucursalOrigenID"),
+                    "mapeada": bool(suc.get("ServidorID")),
+                }
+                if emp_id is not None and (emp_id, suc_id) not in seen_sucursal_empresa:
+                    seen_sucursal_empresa.add((emp_id, suc_id))
+                    sucursales_por_empresa.setdefault(emp_id, []).append(suc_item)
+                if key and (key, suc_id) not in seen_sucursal_unidad:
+                    seen_sucursal_unidad.add((key, suc_id))
+                    sucursales_por_unidad.setdefault(key, []).append({
+                        "id": suc_id,
+                        "codigo": suc.get("CodigoSucursal"),
+                        "nombre": suc.get("NombreSucursal"),
+                        "empresa_id": emp_id,
+                        "mongo_uuid": suc.get("MongoUUID")
+                    })
+                    if emp_id is not None:
+                        empresas_por_unidad.setdefault(key, set()).add(emp_id)
 
             unidades_data = []
             for unidad in unidades:
                 unidad_id = unidad.get("id")
+                uid_str = str(unidad_id).strip().lower()
                 unidades_data.append({
-                    "id": str(unidad_id),
+                    "id": uid_str,
                     "codigo": unidad.get("codigo"),
                     "nombre": unidad.get("nombre"),
                     "tipo_unidad": unidad.get("system_type") or "SIN_CLASIFICAR",
                     "visible_usuario": True,
-                    "sucursales": sucursales_por_unidad.get(str(unidad_id), [])
+                    "sucursales": sucursales_por_unidad.get(uid_str, [])
                 })
 
             resultado = []
             for empresa in empresas:
+                emp_id = empresa.get("EmpresaID")
+                unidades_empresa = [
+                    u for u in unidades_data
+                    if emp_id in empresas_por_unidad.get(u["id"], set())
+                ]
                 resultado.append({
-                    "id": empresa.get("EmpresaID"),
+                    "id": emp_id,
                     "codigo": empresa.get("CodigoEmpresa"),
                     "nombre": empresa.get("NombreComercial") or empresa.get("NombreEmpresa"),
-                    "unidades_negocio": unidades_data
+                    "unidades_negocio": unidades_empresa,
+                    "sucursales": sucursales_por_empresa.get(emp_id, []),
                 })
 
             return {
                 "empresas": resultado,
                 "total_empresas": len(resultado),
                 "total_unidades": len(unidades_data),
-                "total_sucursales": len(sucursales),
+                "total_sucursales": len(seen_sucursal_empresa),
                 "fase": "FASE_2_SQL_FIRST",
                 "estado": "SOLO_VISUALIZACION"
             }

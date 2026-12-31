@@ -42,6 +42,11 @@ from .mappers import (
     map_mpro_ventas_abiertas
 )
 from core.unidades_service import UnidadesService
+from .mpro_closed_api import (
+    resolve_mpro_closed_api,
+    build_mpro_closed_sales_query,
+    execute_mpro_select_via_api,
+)
 from .repository_comercial_edarsahub import (
     EDARSAHUB_CONFIG,
     get_unidades_negocio_config,
@@ -182,6 +187,19 @@ def execute_query_on_server(
     """Ejecuta SELECT comercial usando el adaptador SQL externo canónico."""
 
     del context
+
+    api = (server_config or {}).get("api_local")
+    if api is not None:
+        from modules.integrations_runtime.api_local_sync import (
+            ApiLocalSyncError,
+            execute_api_local_readonly,
+        )
+
+        try:
+            return execute_api_local_readonly(api, query), ConnectionStatus.ONLINE
+        except (ApiLocalSyncError, ValueError) as exc:
+            logger.error("Error consultando POS API_LOCAL: %s", exc)
+            return [], ConnectionStatus.OFFLINE
 
     from core.sql_first.connection_factory import (
         get_external_sql_connection,
@@ -605,7 +623,7 @@ def _agrupar_ventas_cerradas_por_fecha_operacion(rows, config, fecha_inicio=None
 
 QUERY_SOFTRESTAURANT_VENTAS_CERRADAS_DIA = """
 SELECT
-    CONVERT(datetime, '{fecha_operacion} 12:00:00 AM') AS fecha_hora,
+    CONVERT(datetime, '{fecha_operacion_sql}', 112) AS fecha_hora,
     CONVERT(date, '{fecha_operacion}') AS fecha_operacion,
     SUM(ch.totalalimentossindescuentos) AS alimentos,
     SUM(ch.totalbebidassindescuentos) AS bebidas,
@@ -622,7 +640,7 @@ SELECT
 FROM cheques AS ch
 INNER JOIN turnos AS tr
     ON tr.idturno = ch.idturno
-WHERE CONVERT(varchar, tr.apertura, 112) = '{fecha_operacion_sql}'
+WHERE CONVERT(varchar, DATEADD(hour, -{offset_hours}, tr.apertura), 112) = '{fecha_operacion_sql}'
   AND ch.cancelado = 0
 """
 
@@ -637,13 +655,16 @@ def build_softrestaurant_ventas_cerradas_query(
     La pertenencia al dia se define SOLO por la fecha calendario de
     turnos.apertura. No usa turnos operativos, cierre ni idempresa.
     """
-    del server_config
+    # Regla canónica/transversal SoftRestaurant: todas las sucursales usan
+    # el mismo corte operativo de 09:00 sobre turnos.apertura.
+    offset_hours = 9
     bloques = []
     fecha_actual = fecha_inicio
     while fecha_actual <= fecha_fin:
         bloques.append(QUERY_SOFTRESTAURANT_VENTAS_CERRADAS_DIA.format(
             fecha_operacion=fecha_actual.strftime('%Y-%m-%d'),
             fecha_operacion_sql=fecha_actual.strftime('%Y%m%d'),
+            offset_hours=offset_hours,
         ))
         fecha_actual += timedelta(days=1)
     return "\nUNION ALL\n".join(bloques)
@@ -696,6 +717,38 @@ WHERE CAST(ve.Vn_Fecha AS DATE) = CAST(GETDATE() AS DATE)
 # FUNCIONES DE SYNC POR SISTEMA
 # =============================================================================
 
+def _es_fila_cerrada_sin_actividad(row: Dict[str, Any]) -> bool:
+    """Identifica una fila agregada sin actividad real (0 cheques, 0 ventas, 0 propinas, 0 pax).
+
+    Homologa SoftRestaurant con ManagementPro en dias inhabiles/cerrados y en dias
+    operativos abiertos antes del primer cierre, evitando escribir falsos ceros con
+    es_corte_cerrado=1 en dbo.Comercial_KPIs_Diarios_v2.
+    """
+    cheques = int(row.get("num_cheques") or row.get("num_folios") or 0)
+    pax = int(row.get("num_personas") or row.get("total_personas") or 0)
+    ventas = float(row.get("ventas_total") or row.get("Vn_Precio_Neto_Importe") or 0)
+    propinas = float(row.get("propinas") or 0)
+    return cheques == 0 and pax == 0 and abs(ventas) < 1e-6 and abs(propinas) < 1e-6
+
+
+def _resolve_api_local_pos_config(server_id: str) -> dict[str, Any] | None:
+    """Origen POS API_LOCAL validado por rol de conexión; None si la unidad no lo usa."""
+    import asyncio
+    from concurrent.futures import ThreadPoolExecutor
+
+    from modules.integrations_runtime.api_local_sync import (
+        resolve_api_local_sync_config,
+    )
+
+    from .pos_sales_source import resolve_pos_sales_source
+
+    if resolve_pos_sales_source(server_id)["transporte"] != "API_LOCAL":
+        return None
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        api = pool.submit(asyncio.run, resolve_api_local_sync_config(str(server_id))).result()
+    return {"api_local": api}
+
+
 def sync_softrestaurant_ventas_cerradas(
     config: UnidadNegocioConfig,
     fecha_inicio: date,
@@ -717,7 +770,7 @@ def sync_softrestaurant_ventas_cerradas(
         server_config = get_server_connection_config(
             config.server_id,
             config.unidad_negocio_pk,
-        )
+        ) or _resolve_api_local_pos_config(config.server_id)
         if not server_config:
             result.error_message = f"No se encontró configuración para server_id {config.server_id}"
             return result
@@ -761,6 +814,9 @@ def sync_softrestaurant_ventas_cerradas(
             fecha_fin=fecha_fin,
         )
         for row in rows_agrupadas:
+            if _es_fila_cerrada_sin_actividad(row):
+                skipped += 1
+                continue
             try:
                 kpi = map_softrestaurant_ventas_cerradas(row, config, run_id)
                 upsert_result = upsert_kpi_diario(kpi)
@@ -830,26 +886,43 @@ def sync_mpro_ventas_cerradas(
     )
     
     try:
-        # Obtener configuración del servidor
-        server_config = get_server_connection_config(
-            config.server_id,
-            config.unidad_negocio_pk,
-        )
-        if not server_config:
-            result.error_message = f"No se encontró configuración para server_id {config.server_id}"
+        # REGLA CANÓNICA MPRO CERRADAS:
+        # toda unidad ManagementPro se resuelve por la relación API local
+        # canónica y usa la misma autoridad final Venta_Encabezado.
+        # No se permite fallback silencioso al servidor compartido/CENTRAL2020.
+        api_config = resolve_mpro_closed_api(config.unidad_negocio_pk)
+        if not api_config:
+            result.error_message = (
+                "No se encontró API local canónica para ventas cerradas MPRO "
+                f"(unidad_negocio_pk={config.unidad_negocio_pk})"
+            )
             return result
-        
-        # Ejecutar query con sucursal específica
-        query = QUERY_MPRO_VENTAS_CERRADAS.format(
-            fecha_inicio=fecha_inicio.isoformat(),
-            fecha_fin=fecha_fin.isoformat(),
-            sucursal_id=sucursal_id
+
+        api_sucursal_id = str(api_config.get("sucursal_id") or "").strip()
+        requested_sucursal_id = str(sucursal_id or "").strip()
+        if not api_sucursal_id or api_sucursal_id != requested_sucursal_id:
+            result.error_message = (
+                "La sucursal de la API local no coincide con la unidad canónica: "
+                f"api={api_sucursal_id or 'EMPTY'}, requested={requested_sucursal_id or 'EMPTY'}"
+            )
+            return result
+
+        # La consulta final es transversal para toda unidad ManagementPro.
+        # La sucursal canónica identifica la rama; no cambia el algoritmo.
+        query = build_mpro_closed_sales_query(
+            api_config.get("unidad_codigo"),
+            api_sucursal_id,
+            fecha_inicio,
+            fecha_fin,
         )
-        
-        rows, conn_status = execute_query_on_server(server_config, query)
+
+        rows, conn_status = execute_mpro_select_via_api(
+            api_config,
+            query,
+        )
         
         if conn_status != ConnectionStatus.ONLINE:
-            result.error_message = f"Conexión fallida: {conn_status}"
+            result.error_message = f"Conexión API local fallida: {conn_status}"
             log = SyncLogV2(
                 run_id=run_id,
                 run_type=SyncRunType.INCREMENTAL,

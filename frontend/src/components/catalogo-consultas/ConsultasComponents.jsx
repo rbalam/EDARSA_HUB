@@ -150,14 +150,15 @@ export const ParametrosPanel = ({ parametros, valores, onChange }) => {
     <div className="grid grid-cols-2 gap-3">
       {parametros.map(param => (
         <div key={param.nombre}>
-          <label className="text-xs text-zinc-500 mb-1 block">
+          <label htmlFor={`consulta-param-${param.nombre}`} className="text-xs text-zinc-500 mb-1 block">
             {param.label || param.nombre}
             {param.requerido && <span className="text-red-500">*</span>}
           </label>
           <input
             type={param.tipo === 'fecha' ? 'date' : param.tipo === 'numero' ? 'number' : 'text'}
             className="w-full px-3 py-1.5 border rounded text-sm"
-            value={valores[param.nombre] || ''}
+            id={`consulta-param-${param.nombre}`}
+            value={valores[param.nombre] ?? ''}
             onChange={(e) => onChange(param.nombre, e.target.value)}
             placeholder={param.placeholder}
           />

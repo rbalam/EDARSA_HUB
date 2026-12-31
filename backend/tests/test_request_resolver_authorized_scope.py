@@ -261,7 +261,7 @@ async def test_empty_unit_is_rejected_before_repository(
     assert called is False
 
 @pytest.mark.asyncio
-async def test_legacy_global_empty_allowed_contract_is_preserved(
+async def test_global_empty_allowed_fails_closed_for_non_superadmin_and_allows_superadmin(
     monkeypatch,
 ):
     async def empty_allowed(current_user):
@@ -272,15 +272,35 @@ async def test_legacy_global_empty_allowed_contract_is_preserved(
         "_get_allowed_server_ids",
         empty_allowed,
     )
-
-    scope = await request_resolver.resolve_unidad_scope(
-        {"email": "legacy@example.invalid"}
+    monkeypatch.setattr(
+        request_resolver,
+        "_is_canonical_superadmin",
+        lambda u: False,
     )
 
-    assert scope.is_global is True
-    assert scope.access_denied is False
-    assert scope.allowed_server_ids == []
-    assert scope.effective_server_ids == []
+    denied_scope = await request_resolver.resolve_unidad_scope(
+        {"email": "legacy@example.invalid", "role": "ADMIN"}
+    )
+
+    assert denied_scope.is_global is True
+    assert denied_scope.access_denied is True
+    assert denied_scope.denial_reason == "explicit_scope_required"
+    assert denied_scope.effective_server_ids == [
+        request_resolver.NO_ACCESS_SENTINEL_SERVER_ID
+    ]
+
+    monkeypatch.setattr(
+        request_resolver,
+        "_is_canonical_superadmin",
+        lambda u: True,
+    )
+    sa_scope = await request_resolver.resolve_unidad_scope(
+        {"email": "sa@example.invalid", "_sql_usuario_id": 8}
+    )
+
+    assert sa_scope.is_global is True
+    assert sa_scope.access_denied is False
+    assert sa_scope.effective_server_ids == []
 
 
 @pytest.mark.asyncio

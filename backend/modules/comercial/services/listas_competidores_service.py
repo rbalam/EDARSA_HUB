@@ -101,6 +101,12 @@ def _ensure_tablas_listas_existen():
     END
     """
     
+    from modules.agent_harness.sql_environment_isolation import is_runtime_ddl_allowed
+
+    if not is_runtime_ddl_allowed():
+        logger.debug("[LISTAS-COMP] DDL en runtime omitido por politica fail-closed (MB-P0-04)")
+        return False
+
     try:
         execute_sql_query(*conn, ddl_listas)
         execute_sql_query(*conn, ddl_detalle)
@@ -111,8 +117,7 @@ def _ensure_tablas_listas_existen():
         return False
 
 
-# Inicializar tablas al importar el módulo
-_ensure_tablas_listas_existen()
+# MB-P0-01 / MB-P0-04: Prohibido ejecutar DDL síncrono en importación sobre EDARSAHUB compartido.
 
 
 # =============================================================================

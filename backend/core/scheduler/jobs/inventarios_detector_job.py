@@ -41,6 +41,7 @@ BLINDAJE DE AISLAMIENTO (Abril 2026):
 Fecha: Abril 2026
 """
 
+import json
 import logging
 from datetime import datetime, timezone
 from typing import Optional, List, Dict, Any
@@ -56,6 +57,7 @@ from ..sql_repository import (
     actualizar_inventario_completado,
     actualizar_inventario_error,
     get_inventarios_pendientes_reintento,
+    get_inventario_error_by_id,
     registrar_bitacora_job
 )
 
@@ -142,13 +144,8 @@ class InventariosDetectorJob:
     - Índice único por clave de idempotencia
     """
     
-    def __init__(self, db, config: Optional[dict] = None):
-        # Asegurar que db nunca sea None - usar StubDatabase
-        if db is None:
-            from core.mongo_stub import get_stub_database
-            db = get_stub_database()
-            logger.info("[INVENTARIOS_DETECTOR] Usando StubDatabase")
-        
+    def __init__(self, db=None, config: Optional[dict] = None):
+        # M4 Frente A: SQL-only sin dependencia ni fallback a core.mongo_stub
         self.db = db
         self.config = config or {}
         self.job_logger = get_job_logger()
@@ -172,10 +169,40 @@ class InventariosDetectorJob:
             self.max_inventarios_por_ejecucion = 20
     
     def _is_stub_db(self) -> bool:
-        """Detecta si self.db es StubDatabase."""
+        """Detecta si no se inyectó handle legacy (modo SQL-only estándar)."""
         if self.db is None:
             return True
         return hasattr(self.db, '_collections') and self.db.__class__.__name__ == 'StubDatabase'
+
+    def _email_ya_enviado_sql(self, alerta_id: str) -> bool:
+        """Verifica idempotencia persistente en Operativo_Notificaciones_Log."""
+        if not alerta_id:
+            return False
+        conn = None
+        try:
+            from core.sql_first.db import get_sql_connection
+            conn = get_sql_connection()
+            cur = conn.cursor(as_dict=True)
+            cur.execute(
+                """
+                SELECT TOP 1 NotificacionID
+                FROM dbo.Operativo_Notificaciones_Log
+                WHERE TipoEvento = 'INVENTARIO_ANALISIS_AUTO_EMAIL'
+                  AND Estado = 'enviado'
+                  AND (WorkflowID = %s OR MetadatosJSON LIKE %s)
+                """,
+                (alerta_id, f'%"{alerta_id}"%'),
+            )
+            return cur.fetchone() is not None
+        except Exception as exc:
+            logger.debug(f"[INVENTARIOS_DETECTOR] Verificación SQL idempotencia omitida: {exc}")
+            return False
+        finally:
+            if conn is not None:
+                try:
+                    conn.close()
+                except Exception:
+                    pass
     
     async def run(self, manual: bool = False, server_id_filter: str = None):
         """
@@ -234,15 +261,12 @@ class InventariosDetectorJob:
                     self.stats["errores_servidor"] = self.stats.get("errores_servidor", 0) + 1
             
             # 5. Determinar status final
-            # success: al menos 1 procesado exitosamente
-            # partial: hubo intentos pero todos fallaron
-            # error: fallo crítico (no llegó a procesar)
-            if self.stats["inventarios_procesados"] > 0:
-                final_status = "success"
-            elif self.stats["inventarios_detectados"] > 0:
+            # success: sin errores de análisis ni de servidor (incluso si solo hubo duplicados ya procesados)
+            # partial: hubo errores parciales
+            if self.stats["inventarios_error"] > 0 or self.stats.get("errores_servidor", 0) > 0:
                 final_status = "partial"
             else:
-                final_status = "success"  # No había nada que procesar
+                final_status = "success"
             
             # 6. Finalizar log (SIEMPRE se ejecuta)
             await self.job_logger.finish_execution(
@@ -305,39 +329,85 @@ class InventariosDetectorJob:
         
         return compatible
     
+    def _rehidratar_registro_reintento(self, registro: Dict) -> Dict:
+        """Reconstruye el contexto persistido de un registro para reintento canónico."""
+        detalles_raw = registro.get('DetallesJSON')
+        detalles = {}
+        if isinstance(detalles_raw, dict):
+            detalles = detalles_raw
+        elif detalles_raw:
+            try:
+                detalles = json.loads(detalles_raw) or {}
+            except (TypeError, ValueError, json.JSONDecodeError):
+                logger.warning(
+                    "[INVENTARIOS_DETECTOR] DetallesJSON inválido en reintento folio=%s",
+                    registro.get('FolioInventario'),
+                )
+
+        return {
+            'clave': {
+                'sistema_origen': registro.get('SistemaOrigen'),
+                'server_id': registro.get('ServerID'),
+                'sucursal_id': registro.get('SucursalID'),
+                'almacen_id': registro.get('AlmacenID'),
+                'folio_inventario': registro.get('FolioInventario')
+            },
+            'server_name': detalles.get('server_name'),
+            'almacen_nombre': detalles.get('almacen_nombre', ''),
+            'folio_inicial': detalles.get('folio_inicial'),
+            'fecha_inicial': detalles.get('fecha_inicial'),
+            'fecha_inventario': detalles.get('fecha_inventario'),
+            'metadata': detalles.get('metadata', {}),
+            'intentos': registro.get('Intentos', 1),
+        }
+
+    async def retry_error_by_id(self, record_id: int) -> Dict:
+        """Reintenta exactamente un registro ERROR sin alterar el umbral global de reintentos."""
+        registro = await get_inventario_error_by_id(record_id)
+        if not registro:
+            return {
+                "status": "NOT_ELIGIBLE",
+                "record_id": record_id,
+                "message": "El registro no existe o no está en ERROR",
+            }
+
+        run_id = f"recovery-{record_id}-{str(uuid.uuid4())[:8]}"
+        await registrar_bitacora_job(
+            job_name="inventarios_detector",
+            run_id=run_id,
+            accion="RECOVERY_CANARY_START",
+            detalles={"record_id": record_id, "intentos_antes": registro.get('Intentos')},
+        )
+
+        registro_compat = self._rehidratar_registro_reintento(registro)
+        self.stats["inventarios_reintentados"] += 1
+        await self._procesar_inventario_desde_registro(registro_compat)
+
+        await registrar_bitacora_job(
+            job_name="inventarios_detector",
+            run_id=run_id,
+            accion="RECOVERY_CANARY_END",
+            detalles={"record_id": record_id},
+        )
+        return {"status": "EXECUTED", "record_id": record_id, "run_id": run_id}
+
     async def _procesar_reintentos(self):
         """Procesa inventarios en ERROR que pueden reintentarse."""
-        # Limitar reintentos por ejecución
         max_reintentos = 5
-        
-        # Buscar inventarios en ERROR con intentos < MAX desde SQL
         pendientes = await get_inventarios_pendientes_reintento(
             max_intentos=MAX_INTENTOS,
             limit=max_reintentos
         )
-        
+
         for registro in pendientes:
-            # Verificar límite global
             total_procesados = self.stats["inventarios_procesados"] + self.stats["inventarios_error"]
             if total_procesados >= self.max_inventarios_por_ejecucion:
                 logger.info("[INVENTARIOS_DETECTOR] Límite alcanzado, saltando reintentos")
                 break
-            
+
             self.stats["inventarios_reintentados"] += 1
             logger.info(f"[INVENTARIOS_DETECTOR] Reintentando folio={registro.get('FolioInventario')}")
-            
-            # Construir registro compatible para procesamiento
-            registro_compat = {
-                'clave': {
-                    'sistema_origen': registro.get('SistemaOrigen'),
-                    'server_id': registro.get('ServerID'),
-                    'sucursal_id': registro.get('SucursalID'),
-                    'almacen_id': registro.get('AlmacenID'),
-                    'folio_inventario': registro.get('FolioInventario')
-                }
-            }
-            
-            # Intentar procesar
+            registro_compat = self._rehidratar_registro_reintento(registro)
             await self._procesar_inventario_desde_registro(registro_compat)
     
     async def _escanear_servidor(self, servidor: Dict):
@@ -495,6 +565,8 @@ class InventariosDetectorJob:
                         "system_type": label,
                         "source": "EDARSAHUB_SYNC",
                         "sucursal": final.get('sucursal', ''),
+                        "unidad_negocio_codigo": str(final.get('unidad_negocio_codigo') or '').strip(),
+                        "unidad_negocio_pk": str(final.get('unidad_negocio_pk') or '').strip(),
                         "comentario_inicial": inicial.get('comentario', ''),
                         "comentario_final": final.get('comentario', ''),
                         "folio_inicial": folio_inicial,
@@ -579,7 +651,10 @@ class InventariosDetectorJob:
                 detalles={
                     "server_name": inv.server_name,
                     "almacen_nombre": inv.almacen_nombre,
-                    "folio_inicial": inv.folio_inicial
+                    "folio_inicial": inv.folio_inicial,
+                    "fecha_inicial": inv.fecha_inicial,
+                    "fecha_inventario": inv.fecha_inventario,
+                    "metadata": inv.metadata,
                 }
             )
             if not success:
@@ -635,9 +710,15 @@ class InventariosDetectorJob:
             # Importar el core de análisis
             from core.inventory_analysis_core import InventoryAnalysisCore, InventoryAnalysisParams
             
-            # Preparar parámetros
+            # Preparar parámetros (con unidad canónica cuando está disponible)
+            meta = inv.metadata if isinstance(inv.metadata, dict) else {}
+            unidad_token = (
+                str(meta.get('unidad_negocio_codigo') or meta.get('unidad_negocio_pk') or '').strip()
+                or None
+            )
             params = InventoryAnalysisParams(
                 server_id=servidor['id'],
+                unidad=unidad_token,
                 sucursal=clave.sucursal_id or servidor.get('name', ''),
                 almacen=inv.almacen_nombre,
                 almacenes=[inv.almacen_nombre],
@@ -657,7 +738,8 @@ class InventariosDetectorJob:
             if resultado.get('error'):
                 raise Exception(resultado.get('message', 'Error en análisis'))
             
-            results = resultado.get('results', [])
+            raw_data = resultado.get('data')
+            results = raw_data if isinstance(raw_data, list) else (resultado.get('results') or [])
             productos_con_diferencia = [r for r in results if abs(float(r.get('Diferencia_Cantidad', 0) or 0)) > 0.001]
             
             logger.info(f"[INVENTARIOS_DETECTOR] Análisis completado: {len(productos_con_diferencia)} diferencias")
@@ -811,8 +893,42 @@ class InventariosDetectorJob:
                 "detalle": "\n".join(detalle_lineas)
             }
             
+            sent_keys = getattr(self, '_sent_email_keys', None)
+            if sent_keys is None:
+                sent_keys = set()
+                self._sent_email_keys = sent_keys
+            if alerta['id'] in sent_keys or self._email_ya_enviado_sql(alerta['id']):
+                logger.info(f"[INVENTARIOS_DETECTOR] Email ya enviado (idempotente): {alerta['id']}")
+                return
+
             result = await send_critical_alert_email(alerta, attachments=attachments)
+            if isinstance(result, dict) and result.get('success'):
+                sent_keys.add(alerta['id'])
             logger.info(f"[INVENTARIOS_DETECTOR] Email análisis inventario: {result}")
+
+            try:
+                from modules.fase2_operativo.services.notification_service import get_notification_service
+                notif_svc = get_notification_service(self.db)
+                recipients = result.get('recipients') if isinstance(result, dict) else None
+                dest_label = ','.join(recipients) if isinstance(recipients, list) and recipients else 'ALERT_EMAIL_TO'
+                await notif_svc.registrar_evento_workflow(
+                    tipo_evento='INVENTARIO_ANALISIS_AUTO_EMAIL',
+                    workflow_id=workflow_id or alerta['id'],
+                    tarea_id=None,
+                    asunto=alerta['titulo'],
+                    mensaje=f"Folio {inv.clave.folio_inventario}: {len(productos_diferencia)} diferencias (${valor_total:,.2f})",
+                    destinatario=dest_label,
+                    estado='enviado' if (isinstance(result, dict) and result.get('success')) else 'fallido',
+                    metadata={
+                        'alerta_id': alerta['id'],
+                        'folio_inventario': inv.clave.folio_inventario,
+                        'almacen': inv.almacen_nombre,
+                        'total_diferencias': len(productos_diferencia),
+                        'valor_total': valor_total,
+                    },
+                )
+            except Exception as log_err:
+                logger.warning(f"[INVENTARIOS_DETECTOR] No se pudo registrar bitácora de email: {log_err}")
             
         except Exception as e:
             logger.error(f"[INVENTARIOS_DETECTOR] Error enviando email de análisis: {e}")

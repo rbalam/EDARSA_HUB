@@ -8,12 +8,16 @@ se expone al frontend.
 from __future__ import annotations
 
 from dataclasses import dataclass
+import logging
 from typing import Iterable, Optional, Sequence
 
 from core.db import parse_sql_server_host
 from core.secret_manager import decrypt_secret
 from core.sql_first.connection_factory import get_edarsahub_pymssql_connection
 from core.system_type_utils import normalize_system_type
+
+
+logger = logging.getLogger(__name__)
 
 
 class PosRuntimeResolverError(RuntimeError):
@@ -127,10 +131,22 @@ def _row_to_context(row: dict) -> PosRuntimeContext:
     )
 
 
+def _is_sql_data_source(row: dict) -> bool:
+    """Retorna True solo si la conexión del servidor es SQL directo (no API_LOCAL)."""
+    tipo_conexion = str(row.get("tipo_conexion") or "DATA_SOURCE").strip().upper()
+    return tipo_conexion != "API_LOCAL"
+
+
 def list_pos_runtime_contexts(
     *, system_types: Optional[Iterable[str]] = None
 ) -> list[PosRuntimeContext]:
-    """Lista fuentes POS activas desde el catálogo canónico SQL."""
+    """Lista fuentes POS SQL directas activas desde el catálogo canónico SQL.
+
+    Aísla conexiones ``API_LOCAL`` (como ENTERPRISE/DOGHAUS), filtra por
+    ``system_types`` solicitados antes de construir contextos SQL y contiene
+    fallas de configuración por unidad para que una unidad incompleta o de otro
+    tipo nunca derribe la resolución POS de las demás unidades activas.
+    """
     requested = _normalize_types(system_types)
     connection = get_edarsahub_pymssql_connection(timeout=30, login_timeout=10)
     try:
@@ -151,19 +167,46 @@ def list_pos_runtime_contexts(
                 s.database_name,
                 s.username,
                 s.password_encrypted,
-                s.system_type
+                s.system_type,
+                s.tipo_conexion
             FROM dbo.Unidades_Negocio AS u
             INNER JOIN dbo.Servidores_Conexiones AS s ON u.server_id = s.id
-            WHERE u.activo = 1 AND s.activo = 1
+            WHERE u.activo = 1
+              AND s.activo = 1
+              AND UPPER(LTRIM(RTRIM(ISNULL(s.tipo_conexion, 'DATA_SOURCE')))) <> 'API_LOCAL'
             ORDER BY u.orden, u.codigo
             """
         )
-        contexts = [_row_to_context(row) for row in cursor.fetchall()]
+        rows = cursor.fetchall() or []
     finally:
         connection.close()
 
-    if requested:
-        contexts = [item for item in contexts if item.system_type in requested]
+    contexts: list[PosRuntimeContext] = []
+    for row in rows:
+        if not _is_sql_data_source(row):
+            continue
+
+        row_system_type = normalize_system_type(row.get("system_type"))
+        if requested and row_system_type not in requested:
+            continue
+        if not requested and row_system_type == "UNKNOWN":
+            logger.warning(
+                "Omitiendo unidad %s con system_type no POS SQL (%s) en PosRuntimeResolver",
+                row.get("unidad_codigo") or row.get("unidad_nombre") or row.get("unidad_negocio_pk"),
+                row.get("system_type"),
+            )
+            continue
+
+        try:
+            contexts.append(_row_to_context(row))
+        except PosRuntimeMappingError as exc:
+            logger.error(
+                "Configuración POS inválida aislada para unidad %s: %s",
+                row.get("unidad_codigo") or row.get("unidad_nombre") or row.get("unidad_negocio_pk"),
+                exc,
+            )
+            continue
+
     return contexts
 
 

@@ -3,6 +3,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import { flushSync } from 'react-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import api from '@/lib/api';
+import { extractAuthErrorMessage } from '@/lib/authRecovery';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -34,7 +35,7 @@ const Login = () => {
         navigate('/tablero-ejecutivo');
       }, 100);
     } catch (error) {
-      toast.error(error.response?.data?.detail || 'Error al iniciar sesión');
+      toast.error(extractAuthErrorMessage(error, 'Error al iniciar sesión'));
     } finally {
       setLoading(false);
     }
@@ -120,7 +121,7 @@ const Login = () => {
           {/* Card de login */}
           <Card className="bg-white border-slate-200 shadow-lg shadow-slate-200/50">
             <CardContent className="p-6 sm:p-8">
-              <form onSubmit={handleLogin} className="space-y-5">
+              <form onSubmit={handleLogin} autoComplete="on" className="space-y-5">
                 <div className="space-y-2">
                   <Label htmlFor="email" className="text-slate-700 font-medium">
                     Correo Electrónico
@@ -129,7 +130,9 @@ const Login = () => {
                     <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-slate-400" />
                     <Input
                       id="email"
+                      name="username"
                       type="email"
+                      autoComplete="username"
                       placeholder="usuario@empresa.com"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
@@ -147,6 +150,8 @@ const Login = () => {
                   </Label>
                   <PasswordInput
                     id="password"
+                    name="password"
+                    autoComplete="current-password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     required
@@ -186,21 +191,6 @@ const Login = () => {
                 >
                   ¿Olvidaste tu contraseña?
                 </Link>
-              </div>
-
-              {/* Credenciales de prueba */}
-              <div className="mt-6 pt-5 border-t border-slate-100">
-                <p className="text-xs text-slate-400 text-center mb-2">Credenciales de prueba</p>
-                <div className="bg-slate-50 rounded-lg p-3 text-center">
-                  <p className="text-sm text-slate-600">
-                    <span className="text-slate-400">Usuario:</span>{' '}
-                    <span className="font-mono text-slate-700">admin@inventario.com</span>
-                  </p>
-                  <p className="text-sm text-slate-600">
-                    <span className="text-slate-400">Contraseña:</span>{' '}
-                    <span className="font-mono text-slate-700">CONFIGURAR_PASSWORD_SEGURA</span>
-                  </p>
-                </div>
               </div>
             </CardContent>
           </Card>

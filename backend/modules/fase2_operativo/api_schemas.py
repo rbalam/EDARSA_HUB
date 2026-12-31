@@ -77,6 +77,10 @@ class JustificacionCreateRequest(BaseModel):
         None,
         description="Forzar tipo de justificación"
     )
+    cantidad_justificada: Optional[float] = Field(
+        None,
+        description="Cantidad parcial o total a justificar (si se omite, justifica el saldo pendiente completo)"
+    )
 
 
 # === AUDITORIA SCHEMAS ===

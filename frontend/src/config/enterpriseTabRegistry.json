@@ -1,4 +1,114 @@
 {
   "version": 1,
-  "tabs": []
+  "tabs": [
+    {
+      "id": "sistema.servidores.api-factory",
+      "groupId": "plataforma-integraciones",
+      "sectionId": "datos-infraestructura",
+      "label": "API Factory",
+      "parentScreen": "sistema.servidores",
+      "parentRoute": "/servidores",
+      "order": 40,
+      "status": "active",
+      "releasedAt": "2026-10-19"
+    },
+    {
+      "id": "sistema.servidores.remote-access",
+      "groupId": "plataforma-integraciones",
+      "sectionId": "datos-infraestructura",
+      "label": "Acceso remoto",
+      "parentScreen": "sistema.servidores",
+      "parentRoute": "/servidores",
+      "order": 50,
+      "status": "comingSoon"
+    },
+    {
+      "id": "finanzas.tesoreria-cxp.subtabs",
+      "groupId": "finanzas-rentabilidad",
+      "sectionId": "tesoreria-bancos",
+      "label": "Tesorería CxP",
+      "parentScreen": "finanzas.dashboard",
+      "parentRoute": "/finanzas",
+      "order": 10,
+      "status": "active",
+      "releasedAt": "2026-12-08"
+    },
+    {
+      "id": "compras.dashboard.operacion-nativa",
+      "groupId": "operaciones-abasto",
+      "sectionId": "compras",
+      "label": "Operación Nativa",
+      "parentScreen": "compras.dashboard",
+      "parentRoute": "/compras",
+      "order": 10,
+      "status": "active",
+      "releasedAt": "2026-12-09"
+    },
+    {
+      "id": "operaciones.workflow-detail.pasos",
+      "groupId": "operaciones-abasto",
+      "sectionId": "inventarios-almacenes",
+      "label": "Pasos del workflow operativo",
+      "parentScreen": "inventarios.dashboard",
+      "parentRoute": "/reportes",
+      "order": 10,
+      "status": "active",
+      "releasedAt": "2026-12-10"
+    },
+    {
+      "id": "operaciones.control-operativo-pos",
+      "groupId": "operaciones-abasto",
+      "sectionId": "inventarios-almacenes",
+      "label": "Control Operativo POS",
+      "parentScreen": "inventarios.dashboard",
+      "parentRoute": "/reportes",
+      "order": 20,
+      "status": "active",
+      "releasedAt": "2026-12-15"
+    },
+    {
+      "id": "gobierno.catalogo_ampliado.personas-relaciones",
+      "groupId": "personas-organizacion",
+      "sectionId": "socios-gobierno",
+      "label": "Personas y Relaciones",
+      "parentScreen": "gobierno.catalogo_ampliado",
+      "parentRoute": "/catalogo-ampliado",
+      "order": 10,
+      "status": "active",
+      "releasedAt": "2026-12-08"
+    },
+    {
+      "id": "gobierno.catalogo_ampliado.gestion-documental",
+      "groupId": "personas-organizacion",
+      "sectionId": "socios-gobierno",
+      "label": "Gestión Documental",
+      "parentScreen": "gobierno.catalogo_ampliado",
+      "parentRoute": "/catalogo-ampliado",
+      "order": 20,
+      "status": "active",
+      "releasedAt": "2026-12-08"
+    },
+    {
+      "id": "gobierno.catalogo_ampliado.vigencias-cumplimiento",
+      "groupId": "personas-organizacion",
+      "sectionId": "socios-gobierno",
+      "label": "Vigencias y Cumplimiento",
+      "parentScreen": "gobierno.catalogo_ampliado",
+      "parentRoute": "/catalogo-ampliado",
+      "order": 30,
+      "status": "active",
+      "releasedAt": "2026-12-08"
+    },
+    {
+      "id": "gobierno.catalogo_ampliado.administracion-empresarial",
+      "groupId": "personas-organizacion",
+      "sectionId": "socios-gobierno",
+      "label": "Administración Empresarial",
+      "parentScreen": "gobierno.catalogo_ampliado",
+      "parentRoute": "/catalogo-ampliado",
+      "order": 40,
+      "status": "active",
+      "releasedAt": "2026-12-08"
+    }
+  ]
 }

@@ -229,8 +229,9 @@ class RBACRepositorySQL:
                 VALUES (%s, %s, %s, %s, 1, GETDATE(), %s)
             ''', (nombre, descripcion, descripcion, es_sistema, nivel))
             
-            # Obtener RolID generado
-            cur.execute("SELECT @@IDENTITY")
+            # Obtener el RolID generado dentro del scope actual.
+            # Evita capturar identidades producidas por triggers.
+            cur.execute("SELECT CAST(SCOPE_IDENTITY() AS INT)")
             rol_id = int(cur.fetchone()[0])
             
             # Insertar permisos
@@ -265,7 +266,16 @@ class RBACRepositorySQL:
                 "activo": True,
                 "permisos": permisos,
             }
-            
+
+        except Exception:
+            try:
+                conn.rollback()
+            except Exception:
+                logger.exception(
+                    "[RBAC-SQL] Fallo ejecutando rollback de create_rol"
+                )
+            raise
+
         finally:
             conn.close()
     
@@ -362,20 +372,65 @@ class RBACRepositorySQL:
         finally:
             conn.close()
     
+    def _get_existing_role_codes_fast(self) -> Optional[set[str]]:
+        """Lee únicamente códigos de rol existentes en 1 sola consulta (sin N+1)."""
+        conn = None
+        try:
+            conn = self._get_connection()
+            cur = conn.cursor()
+            cur.execute("SELECT CodigoRol FROM Usuario_Roles")
+            rows = cur.fetchall()
+            return {
+                str(row[0]).strip().upper()
+                for row in rows
+                if row and row[0] is not None
+            }
+        except Exception:
+            return None
+        finally:
+            if conn is not None:
+                try:
+                    conn.close()
+                except Exception:
+                    pass
+
     def seed_roles(self, roles: List[Dict]) -> int:
-        """Siembra roles del sistema si no existen."""
+        """Siembra roles faltantes de forma idempotente ante concurrencia."""
         count = 0
+        existing_codes = self._get_existing_role_codes_fast()
+
         for r in roles:
-            existing = self.get_rol_by_nombre(r["nombre"])
-            if not existing:
+            nombre = r["nombre"]
+            nombre_norm = str(nombre or "").strip().upper()
+
+            if existing_codes is not None:
+                if nombre_norm in existing_codes:
+                    continue
+            elif self.get_rol_by_nombre(nombre):
+                continue
+
+            try:
                 self.create_rol({
-                    "nombre": r["nombre"],
+                    "nombre": nombre,
                     "descripcion": r["descripcion"],
                     "permisos": r["permisos"],
                     "nivel_jerarquia": r["nivel_jerarquia"],
                     "es_sistema": r.get("es_sistema", True),
                 })
                 count += 1
+                if existing_codes is not None:
+                    existing_codes.add(nombre_norm)
+            except pymssql.Error:
+                if self.get_rol_by_nombre(nombre):
+                    logger.info(
+                        "[RBAC-SQL] Rol %s materializado concurrentemente",
+                        nombre,
+                    )
+                    if existing_codes is not None:
+                        existing_codes.add(nombre_norm)
+                    continue
+                raise
+
         return count
     
     # =========================================================================

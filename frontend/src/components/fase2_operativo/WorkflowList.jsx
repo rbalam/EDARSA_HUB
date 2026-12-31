@@ -24,47 +24,70 @@ import logger from '../../services/logger';
 const API_BASE = process.env.REACT_APP_BACKEND_URL || '';
 
 const estadoConfig = {
-  pendiente: {
-    label: 'Pendiente',
+  PENDIENTE_ASIGNACION: {
+    label: 'Pendiente Asignación',
     icon: Clock,
     bgColor: 'bg-amber-100',
     textColor: 'text-amber-800',
   },
-  en_proceso: {
-    label: 'En Proceso',
-    icon: Activity,
+  EN_REVISION: {
+    label: 'En Revisión',
+    icon: FileSearch,
     bgColor: 'bg-blue-100',
     textColor: 'text-blue-800',
   },
-  en_revision: {
-    label: 'En Revisión',
+  PENDIENTE_JUSTIFICACION: {
+    label: 'Pendiente Justificación',
+    icon: Clock,
+    bgColor: 'bg-amber-100',
+    textColor: 'text-amber-800',
+  },
+  JUSTIFICADO: {
+    label: 'Justificado',
+    icon: CheckCircle2,
+    bgColor: 'bg-indigo-100',
+    textColor: 'text-indigo-800',
+  },
+  EN_AUDITORIA: {
+    label: 'En Auditoría',
     icon: FileSearch,
     bgColor: 'bg-purple-100',
     textColor: 'text-purple-800',
   },
-  completado: {
-    label: 'Completado',
-    icon: CheckCircle2,
-    bgColor: 'bg-green-100',
-    textColor: 'text-green-800',
-  },
-  cancelado: {
-    label: 'Cancelado',
-    icon: XCircle,
-    bgColor: 'bg-red-100',
-    textColor: 'text-red-800',
-  },
-  escalado: {
+  ESCALADO: {
     label: 'Escalado',
     icon: Activity,
     bgColor: 'bg-orange-100',
     textColor: 'text-orange-800',
   },
+  CERRADO: {
+    label: 'Cerrado',
+    icon: CheckCircle2,
+    bgColor: 'bg-green-100',
+    textColor: 'text-green-800',
+  },
+  CANCELADO: {
+    label: 'Cancelado',
+    icon: XCircle,
+    bgColor: 'bg-red-100',
+    textColor: 'text-red-800',
+  },
+};
+
+const normalizeWorkflowEstado = (estado) => {
+  const key = String(estado || '').trim().toUpperCase();
+  const legacyMap = {
+    PENDIENTE: 'PENDIENTE_ASIGNACION',
+    EN_PROCESO: 'EN_REVISION',
+    COMPLETADO: 'CERRADO',
+  };
+  return legacyMap[key] || key;
 };
 
 const EstadoBadge = ({ estado }) => {
-  const config = estadoConfig[estado] || {
-    label: estado,
+  const norm = normalizeWorkflowEstado(estado);
+  const config = estadoConfig[norm] || {
+    label: estado || 'Sin estado',
     icon: Activity,
     bgColor: 'bg-zinc-100',
     textColor: 'text-zinc-800',
@@ -125,7 +148,7 @@ const WorkflowRow = ({ workflow, onClick, onDownloadExcel, onDownloadPdf, downlo
         )}
       </td>
       <td className="px-4 py-3">
-        <EstadoBadge estado={workflow.estado} />
+        <EstadoBadge estado={workflow.estado_workflow || workflow.estado} />
       </td>
       <td className="px-4 py-3 text-sm text-zinc-600">
         Ciclo {workflow.ciclo_actual || 1}
@@ -179,41 +202,44 @@ const WorkflowList = ({
   emptyMessage = 'No hay workflows disponibles'
 }) => {
   const [downloadingId, setDownloadingId] = useState(null);
+  const [downloadError, setDownloadError] = useState(null);
 
-  // Helper para descargar archivos
+  // Helper para descargar archivos sin alert() intrusivo
   const downloadFile = async (workflowId, tipo, extension) => {
     try {
+      setDownloadError(null);
       setDownloadingId(`${tipo}-${workflowId}`);
-      
+
       const response = await authedFetch(
         `${API_BASE}/api/v2/documentos/workflow/${workflowId}/${tipo}`
       );
-      
+
       if (!response.ok) {
-        throw new Error(`Error al descargar el archivo ${tipo.toUpperCase()}`);
+        const errBody = await response.json().catch(() => ({}));
+        throw new Error(errBody.detail || `Error al descargar el archivo ${tipo.toUpperCase()}`);
       }
-      
+
       const blob = await response.blob();
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      
+
       const contentDisposition = response.headers.get('Content-Disposition');
       let filename = `workflow_${workflowId}.${extension}`;
       if (contentDisposition) {
-        const match = contentDisposition.match(/filename=(.+)/);
-        if (match) filename = match[1];
+        const match = contentDisposition.match(/filename=([^;]+)/i);
+        if (match) filename = match[1].replace(/"/g, '').trim();
       }
-      
+
       a.download = filename;
       document.body.appendChild(a);
       a.click();
       if (a && a.parentNode) { a.parentNode.removeChild(a); }
       window.URL.revokeObjectURL(url);
-      
+
     } catch (err) {
       logger.error(`Error descargando ${tipo}:`, err);
-      alert(`Error al descargar el archivo ${tipo.toUpperCase()}`);
+      setDownloadError(err.message || `No se pudo descargar el archivo ${tipo.toUpperCase()}.`);
     } finally {
       setDownloadingId(null);
     }
@@ -299,6 +325,11 @@ const WorkflowList = ({
           </button>
         )}
       </div>
+      {downloadError && (
+        <div role="alert" className="mx-4 mt-3 p-2.5 rounded-md bg-red-50 border border-red-200 text-xs text-red-700">
+          {downloadError}
+        </div>
+      )}
       <div className="overflow-x-auto">
         <table className="w-full">
           <thead className="bg-zinc-50 border-b border-zinc-200">

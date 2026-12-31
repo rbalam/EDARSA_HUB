@@ -302,3 +302,53 @@ def test_writer_rollback_ante_error(monkeypatch):
     assert conn.commits == 0
     assert conn.rollbacks == 1
     assert conn.closed == 1
+
+
+def test_writer_rechaza_rangos_y_metodo_invalidos_antes_de_sql(monkeypatch):
+    writer_opened = False
+
+    def fail_if_opened():
+        nonlocal writer_opened
+        writer_opened = True
+        raise AssertionError("No debe abrir conexión SQL ante valores inválidos")
+
+    monkeypatch.setattr(repo, "open_validated_writer_connection", fail_if_opened)
+
+    casos = [
+        ({"MargenMinimoPorcentaje": 0}, "MARGEN_MINIMO_INVALIDO"),
+        ({"MargenMinimoPorcentaje": 100}, "MARGEN_MINIMO_INVALIDO"),
+        ({"MargenMinimoPorcentaje": True}, "MARGEN_MINIMO_INVALIDO"),
+        ({"MultiploRedondeo": 0}, "MULTIPLO_REDONDEO_INVALIDO"),
+        ({"MultiploRedondeo": -5}, "MULTIPLO_REDONDEO_INVALIDO"),
+        ({"MetodoRedondeo": "ARBITRARIO"}, "METODO_REDONDEO_INVALIDO"),
+    ]
+    for payload, expected_err in casos:
+        try:
+            repo.guardar_configuracion_usuario(99, payload)
+        except ValueError as exc:
+            assert str(exc) == expected_err
+        else:
+            raise AssertionError(f"Debió rechazar {payload}")
+    assert writer_opened is False
+
+
+def test_aislamiento_entre_usuarios_en_escritura(monkeypatch):
+    conns = []
+
+    def open_conn():
+        conn = FakeConnection(None)
+        conns.append(conn)
+        return conn, type("Identity", (), {"database_name": "EDARSAHUB", "login_name": "HRLectura", "user_name": "HRLectura"})()
+
+    monkeypatch.setattr(repo, "open_validated_writer_connection", open_conn)
+    monkeypatch.setattr(repo, "_leer_config_usuario", lambda uid: {"UsuarioID": uid})
+
+    res_a = repo.guardar_configuracion_usuario(101, {"MargenMinimoPorcentaje": 42})
+    res_b = repo.guardar_configuracion_usuario(202, {"MargenMinimoPorcentaje": 58})
+
+    assert res_a["UsuarioID"] == 101
+    assert res_b["UsuarioID"] == 202
+    assert conns[0].cursor_obj.executions[0][1] == (101,)
+    assert conns[0].cursor_obj.executions[1][1] == (101, 42, None, None)
+    assert conns[1].cursor_obj.executions[0][1] == (202,)
+    assert conns[1].cursor_obj.executions[1][1] == (202, 58, None, None)

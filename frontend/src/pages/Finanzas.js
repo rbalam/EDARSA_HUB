@@ -24,7 +24,7 @@ import PropinasTPV from '../components/PropinasTPV';
 // MIGRACIÓN SQL-FIRST: Removido fetchUnidadesNegocio, ahora usa Corporate Filters
 import { CorporateFiltersProvider } from '../filters/CorporateFiltersProvider';
 import { useFinanzasCorporateFilters } from '../filters';
-import { FinanzasComprobaciones, FinanzasCuentasPorPagar, FinanzasControlIngresos, FinanzasDashboard, FinanzasDecisionPago, FinanzasPresupuestos } from '../components/finanzas';
+import { FinanzasComprobaciones, FinanzasCuentasPorPagar, FinanzasControlIngresos, FinanzasDashboard, FinanzasDecisionPago, FinanzasPresupuestos, FinanzasTesoreriaCxP } from '../components/finanzas';
 import { CuentasBancariasPage } from '../components/finanzas/cuentas-bancarias';
 import { Landmark } from 'lucide-react';
 
@@ -71,7 +71,10 @@ function FinanzasContent() {
   const [effectivePermissions, setEffectivePermissions] = useState(null);
   const [effectivePermissionsLoading, setEffectivePermissionsLoading] = useState(true);
   const [loading, setLoading] = useState(false);
-  const [dashboard, setDashboard] = useState(null);
+  const [dashboardResult, setDashboardResult] = useState(null);
+  const dashboardRequest = React.useRef(0);
+  const [permissionAttempt, retryPermissions] = React.useReducer(n => n + 1, 0);
+  const [permissionFailure, setPermissionFailure] = useState(false);
   const [presupuestos, setPresupuestos] = useState([]);
   const [categorias, setCategorias] = useState([]);
   
@@ -99,17 +102,25 @@ function FinanzasContent() {
 
     let mounted = true;
     setEffectivePermissionsLoading(true);
-
-    api.get('/auth/me/effective-permissions')
-      .then((response) => {
-        if (mounted) setEffectivePermissions(response.data || {});
+    setEffectivePermissions(null);
+    setPermissionFailure(false);
+    const controller = new AbortController();
+    api.get('/auth/me/effective-permissions', { signal: controller.signal, timeout: 30000 })
+      .then(({ data }) => {
+        if (!mounted) return;
+        if (!data || data.identity_resolved === false ||
+            (!Array.isArray(data.permissions_flat) && !Array.isArray(data.permissions))) {
+          setPermissionFailure(true);
+          return;
+        }
+        setEffectivePermissions(data);
       })
       .catch((error) => {
         logger.error(
           'Error cargando permisos efectivos de Tesorería:',
           error
         );
-        if (mounted) setEffectivePermissions({});
+        if (mounted) setPermissionFailure(true);
       })
       .finally(() => {
         if (mounted) setEffectivePermissionsLoading(false);
@@ -117,8 +128,9 @@ function FinanzasContent() {
 
     return () => {
       mounted = false;
+      controller.abort();
     };
-  }, [authLoading]);
+  }, [authLoading, permissionAttempt, user?.usuario_id, user?.id]);
 
   const finanzasPermissions = useMemo(() => {
     const normalize = (value) => String(value || '')
@@ -221,6 +233,7 @@ function FinanzasContent() {
           nombre: nombreCategoria,
           subtotal_saldo: 0,
           subtotal_importe: 0,
+          subtotal_pagado: 0,
           subtotal_a_pagar: 0,
           cantidad_facturas: 0,
           cantidad_vencidas: 0,
@@ -236,10 +249,13 @@ function FinanzasContent() {
           categorias[tipoCategoria].proveedores[provNombre] = {
             proveedor_id: factura.proveedor_id || provNombre,
             proveedor_nombre: provNombre,
+            proveedor_rfc: factura.proveedor_rfc || '',
             sucursal: factura.sucursal_nombre,
+            empresa: factura.empresa_nombre || factura.sucursal_nombre,
             facturas: [],
             subtotal_saldo: 0,
             subtotal_importe: 0,
+            subtotal_pagado: 0,
             subtotal_a_pagar: 0,
             cantidad_facturas: 0,
             cantidad_vencidas: 0
@@ -250,6 +266,7 @@ function FinanzasContent() {
         prov.facturas.push(factura);
         prov.subtotal_saldo += factura.saldo || 0;
         prov.subtotal_importe += factura.importe_original || factura.importe_total || 0;
+        prov.subtotal_pagado += factura.monto_pagado || 0;
         prov.subtotal_a_pagar += factura.decision_pago ? (factura.importe_a_pagar || factura.saldo || 0) : 0;
         prov.cantidad_facturas += 1;
         if (factura.dias_vencida > 0) prov.cantidad_vencidas += 1;
@@ -257,6 +274,7 @@ function FinanzasContent() {
         // Acumular en categoría
         categorias[tipoCategoria].subtotal_saldo += factura.saldo || 0;
         categorias[tipoCategoria].subtotal_importe += factura.importe_original || factura.importe_total || 0;
+        categorias[tipoCategoria].subtotal_pagado += factura.monto_pagado || 0;
         categorias[tipoCategoria].subtotal_a_pagar += factura.decision_pago ? (factura.importe_a_pagar || factura.saldo || 0) : 0;
         categorias[tipoCategoria].cantidad_facturas += 1;
         if (factura.dias_vencida > 0) categorias[tipoCategoria].cantidad_vencidas += 1;
@@ -381,7 +399,11 @@ function FinanzasContent() {
   }, []);
   
   // Load dashboard
+  const dashboardScope = JSON.stringify([selectedUnidad, filtroAnio, filtroMes]);
+  const dashboard = dashboardResult?.scope === dashboardScope ? dashboardResult.data : null;
   const loadDashboard = useCallback(async () => {
+    const seq = ++dashboardRequest.current;
+    setDashboardResult(null);
     setLoading(true);
     try {
       const params = new URLSearchParams({
@@ -390,14 +412,15 @@ function FinanzasContent() {
         ...(selectedUnidad && { unidad_negocio_pk: selectedUnidad })
       });
       const data = await fetchWithAuth(`/finanzas/dashboard?${params}`);
-      setDashboard(data);
-    } catch (error) {
-      logger.error('Error:', error);
+      if (seq !== dashboardRequest.current) return;
+      setDashboardResult({ scope: dashboardScope, data: data?.success === false ? null : data });
+    } catch {
+      if (seq === dashboardRequest.current) setDashboardResult(null);
     } finally {
-      setLoading(false);
+      if (seq === dashboardRequest.current) setLoading(false);
     }
-  }, [fetchWithAuth, filtroAnio, filtroMes, selectedUnidad]);
-  
+  }, [fetchWithAuth, filtroAnio, filtroMes, selectedUnidad, dashboardScope]);
+
   // Load presupuestos
   const loadPresupuestos = useCallback(async () => {
     if (!finanzasPermissions.canView) {
@@ -732,29 +755,78 @@ function FinanzasContent() {
     }
   };
   
-  // Exportar CxP a CSV
+  // Exportar CxP a CSV (canónico, seguro contra inyección de fórmulas y reconciliado)
   const exportarCxPCSV = () => {
     if (!cxpData?.proveedores?.length) {
       toast.error('No hay datos para exportar');
       return;
     }
-    
-    let csv = 'Proveedor,RFC,Folio Entrada,Folio Factura,Fecha Entrada,Fecha Vencimiento,Días Vencida,Referencia,Importe Total,Saldo,Decisión Pago,Importe a Pagar\n';
-    
-    cxpData.proveedores.forEach(prov => {
-      prov.facturas.forEach(f => {
-        csv += `"${prov.proveedor_nombre}","${prov.proveedor_rfc}","${f.folio_entrada}","${f.folio_factura}",`;
-        csv += `"${f.fecha_entrada}","${f.fecha_vencimiento}",${f.dias_vencida},"${f.referencia}",`;
-        csv += `${f.importe_total},${f.saldo},${f.decision_pago ? 'Sí' : 'No'},${f.importe_a_pagar}\n`;
+
+    const escapeCsvCell = (value) => {
+      let text = String(value ?? '').replace(/\r?\n/g, ' ').trim();
+      if (/^[=+\-@\t\r]/.test(text)) {
+        text = `'${text}`;
+      }
+      return `"${text.replace(/"/g, '""')}"`;
+    };
+
+    const headers = [
+      'Empresa',
+      'Unidad de Negocio',
+      'Proveedor',
+      'RFC',
+      'Folio Entrada',
+      'Folio Factura',
+      'Fecha Entrada',
+      'Fecha Vencimiento',
+      'Días Vencida',
+      'Referencia',
+      'Moneda',
+      'Importe Original',
+      'Monto Pagado',
+      'Saldo Insoluto',
+      'Estado Financiero',
+      'Estado Autorización Pago',
+      'Estado Fiscal',
+      'UUID CFDI',
+    ];
+    let csv = `\uFEFF${headers.map(escapeCsvCell).join(',')}\n`;
+
+    cxpData.proveedores.forEach(grupo => {
+      (grupo.facturas || []).forEach(f => {
+        const importeOriginal = Number(f.importe_original ?? f.importe_total ?? 0);
+        const montoPagado = Number(f.monto_pagado ?? 0);
+        const saldo = Number(f.saldo ?? 0);
+        const row = [
+          f.empresa_nombre || f.sucursal_nombre || '',
+          f.sucursal_nombre || f.unidad_negocio_codigo || '',
+          f.proveedor_nombre || grupo.proveedor_nombre || '',
+          f.proveedor_rfc || grupo.proveedor_rfc || '',
+          f.folio_entrada || '',
+          f.folio_factura || '',
+          f.fecha_entrada || '',
+          f.fecha_vencimiento || '',
+          Number(f.dias_vencida || 0),
+          f.referencia || '',
+          f.moneda || 'MXN',
+          importeOriginal.toFixed(2),
+          montoPagado.toFixed(2),
+          saldo.toFixed(2),
+          f.estado_financiero || (Number(f.dias_vencida || 0) > 0 ? 'VENCIDA' : 'VIGENTE'),
+          f.estado_autorizacion_pago || (f.decision_pago ? 'PENDIENTE_AUTORIZACION' : 'SIN_DECISION'),
+          f.estado_fiscal || 'SIN_CFDI_VINCULADO',
+          f.cfdi_uuid || '',
+        ];
+        csv += `${row.map(escapeCsvCell).join(',')}\n`;
       });
     });
-    
+
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const link = document.createElement('a');
     link.href = URL.createObjectURL(blob);
     link.download = `cuentas_por_pagar_${cxpFechaCorte || new Date().toISOString().split('T')[0]}.csv`;
     link.click();
-    
+
     toast.success('Archivo CSV exportado');
   };
   
@@ -820,11 +892,13 @@ function FinanzasContent() {
     }
   };
   
-  // Initial load
+  // Los catalogos auxiliares de CxP se cargan solo cuando CxP o Decision de Pago esta abierto.
   useEffect(() => {
-    loadCategorias();
-    loadCxpSucursales();
-  }, [loadCategorias, loadCxpSucursales]);
+    if (activeTab === 'cxp' || activeTab === 'decision-pago') {
+      loadCategorias();
+      loadCxpSucursales();
+    }
+  }, [activeTab, loadCategorias, loadCxpSucursales]);
   
   // Load data on tab change or filter change
   useEffect(() => {
@@ -832,10 +906,7 @@ function FinanzasContent() {
       loadDashboard();
     } else if (activeTab === 'presupuestos') {
       loadPresupuestos();
-    } else if (
-      activeTab === 'cxp' ||
-      activeTab === 'decision-pago'
-    ) {
+    } else if (activeTab === 'cxp' || activeTab === 'decision-pago') {
       loadCuentasPorPagar();
     } else if (activeTab === 'ingresos') {
       loadIngresos();
@@ -1082,7 +1153,7 @@ function FinanzasContent() {
       ? [{ id: 'comprobaciones', label: 'Comprobaciones', icon: FileCheck2 }]
       : []),
     { id: 'propinas', label: 'Propinas TPV', icon: DollarSign },
-    { id: 'tesoreria', label: 'Tesorería', icon: Banknote },
+    { id: 'tesoreria', label: 'Tesorería Ingresos (Cuadres Z)', icon: Banknote },
     { id: 'cuentas-bancarias', label: 'Cuentas Bancarias', icon: Landmark },
     ...(finanzasPermissions.canView
       ? [{ id: 'presupuestos', label: 'Presupuestos', icon: DollarSign }]
@@ -1101,13 +1172,16 @@ function FinanzasContent() {
           id: 'decision-pago',
           label: 'Decisión de Pago',
           icon: BarChart3
+        }, {
+          id: 'cxp',
+          label: 'Cuentas por Pagar',
+          icon: CreditCard
+        }, {
+          id: 'tesoreria-cxp',
+          label: 'Tesorería CxP',
+          icon: Landmark
         }]
       : []),
-    {
-      id: 'cxp',
-      label: 'Cuentas por Pagar',
-      icon: CreditCard
-    },
   ];
 
   const isPaymentTabActive = paymentTabs.some(
@@ -1202,7 +1276,7 @@ function FinanzasContent() {
   };
   
   // Render Cuentas por Pagar - Delegado a componente externo
-  const renderCuentasPorPagar = () => {
+  const renderCuentasPorPagar = ({ consultationOnly = true } = {}) => {
     // Callbacks para el componente externo
     const handleFiltroProveedorSelect = (proveedorId, proveedorNombre) => {
       setCxpFiltroProveedor(proveedorId);
@@ -1258,21 +1332,36 @@ function FinanzasContent() {
         reagruparCxPPorProveedores={reagruparCxPPorProveedores}
         // FASE 1 CxP: Ocultar filtro Sucursal - CxP opera exclusivamente por Unidad de Negocio
         hideSucursalFilter={true}
+        consultationOnly={consultationOnly}
+        onIrADecisionPago={consultationOnly ? () => setActiveTab('decision-pago') : null}
       />
     );
   };
 
   const renderDecisionPago = () => (
     <FinanzasDecisionPago
-      cxpData={cxpData}
       unidadesNegocio={unidadesNegocio}
       selectedUnidad={selectedUnidad}
       loadingUnidades={loadingUnidades}
-      loading={loading}
       onUnidadChange={setSelectedUnidad}
-      onActualizar={loadCuentasPorPagar}
       onAbrirCxp={() => setActiveTab('cxp')}
+      onAbrirTesoreriaCxp={() => setActiveTab('tesoreria-cxp')}
       canApplyPeriodOverride={finanzasPermissions.canAdmin}
+      formatCurrency={formatCurrency}
+      obligacionesSection={renderCuentasPorPagar({
+        consultationOnly: !(finanzasPermissions.canEdit || finanzasPermissions.canAdmin),
+      })}
+    />
+  );
+
+  const renderTesoreriaCxp = () => (
+    <FinanzasTesoreriaCxP
+      unidadesNegocio={unidadesNegocio}
+      selectedUnidad={selectedUnidad}
+      loadingUnidades={loadingUnidades}
+      onUnidadChange={setSelectedUnidad}
+      canEdit={finanzasPermissions.canEdit}
+      canAdmin={finanzasPermissions.canAdmin}
       formatCurrency={formatCurrency}
     />
   );
@@ -1446,6 +1535,16 @@ function FinanzasContent() {
         <p className="text-zinc-500">Gestión de presupuestos e indicadores financieros - Conectado a EDARSA HUB</p>
       </div>
       
+      {!effectivePermissionsLoading && !finanzasPermissions.canView && (
+        <div role="status" className="mb-4 flex flex-wrap items-center gap-3">
+          <span>{permissionFailure
+            ? 'No se pudieron verificar los permisos de Presupuestos.'
+            : 'Presupuestos requiere el permiso FINANZAS_VER.'}</span>
+          <Button type="button" variant="outline" onClick={() => retryPermissions()}>
+            Volver a consultar permisos
+          </Button>
+        </div>
+      )}
       {/* Navegación financiera */}
       <div className="flex flex-wrap items-start gap-2 mb-6 border-b pb-2">
         {tabs.map(tab => {
@@ -1543,6 +1642,9 @@ function FinanzasContent() {
           {activeTab === 'decision-pago' &&
             finanzasPermissions.canView &&
             renderDecisionPago()}
+          {activeTab === 'tesoreria-cxp' &&
+            finanzasPermissions.canView &&
+            renderTesoreriaCxp()}
           {activeTab === 'comprobaciones' && finanzasPermissions.canView && renderComprobaciones()}
           {activeTab === 'propinas' && <PropinasTPV />}
           {activeTab === 'tesoreria' &&

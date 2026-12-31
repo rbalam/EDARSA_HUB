@@ -30,7 +30,7 @@ import {
   Loader2
 } from 'lucide-react';
 
-const API_URL = process.env.REACT_APP_BACKEND_URL;
+import api from '@/lib/api';
 
 const ConfiguracionOperativaUnidad = ({ unidadId, onClose, onSave }) => {
   const [loading, setLoading] = useState(true);
@@ -51,17 +51,11 @@ const ConfiguracionOperativaUnidad = ({ unidadId, onClose, onSave }) => {
   const loadConfig = async () => {
     setLoading(true);
     try {
-      const response = await fetch(
-        `${API_URL}/api/admin/unidades-negocio/${unidadId}/configuracion-operativa`
-      );
-      if (response.ok) {
-        const data = await response.json();
-        setConfig(data);
-      } else {
-        setMessage({ type: 'error', text: 'Error cargando configuración' });
-      }
+      const { data } = await api.get(`/admin/unidades-negocio/${encodeURIComponent(unidadId)}/configuracion-operativa`);
+      setConfig(data);
     } catch (error) {
-      setMessage({ type: 'error', text: 'Error de conexión' });
+      const status = error.response?.status;
+      setMessage({ type: 'error', text: status ? `Error cargando configuración (HTTP ${status})` : 'Error de conexión' });
     }
     setLoading(false);
   };
@@ -80,28 +74,19 @@ const ConfiguracionOperativaUnidad = ({ unidadId, onClose, onSave }) => {
     setMessage(null);
 
     try {
-      const response = await fetch(
-        `${API_URL}/api/admin/unidades-negocio/${unidadId}/configuracion-operativa`,
-        {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            unidad_negocio_id: unidadId,
-            turnos: (config.turnos || []).filter(t => t.turno_codigo !== 'COMIDA_CENA'),
-            usa_configuracion_operativa: true
-          })
-        }
-      );
-
-      if (response.ok) {
-        setMessage({ type: 'success', text: 'Configuración guardada correctamente' });
-        if (onSave) onSave();
+      await api.put(`/admin/unidades-negocio/${encodeURIComponent(unidadId)}/configuracion-operativa`, {
+        unidad_negocio_id: unidadId,
+        turnos: (config.turnos || []).filter(t => t.turno_codigo !== 'COMIDA_CENA'),
+        usa_configuracion_operativa: true
+      });
+      if (onSave) {
+        await onSave();
       } else {
-        const error = await response.json();
-        setMessage({ type: 'error', text: error.detail || 'Error guardando' });
+        await loadConfig();
       }
     } catch (error) {
-      setMessage({ type: 'error', text: 'Error de conexión' });
+      const status = error.response?.status;
+      setMessage({ type: 'error', text: status ? `Error guardando configuración (HTTP ${status})` : 'Error de conexión' });
     }
     setSaving(false);
   };
@@ -115,23 +100,11 @@ const ConfiguracionOperativaUnidad = ({ unidadId, onClose, onSave }) => {
         ? { fecha_hora_mexico: testDateTime }
         : {};
 
-      const response = await fetch(
-        `${API_URL}/api/admin/unidades-negocio/${unidadId}/probar-fecha-operacion`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(body)
-        }
-      );
-
-      if (response.ok) {
-        const data = await response.json();
-        setTestResult(data);
-      } else {
-        setMessage({ type: 'error', text: 'Error probando FechaOperacion' });
-      }
+      const { data } = await api.post(`/admin/unidades-negocio/${encodeURIComponent(unidadId)}/probar-fecha-operacion`, body);
+      setTestResult(data);
     } catch (error) {
-      setMessage({ type: 'error', text: 'Error de conexión' });
+      const status = error.response?.status;
+      setMessage({ type: 'error', text: status ? `Error probando fecha operativa (HTTP ${status})` : 'Error de conexión' });
     }
     setTesting(false);
   };

@@ -1,7 +1,9 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { Toaster } from 'sonner';
 import { AuthProvider } from '@/contexts/AuthContext';
+import { ThemeProvider, useTheme } from 'next-themes';
 import ProtectedRoute from '@/components/ProtectedRoute';
+import WorkerConsole from '@/pages/WorkerConsole';
 import Login from '@/pages/Login';
 import ForgotPassword from '@/pages/ForgotPassword';
 import ResetPassword from '@/pages/ResetPassword';
@@ -11,6 +13,7 @@ import Servidores from '@/pages/Servidores';
 import Reportes from '@/pages/Reportes';
 import Compras from '@/pages/Compras';
 import Comercial from '@/pages/Comercial';
+import IncidenciasCaja from '@/pages/comercial/IncidenciasCaja';
 import TableroEjecutivo from '@/pages/TableroEjecutivo';
 import CatalogoConsultas from '@/pages/CatalogoConsultas';
 import ExploradorBD from '@/pages/ExploradorBD';
@@ -25,6 +28,7 @@ import ReportesBI from '@/pages/ReportesBI';
 import MisTareas from '@/pages/MisTareas';
 import Catalogos from '@/pages/Catalogos';
 import Scheduler from '@/pages/Scheduler';
+import SyncHistorical from '@/pages/SyncHistorical';
 import AuditoriasProgramadas from '@/pages/AuditoriasProgramadas';
 import CentroControl from '@/pages/CentroControl';
 import ConfigAsignaciones from '@/pages/ConfigAsignaciones';
@@ -60,9 +64,16 @@ import TablajeriaDashboard from '@/pages/tablajeria/TablajeriaDashboard';
 import PlantillasPage from '@/pages/tablajeria/PlantillasPage';
 import OrdenesPage from '@/pages/tablajeria/OrdenesPage';
 import CapturaDirectaPage from '@/pages/tablajeria/CapturaDirectaPage';
+import LotesProveedorPage from '@/pages/tablajeria/LotesProveedorPage';
 
 // Cava de Socios
-import { CavaSociosDashboard, SociosList, SocioDetail, SocioForm, InventarioCava, ConsumosCava } from '@/pages/cava-socios';
+import { CavaSociosDashboard, SociosList, SocioDetail, SocioForm, InventarioCava, ConsumosCava, BlindAuditCava } from '@/pages/cava-socios';
+
+// Cavas Corporativas B2B
+import CavasCorporativasDashboard from '@/pages/cavas-corporativas/CavasCorporativasDashboard';
+
+// Catalogo Ampliado / Gobierno Corporativo
+import CatalogoAmpliadoDashboard from '@/pages/catalogo-ampliado/CatalogoAmpliadoDashboard';
 
 // Costos y Márgenes (FASE 1C-3D)
 import CostosMargenes from '@/pages/comercial/CostosMargenes';
@@ -92,17 +103,20 @@ import PortalProveedoresApp from '@/portal/App';
 // Portal de Inteligencia Comercial IA (Subproyecto separado)
 import PortalInteligenciaApp from '@/portal-inteligencia/App';
 import ComingSoonPage from '@/pages/ComingSoonPage';
+import ExistenciasInventario from '@/pages/ExistenciasInventario';
 import DashboardEjecutivo from './pages/DashboardEjecutivo';
 import CentroExcepciones from './pages/CentroExcepciones';
 import AdminHub from './pages/AdminHub';
 import IAAsistente from './pages/IAAsistente';
 
 function App() {
+  const { resolvedTheme } = useTheme();
   return (
     <AuthProvider>
       <BrowserRouter>
         <div className="App">
           <Routes>
+          <Route path="/worker-console" element={<ProtectedRoute><WorkerConsole /></ProtectedRoute>} />
           <Route path="/admin" element={<AdminHub />} />
           <Route path="/admin/centro-excepciones" element={<CentroExcepciones />} />
           <Route path="/admin/dashboard-ejecutivo" element={<DashboardEjecutivo />} />
@@ -124,6 +138,7 @@ function App() {
               <Route path="ia" element={<IAAsistente />} />
               <Route path="compras" element={<Compras />} />
               <Route path="comercial" element={<Comercial />} />
+              <Route path="comercial/cajas/incidencias" element={<IncidenciasCaja />} />
               {/* Rutas Comercial/Ventas - Integración Menú SQL (FASE 1A) */}
               <Route path="comercial/clientes" element={<Navigate to="/crm/cuentas" replace />} />
               {/* FASE 1C-3D: Costos y Márgenes */}
@@ -171,6 +186,7 @@ function App() {
               <Route path="tablajeria/ordenes" element={<OrdenesPage />} />
               <Route path="tablajeria/captura-directa" element={<CapturaDirectaPage />} />
               <Route path="tablajeria/plantillas" element={<PlantillasPage />} />
+              <Route path="tablajeria/lotes-proveedor" element={<LotesProveedorPage />} />
               {/* Cava de Socios */}
               <Route path="cava-socios" element={<CavaSociosDashboard />} />
               <Route path="cava-socios/socios" element={<SociosList />} />
@@ -179,12 +195,18 @@ function App() {
               <Route path="cava-socios/socios/:id/editar" element={<SocioForm />} />
               <Route path="cava-socios/inventario" element={<InventarioCava />} />
               <Route path="cava-socios/consumos" element={<ConsumosCava />} />
+              <Route path="cava-socios/auditoria-ciega" element={<BlindAuditCava />} />
+              {/* Cavas Corporativas B2B - reglas y RBAC permanecen en backend */}
+              <Route path="cavas-corporativas" element={<CavasCorporativasDashboard />} />
+              {/* Catalogo Ampliado - frontend consume exclusivamente /api/catalogo-ampliado */}
+              <Route path="catalogo-ampliado" element={<CatalogoAmpliadoDashboard />} />
               <Route path="recursos-humanos" element={<RecursosHumanos />} />
               <Route path="importador-rh" element={<ImportadorRH />} />
               <Route path="reportes-bi" element={<ReportesBI />} />
               <Route path="mis-tareas" element={<MisTareas />} />
               <Route path="catalogos" element={<Catalogos />} />
               <Route path="scheduler" element={<Scheduler />} />
+              <Route path="sync-historical" element={<SyncHistorical />} />
               <Route path="automatizaciones" element={<AuditoriasProgramadas />} />
               <Route path="auditorias-programadas" element={<Navigate to="/automatizaciones" replace />} />
               <Route path="centro-control" element={<CentroControl />} />
@@ -203,7 +225,7 @@ function App() {
               <Route path="pos/caja" element={<ComingSoonPage title="Caja POS" />} />
               <Route path="compras/proveedores" element={<ComingSoonPage title="Proveedores de Compras" />} />
               <Route path="compras/ordenes" element={<ComingSoonPage title="Órdenes de Compra" />} />
-              <Route path="inventarios/existencias" element={<ComingSoonPage title="Existencias de Inventario" />} />
+              <Route path="inventarios/existencias" element={<ExistenciasInventario />} />
               <Route path="edarsa-go" element={<ComingSoonPage title="EDARSA GO" />} />
               <Route path="edarsa-go/links" element={<ComingSoonPage title="Links de Pago" />} />
               <Route path="portal/proveedores" element={<Navigate to="/portal-proveedores" replace />} />
@@ -221,11 +243,30 @@ function App() {
             <Route path="*" element={<CatchAllRedirect />} />
           </Routes>
           
-          <Toaster position="top-right" richColors />
+          <Toaster theme={resolvedTheme === 'dark' ? 'dark' : 'light'} position="top-right" richColors />
         </div>
       </BrowserRouter>
     </AuthProvider>
   );
 }
 
-export default App;
+function initialBosTheme() {
+  const valid = ['original', 'light', 'dark', 'system'];
+  try {
+    const saved = window.localStorage.getItem('edarsahub.bos.theme');
+    if (valid.includes(saved)) return saved;
+  } catch {}
+  try {
+    const saved = window.sessionStorage.getItem('edarsahub.bos.theme');
+    if (valid.includes(saved)) return saved;
+  } catch {}
+  return 'original';
+}
+
+export default function BosApp() {
+  return (
+    <ThemeProvider attribute="data-bos-theme" themes={['original', 'light', 'dark']} enableColorScheme={false} storageKey="edarsahub.bos.theme" defaultTheme={initialBosTheme()} enableSystem disableTransitionOnChange>
+      <App />
+    </ThemeProvider>
+  );
+}

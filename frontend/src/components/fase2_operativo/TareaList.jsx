@@ -50,19 +50,30 @@ const estadoConfig = {
 
 const tipoConfig = {
   justificacion: { label: 'Justificación', color: 'text-purple-600' },
+  justificar: { label: 'Justificación', color: 'text-purple-600' },
   revision: { label: 'Revisión', color: 'text-blue-600' },
+  revisar: { label: 'Revisión', color: 'text-blue-600' },
   aprobacion: { label: 'Aprobación', color: 'text-green-600' },
   auditoria: { label: 'Auditoría', color: 'text-orange-600' },
+  auditar: { label: 'Auditoría', color: 'text-orange-600' },
+  escalar: { label: 'Escalamiento', color: 'text-red-600' },
+};
+
+const normalizeTareaEstado = (raw) => {
+  const norm = String(raw || '').trim().toLowerCase();
+  if (norm === 'en_progreso') return 'en_proceso';
+  return norm;
 };
 
 const EstadoBadge = ({ estado, vencida }) => {
+  const norm = normalizeTareaEstado(estado);
   // Si está vencida, mostrar estado especial
-  const efectivo = vencida && estado !== 'completada' && estado !== 'cancelada' 
-    ? 'vencida' 
-    : estado;
-  
+  const efectivo = vencida && norm !== 'completada' && norm !== 'cancelada'
+    ? 'vencida'
+    : norm;
+
   const config = estadoConfig[efectivo] || {
-    label: efectivo,
+    label: estado || 'Sin estado',
     icon: ClipboardList,
     bgColor: 'bg-zinc-100',
     textColor: 'text-zinc-800',
@@ -92,8 +103,10 @@ const TareaRow = ({ tarea, onClick }) => {
       })
     : '-';
 
-  const isVencida = tarea.vencida || (fechaLimite && fechaLimite < new Date() && tarea.estado === 'pendiente');
-  const tipoInfo = tipoConfig[tarea.tipo] || { label: tarea.tipo, color: 'text-zinc-600' };
+  const estadoNorm = normalizeTareaEstado(tarea.estado_tarea || tarea.estado);
+  const tipoKey = String(tarea.tipo_tarea || tarea.tipo || '').trim().toLowerCase();
+  const isVencida = tarea.vencida || (fechaLimite && fechaLimite < new Date() && estadoNorm === 'pendiente');
+  const tipoInfo = tipoConfig[tipoKey] || { label: tarea.titulo || tarea.tipo_tarea || tarea.tipo || 'Tarea', color: 'text-zinc-600' };
 
   return (
     <tr 
@@ -110,7 +123,7 @@ const TareaRow = ({ tarea, onClick }) => {
         </span>
       </td>
       <td className="px-4 py-3">
-        <EstadoBadge estado={tarea.estado} vencida={isVencida} />
+        <EstadoBadge estado={tarea.estado_tarea || tarea.estado} vencida={isVencida} />
       </td>
       <td className="px-4 py-3 text-sm text-zinc-600">
         {tarea.usuario_asignado_nombre || tarea.usuario_asignado_id ? (
@@ -197,21 +210,24 @@ const TareaList = ({
     );
   }
 
-  // Ordenar: vencidas primero, luego pendientes
+  // Ordenar: vencidas primero, luego pendientes (normalizando enums MAYÚSCULAS del backend)
   const sortedTareas = [...tareas].sort((a, b) => {
-    const aVencida = a.vencida || (a.fecha_limite && new Date(a.fecha_limite) < new Date() && a.estado === 'pendiente');
-    const bVencida = b.vencida || (b.fecha_limite && new Date(b.fecha_limite) < new Date() && b.estado === 'pendiente');
-    
+    const aEstado = normalizeTareaEstado(a.estado_tarea || a.estado);
+    const bEstado = normalizeTareaEstado(b.estado_tarea || b.estado);
+    const aVencida = a.vencida || aEstado === 'vencida' || (a.fecha_limite && new Date(a.fecha_limite) < new Date() && aEstado === 'pendiente');
+    const bVencida = b.vencida || bEstado === 'vencida' || (b.fecha_limite && new Date(b.fecha_limite) < new Date() && bEstado === 'pendiente');
+
     if (aVencida && !bVencida) return -1;
     if (!aVencida && bVencida) return 1;
-    
-    const order = { pendiente: 0, en_proceso: 1, completada: 2, cancelada: 3 };
-    return (order[a.estado] ?? 4) - (order[b.estado] ?? 4);
+
+    const order = { vencida: 0, pendiente: 1, en_proceso: 2, completada: 3, cancelada: 4 };
+    return (order[aEstado] ?? 5) - (order[bEstado] ?? 5);
   });
 
-  const vencidasCount = tareas.filter(t => 
-    t.vencida || (t.fecha_limite && new Date(t.fecha_limite) < new Date() && t.estado === 'pendiente')
-  ).length;
+  const vencidasCount = tareas.filter(t => {
+    const tEstado = normalizeTareaEstado(t.estado_tarea || t.estado);
+    return t.vencida || tEstado === 'vencida' || (t.fecha_limite && new Date(t.fecha_limite) < new Date() && tEstado === 'pendiente');
+  }).length;
 
   return (
     <div 

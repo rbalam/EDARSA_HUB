@@ -1,6 +1,8 @@
 from core.unidades_service import UnidadesService
 from core.corporate_filters.service import CorporateFilterService
-from fastapi import APIRouter, Query, Body
+from fastapi import APIRouter, Query, Body, Depends, HTTPException
+from core.security import get_current_user
+from core.rbac_helper_sql import es_admin
 from typing import Dict, Any, List, Optional
 import os
 import logging
@@ -82,6 +84,93 @@ def make_select_expr(col: Optional[str], alias: str, cast_varchar: bool = False)
     if cast_varchar:
         return f"CAST({bracket(col)} AS NVARCHAR(255)) AS {bracket(alias)}"
     return f"{bracket(col)} AS {bracket(alias)}"
+
+
+# ============================================================
+# Contratos canónicos de alcance multiempresa (G3B fail-closed)
+# ============================================================
+
+SCOPE_EMPRESARIAL = "EMPRESARIAL"
+SCOPE_GLOBAL_AUTORIZADO = "GLOBAL_AUTORIZADO"
+SCOPE_PENDIENTE_HOMOLOGACION = "PENDIENTE_HOMOLOGACION"
+
+# Catálogos de sistema autorizados globalmente (sin vínculo de empresa)
+GLOBAL_AUTHORIZED_CATALOGS = frozenset({"periodos", "versiones_sistemas"})
+
+# Catálogos estrictamente empresariales: jamás se tratan como globales si falta id_empresa
+STRICT_ENTERPRISE_CATALOGS = frozenset({"unidades_negocio", "sucursales", "almacenes"})
+
+# Catálogos que solo permiten registros globales si el contrato canónico del registro lo autoriza explícitamente
+HYBRID_GLOBAL_OR_ENTERPRISE_CATALOGS = frozenset({"centros_costo", "proyectos"})
+
+
+def _normalize_id(value: Any) -> Optional[str]:
+    if value is None:
+        return None
+    cleaned = str(value).strip()
+    if not cleaned or cleaned.lower() in {"none", "null"}:
+        return None
+    return cleaned
+
+
+def _is_explicitly_authorized_global(item: Dict[str, Any]) -> bool:
+    meta = item.get("metadata") if isinstance(item.get("metadata"), dict) else {}
+    if item.get("es_global") is True or meta.get("es_global") is True:
+        return True
+    alcance = str(item.get("alcance_catalogo") or meta.get("alcance_catalogo") or "").strip().upper()
+    return alcance == SCOPE_GLOBAL_AUTORIZADO
+
+
+def classify_filter_record_scope(filter_key: str, item: Dict[str, Any]) -> str:
+    """Clasifica un registro de filtro corporativo según contrato canónico fail-closed."""
+    if filter_key in GLOBAL_AUTHORIZED_CATALOGS:
+        return SCOPE_GLOBAL_AUTORIZADO
+    if filter_key == "empresas":
+        return SCOPE_EMPRESARIAL if _normalize_id(item.get("id")) else SCOPE_PENDIENTE_HOMOLOGACION
+
+    emp_id = _normalize_id(item.get("id_empresa"))
+    if filter_key in STRICT_ENTERPRISE_CATALOGS:
+        return SCOPE_EMPRESARIAL if emp_id else SCOPE_PENDIENTE_HOMOLOGACION
+
+    if filter_key in HYBRID_GLOBAL_OR_ENTERPRISE_CATALOGS:
+        if emp_id:
+            return SCOPE_EMPRESARIAL
+        if _is_explicitly_authorized_global(item):
+            return SCOPE_GLOBAL_AUTORIZADO
+        return SCOPE_PENDIENTE_HOMOLOGACION
+
+    if filter_key == "servidores":
+        if emp_id:
+            return SCOPE_EMPRESARIAL
+        if item.get("es_global") is True:
+            return SCOPE_GLOBAL_AUTORIZADO
+        return SCOPE_EMPRESARIAL
+
+    if emp_id:
+        return SCOPE_EMPRESARIAL
+    return SCOPE_GLOBAL_AUTORIZADO
+
+
+def _partition_operational_records(
+    filter_key: str,
+    items: List[Dict[str, Any]],
+) -> tuple[List[Dict[str, Any]], int]:
+    """Separa registros operativos autorizados de huérfanos (PENDIENTE_HOMOLOGACION) sin mutar originales."""
+    operativos: List[Dict[str, Any]] = []
+    pendientes_count = 0
+    for raw in items or []:
+        if not isinstance(raw, dict):
+            continue
+        alcance = classify_filter_record_scope(filter_key, raw)
+        enriched = dict(raw)
+        meta = dict(raw.get("metadata") or {}) if isinstance(raw.get("metadata"), dict) else {}
+        meta["alcance_catalogo"] = alcance
+        enriched["metadata"] = meta
+        if alcance == SCOPE_PENDIENTE_HOMOLOGACION:
+            pendientes_count += 1
+            continue
+        operativos.append(enriched)
+    return operativos, pendientes_count
 
 
 def normalize_bool(value: Any, default: bool = True) -> bool:
@@ -191,14 +280,67 @@ def get_empresas() -> List[Dict[str, Any]]:
 
 
 def get_unidades_negocio() -> List[Dict[str, Any]]:
-    return load_catalog_real(
-        table_candidates=["Unidades_Negocio", "Sistema_UnidadesNegocio"],
-        id_candidates=["id", "UnidadNegocioID", "id_unidad_negocio"],
-        name_candidates=["nombre", "NombreUnidad", "NombreUnidadNegocio", "descripcion"],
-        code_candidates=["codigo", "CodigoUnidad", "CodigoUnidadNegocio"],
-        empresa_candidates=["server_id", "EmpresaID", "id_empresa"],
-        max_rows=1000
-    )
+    """Retorna Unidades_Negocio con su EmpresaID canónico real (no server_id)."""
+    if table_exists("Unidades_Negocio"):
+        sql = """
+            SELECT TOP 1000
+                CAST(u.id AS NVARCHAR(255)) AS [id],
+                CAST(u.nombre AS NVARCHAR(255)) AS [nombre],
+                CAST(u.codigo AS NVARCHAR(255)) AS [codigo],
+                CAST(
+                    COALESCE(
+                        s.EmpresaID,
+                        es.EmpresaID
+                    ) AS NVARCHAR(255)
+                ) AS [id_empresa],
+                CAST(u.id AS NVARCHAR(255)) AS [id_unidad_negocio],
+                CAST(s.SucursalID AS NVARCHAR(255)) AS [id_sucursal],
+                CAST(u.system_type AS NVARCHAR(255)) AS [tipo],
+                CAST(u.server_id AS NVARCHAR(255)) AS [server_id],
+                CAST(ISNULL(u.activo, 1) AS BIT) AS [activo],
+                CAST(1 AS BIT) AS [visible_en_operaciones]
+            FROM dbo.Unidades_Negocio u
+            OUTER APPLY (
+                SELECT TOP 1 s2.SucursalID, s2.EmpresaID
+                FROM dbo.Sistema_SucursalServidorMapeo m2
+                INNER JOIN dbo.Sistema_Sucursales s2
+                    ON s2.SucursalID = m2.SucursalID
+                   AND ISNULL(s2.Activo, 1) = 1
+                WHERE ISNULL(m2.Activo, 1) = 1
+                  AND LOWER(CONVERT(NVARCHAR(100), m2.ServidorID)) = LOWER(CONVERT(NVARCHAR(100), u.server_id))
+                  AND (
+                      NULLIF(LTRIM(RTRIM(CONVERT(NVARCHAR(50), u.sucursal_origen_id))), '')
+                      = NULLIF(LTRIM(RTRIM(CONVERT(NVARCHAR(50), m2.SucursalOrigenID))), '')
+                      OR (
+                          NULLIF(LTRIM(RTRIM(CONVERT(NVARCHAR(50), u.sucursal_origen_id))), '') IS NULL
+                          AND NULLIF(LTRIM(RTRIM(CONVERT(NVARCHAR(50), m2.SucursalOrigenID))), '') IS NULL
+                      )
+                  )
+                ORDER BY s2.SucursalID
+            ) s
+            OUTER APPLY (
+                SELECT TOP 1 es2.EmpresaID
+                FROM dbo.Sistema_EmpresasServidores es2
+                WHERE ISNULL(es2.Activo, 1) = 1
+                  AND LOWER(CONVERT(NVARCHAR(100), es2.ServidorID)) = LOWER(CONVERT(NVARCHAR(100), u.server_id))
+                  AND (
+                      NULLIF(LTRIM(RTRIM(CONVERT(NVARCHAR(50), u.sucursal_origen_id))), '') IS NULL
+                      OR NULLIF(LTRIM(RTRIM(CONVERT(NVARCHAR(50), es2.CodigoSucursalSistema))), '')
+                         = NULLIF(LTRIM(RTRIM(CONVERT(NVARCHAR(50), u.sucursal_origen_id))), '')
+                  )
+                ORDER BY es2.EsPrincipal DESC, es2.Prioridad ASC, es2.EmpresaServidorID ASC
+            ) es
+            WHERE ISNULL(u.activo, 1) = 1
+            ORDER BY u.nombre
+        """
+        rows = sql_query(sql)
+        return [
+            make_option(row, metadata_fields=["id_empresa", "id_unidad_negocio", "id_sucursal", "tipo", "server_id"])
+            for row in rows
+        ]
+
+    # Fail-closed: si la tabla canónica Unidades_Negocio no existe, no ampliar acceso con fallbacks sin EmpresaID
+    return []
 
 
 def get_servidores() -> List[Dict[str, Any]]:
@@ -364,41 +506,184 @@ async def bootstrap(scope: str = Query("global")):
     filters = {"empresas": [], "unidades_negocio": [], "servidores": [], "sucursales": [], "almacenes": [], "vendedores": [], "productos": [], "proveedores": [], "centros_costo": [], "proyectos": [], "periodos": [], "versiones_sistemas": []}
     dependencies = {"unidades_negocio": ["empresas"], "sucursales": ["empresas", "unidades_negocio"], "almacenes": ["empresas", "sucursales"], "vendedores": ["empresas", "sucursales"], "productos": ["empresas"], "proveedores": ["empresas"], "centros_costo": ["empresas"], "proyectos": ["empresas"], "servidores": ["empresas", "versiones_sistemas"]}
     try:
-        filters["empresas"] = get_empresas()
-        filters["unidades_negocio"] = get_unidades_negocio()
-        filters["servidores"] = get_servidores()
-        filters["sucursales"] = get_sucursales()
-        filters["almacenes"] = get_almacenes()
-        filters["vendedores"] = get_vendedores()
-        filters["productos"] = get_productos()
-        filters["proveedores"] = get_proveedores()
-        filters["centros_costo"] = get_centros_costo()
-        filters["proyectos"] = get_proyectos()
-        filters["periodos"] = get_periodos()
-        filters["versiones_sistemas"] = get_versiones_sistemas()
-        return {"success": True, "source": "EDARSAHUB_SQL", "mode": "snapshot", "scope": scope, "filters": filters, "dependencies": dependencies, "status": {"status": "OK", "remote_connections_required": False, "message": "Filtros cargados desde EDARSAHUB SQL"}}
+        raw_filters = {
+            "empresas": get_empresas(),
+            "unidades_negocio": get_unidades_negocio(),
+            "servidores": get_servidores(),
+            "sucursales": get_sucursales(),
+            "almacenes": get_almacenes(),
+            "vendedores": get_vendedores(),
+            "productos": get_productos(),
+            "proveedores": get_proveedores(),
+            "centros_costo": get_centros_costo(),
+            "proyectos": get_proyectos(),
+            "periodos": get_periodos(),
+            "versiones_sistemas": get_versiones_sistemas(),
+        }
+        homologacion_pendiente: Dict[str, int] = {}
+        for key, items in raw_filters.items():
+            operativos, pendientes = _partition_operational_records(key, items)
+            filters[key] = operativos
+            if pendientes > 0:
+                homologacion_pendiente[key] = pendientes
+        return {
+            "success": True,
+            "source": "EDARSAHUB_SQL",
+            "mode": "snapshot",
+            "scope": scope,
+            "filters": filters,
+            "dependencies": dependencies,
+            "status": {
+                "status": "OK",
+                "remote_connections_required": False,
+                "message": "Filtros cargados desde EDARSAHUB SQL",
+                "homologacion_pendiente": homologacion_pendiente,
+            },
+        }
     except Exception as exc:
         logger.exception("Error cargando corporate filters")
-        return {"success": False, "source": "EDARSAHUB_SQL", "mode": "snapshot", "scope": scope, "filters": filters, "dependencies": dependencies, "status": {"status": "SYNC_ERROR", "remote_connections_required": False, "message": str(exc)}}
+        # Fail-closed: error SQL nunca devuelve datos parciales ni amplía acceso
+        empty_filters = {k: [] for k in filters}
+        return {"success": False, "source": "EDARSAHUB_SQL", "mode": "snapshot", "scope": scope, "filters": empty_filters, "dependencies": dependencies, "status": {"status": "SYNC_ERROR", "remote_connections_required": False, "message": str(exc)}}
+
+
+def _apply_dependent_filters(
+    filters: Dict[str, List[Dict[str, Any]]],
+    selected: Dict[str, Any],
+) -> Dict[str, List[Dict[str, Any]]]:
+    """Filtra catálogos dependientes con aislamiento multiempresa estricto (fail-closed).
+
+    Reglas canónicas:
+    - Registros empresariales (`unidades_negocio`, `sucursales`, `almacenes`, y registros
+      empresariales de `centros_costo`/`proyectos`) requieren coincidencia exacta de
+      `id_empresa` verificable; huérfanos (`PENDIENTE_HOMOLOGACION`) jamás pasan.
+    - Catálogos globales autorizados (`periodos`, `versiones_sistemas`, y registros en
+      catálogos híbridos explícitamente autorizados como `GLOBAL_AUTORIZADO`) se preservan.
+    - Al filtrar por `unidades_negocio` o `sucursales`, la ausencia de vínculo verificable
+      falla cerrado (lista vacía) en lugar de ampliar el acceso.
+    """
+    if not isinstance(filters, dict):
+        return {}
+
+    # Primero aplicar saneamiento operativo fail-closed (excluye huérfanos incluso sin selección)
+    out: Dict[str, List[Dict[str, Any]]] = {}
+    for key, items in filters.items():
+        if isinstance(items, list):
+            operativos, _ = _partition_operational_records(key, items)
+            out[key] = operativos
+        else:
+            out[key] = items
+
+    if not isinstance(selected, dict) or not selected:
+        return out
+
+    sel_empresa = _normalize_id(selected.get("empresas") or selected.get("empresa") or selected.get("id_empresa"))
+    sel_unidad = _normalize_id(selected.get("unidades_negocio") or selected.get("unidad_negocio") or selected.get("id_unidad_negocio"))
+    sel_sucursal = _normalize_id(selected.get("sucursales") or selected.get("sucursal") or selected.get("id_sucursal"))
+
+    if sel_empresa:
+        for key in ("unidades_negocio", "sucursales", "almacenes"):
+            items = out.get(key)
+            if isinstance(items, list):
+                out[key] = [
+                    it for it in items
+                    if classify_filter_record_scope(key, it) == SCOPE_EMPRESARIAL
+                    and _normalize_id(it.get("id_empresa")) == sel_empresa
+                ]
+
+        for key in ("centros_costo", "proyectos"):
+            items = out.get(key)
+            if isinstance(items, list):
+                filtered_hybrid: List[Dict[str, Any]] = []
+                for it in items:
+                    alcance = classify_filter_record_scope(key, it)
+                    if alcance == SCOPE_GLOBAL_AUTORIZADO:
+                        filtered_hybrid.append(it)
+                    elif alcance == SCOPE_EMPRESARIAL and _normalize_id(it.get("id_empresa")) == sel_empresa:
+                        filtered_hybrid.append(it)
+                out[key] = filtered_hybrid
+
+        # Servidores: filtrar por asociación verificable a la empresa (vía id_empresa o server_id de unidades_negocio)
+        if isinstance(out.get("servidores"), list):
+            server_ids_empresa = {
+                _normalize_id((u.get("metadata") or {}).get("server_id")).lower()
+                for u in (out.get("unidades_negocio") or [])
+                if isinstance(u, dict) and _normalize_id((u.get("metadata") or {}).get("server_id"))
+            }
+            out["servidores"] = [
+                srv for srv in out["servidores"]
+                if (
+                    _normalize_id(srv.get("id_empresa")) == sel_empresa
+                    or (_normalize_id(srv.get("id")) and _normalize_id(srv.get("id")).lower() in server_ids_empresa)
+                    or srv.get("es_global") is True
+                )
+            ]
+
+    if sel_unidad:
+        uni_norm = sel_unidad.lower()
+        unidades = out.get("unidades_negocio") or []
+        matching_unidades = [
+            u for u in unidades
+            if _normalize_id(u.get("id")) and _normalize_id(u.get("id")).lower() == uni_norm
+        ]
+        suc_from_uni = {
+            _normalize_id(u.get("id_sucursal"))
+            for u in matching_unidades
+            if _normalize_id(u.get("id_sucursal"))
+        }
+        # Fail-closed: si la unidad seleccionada no tiene sucursal verificable, no mostrar sucursales/almacenes de terceros
+        if isinstance(out.get("sucursales"), list):
+            out["sucursales"] = (
+                [it for it in out["sucursales"] if _normalize_id(it.get("id")) in suc_from_uni]
+                if suc_from_uni
+                else []
+            )
+        if isinstance(out.get("almacenes"), list) and not sel_sucursal:
+            out["almacenes"] = (
+                [it for it in out["almacenes"] if _normalize_id(it.get("id_sucursal")) in suc_from_uni]
+                if suc_from_uni
+                else []
+            )
+
+    if sel_sucursal:
+        if isinstance(out.get("almacenes"), list):
+            out["almacenes"] = [
+                it for it in out["almacenes"]
+                if classify_filter_record_scope("almacenes", it) == SCOPE_EMPRESARIAL
+                and _normalize_id(it.get("id_sucursal")) == sel_sucursal
+            ]
+
+    return out
 
 
 @router.post("/resolve")
 async def resolve(payload: Dict[str, Any] = Body(...)):
     scope = payload.get("scope", "global")
     requested_filters = payload.get("requested_filters") or []
+    selected = payload.get("selected") or {}
     result = await bootstrap(scope)
-    filters = result.get("filters", {})
+    if not result.get("success", False):
+        # Fail-closed: error SQL en bootstrap jamás devuelve catálogos parciales ni amplía acceso
+        empty_filters = {k: [] for k in (requested_filters or result.get("filters", {}).keys())}
+        return {"success": False, "source": "EDARSAHUB_SQL", "scope": scope, "filters": empty_filters, "status": result.get("status", {})}
+    filters = _apply_dependent_filters(result.get("filters", {}), selected)
     if requested_filters:
         filters = {k: v for k, v in filters.items() if k in requested_filters}
-    return {"success": result.get("success", False), "source": "EDARSAHUB_SQL", "scope": scope, "filters": filters, "status": result.get("status", {})}
+    return {"success": True, "source": "EDARSAHUB_SQL", "scope": scope, "filters": filters, "status": result.get("status", {})}
 
 
 # ============================================================
 # Endpoints Admin Versiones Sistemas
 # ============================================================
 
+def _require_corporate_filters_admin(current_user: Dict[str, Any] = Depends(get_current_user)) -> Dict[str, Any]:
+    if not es_admin(current_user):
+        raise HTTPException(status_code=403, detail="Solo administradores pueden gestionar versiones de sistemas")
+    return current_user
+
+
 @router.get("/admin/versiones-sistemas")
-async def listar_versiones_sistemas():
+async def listar_versiones_sistemas(current_user: Dict[str, Any] = Depends(_require_corporate_filters_admin)):
     if not table_exists("Sistema_VersionesSistemas"):
         return {"success": False, "message": "Tabla no existe", "data": []}
     sql = "SELECT sistema_version_id, tipo_sistema, nombre_sistema, version_sistema, descripcion, proveedor, motor_base_datos, es_version_default, activo, created_at FROM Sistema_VersionesSistemas ORDER BY tipo_sistema, version_sistema"
@@ -406,7 +691,7 @@ async def listar_versiones_sistemas():
 
 
 @router.get("/admin/servidores-versiones")
-async def listar_servidores_con_versiones():
+async def listar_servidores_con_versiones(current_user: Dict[str, Any] = Depends(_require_corporate_filters_admin)):
     if object_exists("vw_Servidores_Conexiones_Versiones", "V"):
         sql = "SELECT servidor_conexion_id, nombre, tipo_sistema, host, database_name, activo, sistema_version_id, nombre_sistema, version_sistema, es_version_default, version_activa FROM vw_Servidores_Conexiones_Versiones ORDER BY tipo_sistema, nombre"
     else:
@@ -415,7 +700,10 @@ async def listar_servidores_con_versiones():
 
 
 @router.post("/admin/versiones-sistemas")
-async def crear_version_sistema(payload: Dict[str, Any] = Body(...)):
+async def crear_version_sistema(
+    payload: Dict[str, Any] = Body(...),
+    current_user: Dict[str, Any] = Depends(_require_corporate_filters_admin),
+):
     tipo = safe_sql_literal(payload.get("tipo_sistema") or "")
     nombre = safe_sql_literal(payload.get("nombre_sistema") or tipo)
     version = safe_sql_literal(payload.get("version_sistema") or "")
@@ -429,7 +717,11 @@ async def crear_version_sistema(payload: Dict[str, Any] = Body(...)):
 
 
 @router.put("/admin/versiones-sistemas/{sistema_version_id}")
-async def actualizar_version_sistema(sistema_version_id: str, payload: Dict[str, Any] = Body(...)):
+async def actualizar_version_sistema(
+    sistema_version_id: str,
+    payload: Dict[str, Any] = Body(...),
+    current_user: Dict[str, Any] = Depends(_require_corporate_filters_admin),
+):
     allowed = ["nombre_sistema", "version_sistema", "descripcion", "proveedor", "motor_base_datos", "es_version_default", "activo", "observaciones"]
     updates = []
     for f in allowed:
@@ -450,7 +742,11 @@ async def actualizar_version_sistema(sistema_version_id: str, payload: Dict[str,
 
 
 @router.put("/admin/servidores/{servidor_conexion_id}/version")
-async def asignar_version_a_servidor(servidor_conexion_id: str, payload: Dict[str, Any] = Body(...)):
+async def asignar_version_a_servidor(
+    servidor_conexion_id: str,
+    payload: Dict[str, Any] = Body(...),
+    current_user: Dict[str, Any] = Depends(_require_corporate_filters_admin),
+):
     version_id = safe_sql_literal(payload.get("sistema_version_id") or "")
     if not version_id:
         return {"success": False, "message": "sistema_version_id obligatorio"}

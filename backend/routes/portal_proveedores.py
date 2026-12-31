@@ -333,20 +333,77 @@ async def get_supplier_invoices(
     return await portal_sql.list_supplier_invoices(current_supplier["id"], status=status, limit=500)
 
 
+@portal_router.get("/invoices/contexts")
+async def get_supplier_invoice_contexts(
+    current_supplier: dict = Depends(get_supplier_dual_dep),
+):
+    """Devuelve exclusivamente contextos canónicos (recepciones y órdenes de compra) ligados al proveedor autenticado."""
+    if str(current_supplier.get("status") or "").strip().lower() != "approved":
+        raise HTTPException(status_code=403, detail="Cuenta no aprobada")
+    return await portal_sql.list_supplier_invoice_contexts(current_supplier["id"])
+
+
 @portal_router.post("/invoices/upload")
 async def upload_invoice(
     xml_file: UploadFile = File(...),
     pdf_file: Optional[UploadFile] = File(None),
+    recepcion_compra_id: Optional[int] = Form(None),
+    orden_compra_id: Optional[int] = Form(None),
+    sucursal_fiscal_id: Optional[int] = Form(None),
     current_supplier: dict = Depends(get_supplier_dual_dep)
 ):
     """
-    SQL-only guardrail.
-    La recepción de CFDI debe implementarse contra Compras_DocumentosFiscales,
-    Compras_DocumentosFiscalesDetalle y storage canónico de archivos.
+    Recepción documental CFDI para el proveedor autenticado.
+    Vincula el documento existente por UUID o registra uno nuevo de forma idempotente.
     """
-    raise HTTPException(
-        status_code=501,
-        detail="Carga de facturas pendiente de implementación SQL canónica. Mongo/base64 deshabilitado."
+    return await portal_sql.upload_cfdi_document(
+        xml_file,
+        pdf_file,
+        current_supplier,
+        recepcion_compra_id=recepcion_compra_id,
+        orden_compra_id=orden_compra_id,
+        sucursal_fiscal_id=sucursal_fiscal_id,
+    )
+
+
+@portal_router.get("/ppd-complements/status")
+async def get_ppd_complements_status(
+    current_supplier: dict = Depends(get_supplier_dual_dep),
+):
+    """Devuelve cumplimiento de complementos CFDI PPD, vencimientos y estado de bloqueo."""
+    if str(current_supplier.get("status") or "").strip().lower() != "approved":
+        raise HTTPException(status_code=403, detail="Cuenta no aprobada")
+    return await portal_sql.get_supplier_ppd_compliance_status(current_supplier["id"])
+
+
+@portal_router.post("/ppd-complements/upload")
+async def upload_ppd_complement(
+    xml_file: UploadFile = File(...),
+    pdf_file: Optional[UploadFile] = File(None),
+    current_supplier: dict = Depends(get_supplier_dual_dep),
+):
+    """
+    Recepción documental de Complementos de Pago CFDI PPD (TipoDeComprobante='P').
+    Nunca es bloqueada por el candado de PPD vencidos para permitir regularizar al proveedor.
+    """
+    return await portal_sql.upload_ppd_complement_document(
+        xml_file,
+        pdf_file,
+        current_supplier,
+    )
+
+
+@portal_router.get("/payments")
+async def get_supplier_payments(
+    current_supplier: dict = Depends(get_supplier_dual_dep),
+):
+    """Historial de pagos aplicados y estatus de complementos PPD desde SQL canónico EDARSAHUB."""
+    if str(current_supplier.get("status") or "").strip().lower() != "approved":
+        raise HTTPException(status_code=403, detail="Cuenta no aprobada")
+    return await portal_sql.list_supplier_payments(
+        current_supplier["id"],
+        supplier_rfc=current_supplier.get("rfc"),
+        limit=500,
     )
 
 
@@ -372,24 +429,15 @@ async def get_invoice_detail(
 async def get_purchase_orders(
     current_supplier: dict = Depends(get_supplier_dual_dep)
 ):
-    """Obtiene las órdenes de compra del proveedor desde los servidores configurados"""
-    
-    if current_supplier.get("status") != "approved":
+    """Obtiene las órdenes de compra del proveedor desde dbo.Compras_Ordenes (SQL canónico, no-LIVE)."""
+    if str(current_supplier.get("status") or "").strip().lower() != "approved":
         raise HTTPException(status_code=403, detail="Cuenta no aprobada")
-    
-    sucursales = current_supplier.get("sucursales_asignadas", [])
-    
-    if not sucursales:
-        return []
-    
-    # Buscar el código de proveedor en los sistemas
-    # Por ahora devolvemos vacío - se implementará la consulta a SQL Server
-    # usando las conexiones de EDARSA HUB
-    
+
+    orders = await portal_sql.list_supplier_purchase_orders(current_supplier["id"], limit=200)
     return {
-        "message": "Funcionalidad en desarrollo",
-        "sucursales_asignadas": sucursales,
-        "orders": []
+        "source_type": "EDARSAHUB_SQL_CANONICO",
+        "orders": orders,
+        "total": len(orders),
     }
 
 
@@ -401,32 +449,42 @@ async def get_purchase_orders(
 async def get_account_status(
     current_supplier: dict = Depends(get_supplier_dual_dep)
 ):
-    """Obtiene el estado de cuenta del proveedor"""
-    
-    if current_supplier.get("status") != "approved":
+    """Obtiene el estado de cuenta reconciliado con SQL canónico (CFDI + CxP Sync + Pagos + PPD)."""
+    if str(current_supplier.get("status") or "").strip().lower() != "approved":
         raise HTTPException(status_code=403, detail="Cuenta no aprobada")
-    
-    # Resumen de facturas desde SQL canónico
+
     invoices = await portal_sql.list_supplier_invoices(current_supplier["id"], limit=1000)
-    
-    total_uploaded = len(invoices)
-    total_matched = len([i for i in invoices if i.get("status") == "matched"])
-    total_paid = len([i for i in invoices if i.get("status") == "paid"])
-    
-    sum_total = sum(i.get("total", 0) for i in invoices)
-    sum_paid = sum(i.get("total", 0) for i in invoices if i.get("status") == "paid")
-    
+    balances = await portal_sql.get_supplier_balances(
+        current_supplier["id"],
+        supplier_rfc=current_supplier.get("rfc"),
+        limit=500,
+    )
+    ppd_status = await portal_sql.get_supplier_ppd_compliance_status(current_supplier["id"])
+
+    facturas_ie = [i for i in invoices if str(i.get("tipo_comprobante") or "").upper() != "P"]
+    total_uploaded = len(facturas_ie)
+    total_matched = len([i for i in facturas_ie if str(i.get("status") or "").upper() in ("CONCILIADO", "MATCHED")])
+    total_paid = len([i for i in facturas_ie if str(i.get("status") or "").upper() in ("PAGADA", "PAID")])
+
+    cxp_totales = balances.get("totales") or {}
+
     return {
         "rfc": current_supplier["rfc"],
         "razon_social": current_supplier["razon_social"],
+        "source_type": "EDARSAHUB_SQL_CANONICO",
         "resumen": {
             "facturas_subidas": total_uploaded,
             "facturas_conciliadas": total_matched,
             "facturas_pagadas": total_paid,
-            "total_facturado": sum_total,
-            "total_pagado": sum_paid,
-            "saldo_pendiente": sum_total - sum_paid
-        }
+            "facturas_pendientes_cxp": int(cxp_totales.get("facturas") or 0),
+            "total_facturado": float(cxp_totales.get("importe") or 0),
+            "total_pagado": float(cxp_totales.get("pagado") or 0),
+            "saldo_pendiente": float(cxp_totales.get("saldo") or 0),
+            "complementos_ppd_pendientes": ppd_status["pending_count"],
+            "complementos_ppd_vencidos": ppd_status["overdue_count"],
+            "bloqueado_nuevas_facturas": ppd_status["blocked_for_new_invoices"],
+        },
+        "ppd_compliance": ppd_status,
     }
 
 

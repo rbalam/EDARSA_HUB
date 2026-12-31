@@ -195,79 +195,106 @@ async def sincronizar_almacenes_desde_origen(
             return result
         
         # =====================================================================
-        # PASO 5: Sincronizar al catálogo local MongoDB
+        # PASO 5: Sincronizar al catálogo canónico SQL dbo.Inventario_Almacenes
+        # (SQL-First: cero dependencia MongoDB operativo)
         # =====================================================================
-        now = datetime.now(timezone.utc).isoformat()
-        almacenes_collection = db.almacenes_catalogo
-        
-        # IDs de almacenes que vienen del origen (para detectar desactivados)
-        ids_origen = set()
-        
-        for alm in almacenes_origen:
-            # Normalizar campos según sistema
-            if system_type == "SoftRestaurant":
-                alm_id = str(alm.get("almacen_id", ""))
-                alm_nombre = alm.get("almacen_nombre", "")
-            else:  # MPRO
-                alm_id = str(alm.get("almacen_id", ""))
-                alm_nombre = alm.get("almacen_nombre", "")
-            
-            if not alm_id:
-                continue
-            
-            ids_origen.add(alm_id)
-            
-            # Verificar si existe
-            existente = await almacenes_collection.find_one({
-                "unidad_negocio_id": unidad_negocio_id,
-                "id": alm_id
-            })
-            
-            if existente:
-                # Actualizar si cambió el nombre o estaba inactivo
-                if existente.get("nombre") != alm_nombre or not existente.get("activo", True):
-                    await almacenes_collection.update_one(
-                        {"unidad_negocio_id": unidad_negocio_id, "id": alm_id},
-                        {"$set": {
-                            "nombre": alm_nombre,
-                            "activo": True,
-                            "fecha_sync": now,
-                            "usuario_sync": usuario_sync
-                        }}
-                    )
-                    result.actualizados += 1
-            else:
-                # Insertar nuevo
-                await almacenes_collection.insert_one({
-                    "id": alm_id,
-                    "unidad_negocio_id": unidad_negocio_id,
-                    "nombre": alm_nombre,
-                    "codigo": alm_id,
-                    "activo": True,
-                    "fecha_creacion": now,
-                    "fecha_sync": now,
-                    "usuario_sync": usuario_sync
-                })
-                result.insertados += 1
-        
-        # =====================================================================
-        # PASO 6: Desactivar almacenes que ya no existen en origen
-        # =====================================================================
-        if ids_origen:
-            # Buscar almacenes activos que no están en el origen
-            desactivar_result = await almacenes_collection.update_many(
-                {
-                    "unidad_negocio_id": unidad_negocio_id,
-                    "id": {"$nin": list(ids_origen)},
-                    "activo": True
-                },
-                {"$set": {
-                    "activo": False,
-                    "fecha_sync": now,
-                    "usuario_sync": usuario_sync
-                }}
+        from core.sql_first.db import get_sql_connection
+
+        conn = get_sql_connection()
+        try:
+            cur = conn.cursor(as_dict=True)
+            cur.execute(
+                """
+                SELECT TOP (1) s.SucursalID, s.EmpresaID
+                FROM dbo.Unidades_Negocio u
+                INNER JOIN dbo.Sistema_SucursalServidorMapeo m
+                    ON LOWER(CONVERT(nvarchar(100), m.ServidorID)) = LOWER(CONVERT(nvarchar(100), u.server_id))
+                   AND ISNULL(m.Activo, 1) = 1
+                   AND (
+                        NULLIF(LTRIM(RTRIM(CONVERT(nvarchar(50), u.sucursal_origen_id))), '')
+                            = NULLIF(LTRIM(RTRIM(CONVERT(nvarchar(50), m.SucursalOrigenID))), '')
+                        OR (
+                            NULLIF(LTRIM(RTRIM(CONVERT(nvarchar(50), u.sucursal_origen_id))), '') IS NULL
+                            AND NULLIF(LTRIM(RTRIM(CONVERT(nvarchar(50), m.SucursalOrigenID))), '') IS NULL
+                        )
+                   )
+                INNER JOIN dbo.Sistema_Sucursales s
+                    ON s.SucursalID = m.SucursalID
+                   AND ISNULL(s.Activo, 1) = 1
+                WHERE LOWER(CONVERT(nvarchar(100), u.id)) = LOWER(%s)
+                   OR UPPER(LTRIM(RTRIM(u.codigo))) = UPPER(LTRIM(RTRIM(%s)))
+                """,
+                (unidad_negocio_id, unidad_negocio_id),
             )
-            result.desactivados = desactivar_result.modified_count
+            suc_row = cur.fetchone()
+            if not suc_row:
+                result.status = QueryStatus.UNKNOWN_ERROR
+                result.error_message = "No existe mapeo canónico Unidad -> Sucursal en Sistema_SucursalServidorMapeo"
+                result.message = result.error_message
+                return result
+
+            sucursal_id_sql = int(suc_row["SucursalID"])
+            empresa_id_sql = suc_row.get("EmpresaID")
+            ids_origen = set()
+
+            for alm in almacenes_origen:
+                alm_id = str(alm.get("almacen_id", "")).strip()
+                alm_nombre = str(alm.get("almacen_nombre", "")).strip() or alm_id
+                if not alm_id:
+                    continue
+                ids_origen.add(alm_id)
+                cur.execute(
+                    """
+                    SELECT AlmacenID, NombreAlmacen, Activo
+                    FROM dbo.Inventario_Almacenes
+                    WHERE SucursalID = %s AND LTRIM(RTRIM(CodigoAlmacen)) = %s
+                    """,
+                    (sucursal_id_sql, alm_id),
+                )
+                existente = cur.fetchone()
+                if existente:
+                    if str(existente.get("NombreAlmacen") or "").strip() != alm_nombre or not existente.get("Activo"):
+                        cur.execute(
+                            """
+                            UPDATE dbo.Inventario_Almacenes
+                            SET NombreAlmacen = %s, EmpresaID = COALESCE(%s, EmpresaID), Activo = 1, FechaModificacion = SYSDATETIME()
+                            WHERE AlmacenID = %s
+                            """,
+                            (alm_nombre, empresa_id_sql, existente["AlmacenID"]),
+                        )
+                        result.actualizados += 1
+                else:
+                    cur.execute(
+                        """
+                        INSERT INTO dbo.Inventario_Almacenes
+                        (EmpresaID, SucursalID, CodigoAlmacen, NombreAlmacen, TipoAlmacen, PermiteCompras, PermiteVentas, Activo, FechaAlta)
+                        VALUES (%s, %s, %s, %s, 'GENERAL', 1, 1, 1, SYSDATETIME())
+                        """,
+                        (empresa_id_sql, sucursal_id_sql, alm_id, alm_nombre),
+                    )
+                    result.insertados += 1
+
+            # PASO 6: Desactivar almacenes de la sucursal que ya no existen en origen
+            if ids_origen:
+                cur.execute(
+                    """
+                    SELECT AlmacenID, LTRIM(RTRIM(CodigoAlmacen)) AS CodigoAlmacen
+                    FROM dbo.Inventario_Almacenes
+                    WHERE SucursalID = %s AND Activo = 1
+                    """,
+                    (sucursal_id_sql,),
+                )
+                for row_act in cur.fetchall() or []:
+                    if row_act["CodigoAlmacen"] not in ids_origen:
+                        cur.execute(
+                            "UPDATE dbo.Inventario_Almacenes SET Activo = 0, FechaModificacion = SYSDATETIME() WHERE AlmacenID = %s",
+                            (row_act["AlmacenID"],),
+                        )
+                        result.desactivados += 1
+
+            conn.commit()
+        finally:
+            conn.close()
         
         # =====================================================================
         # PASO 7: Resultado exitoso

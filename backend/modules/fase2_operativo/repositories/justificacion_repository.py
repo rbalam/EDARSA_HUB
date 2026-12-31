@@ -32,7 +32,7 @@ class JustificacionRepository(SQLBaseRepository):
         Obtiene todas las justificaciones de un workflow.
         """
         cursor = self.find(
-            {"workflow_id": workflow_id}
+            {"workflow_id": workflow_id}, limit=None
         ).sort("fecha_justificacion", -1)
         
         return list(cursor)

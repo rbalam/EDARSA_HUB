@@ -302,6 +302,26 @@ def split_sql_batches(sql: str) -> list[str]:
     return [batch.strip() for batch in batches if batch.strip()]
 
 
+def _verify_worker_migration_identity(cursor) -> None:
+    """Validate the dedicated Worker session before any migration batch."""
+    database = os.environ.get("EDARSAHUB_SQL_DATABASE", "").strip()
+    writer = os.environ.get("EDARSAHUB_MIGRATION_EXPECTED_USER", "").strip()
+    if not database or not writer or writer.casefold() == "hrlectura":
+        raise RuntimeError("MIGRATION_SESSION_CONFIGURATION_INVALID")
+    try:
+        cursor.execute(
+            "SELECT DB_NAME() AS db_name, ORIGINAL_LOGIN() AS original_login, "
+            "SUSER_SNAME() AS current_login"
+        )
+        row = cursor.fetchone() or {}
+    except Exception:
+        raise RuntimeError("MIGRATION_SESSION_IDENTITY_UNAVAILABLE") from None
+    if (row.get("db_name") != database
+            or row.get("original_login") != writer
+            or row.get("current_login") != writer):
+        raise RuntimeError("MIGRATION_SESSION_IDENTITY_MISMATCH")
+
+
 def execute_sql(sql: str, mode: str) -> dict:
     if mode == "dry-run":
         return {
@@ -324,6 +344,8 @@ def execute_sql(sql: str, mode: str) -> dict:
             validate_readonly_identity(conn)
 
         cursor = conn.cursor(as_dict=True)
+        if mode == "migrate" and os.getenv("EDARSAHUB_MIGRATION_CREDENTIAL_SOURCE") == "dedicated":
+            _verify_worker_migration_identity(cursor)
 
         for index, batch in enumerate(batches, start=1):
             cursor.execute(batch)

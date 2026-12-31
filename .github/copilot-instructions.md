@@ -73,6 +73,13 @@ Documento normativo:
 # Adapter: GitHub Copilot
 
 Read AGENTS.md and docs/agent-governance/AGENT_POLICY.md before modifying anything.
-Read docs/agent-governance/checkpoints/CURRENT.md and continue only from NEXT.
+Read docs/agent-governance/checkpoints/CURRENT.md and preserve its CxP NEXT. For EDARSAHUB_MCP_RECOVERY only, when the limited exception is recorded in ACTIVE_DECISIONS.md and its dedicated checkpoint exists, also read docs/agent-governance/checkpoints/MCP_UNIVERSAL_WORKER.md and continue only from that checkpoint's NEXT for READ_ONLY audit and governance preparation. Keep CxP paused. Use only the existing Universal Worker for this governance formalization. No MCP implementation or technical JOB, no in-process flag, no Production, no parallel execution, and one writer maximum.
 Run tools/agent_guard/bootstrap_agent_context.sh and tools/agent_guard/preflight_agent.sh.
 Never guess. Audit before creating. Preserve shared workspace.
+
+
+## Interoperabilidad M4 entre agentes (ChatGPT, AGY, GitHub Copilot, EDARSA Copilot Supervisor)
+
+- Todo intercambio de paquetes de cambio utiliza exclusivamente el Universal Worker V4 existente (`PREPARED_CHANGE_LIFECYCLE`: `PREPARE` / `GET` / `SUBMIT` + `GATE_AUTHORIZATION_LIFECYCLE`: `REQUEST_CONSENT`), mediante el ingreso HTTP autenticado (`/api/internal/worker/*`) o el cliente canónico `tools/mirror_sync/worker_agent_ingress_client.py`.
+- Prohibido pedir al usuario copiar o pegar paquetes JSON manualmente, exponer tokens/credenciales, leer archivos arbitrarios del filesystem o autoautorizar mutaciones.
+- `GET` resuelve paquetes preparados por `prepared_id`, `handoff_id` o `request_key` bajo RBAC del dominio y `get_go_context` expone `prepared_changes` activos.

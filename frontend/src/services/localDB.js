@@ -6,7 +6,7 @@
 import logger from './logger';
 
 const DB_NAME = 'edarsa_hub_local';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 
 // Stores (tablas) de la base de datos local
 const STORES = {
@@ -15,7 +15,9 @@ const STORES = {
   AUDITORIAS: 'auditorias',
   CATALOGOS: 'catalogos',
   SYNC_LOG: 'sync_log',
-  PREFETCH_CACHE: 'prefetch_cache'
+  PREFETCH_CACHE: 'prefetch_cache',
+  CAPTURA_SESIONES: 'captura_sesiones',
+  CAPTURA_OUTBOX: 'captura_outbox'
 };
 
 let dbInstance = null;
@@ -52,6 +54,10 @@ const initDB = () => {
           const store = db.createObjectStore(storeName, { keyPath: 'id' });
           store.createIndex('updated_at', 'updated_at', { unique: false });
           store.createIndex('expires_at', 'expires_at', { unique: false });
+          if (storeName === STORES.CAPTURA_OUTBOX) {
+            store.createIndex('session_id', 'data.session_id', { unique: false });
+            store.createIndex('status', 'data.status', { unique: false });
+          }
           logger.debug(`Store "${storeName}" creado`);
         }
       });
@@ -68,11 +74,11 @@ const initDB = () => {
  */
 const set = async (storeName, key, data, ttlMinutes = 30) => {
   const db = await initDB();
-  
+
   return new Promise((resolve, reject) => {
     const transaction = db.transaction(storeName, 'readwrite');
     const store = transaction.objectStore(storeName);
-    
+
     const now = new Date();
     const record = {
       id: key,
@@ -104,7 +110,7 @@ const set = async (storeName, key, data, ttlMinutes = 30) => {
  */
 const get = async (storeName, key, ignoreExpiry = false) => {
   const db = await initDB();
-  
+
   return new Promise((resolve, reject) => {
     const transaction = db.transaction(storeName, 'readonly');
     const store = transaction.objectStore(storeName);
@@ -112,7 +118,7 @@ const get = async (storeName, key, ignoreExpiry = false) => {
 
     request.onsuccess = () => {
       const record = request.result;
-      
+
       if (!record) {
         resolve(null);
         return;
@@ -158,7 +164,7 @@ const has = async (storeName, key) => {
  */
 const isExpired = async (storeName, key) => {
   const db = await initDB();
-  
+
   return new Promise((resolve) => {
     const transaction = db.transaction(storeName, 'readonly');
     const store = transaction.objectStore(storeName);
@@ -166,7 +172,7 @@ const isExpired = async (storeName, key) => {
 
     request.onsuccess = () => {
       const record = request.result;
-      
+
       if (!record) {
         resolve(true); // No existe = expirado
         return;
@@ -191,7 +197,7 @@ const isExpired = async (storeName, key) => {
  */
 const remove = async (storeName, key) => {
   const db = await initDB();
-  
+
   return new Promise((resolve, reject) => {
     const transaction = db.transaction(storeName, 'readwrite');
     const store = transaction.objectStore(storeName);
@@ -214,7 +220,7 @@ const remove = async (storeName, key) => {
  */
 const getAll = async (storeName, ignoreExpiry = false) => {
   const db = await initDB();
-  
+
   return new Promise((resolve, reject) => {
     const transaction = db.transaction(storeName, 'readonly');
     const store = transaction.objectStore(storeName);
@@ -222,7 +228,7 @@ const getAll = async (storeName, ignoreExpiry = false) => {
 
     request.onsuccess = () => {
       let records = request.result || [];
-      
+
       if (!ignoreExpiry) {
         const now = new Date();
         records = records.filter(r => {
@@ -245,7 +251,7 @@ const getAll = async (storeName, ignoreExpiry = false) => {
 const cleanExpired = async (storeName) => {
   const db = await initDB();
   const now = new Date();
-  
+
   return new Promise((resolve, reject) => {
     const transaction = db.transaction(storeName, 'readwrite');
     const store = transaction.objectStore(storeName);
@@ -286,7 +292,7 @@ const cleanAllExpired = async () => {
  */
 const clearStore = async (storeName) => {
   const db = await initDB();
-  
+
   return new Promise((resolve, reject) => {
     const transaction = db.transaction(storeName, 'readwrite');
     const store = transaction.objectStore(storeName);
@@ -306,7 +312,7 @@ const clearStore = async (storeName) => {
  */
 const getStats = async () => {
   const stats = {};
-  
+
   for (const [name, storeName] of Object.entries(STORES)) {
     const records = await getAll(storeName, true);
     const validRecords = await getAll(storeName, false);
@@ -316,8 +322,36 @@ const getStats = async () => {
       expired: records.length - validRecords.length
     };
   }
-  
+
   return stats;
+};
+
+/**
+ * Obtiene todos los registros cuyo id inicia con un prefijo dado
+ * @param {string} storeName - Nombre del store
+ * @param {string} prefix - Prefijo de clave
+ * @param {boolean} ignoreExpiry - Ignorar expiración (default: true para recuperación offline)
+ * @returns {Promise<Array>}
+ */
+const getByPrefix = async (storeName, prefix, ignoreExpiry = true) => {
+  const all = await getAll(storeName, ignoreExpiry);
+  const cleanPrefix = String(prefix || '');
+  return all.filter((rec) => typeof rec?.id === 'string' && rec.id.startsWith(cleanPrefix));
+};
+
+/**
+ * Lee y actualiza atómicamente una clave en un store (útil para colas offline idempotentes)
+ * @param {string} storeName
+ * @param {string} key
+ * @param {Function} updaterFn
+ * @param {number} ttlMinutes
+ * @returns {Promise<any>}
+ */
+const upsertByKey = async (storeName, key, updaterFn, ttlMinutes = 1440) => {
+  const existing = await get(storeName, key, true);
+  const nextData = await updaterFn(existing ? existing.data : null);
+  await set(storeName, key, nextData, ttlMinutes);
+  return nextData;
 };
 
 // Exportar
@@ -330,6 +364,8 @@ const localDB = {
   isExpired,
   remove,
   getAll,
+  getByPrefix,
+  upsertByKey,
   cleanExpired,
   cleanAllExpired,
   clearStore,

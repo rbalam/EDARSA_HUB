@@ -104,8 +104,11 @@ def test_resync_manual_es_full_explicito():
 
     assert "INVENTORY_SYNC_MODE_FULL" in source
     assert (
-        "sync_mode=INVENTORY_SYNC_MODE_FULL"
-        in source
+        "sync_mode=INVENTORY_SYNC_MODE_FULL" in source
+        or (
+            "else INVENTORY_SYNC_MODE_FULL" in source
+            and "sync_mode=sync_mode" in source
+        )
     )
 
 

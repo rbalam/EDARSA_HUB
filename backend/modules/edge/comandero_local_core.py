@@ -4,7 +4,7 @@ import sqlite3
 import json
 import uuid
 import time
-from typing import Dict, List, Any
+from typing import Dict, List, Any, Optional
 
 class ComanderoLocalCore:
     def __init__(self, db_path: str = "edarsa_edge_device.db"):
@@ -111,14 +111,21 @@ class ComanderoLocalCore:
                                   tipo_comensal: str, 
                                   items: List[Dict], 
                                   totales: Dict, 
-                                  contabilidad: Dict) -> str:
+                                  contabilidad: Dict,
+                                  rrr_attribution: Optional[Dict[str, Any]] = None,
+                                  transaction_uuid: Optional[str] = None) -> str:
         """
         Escribe la transacción directamente en el almacenamiento físico local.
         Asigna un UUID global inmutable para asegurar la idempotencia.
         """
-        id_transaccion_global = str(uuid.uuid4())
+        id_transaccion_global = (str(uuid.UUID(str(transaction_uuid)))
+                                 if transaction_uuid is not None else str(uuid.uuid4()))
         
+        attribution = dict(rrr_attribution or {})
+        attribution["source_transaction_uuid"] = id_transaccion_global
+
         payload_local = {
+            "rrr_attribution": attribution,
             "offline_payload_control": {
                 "sync_status": "PENDING_SYNC",
                 "offline_interception_time": time.strftime("%Y-%m-%dT%H:%M:%SZ"),
@@ -139,8 +146,21 @@ class ComanderoLocalCore:
         }
         
         with sqlite3.connect(self.db_path) as conn:
+            # Serializa reintentos concurrentes antes de tocar inventario o cola.
+            conn.execute("BEGIN IMMEDIATE")
             cursor = conn.cursor()
-            
+            cursor.execute(
+                "SELECT payload_json FROM cola_sincronizacion_offline WHERE uuid_transaccion = ?",
+                (id_transaccion_global,)
+            )
+            existing = cursor.fetchone()
+            if existing:
+                previous = json.loads(existing[0])
+                if (previous.get("registro_transaccion") != payload_local["registro_transaccion"]
+                        or previous.get("rrr_attribution") != payload_local["rrr_attribution"]):
+                    raise ValueError("CONFLICTING_COMANDA_TRANSACTION_UUID")
+                return id_transaccion_global
+
             # Deducción automática del stock físico local por receta base
             for item in items:
                 cursor.execute('''

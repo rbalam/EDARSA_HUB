@@ -9,9 +9,17 @@ const unwrap = async (promise) => {
   return response.data;
 };
 
+export const consultarAlertas = (posicion, signal) =>
+  unwrap(api.get('/ia/alertas-preventivas', { params: { posicion }, signal }));
+
 export const iaHealth = () =>
   unwrap(
     api.get('/ia/health')
+  );
+
+export const listarCapacidades = () =>
+  unwrap(
+    api.get('/ia/capacidades')
   );
 
 export const listarSesiones = () =>
@@ -53,7 +61,8 @@ export const eliminarSesion = (
 
 export const enviarMensaje = (
   sesionId,
-  mensaje
+  mensaje,
+  contextoVista = null
 ) =>
   unwrap(
     api.post(
@@ -61,6 +70,7 @@ export const enviarMensaje = (
       {
         sesion_id: sesionId,
         mensaje,
+        ...(contextoVista ? { contexto_vista: contextoVista } : {}),
       },
       {
         timeout: 70000,
@@ -70,6 +80,7 @@ export const enviarMensaje = (
 
 export default {
   iaHealth,
+  listarCapacidades,
   listarSesiones,
   crearSesion,
   obtenerMensajes,

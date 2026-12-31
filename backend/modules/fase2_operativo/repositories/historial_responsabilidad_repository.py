@@ -87,7 +87,7 @@ class HistorialResponsabilidadRepository(SQLBaseRepository):
         
         try:
             conn = self._get_connection()
-            cursor = conn.cursor()
+            cursor = conn.cursor(as_dict=True)
             cursor.execute(sql, params)
             conn.commit()
             cursor.close()
@@ -129,7 +129,7 @@ class HistorialResponsabilidadRepository(SQLBaseRepository):
         
         try:
             conn = self._get_connection()
-            cursor = conn.cursor()
+            cursor = conn.cursor(as_dict=True)
             cursor.execute(sql, (responsabilidad_id,))
             rows = cursor.fetchall()
             cursor.close()
@@ -153,7 +153,7 @@ class HistorialResponsabilidadRepository(SQLBaseRepository):
         
         try:
             conn = self._get_connection()
-            cursor = conn.cursor()
+            cursor = conn.cursor(as_dict=True)
             cursor.execute(sql, (responsabilidad_id,))
             row = cursor.fetchone()
             cursor.close()
@@ -199,7 +199,7 @@ class HistorialResponsabilidadRepository(SQLBaseRepository):
         
         try:
             conn = self._get_connection()
-            cursor = conn.cursor()
+            cursor = conn.cursor(as_dict=True)
             cursor.execute(sql, params)
             rows = cursor.fetchall()
             cursor.close()
@@ -224,7 +224,7 @@ class HistorialResponsabilidadRepository(SQLBaseRepository):
         
         try:
             conn = self._get_connection()
-            cursor = conn.cursor()
+            cursor = conn.cursor(as_dict=True)
             cursor.execute(sql)
             rows = cursor.fetchall()
             cursor.close()

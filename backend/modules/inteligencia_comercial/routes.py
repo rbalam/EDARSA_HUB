@@ -17,7 +17,11 @@ Unidades de Negocio válidas:
 - ORIGEN
 """
 
+import asyncio
+from contextlib import contextmanager
 import logging
+import threading
+from time import perf_counter
 from datetime import datetime, timedelta, date
 from typing import Optional, List, Dict, Any
 from fastapi import APIRouter, Query, HTTPException, Depends, Request
@@ -30,6 +34,7 @@ from core.corporate_filters.service import CorporateFilterService
 from core.sql_first.db import get_sql_connection
 from core.kpis_canonicos.service import KPIsCanonicosService
 from core.rbac import require_explicit_permission_dual
+from core.security import get_current_user_dual_dependency
 _edarsa_cfg = get_edarsahub_sql_config()
 
 
@@ -185,16 +190,52 @@ class InteligenciaNoDataError(HTTPException):
         )
 
 
+_SHARED_READ_CONN = threading.local()
+
+
+@contextmanager
+def _shared_read_connection():
+    """Reutiliza una sola conexion SQL read-only en un bloque de consultas del dashboard."""
+    existing = getattr(_SHARED_READ_CONN, "conn", None)
+    if existing is not None:
+        yield existing
+        return
+
+    conn = None
+    try:
+        conn = get_connection()
+        _SHARED_READ_CONN.conn = conn
+        yield conn
+    except HTTPException:
+        raise
+    except Exception as exc:
+        logger.error(
+            "[INTELIGENCIA] Falla SQL controlada type=%s",
+            type(exc).__name__,
+        )
+        raise InteligenciaSQLSourceError() from exc
+    finally:
+        _SHARED_READ_CONN.conn = None
+        if conn is not None:
+            try:
+                conn.close()
+            except Exception:
+                pass
+
+
 def execute_query(
     sql: str,
     params: tuple = None,
 ) -> List[Dict]:
     """Distingue cero filas de una falla SQL."""
-    conn = None
+    shared_conn = getattr(_SHARED_READ_CONN, "conn", None)
+    conn = shared_conn
     cursor = None
+    owns_conn = shared_conn is None
 
     try:
-        conn = get_connection()
+        if conn is None:
+            conn = get_connection()
         cursor = conn.cursor(as_dict=True)
 
         if params:
@@ -212,6 +253,12 @@ def execute_query(
             "[INTELIGENCIA] Falla SQL controlada type=%s",
             type(exc).__name__,
         )
+        if not owns_conn:
+            _SHARED_READ_CONN.conn = None
+            try:
+                conn.close()
+            except Exception:
+                pass
         raise InteligenciaSQLSourceError() from exc
 
     finally:
@@ -221,7 +268,7 @@ def execute_query(
             except Exception:
                 pass
 
-        if conn is not None:
+        if owns_conn and conn is not None:
             try:
                 conn.close()
             except Exception:
@@ -267,7 +314,7 @@ def _ultimo_dia_con_datos(unidad_db: Optional[str]) -> date:
     (Comercial_Inteligencia_VentasDetalleProducto) y no la vista KPI porque las
     tarjetas (horario/productos/casas/familias) se nutren del detalle; anclando
     aquí se evita que 'Día' caiga en una fecha con KPI pero sin detalle (vacío)."""
-    where = "ISNULL(activo,1)=1"
+    where = "activo = 1"
     params = ()
     unidad_codigo = _unidad_codigo_filtro(unidad_db)
     if unidad_codigo:
@@ -385,8 +432,15 @@ def _desglose_periodo_canonico_portal(fecha_inicio, fecha_fin, unidad_db=None):
 
 
 def _resumen_periodo_canonico_portal(fecha_inicio, fecha_fin, unidad_db=None):
-    desglose = _desglose_periodo_canonico_portal(fecha_inicio, fecha_fin, unidad_db)
-    return _normalizar_resumen_kpi_portal(desglose.get("acumulado_cerrado") or {})
+    """La tendencia solo consume el acumulado cerrado del periodo anterior."""
+    unidad_pk = _unidad_pk_filtro(unidad_db)
+    cerrado = KPIsCanonicosService.resumen_periodo(
+        str(fecha_inicio)[:10],
+        _fecha_fin_exclusiva(fecha_fin),
+        [unidad_pk] if unidad_pk else None,
+        corte_dia_operativo="excluir",
+    )
+    return _normalizar_resumen_kpi_portal(cerrado)
 
 
 def _ventas_por_unidad_desde_resumen(resumen):
@@ -610,8 +664,9 @@ def _unidad_codigo_filtro(unidad_db: Optional[str]) -> Optional[str]:
 
 def _detalle_where(unidad_db: Optional[str], fecha_inicio: str, fecha_fin: str, alias: str = ""):
     a = (alias + ".") if alias else ""
-    parts = [f"ISNULL({a}activo,1)=1",
-             f"{a}fecha_operacion BETWEEN %s AND %s"]
+    parts = [f"{a}activo = 1",
+             f"{a}fecha_operacion >= %s",
+             f"{a}fecha_operacion <= %s"]
     params = [fecha_inicio, fecha_fin]
     unidad_codigo = _unidad_codigo_filtro(unidad_db)
     if unidad_codigo:
@@ -650,25 +705,47 @@ def _real_detalle_total(unidad_db, fecha_inicio, fecha_fin) -> float:
 
 def _real_top_productos(unidad_db, fecha_inicio, fecha_fin, limit=7):
     where, params = _detalle_where(unidad_db, fecha_inicio, fecha_fin)
+    where_d, params_d = _detalle_where(unidad_db, fecha_inicio, fecha_fin, alias="d")
     sql = f"""
-        SELECT TOP {int(limit)}
-               producto_nombre AS nombre,
-               MAX(producto_codigo_fuente) AS codigo,
-               MAX(familia_nombre) AS familia,
-               MAX(subfamilia_nombre) AS subfamilia,
-               MAX(ISNULL(casa, '')) AS casa,
-               MAX(porcentaje_alcohol) AS alcohol,
-               SUM(cantidad) AS cantidad,
-               SUM(importe_neto) AS ventas,
-               SUM(propina) AS propina
-        FROM {_DETALLE_TABLA}
-        WHERE {where}
-          AND producto_nombre IS NOT NULL AND producto_nombre <> ''
-        GROUP BY producto_nombre
-        ORDER BY SUM(importe_neto) DESC
+        WITH agg AS (
+            SELECT TOP {int(limit)}
+                   producto_nombre AS nombre,
+                   SUM(cantidad) AS cantidad,
+                   SUM(importe_neto) AS ventas,
+                   SUM(propina) AS propina
+            FROM {_DETALLE_TABLA}
+            WHERE {where}
+              AND producto_nombre IS NOT NULL AND producto_nombre <> ''
+            GROUP BY producto_nombre
+            ORDER BY SUM(importe_neto) DESC
+        ),
+        attrs AS (
+            SELECT d.producto_nombre AS nombre,
+                   MAX(d.producto_codigo_fuente) AS codigo,
+                   MAX(d.familia_nombre) AS familia,
+                   MAX(d.subfamilia_nombre) AS subfamilia,
+                   MAX(ISNULL(d.casa, '')) AS casa,
+                   MAX(d.porcentaje_alcohol) AS alcohol
+            FROM {_DETALLE_TABLA} d
+            WHERE {where_d}
+              AND d.producto_nombre IN (SELECT nombre FROM agg)
+            GROUP BY d.producto_nombre
+        )
+        SELECT a.nombre,
+               attr.codigo,
+               attr.familia,
+               attr.subfamilia,
+               attr.casa,
+               attr.alcohol,
+               a.cantidad,
+               a.ventas,
+               a.propina
+        FROM agg a
+        LEFT JOIN attrs attr ON attr.nombre = a.nombre
+        ORDER BY a.ventas DESC
     """
     out = []
-    for i, r in enumerate(execute_query(sql, params)):
+    for i, r in enumerate(execute_query(sql, params + params_d)):
         out.append({
             "id": i + 1,
             "producto": r["nombre"],
@@ -907,7 +984,7 @@ def _real_tickets(unidad_db, fecha_inicio, fecha_fin, limit=200):
 
 def _real_ticket_lineas(unidad_db, fecha, numero_ticket):
     """Líneas (productos) de un ticket — el nivel más bajo (reconstrucción)."""
-    where = ["ISNULL(d.activo,1)=1", "d.numero_ticket = %s"]
+    where = ["d.activo = 1", "d.numero_ticket = %s"]
     params = [numero_ticket]
     if fecha:
         where.append("d.fecha_operacion = %s")
@@ -984,12 +1061,12 @@ def _real_horario(unidad_db, fecha_inicio, fecha_fin):
     where_d, params = _detalle_where(unidad_db, fecha_inicio, fecha_fin)
     sql = f"""
         WITH tk AS (
-            SELECT unidad_negocio_nombre, fecha_operacion, numero_ticket,
+            SELECT unidad_negocio_id, fecha_operacion, numero_ticket,
                    MIN(fecha_hora) AS fh, MAX(pax) AS pax,
                    SUM(importe_neto) AS ventas, SUM(propina) AS propinas
             FROM {_DETALLE_TABLA}
             WHERE {where_d}
-            GROUP BY unidad_negocio_nombre, fecha_operacion, numero_ticket
+            GROUP BY unidad_negocio_id, fecha_operacion, numero_ticket
         )
         SELECT {case_expr} AS horario,
                SUM(ventas) AS ventas, SUM(pax) AS pax,
@@ -1018,6 +1095,80 @@ def _real_horario(unidad_db, fecha_inicio, fecha_fin):
 
 
 @router.get("/dashboard")
+async def dashboard_operativo_portal(
+    unidad: Optional[str] = Query(None, description="Unidad de negocio (130MID, CIENFUEGOS, etc.)"),
+    periodo: Optional[str] = Query(None, description="Periodo: dia | semana | mes | anio/año"),
+    fecha_inicio: Optional[str] = Query(None, description="Fecha inicio (YYYY-MM-DD)"),
+    fecha_fin: Optional[str] = Query(None, description="Fecha fin (YYYY-MM-DD)"),
+    current_user: dict = Depends(get_current_user_dual_dependency()),
+):
+    from modules.comercial_v2.periodos_routes import (
+        _require_unidades_permitidas, _scope_unidades, get_unidades_permitidas_v2,
+    )
+
+    permitidas = _require_unidades_permitidas(await get_unidades_permitidas_v2(current_user))
+    seleccion = unidad if unidad and unidad.lower() != "todas" else None
+    alcance = _scope_unidades(permitidas, seleccion)
+    resultado = await get_dashboard_data(unidad, periodo, fecha_inicio, fecha_fin)
+    return await asyncio.to_thread(_aplicar_operacion_portal, resultado, alcance, bool(seleccion))
+
+
+def _kpis_operacion_portal(datos):
+    ventas = round(float(datos["ventas"]), 2)
+    pax, cheques = int(datos["pax"]), int(datos["cheques"])
+    return {
+        "ventas_totales": ventas, "pax_total": pax, "cheques_total": cheques,
+        "propinas_total": round(float(datos["propinas"]), 2),
+        "ticket_promedio": round(ventas / pax, 2) if pax else None,
+        "pax_promedio": round(ventas / pax, 2) if pax else None,
+        "cheque_promedio": round(ventas / cheques, 2) if cheques else None,
+    }
+
+
+def _aplicar_operacion_portal(resultado, alcance, individual):
+    from modules.comercial_v2.periodos_routes import _actual_operativo, _proyeccion_por_turnos
+    from modules.comercial_analytics.repository_operational import resolve_current_operational_date
+
+    filtros = resultado["filtros"]
+    desde = date.fromisoformat(filtros["fecha_inicio"])
+    hasta = date.fromisoformat(filtros["fecha_fin"])
+    codigos = sorted({UnidadesService.resolver_codigo(u) or u for u in alcance})
+    if not codigos:
+        raise HTTPException(status_code=403, detail="Sin unidades autorizadas")
+    fechas = {resolve_current_operational_date(u) for u in codigos}
+    if not any(desde <= d <= hasta for d in fechas):
+        return resultado
+    operaciones = {}
+    fecha = min(fechas)
+    actual = _actual_operativo(fecha, codigos, operaciones) if len(fechas) == 1 else None
+    if actual is None:
+        resultado["ventas_dia_actual"] = {"estado": "EN_CONCILIACION", "kpis": None, "ventas_por_unidad": []}
+        resultado["total_incluyendo_dia_actual"] = {"estado": "EN_CONCILIACION", "kpis": None}
+        return resultado
+    actual["propinas"] = round(sum(float(v["propinas"]) for v in operaciones.values()), 2)
+    diario = _kpis_operacion_portal(actual)
+    por_unidad = [
+        {"unidad_codigo": codigo, "unidad_nombre": UnidadesService.get_nombre(codigo) or codigo,
+         **_kpis_operacion_portal(datos)}
+        for codigo, datos in operaciones.items()
+    ] if not individual else []
+    resultado["ventas_dia_actual"] = {
+        "estado": "VIGENTE", "fecha_operacion": fecha.isoformat(),
+        "fuente": "Comercial_Ventas_Dia_Abiertas_v2", "kpis": diario,
+        "ventas_por_unidad": _ventas_por_unidad_desde_resumen({"por_unidad": por_unidad}),
+        "proyeccion": _proyeccion_por_turnos(fecha, operaciones),
+    }
+    cerrado = resultado["kpis"]
+    combinado = _kpis_operacion_portal({
+        clave: cerrado[campo] + diario[campo] for clave, campo in (
+            ("ventas", "ventas_totales"), ("pax", "pax_total"),
+            ("cheques", "cheques_total"), ("propinas", "propinas_total"),
+        )
+    })
+    resultado["total_incluyendo_dia_actual"] = {"kpis": combinado}
+    return resultado
+
+
 async def get_dashboard_data(
     unidad: Optional[str] = Query(None, description="Unidad de negocio (130MID, CIENFUEGOS, etc.)"),
     periodo: Optional[str] = Query(None, description="Periodo: dia | semana | mes | anio/año"),
@@ -1025,8 +1176,30 @@ async def get_dashboard_data(
     fecha_fin: Optional[str] = Query(None, description="Fecha fin (YYYY-MM-DD)")
 ):
     """Dashboard principal con acumulado cerrado y operación vigente separada."""
-    unidad_db = normalizar_unidad(unidad) if unidad and unidad.lower() != "todas" else None
+    inicio = perf_counter()
+    try:
+        return await asyncio.to_thread(
+            _dashboard_sincrono, unidad, periodo, fecha_inicio, fecha_fin
+        )
+    except HTTPException:
+        raise
+    except Exception as exc:
+        logger.error("[INTELIGENCIA] Dashboard error tipo=%s", type(exc).__name__)
+        raise HTTPException(
+            status_code=500, detail="No fue posible consultar el tablero comercial."
+        ) from exc
+    finally:
+        logger.info("[INTELIGENCIA] Dashboard total_ms=%.1f", (perf_counter() - inicio) * 1000)
 
+
+def _dashboard_sincrono(unidad, periodo, fecha_inicio, fecha_fin):
+    # Las lecturas SQL síncronas se ejecutan juntas fuera del bucle de FastAPI.
+    por_unidad = bool(unidad and unidad.lower() != "todas")
+    unidad_db = normalizar_unidad(unidad) if por_unidad else None
+    if por_unidad and not unidad_db:
+        raise HTTPException(status_code=400, detail="Unidad de negocio inválida o inactiva.")
+
+    anchor = None
     periodo_label = None
     prev_inicio = prev_fin = None
 
@@ -1043,6 +1216,17 @@ async def get_dashboard_data(
     if periodo_label is None:
         periodo_label = _label_rango_personalizado(fecha_inicio, fecha_fin)
 
+    try:
+        desde = date.fromisoformat(fecha_inicio)
+        hasta = date.fromisoformat(fecha_fin)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail="Fecha inválida.") from exc
+    fecha_inicio, fecha_fin = desde.isoformat(), hasta.isoformat()
+    if desde > hasta:
+        raise HTTPException(status_code=400, detail="Rango de fechas inválido.")
+
+    inicio_consulta = perf_counter()
+    fase = "kpi"
     try:
         desglose = _desglose_periodo_canonico_portal(fecha_inicio, fecha_fin, unidad_db)
         acumulado = desglose.get("acumulado_cerrado") or {}
@@ -1076,16 +1260,49 @@ async def get_dashboard_data(
 
         fecha_fin_detalle = fecha_fin
         if int((dia_actual.get("atomos") or {}).get("dias") or 0) > 0:
-            fecha_operativa = _ultimo_dia_con_kpis(unidad_db)
-            if date.fromisoformat(str(fecha_inicio)[:10]) <= fecha_operativa <= date.fromisoformat(str(fecha_fin)[:10]):
+            fecha_operativa = anchor or _ultimo_dia_con_kpis(unidad_db)
+            if desde <= fecha_operativa <= hasta:
                 fecha_fin_detalle = (fecha_operativa - timedelta(days=1)).isoformat()
 
-        det_total = _real_detalle_total(unidad_db, fecha_inicio, fecha_fin_detalle)
-        ventas_horario = _real_horario(unidad_db, fecha_inicio, fecha_fin_detalle)
-        top_productos = _real_top_productos(unidad_db, fecha_inicio, fecha_fin_detalle, limit=7)
-        casas_distribuidoras = _real_casas(unidad_db, fecha_inicio, fecha_fin_detalle, total_ventas=det_total)
-        ventas_familia = _real_familias(unidad_db, fecha_inicio, fecha_fin_detalle, total_ventas=det_total)
-        ventas_clasificacion = _real_clasificacion_nested(unidad_db, fecha_inicio, fecha_fin_detalle)
+        logger.info("[INTELIGENCIA] Dashboard kpi_ms=%.1f", (perf_counter() - inicio_consulta) * 1000)
+        inicio_consulta = perf_counter()
+        fase = "detalle"
+        if date.fromisoformat(fecha_fin_detalle) < desde:
+            # Solo hay operación en curso. No hay fechas cerradas que consultar.
+            det_total = 0.0
+            ventas_horario, top_productos, casas_distribuidoras = [], [], []
+            ventas_familia, ventas_clasificacion = [], []
+        else:
+            def _cargar_detalle():
+                total = _real_detalle_total(unidad_db, fecha_inicio, fecha_fin_detalle)
+                return (
+                    total,
+                    _real_horario(unidad_db, fecha_inicio, fecha_fin_detalle),
+                    _real_top_productos(unidad_db, fecha_inicio, fecha_fin_detalle, limit=7),
+                    _real_casas(unidad_db, fecha_inicio, fecha_fin_detalle, total_ventas=total),
+                    _real_familias(unidad_db, fecha_inicio, fecha_fin_detalle, total_ventas=total),
+                    _real_clasificacion_nested(unidad_db, fecha_inicio, fecha_fin_detalle),
+                )
+
+            if "_shared_read_connection" in globals():
+                with _shared_read_connection():
+                    (
+                        det_total,
+                        ventas_horario,
+                        top_productos,
+                        casas_distribuidoras,
+                        ventas_familia,
+                        ventas_clasificacion,
+                    ) = _cargar_detalle()
+            else:
+                (
+                    det_total,
+                    ventas_horario,
+                    top_productos,
+                    casas_distribuidoras,
+                    ventas_familia,
+                    ventas_clasificacion,
+                ) = _cargar_detalle()
 
         response = {
             "success": True,
@@ -1131,21 +1348,12 @@ async def get_dashboard_data(
             "ventas_clasificacion": ventas_clasificacion,
         }
 
-        logger.info(
-            "[INTELIGENCIA] Dashboard OK acumulado cerrado - %s - $%s",
-            unidad_db or "TODAS",
-            f"{float(kpi_data.get('ventas_totales') or 0):,.2f}",
-        )
         return response
-
-    except Exception as e:
-        logger.error(f"[INTELIGENCIA] Error dashboard: {e}")
-        return {
-            "success": False,
-            "_source": "ERROR",
-            "_error": str(e),
-            "kpis": _kpi_cero_portal(),
-        }
+    finally:
+        logger.info(
+            "[INTELIGENCIA] Dashboard fase_final=%s duracion_ms=%.1f",
+            fase, (perf_counter() - inicio_consulta) * 1000,
+        )
 
 # ============================================================================
 # ENDPOINT: Tendencia Diaria
