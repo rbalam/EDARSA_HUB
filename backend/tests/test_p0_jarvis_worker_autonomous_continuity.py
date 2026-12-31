@@ -274,6 +274,39 @@ def test_target_jarvis_handoffs_recovered_and_verified_in_live_state(tmp_path):
         assert h2["production_touched"] is False
 
 
+def test_recovery_native_contract_and_unique_attempts(tmp_path, monkeypatch):
+    from unittest.mock import create_autospec
+    repo, queue, _ = _init_mini_repo(tmp_path)
+    at = datetime(2026, 12, 30, 15, tzinfo=timezone.utc)
+    args = dict(state_root=queue, repo_root=repo, now_utc=at)
+    candidates = [{"job_id": j} for j in ("A", "A", "B", "C")]
+    monkeypatch.setattr(wlr, "scan_resumable_concurrency_blocked_objectives", lambda **kw: candidates)
+    resume = create_autospec(wlr.resume_authorized_concurrency_blocked_objective)
+    monkeypatch.setattr(wlr, "resume_authorized_concurrency_blocked_objective", resume)
+    wac.run_persistent_recovery_stage(**args)
+    resume.assert_not_called()
+    resume.side_effect = [dict(resumed=True, resume_job_id="A-RESUME-1", publication_status="SUBMITTED"),
+                          dict(resumed=True, resume_job_id="B-RESUME-1", publication_status="ALREADY_SUBMITTED")]
+    result = wac.run_persistent_recovery_stage(**args, auto_resume_concurrency=True)
+    assert [c.args[0] for c in resume.call_args_list] == ["A", "B"]
+    assert resume.call_args.kwargs["now_epoch"] == at.timestamp()
+    assert result["interrupted_jobs_resumed"] == [
+        dict(source_job_id="A", resumed_job_id="A-RESUME-1", status="SUBMITTED")]
+    resume.side_effect = RuntimeError("private detail")
+    result = wac.run_persistent_recovery_stage(**args, auto_resume_concurrency=True, max_resumes_per_cycle=1)
+    assert result["concurrency_errors"] == ["RESUME_EXCEPTION"]
+    assert result["interrupted_jobs_resumed_count"] == 0
+
+
+def test_watchdog_gap_peer_is_not_a_watchdog_cycle():
+    now = datetime(2026, 12, 30, 12, tzinfo=timezone.utc)
+    rows = [dict(at_utc=wac.utc_now(now - timedelta(minutes=m)), trigger_source="worker_control_plane")
+            for m in (65, 15, 0)]
+    gap = wac._last_watchdog_gap(rows[:1], {"cycle_history": rows}, now)
+    assert gap["control_plane_cycles_in_slot"] == 1
+    assert gap["evidence"] == "NO_WATCHDOG_CYCLE_IN_RETAINED_HISTORY"
+
+
 def test_persistent_recovery_restart_disconnection_and_idempotency(tmp_path):
     """Simulates ChatGPT + AGY disconnection and Worker/Backend restart with persistent state recovery."""
     repo, qroot, _head = _init_mini_repo(tmp_path)

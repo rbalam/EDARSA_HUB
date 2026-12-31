@@ -310,6 +310,7 @@ def run_persistent_recovery_stage(
     # Scan interrupted / concurrency-blocked objectives that have valid materialized authorizations
     resumable_candidates: list[dict[str, Any]] = []
     resumed_jobs: list[dict[str, Any]] = []
+    recovery_errors = []
     try:
         resumable_candidates = list(
             lifecycle_mod.scan_resumable_concurrency_blocked_objectives(
@@ -319,37 +320,44 @@ def run_persistent_recovery_stage(
             or []
         )
     except Exception:
+        recovery_errors.append("SCAN_FAILED")
         resumable_candidates = []
 
     if auto_resume_concurrency and resumable_candidates:
         remaining = max(0, int(max_resumes_per_cycle))
+        attempted = set()
         for cand in resumable_candidates:
             if remaining <= 0:
                 break
             if cand.get("already_has_resume") is True:
                 continue
             jid = _clean(cand.get("job_id"))
-            if not jid:
+            if not jid or jid in attempted:
                 continue
+            attempted.add(jid)
+            remaining -= 1
             try:
                 out = lifecycle_mod.resume_authorized_concurrency_blocked_objective(
                     jid,
                     repo_root=repo_root,
                     state_root=state_root,
                     submit_fn=submit_fn,
-                    now_utc=now_dt,
+                    now_epoch=now_dt.timestamp(),
                 )
                 if isinstance(out, Mapping) and out.get("resumed") is True:
+                    if out.get("publication_status") == "ALREADY_SUBMITTED":
+                        continue
                     resumed_jobs.append(
                         {
                             "source_job_id": jid,
-                            "resumed_job_id": out.get("resumed_job_id"),
-                            "status": out.get("status"),
+                            "resumed_job_id": out.get("resume_job_id"),
+                            "status": out.get("publication_status"),
                         }
                     )
-                    remaining -= 1
+                elif not isinstance(out, Mapping) or out.get("action") in {"RESUME_FAILED_RECORDED", "RESUME_REJECTED"}:
+                    recovery_errors.append("RESUME_FAILED")
             except Exception:
-                continue
+                recovery_errors.append("RESUME_EXCEPTION")
 
     return {
         "expired_reservations_reclaimed_count": int(reclaimed.get("reclaimed_count") or 0),
@@ -363,6 +371,7 @@ def run_persistent_recovery_stage(
         "prepared_packages_drift_ready_count": int(prep_report.get("drift_ready_for_release_count") or 0),
         "prepared_packages_blocked_count": int(prep_report.get("blocked_count") or 0),
         "resumable_interrupted_candidates": len(resumable_candidates),
+        "concurrency_errors": recovery_errors,
         "interrupted_jobs_resumed_count": len(resumed_jobs),
         "interrupted_jobs_resumed": resumed_jobs,
         "production_touched": False,
@@ -780,7 +789,14 @@ def _last_watchdog_gap(samples, state, now_dt):
         else:
             if times and min(times) <= start and max(times) >= end:
                 evidence = "NO_WATCHDOG_CYCLE_IN_RETAINED_HISTORY"
-    return {"slot_start_utc": utc_now(start), "evidence": evidence}
+    # Independent producer evidence only. Never count control-plane runs as watchdog samples.
+    peer_cycles = sum(
+        1 for row in (history[-MAX_HISTORY_ENTRIES:] if isinstance(history, list) else [])
+        if isinstance(row, dict) and row.get("trigger_source") == "worker_control_plane"
+        and (at := _parse_utc(row.get("at_utc"))) is not None and start <= at < end
+    )
+    return {"slot_start_utc": utc_now(start), "evidence": evidence,
+            "control_plane_cycles_in_slot": peer_cycles}
 
 
 def _assignment_trace(state, key):
@@ -1117,6 +1133,7 @@ def run_autonomous_continuity_cycle(
                 and successor_stage.get("production_touched") is False
                 and self_correction_stage.get("production_touched") is False
                 and not (recovery_stage.get("pending_publication_errors") or [])
+                and not recovery_stage.get("concurrency_errors")
                 and not (report.get("jarvis_pending_by_action") or {}).get("PLANNER_UNAVAILABLE")
                 and not report.get("error") and not report.get("isolated_errors")
                 and not any(_clean(x.get("reason")).startswith("FAIL_CLOSED")
