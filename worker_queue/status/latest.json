@@ -4,7 +4,7 @@
   "branch": "Edarsahub_Desarrollo",
   "convergence_status": "SYNC",
   "development_sha": "d97d933e9cc699c3319284199f656f49c3606606",
-  "generated_at_utc": "2026-12-30T20:36:12Z",
+  "generated_at_utc": "2026-12-31T03:11:26Z",
   "history": {
     "done_total_local": 4922,
     "pending_total_local": 0,
@@ -29,8 +29,8 @@
   "runtime": {
     "current_job_id": null,
     "generation": "20261117-universal-job-worker-lifecycle-v4",
-    "last_cycle_utc": "2026-12-30T20:35:53Z",
-    "last_receive_utc": "2026-12-30T20:35:48Z",
+    "last_cycle_utc": "2026-12-31T03:11:22Z",
+    "last_receive_utc": "2026-12-30T20:36:35Z",
     "last_terminal_utc": "2026-12-30T08:57:31Z",
     "pid": "89",
     "runtime_fingerprint": {
@@ -44,19 +44,19 @@
       "mcp_backend_process_identity": {
         "backend": {
           "alive": true,
-          "attested_starttime_ticks": 11561748,
+          "attested_starttime_ticks": 85161847,
           "cmdline_match": true,
           "cwd_canonical": true,
-          "live_starttime_ticks": 11561748,
-          "pid": 996
+          "live_starttime_ticks": 85161847,
+          "pid": 950
         },
         "mcp": {
           "alive": true,
-          "attested_starttime_ticks": 11563988,
+          "attested_starttime_ticks": 85164078,
           "cmdline_match": true,
           "cwd_canonical": true,
-          "live_starttime_ticks": 11563988,
-          "pid": 2420
+          "live_starttime_ticks": 85164078,
+          "pid": 3846
         },
         "production_touched": false,
         "reason": null,
