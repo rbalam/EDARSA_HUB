@@ -1,0 +1,65 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "        mesas.add(str(p[\"mesa\"]).strip().casefold())",
+      "path": "backend/modules/comercial_v2/prevencion_cuentas.py",
+      "replacement": "        mesa = str(p[\"mesa\"]).strip().casefold()\n        if not mesa or (len(cuentas[p[\"folio\"]]) == 1 and mesa in mesas):\n            return [], True\n        if mesa != str(cuentas[p[\"folio\"]][0][\"mesa\"]).strip().casefold():\n            return [], True\n        mesas.add(mesa)",
+      "source_sha256": "0a414ba725d27f44cd8f17bb7f02e5a342d7dbc9e29c636aae83a808cfa1dcbb",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    corte[\"unidad_negocio_pk\"] = \"otra\"",
+      "path": "backend/tests/test_jarvis_prevencion_cuentas.py",
+      "replacement": "    corte[\"detalle_abiertas_json\"] = json.dumps([dict(p, mesa=\"  \") for p in lineas])\n    assert avisos_sincronizados(**args) == ([], True)\n    corte[\"tickets_abiertos\"] = 2\n    corte[\"detalle_abiertas_json\"] = json.dumps(\n        lineas + [dict(lineas[0], folio=\"21\"), dict(lineas[1], folio=\"21\", mesa=\"OTRA\")])\n    assert avisos_sincronizados(**args) == ([], True)\n    corte[\"tickets_abiertos\"] = 1\n    corte[\"detalle_abiertas_json\"] = json.dumps(lineas)\n    corte[\"unidad_negocio_pk\"] = \"otra\"",
+      "source_sha256": "1ab18db352204b56d17b51be83a2f0ac55a8e8854b1fa0d6749498bb72549fb4",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-JARVIS-MULTIDOMINIO-MESAS-R2",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/comercial_v2/prevencion_cuentas.py",
+        "backend/tests/test_jarvis_prevencion_cuentas.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_jarvis_prevencion_cuentas.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-9996B251C57975EA403600C8",
+  "mode": "MUTATION",
+  "objective": "JARVIS prevención: descartar asociación ambigua de mesas y folios para evitar alertas falsas, con pruebas aisladas.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "JARVIS",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "JARVIS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
