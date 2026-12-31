@@ -189,10 +189,21 @@ def avisos_sincronizados(unidad, dia, *, leer, consultar, ahora, vigencia):
         sello = sello.replace(tzinfo=timezone.utc)  # SYSUTCDATETIME en el repositorio
     if not timedelta(0) <= ahora - sello <= vigencia:
         return [], True
-    if corte.get("tickets_abiertos") == 0:
-        return [], False
-    filas = json.loads(corte.get("detalle_abiertas_json") or "[]", parse_float=Decimal)
-    if not isinstance(filas, list) or not filas:
+    abiertos = corte.get("tickets_abiertos")
+    if type(abiertos) is not int or abiertos < 0:
+        return [], True
+    detalle = corte.get("detalle_abiertas_json")
+    try:
+        filas = json.loads("[]" if detalle is None else detalle, parse_float=Decimal)
+    except (ValueError, TypeError):
+        return [], True
+    if not isinstance(filas, list):
+        return [], True
+    if abiertos == 0:
+        # Un resumen vacío no descarta cuentas si el detalle lo contradice.
+        return [], any(not isinstance(p, dict) or p.get("estado_ticket") != "CERRADA"
+                       for p in filas)
+    if not filas:
         return [], True
     cuentas, mesas, productos = defaultdict(list), set(), set()
     for p in filas:

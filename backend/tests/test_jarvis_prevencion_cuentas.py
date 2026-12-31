@@ -128,5 +128,15 @@ def test_aviso_corte_sincronizado_doghaus():
     assert avisos_sincronizados(**args)[0][0]["dedup_key"] == avisos[0]["dedup_key"]
     assert avisos_sincronizados(**dict(args, consultar=lambda *_: [])) == ([], True)
     assert avisos_sincronizados(**dict(args, ahora=ahora+timedelta(minutes=11))) == ([], True)
+    corte["tickets_abiertos"] = 0
+    assert avisos_sincronizados(**args) == ([], True)
+    corte["detalle_abiertas_json"] = "[]"
+    assert avisos_sincronizados(**args) == ([], False)
+    corte["tickets_abiertos"] = False
+    assert avisos_sincronizados(**args) == ([], True)
+    corte["tickets_abiertos"] = 1
+    corte["detalle_abiertas_json"] = "["
+    assert avisos_sincronizados(**args) == ([], True)
+    corte["detalle_abiertas_json"] = json.dumps(lineas)
     corte["unidad_negocio_pk"] = "otra"
     assert avisos_sincronizados(**args) == ([], True)
