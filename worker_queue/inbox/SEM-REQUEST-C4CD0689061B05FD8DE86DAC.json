@@ -1,0 +1,89 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "    resumed_jobs: list[dict[str, Any]] = []\n    try:\n        resumable_candidates = list(\n            lifecycle_mod.scan_resumable_concurrency_blocked_objectives(\n                repo_root=repo_root,\n                state_root=state_root,\n            )\n            or []\n        )\n    except Exception:\n        resumable_candidates = []\n\n    if auto_resume_concurrency and resumable_candidates:\n        remaining = max(0, int(max_resumes_per_cycle))\n        for cand in resumable_candidates:\n            if remaining <= 0:\n                break\n            if cand.get(\"already_has_resume\") is True:\n                continue\n            jid = _clean(cand.get(\"job_id\"))\n            if not jid:\n                continue\n            try:\n                out = lifecycle_mod.resume_authorized_concurrency_blocked_objective(\n                    jid,\n                    repo_root=repo_root,\n                    state_root=state_root,\n                    submit_fn=submit_fn,\n                    now_utc=now_dt,\n                )\n                if isinstance(out, Mapping) and out.get(\"resumed\") is True:\n                    resumed_jobs.append(\n                        {\n                            \"source_job_id\": jid,\n                            \"resumed_job_id\": out.get(\"resumed_job_id\"),\n                            \"status\": out.get(\"status\"),\n                        }\n                    )\n                    remaining -= 1\n            except Exception:\n                continue",
+      "path": "tools/mirror_sync/worker_autonomous_continuity.py",
+      "replacement": "    resumed_jobs: list[dict[str, Any]] = []\n    recovery_errors = []\n    try:\n        resumable_candidates = list(\n            lifecycle_mod.scan_resumable_concurrency_blocked_objectives(\n                repo_root=repo_root,\n                state_root=state_root,\n            )\n            or []\n        )\n    except Exception:\n        recovery_errors.append(\"SCAN_FAILED\")\n        resumable_candidates = []\n\n    if auto_resume_concurrency and resumable_candidates:\n        remaining = max(0, int(max_resumes_per_cycle))\n        attempted = set()\n        for cand in resumable_candidates:\n            if remaining <= 0:\n                break\n            if cand.get(\"already_has_resume\") is True:\n                continue\n            jid = _clean(cand.get(\"job_id\"))\n            if not jid or jid in attempted:\n                continue\n            attempted.add(jid)\n            remaining -= 1\n            try:\n                out = lifecycle_mod.resume_authorized_concurrency_blocked_objective(\n                    jid,\n                    repo_root=repo_root,\n                    state_root=state_root,\n                    submit_fn=submit_fn,\n                    now_epoch=now_dt.timestamp(),\n                )\n                if isinstance(out, Mapping) and out.get(\"resumed\") is True:\n                    if out.get(\"publication_status\") == \"ALREADY_SUBMITTED\":\n                        continue\n                    resumed_jobs.append(\n                        {\n                            \"source_job_id\": jid,\n                            \"resumed_job_id\": out.get(\"resume_job_id\"),\n                            \"status\": out.get(\"publication_status\"),\n                        }\n                    )\n                elif not isinstance(out, Mapping) or out.get(\"action\") in {\"RESUME_FAILED_RECORDED\", \"RESUME_REJECTED\"}:\n                    recovery_errors.append(\"RESUME_FAILED\")\n            except Exception:\n                recovery_errors.append(\"RESUME_EXCEPTION\")",
+      "source_sha256": "dba84559c21d414e6c20d0c92fd68f90ef2d6676b8b55a364044bf6a4193c2a3",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "        \"resumable_interrupted_candidates\": len(resumable_candidates),",
+      "path": "tools/mirror_sync/worker_autonomous_continuity.py",
+      "replacement": "        \"resumable_interrupted_candidates\": len(resumable_candidates),\n        \"concurrency_errors\": recovery_errors,",
+      "source_sha256": "12da8856934d08f119d874108278367a0fdab7793b8014a973258bce3710663e",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "                and not (recovery_stage.get(\"pending_publication_errors\") or [])",
+      "path": "tools/mirror_sync/worker_autonomous_continuity.py",
+      "replacement": "                and not (recovery_stage.get(\"pending_publication_errors\") or [])\n                and not recovery_stage.get(\"concurrency_errors\")",
+      "source_sha256": "b9bb430d4f0334d33e9ea60903c77fbc7da1a26de4f409d6a46844618d45ca02",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    return {\"slot_start_utc\": utc_now(start), \"evidence\": evidence}",
+      "path": "tools/mirror_sync/worker_autonomous_continuity.py",
+      "replacement": "    # Independent producer evidence only. Never count control-plane runs as watchdog samples.\n    peer_cycles = sum(\n        1 for row in (history[-MAX_HISTORY_ENTRIES:] if isinstance(history, list) else [])\n        if isinstance(row, dict) and row.get(\"trigger_source\") == \"worker_control_plane\"\n        and (at := _parse_utc(row.get(\"at_utc\"))) is not None and start <= at < end\n    )\n    return {\"slot_start_utc\": utc_now(start), \"evidence\": evidence,\n            \"control_plane_cycles_in_slot\": peer_cycles}",
+      "source_sha256": "600b42e6d12ed1a751608a0b4a8c388ab9ce5718ac27e6bde937e865eccb2b9f",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "def test_persistent_recovery_restart_disconnection_and_idempotency(tmp_path):",
+      "path": "backend/tests/test_p0_jarvis_worker_autonomous_continuity.py",
+      "replacement": "def test_recovery_native_contract_and_unique_attempts(tmp_path, monkeypatch):\n    from unittest.mock import create_autospec\n    repo, queue, _ = _init_mini_repo(tmp_path)\n    at = datetime(2026, 12, 30, 15, tzinfo=timezone.utc)\n    args = dict(state_root=queue, repo_root=repo, now_utc=at)\n    candidates = [{\"job_id\": j} for j in (\"A\", \"A\", \"B\", \"C\")]\n    monkeypatch.setattr(wlr, \"scan_resumable_concurrency_blocked_objectives\", lambda **kw: candidates)\n    resume = create_autospec(wlr.resume_authorized_concurrency_blocked_objective)\n    monkeypatch.setattr(wlr, \"resume_authorized_concurrency_blocked_objective\", resume)\n    wac.run_persistent_recovery_stage(**args)\n    resume.assert_not_called()\n    resume.side_effect = [dict(resumed=True, resume_job_id=\"A-RESUME-1\", publication_status=\"SUBMITTED\"),\n                          dict(resumed=True, resume_job_id=\"B-RESUME-1\", publication_status=\"ALREADY_SUBMITTED\")]\n    result = wac.run_persistent_recovery_stage(**args, auto_resume_concurrency=True)\n    assert [c.args[0] for c in resume.call_args_list] == [\"A\", \"B\"]\n    assert resume.call_args.kwargs[\"now_epoch\"] == at.timestamp()\n    assert result[\"interrupted_jobs_resumed\"] == [\n        dict(source_job_id=\"A\", resumed_job_id=\"A-RESUME-1\", status=\"SUBMITTED\")]\n    resume.side_effect = RuntimeError(\"private detail\")\n    result = wac.run_persistent_recovery_stage(**args, auto_resume_concurrency=True, max_resumes_per_cycle=1)\n    assert result[\"concurrency_errors\"] == [\"RESUME_EXCEPTION\"]\n    assert result[\"interrupted_jobs_resumed_count\"] == 0\n\n\ndef test_watchdog_gap_peer_is_not_a_watchdog_cycle():\n    now = datetime(2026, 12, 30, 12, tzinfo=timezone.utc)\n    rows = [dict(at_utc=wac.utc_now(now - timedelta(minutes=m)), trigger_source=\"worker_control_plane\")\n            for m in (65, 15, 0)]\n    gap = wac._last_watchdog_gap(rows[:1], {\"cycle_history\": rows}, now)\n    assert gap[\"control_plane_cycles_in_slot\"] == 1\n    assert gap[\"evidence\"] == \"NO_WATCHDOG_CYCLE_IN_RETAINED_HISTORY\"\n\n\ndef test_persistent_recovery_restart_disconnection_and_idempotency(tmp_path):",
+      "source_sha256": "27fc03ed4d1f170b2e6628a41f78ceb09535a4f30675d5ef22568b473527c88e",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-JARVIS-AUTONOMIA-RESUME-D97D933E-R1",
+  "checks": [
+    {
+      "paths": [
+        "tools/mirror_sync/worker_autonomous_continuity.py",
+        "backend/tests/test_p0_jarvis_worker_autonomous_continuity.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_p0_jarvis_worker_autonomous_continuity.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-C4CD0689061B05FD8DE86DAC",
+  "mode": "MUTATION",
+  "objective": "P0 Autonomía 1–4 Jarvis: corregir contrato de reanudación, evitar dobles intentos, registrar errores y distinguir actividad de Control Plane durante huecos del watchdog. Sin habilitar permisos, liberar bloqueos, añadir timers ni tocar Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "WORKER_CONTROL_PLANE",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "WORKER_CONTROL_PLANE"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
