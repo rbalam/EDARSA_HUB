@@ -1,0 +1,48 @@
+{
+  "actions": [],
+  "checks": [
+    {
+      "request": {
+        "max_results": 35,
+        "paths": [
+          "backend/core/scheduler/config.py",
+          "tools/mirror_sync/worker_autonomous_continuity.py",
+          "tools/mirror_sync/worker_cross_domain_handoff.py"
+        ],
+        "search_terms": [
+          "jarvis_worker_continuity_watchdog",
+          "read_assignment_observations",
+          "scheduler_jarvis_worker_continuity_watchdog",
+          "watchdog_windows",
+          "_jarvis_alignment_windows_verified"
+        ]
+      },
+      "type": "repository_contract_audit"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-35409B75C63070958BBEC605",
+  "mode": "READ_ONLY",
+  "objective": "[HANDOFF HO-JARVIS-SCHEDULER-1DD45273C5F7631D JARVIS->SCHEDULER] Scheduler: acreditar en Preview el ciclo nativo jarvis_worker_continuity_watchdog cada 30 minutos tras MMB13 para HO-ARQCOMMITS-JARVIS-2212D6E1B39F9DBD. Verificar disparo, reconciliación nativa y observación vinculada, junto con Control Plane. Sin nuevos timers ni replay, sin cambios SQL o Producción.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "SCHEDULER",
+    "conflict_domains": [
+      "SCHEDULER"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "P0",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
