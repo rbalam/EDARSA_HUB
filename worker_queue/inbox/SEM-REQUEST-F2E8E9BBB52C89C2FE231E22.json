@@ -1,0 +1,66 @@
+{
+  "actions": [
+    {
+      "expected_occurrences": 1,
+      "old_text": "    if corte.get(\"tickets_abiertos\") == 0:\n        return [], False\n    filas = json.loads(corte.get(\"detalle_abiertas_json\") or \"[]\", parse_float=Decimal)\n    if not isinstance(filas, list) or not filas:\n        return [], True\n",
+      "path": "backend/modules/comercial_v2/prevencion_cuentas.py",
+      "replacement": "    abiertos = corte.get(\"tickets_abiertos\")\n    if type(abiertos) is not int or abiertos < 0:\n        return [], True\n    detalle = corte.get(\"detalle_abiertas_json\")\n    try:\n        filas = json.loads(\"[]\" if detalle is None else detalle, parse_float=Decimal)\n    except (ValueError, TypeError):\n        return [], True\n    if not isinstance(filas, list):\n        return [], True\n    if abiertos == 0:\n        # Un resumen vacío no descarta cuentas si el detalle lo contradice.\n        return [], any(not isinstance(p, dict) or p.get(\"estado_ticket\") != \"CERRADA\"\n                       for p in filas)\n    if not filas:\n        return [], True\n",
+      "source_sha256": "ef3ffe4578b65a303a46540ed8e4c4d7d40f1c8adbdef093095bd2c0a20cf7ff",
+      "type": "replace_text"
+    },
+    {
+      "expected_occurrences": 1,
+      "old_text": "    corte[\"unidad_negocio_pk\"] = \"otra\"",
+      "path": "backend/tests/test_jarvis_prevencion_cuentas.py",
+      "replacement": "    corte[\"tickets_abiertos\"] = 0\n    assert avisos_sincronizados(**args) == ([], True)\n    corte[\"detalle_abiertas_json\"] = \"[]\"\n    assert avisos_sincronizados(**args) == ([], False)\n    corte[\"tickets_abiertos\"] = False\n    assert avisos_sincronizados(**args) == ([], True)\n    corte[\"tickets_abiertos\"] = 1\n    corte[\"detalle_abiertas_json\"] = \"[\"\n    assert avisos_sincronizados(**args) == ([], True)\n    corte[\"detalle_abiertas_json\"] = json.dumps(lineas)\n    corte[\"unidad_negocio_pk\"] = \"otra\"",
+      "source_sha256": "6d1607fcf8d0eb1c80a185cf6a5d4a61c6a8b25ae45862cd54d73fc00ec6a00a",
+      "type": "replace_text"
+    }
+  ],
+  "authorization_ref": "GO-JARVIS-MULTIDOMINIO-PREVENCION-R1",
+  "checks": [
+    {
+      "paths": [
+        "backend/modules/comercial_v2/prevencion_cuentas.py",
+        "backend/tests/test_jarvis_prevencion_cuentas.py"
+      ],
+      "type": "py_compile"
+    },
+    {
+      "paths": [
+        "backend/tests/test_jarvis_prevencion_cuentas.py",
+        "backend/tests/test_jarvis_conciliacion_comercial.py"
+      ],
+      "type": "pytest"
+    },
+    {
+      "type": "git_diff_check"
+    }
+  ],
+  "human_summary_language": "es",
+  "job_id": "SEM-REQUEST-F2E8E9BBB52C89C2FE231E22",
+  "mode": "MUTATION",
+  "objective": "JARVIS prevención: marcar parcial un corte contradictorio o inválido sin emitir alertas erróneas. Validar conciliación y prevención en Desarrollo.",
+  "production_allowed": false,
+  "requester": {
+    "chat": "remote-canonical-ingress",
+    "email": "ricardo@edarsa.com.mx",
+    "project": "EDARSAHUB",
+    "source": "edarsahub-worker-ingress"
+  },
+  "scheduling": {
+    "bounded_context": "JARVIS",
+    "conflict_domains": [
+      "GLOBAL_GIT_WRITER",
+      "JARVIS"
+    ],
+    "fairness_weight": 1,
+    "max_parallelism": 1,
+    "priority_class": "NORMAL",
+    "project_id": "EDARSAHUB",
+    "resource_claims": []
+  },
+  "schema": "edarsahub.worker-job.v2",
+  "target_branch": "Edarsahub_Desarrollo",
+  "target_repo": "rbalam/EDARSA_HUB"
+}
